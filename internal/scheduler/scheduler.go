@@ -144,7 +144,7 @@ func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) {
 		s.log.Error("invalid schedule; pausing job", "job", j.Name, "err", err)
 		j.Enabled = false
 		j.NextRunAt = nil
-		if err := s.store.UpdateJob(ctx, j); err != nil {
+		if err := s.store.SetJobState(ctx, j.ID, false, nil); err != nil {
 			s.log.Error("pause job", "job", j.Name, "err", err)
 		}
 		return

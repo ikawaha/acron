@@ -5,12 +5,14 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
 	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
+	"github.com/ikawaha/acron/internal/catalog"
 	"github.com/ikawaha/acron/internal/scheduler"
 	"github.com/ikawaha/acron/internal/store"
 )
@@ -25,7 +27,11 @@ func newTestService(t *testing.T, now time.Time) (*Service, *store.Store) {
 	t.Cleanup(func() { st.Close() })
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	sched := scheduler.New(st, &scheduler.Runner{LogDir: filepath.Join(dir, "logs"), Log: log}, log)
-	s := New(st, sched, Options{LogDir: filepath.Join(dir, "logs")})
+	jobs := filepath.Join(dir, "jobs")
+	if err := os.Mkdir(jobs, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	s := New(st, catalog.New(jobs, st, log), sched, Options{LogDir: filepath.Join(dir, "logs")})
 	s.now = func() time.Time { return now }
 	return s, st
 }

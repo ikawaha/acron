@@ -35,10 +35,25 @@ func createJobWithSchedule(t *testing.T, st *store.Store, name, schedule, comman
 		Name: name, Schedule: schedule, Kind: store.KindCommand, Command: command, Workdir: t.TempDir(),
 		TimeoutSec: 60, CatchUp: catchUp, Enabled: true, NextRunAt: &next,
 	}
-	if err := st.CreateJob(context.Background(), j); err != nil {
+	addJob(t, st, j)
+	return j
+}
+
+// addJob records a job in the index and its state, as the catalog does for a file.
+func addJob(t *testing.T, st *store.Store, j *store.Job) {
+	t.Helper()
+	ctx := context.Background()
+	id, err := st.NewJobID(ctx)
+	if err != nil {
 		t.Fatal(err)
 	}
-	return j
+	j.ID = id
+	if err := st.IndexJob(ctx, j, store.File{Path: j.Name + ".yaml"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetJobState(ctx, id, j.Enabled, j.NextRunAt); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func waitIdle(t *testing.T, s *Scheduler, jobID int64) {

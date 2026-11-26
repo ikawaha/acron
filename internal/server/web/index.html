@@ -27,6 +27,9 @@
   .updated { margin-left: auto; color: var(--muted); font-size: 12px; }
   main { padding: 8px 24px 32px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 1100px) { main.has-detail { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+  .file-errors { margin: 8px 24px 0; padding: 10px 14px; border: 1px solid var(--fail); border-radius: 10px;
+    background: color-mix(in srgb, var(--fail) 8%, var(--panel)); font-size: 13px; overflow-wrap: anywhere; }
+  .file-errors ul { margin: 6px 0 0; padding-left: 18px; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -72,7 +75,7 @@
   .runs tr.selected { background: color-mix(in srgb, var(--run) 12%, transparent); }
   .error { color: var(--fail); }
   .login { max-width: 520px; margin: 80px auto; padding: 0 24px; }
-  @media (max-width: 700px) { .hide-sm { display: none; } header, main { padding-left: 16px; padding-right: 16px; } }
+  @media (max-width: 700px) { .hide-sm { display: none; } header, main { padding-left: 16px; padding-right: 16px; } .file-errors { margin-left: 16px; margin-right: 16px; } }
 </style>
 </head>
 <body>
@@ -83,7 +86,7 @@ let jobs = [], selected = null, detail = null, logRun = null, logText = null, la
 let showDone = false;
 // The server sorts and pages the list; the dashboard only asks.
 const pageSize = 50;
-let sort = { key: "state", desc: null }, page = 0, total = 0, counts = {};
+let sort = { key: "state", desc: null }, page = 0, total = 0, counts = {}, fileErrors = [];
 try {
   showDone = localStorage.getItem("acron.showDone") === "1";
   sort = { ...sort, ...JSON.parse(localStorage.getItem("acron.sort") || "{}") };
@@ -131,7 +134,7 @@ async function refresh() {
     if (!showDone) ["failing", "running", "ok", "idle", "paused"].forEach(st => q.append("state", st));
     const res = await api(`/api/jobs?${q}`);
     if (page > 0 && res.jobs.length === 0 && res.total > 0) { page = Math.floor((res.total - 1) / pageSize); return refresh(); }
-    jobs = res.jobs; total = res.total; counts = res.counts;
+    jobs = res.jobs; total = res.total; counts = res.counts; fileErrors = res.file_errors || [];
     if (selected) {
       // The selected job may be on another page: keep it until it is deleted.
       try { await loadDetail(false); }
@@ -220,6 +223,10 @@ function render() {
       </div>
       <div class="updated">${lastError ? `<span class="error">更新失敗: ${esc(lastError)}</span>` : "更新 " + new Date().toLocaleTimeString("ja-JP")}</div>
     </header>
+    ${fileErrors.length ? `<section class="file-errors" role="alert">
+      <b>使えないジョブファイルが ${fileErrors.length} 件あります。</b>以前に読めたジョブは、最後に読めた定義のまま動きます。
+      <ul>${fileErrors.map(e => `<li><code>${esc(e.file)}</code>: ${esc(e.error)}</li>`).join("")}</ul>
+    </section>` : ""}
     <main class="${detail ? "has-detail" : ""}">
       <section class="panel">${list}</section>
       ${detail ? renderDetail() : ""}
@@ -258,6 +265,7 @@ function renderDetail() {
     </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc error">${esc(r.error)}</td></tr>` : ""}`).join("");
   return `<section class="panel detail">
     <h2>${esc(j.name)}</h2>${j.description ? `<div class="muted">${esc(j.description)}</div>` : ""}
+    ${j.file_error ? `<div class="desc error">ジョブファイルを使えません（最後に読めた定義で動いています）: ${esc(j.file_error)}</div>` : ""}
     <div class="actions">
       <button data-act="run">今すぐ実行</button>
       ${j.state === "running" ? '<button data-act="cancel">実行を止める</button>' : ""}

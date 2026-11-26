@@ -99,6 +99,8 @@ type ListResponseBody struct {
 	Total int `form:"total" json:"total" xml:"total"`
 	// Number of jobs in each state, without the filter
 	Counts *StateCountsResponseBody `form:"counts" json:"counts" xml:"counts"`
+	// Job files that cannot be used, on every page; absent when there are none
+	FileErrors []*FileErrorResponseBody `form:"file_errors,omitempty" json:"file_errors,omitempty" xml:"file_errors,omitempty"`
 }
 
 // GetResponseBody is the type of the "jobs" service "get" endpoint HTTP
@@ -160,8 +162,11 @@ type CreateResponseBody struct {
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
 }
 
 // UpdateResponseBody is the type of the "jobs" service "update" endpoint HTTP
@@ -214,8 +219,11 @@ type UpdateResponseBody struct {
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
 }
 
 // PauseResponseBody is the type of the "jobs" service "pause" endpoint HTTP
@@ -268,8 +276,11 @@ type PauseResponseBody struct {
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
 }
 
 // ResumeResponseBody is the type of the "jobs" service "resume" endpoint HTTP
@@ -322,8 +333,11 @@ type ResumeResponseBody struct {
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
 }
 
 // RunResponseBody2 is the type of the "jobs" service "run" endpoint HTTP
@@ -684,8 +698,11 @@ type JobResponseBody struct {
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
 }
 
 // RunResponseBody is used to define fields on response body types.
@@ -728,6 +745,18 @@ type StateCountsResponseBody struct {
 	Done int `form:"done" json:"done" xml:"done"`
 }
 
+// FileErrorResponseBody is used to define fields on response body types.
+type FileErrorResponseBody struct {
+	// Job name, from the file name
+	Name string `form:"name" json:"name" xml:"name"`
+	// Path of the file
+	File string `form:"file" json:"file" xml:"file"`
+	// Why the file cannot be used
+	Error string `form:"error" json:"error" xml:"error"`
+	// When the error was found
+	At string `form:"at" json:"at" xml:"at"`
+}
+
 // NewListResponseBody builds the HTTP response body from the result of the
 // "list" endpoint of the "jobs" service.
 func NewListResponseBody(res *jobs.JobList) *ListResponseBody {
@@ -748,6 +777,16 @@ func NewListResponseBody(res *jobs.JobList) *ListResponseBody {
 	}
 	if res.Counts != nil {
 		body.Counts = marshalJobsStateCountsToStateCountsResponseBody(res.Counts)
+	}
+	if res.FileErrors != nil {
+		body.FileErrors = make([]*FileErrorResponseBody, len(res.FileErrors))
+		for i, val := range res.FileErrors {
+			if val == nil {
+				body.FileErrors[i] = nil
+				continue
+			}
+			body.FileErrors[i] = marshalJobsFileErrorToFileErrorResponseBody(val)
+		}
 	}
 	return body
 }
@@ -794,6 +833,7 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 		NextRunAt:      res.NextRunAt,
 		CreatedAt:      res.CreatedAt,
 		UpdatedAt:      res.UpdatedAt,
+		FileError:      res.FileError,
 	}
 	if res.AllowedTools != nil {
 		body.AllowedTools = make([]string, len(res.AllowedTools))
@@ -827,6 +867,7 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 		NextRunAt:      res.NextRunAt,
 		CreatedAt:      res.CreatedAt,
 		UpdatedAt:      res.UpdatedAt,
+		FileError:      res.FileError,
 	}
 	if res.AllowedTools != nil {
 		body.AllowedTools = make([]string, len(res.AllowedTools))
@@ -860,6 +901,7 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 		NextRunAt:      res.NextRunAt,
 		CreatedAt:      res.CreatedAt,
 		UpdatedAt:      res.UpdatedAt,
+		FileError:      res.FileError,
 	}
 	if res.AllowedTools != nil {
 		body.AllowedTools = make([]string, len(res.AllowedTools))
@@ -893,6 +935,7 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 		NextRunAt:      res.NextRunAt,
 		CreatedAt:      res.CreatedAt,
 		UpdatedAt:      res.UpdatedAt,
+		FileError:      res.FileError,
 	}
 	if res.AllowedTools != nil {
 		body.AllowedTools = make([]string, len(res.AllowedTools))

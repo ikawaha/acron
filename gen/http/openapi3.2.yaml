@@ -104,6 +104,15 @@ paths:
                                     ok: 5826538882751416838
                                     paused: 3024314265245072981
                                     running: 1908807613112595254
+                                file_errors:
+                                    - at: "2026-11-26T09:00:00+09:00"
+                                      error: Qui ducimus sequi quo voluptate recusandae voluptatem.
+                                      file: Alias ut alias omnis sunt.
+                                      name: Nostrum voluptatem molestias accusantium ut qui optio.
+                                    - at: "2026-11-26T09:00:00+09:00"
+                                      error: Qui ducimus sequi quo voluptate recusandae voluptatem.
+                                      file: Alias ut alias omnis sunt.
+                                      name: Nostrum voluptatem molestias accusantium ut qui optio.
                                 jobs:
                                     - allowed_tools:
                                         - Read
@@ -113,6 +122,7 @@ paths:
                                       created_at: "2026-11-26T09:00:00+09:00"
                                       description: Dolore esse sed qui autem.
                                       enabled: true
+                                      file_error: Alias blanditiis dolor veritatis.
                                       kind: command
                                       last_run:
                                         duration_sec: 4982586781940124647
@@ -141,6 +151,7 @@ paths:
                                       created_at: "2026-11-26T09:00:00+09:00"
                                       description: Dolore esse sed qui autem.
                                       enabled: true
+                                      file_error: Alias blanditiis dolor veritatis.
                                       kind: command
                                       last_run:
                                         duration_sec: 4982586781940124647
@@ -207,6 +218,7 @@ paths:
                                 created_at: "2026-11-26T09:00:00+09:00"
                                 description: Et repudiandae vel consequatur eligendi consequatur voluptates.
                                 enabled: false
+                                file_error: Veritatis minima maxime sit eaque voluptatem laboriosam.
                                 kind: command
                                 last_run:
                                     duration_sec: 4982586781940124647
@@ -334,6 +346,7 @@ paths:
                                     created_at: "2026-11-26T09:00:00+09:00"
                                     description: Dolore esse sed qui autem.
                                     enabled: true
+                                    file_error: Alias blanditiis dolor veritatis.
                                     kind: command
                                     last_run:
                                         duration_sec: 4982586781940124647
@@ -455,6 +468,7 @@ paths:
                                 created_at: "2026-11-26T09:00:00+09:00"
                                 description: Eaque minus illum.
                                 enabled: false
+                                file_error: In ea quis.
                                 kind: prompt
                                 last_run:
                                     duration_sec: 4982586781940124647
@@ -656,6 +670,7 @@ paths:
                                 created_at: "2026-11-26T09:00:00+09:00"
                                 description: Incidunt pariatur corrupti numquam rem et et.
                                 enabled: false
+                                file_error: Accusantium ad.
                                 kind: command
                                 last_run:
                                     duration_sec: 4982586781940124647
@@ -723,6 +738,7 @@ paths:
                                 created_at: "2026-11-26T09:00:00+09:00"
                                 description: Amet consequatur quis sint et.
                                 enabled: true
+                                file_error: Ea ad et ut dolores pariatur.
                                 kind: prompt
                                 last_run:
                                     duration_sec: 4982586781940124647
@@ -895,6 +911,36 @@ components:
                 - temporary
                 - timeout
                 - fault
+        FileError:
+            type: object
+            properties:
+                at:
+                    type: string
+                    description: When the error was found
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                error:
+                    type: string
+                    description: Why the file cannot be used
+                    example: Qui ducimus sequi quo voluptate recusandae voluptatem.
+                file:
+                    type: string
+                    description: Path of the file
+                    example: Alias ut alias omnis sunt.
+                name:
+                    type: string
+                    description: Job name, from the file name
+                    example: Nostrum voluptatem molestias accusantium ut qui optio.
+            example:
+                at: "2026-11-26T09:00:00+09:00"
+                error: Qui ducimus sequi quo voluptate recusandae voluptatem.
+                file: Alias ut alias omnis sunt.
+                name: Nostrum voluptatem molestias accusantium ut qui optio.
+            required:
+                - name
+                - file
+                - error
+                - at
         Job:
             type: object
             properties:
@@ -931,6 +977,10 @@ components:
                     type: boolean
                     description: Whether the job runs on schedule; false while paused
                     example: true
+                file_error:
+                    type: string
+                    description: Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed
+                    example: Alias blanditiis dolor veritatis.
                 kind:
                     type: string
                     description: prompt runs the prompt with the claude CLI (claude -p); command runs a shell command
@@ -984,7 +1034,7 @@ components:
                     format: int64
                 updated_at:
                     type: string
-                    description: When the job was last changed
+                    description: When the definition of the job last changed
                     example: "2026-11-26T09:00:00+09:00"
                     format: date-time
                 workdir:
@@ -1000,6 +1050,7 @@ components:
                 created_at: "2026-11-26T09:00:00+09:00"
                 description: Dolore esse sed qui autem.
                 enabled: true
+                file_error: Alias blanditiis dolor veritatis.
                 kind: command
                 last_run:
                     duration_sec: 4982586781940124647
@@ -1084,6 +1135,7 @@ components:
                     created_at: "2026-11-26T09:00:00+09:00"
                     description: Dolore esse sed qui autem.
                     enabled: true
+                    file_error: Alias blanditiis dolor veritatis.
                     kind: command
                     last_run:
                         duration_sec: 4982586781940124647
@@ -1145,6 +1197,20 @@ components:
             properties:
                 counts:
                     $ref: '#/components/schemas/StateCounts'
+                file_errors:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/FileError'
+                    description: Job files that cannot be used, on every page; absent when there are none
+                    example:
+                        - at: "2026-11-26T09:00:00+09:00"
+                          error: Qui ducimus sequi quo voluptate recusandae voluptatem.
+                          file: Alias ut alias omnis sunt.
+                          name: Nostrum voluptatem molestias accusantium ut qui optio.
+                        - at: "2026-11-26T09:00:00+09:00"
+                          error: Qui ducimus sequi quo voluptate recusandae voluptatem.
+                          file: Alias ut alias omnis sunt.
+                          name: Nostrum voluptatem molestias accusantium ut qui optio.
                 jobs:
                     type: array
                     items:
@@ -1159,6 +1225,7 @@ components:
                           created_at: "2026-11-26T09:00:00+09:00"
                           description: Dolore esse sed qui autem.
                           enabled: true
+                          file_error: Alias blanditiis dolor veritatis.
                           kind: command
                           last_run:
                             duration_sec: 4982586781940124647
@@ -1187,6 +1254,7 @@ components:
                           created_at: "2026-11-26T09:00:00+09:00"
                           description: Dolore esse sed qui autem.
                           enabled: true
+                          file_error: Alias blanditiis dolor veritatis.
                           kind: command
                           last_run:
                             duration_sec: 4982586781940124647
@@ -1220,6 +1288,15 @@ components:
                     ok: 5826538882751416838
                     paused: 3024314265245072981
                     running: 1908807613112595254
+                file_errors:
+                    - at: "2026-11-26T09:00:00+09:00"
+                      error: Qui ducimus sequi quo voluptate recusandae voluptatem.
+                      file: Alias ut alias omnis sunt.
+                      name: Nostrum voluptatem molestias accusantium ut qui optio.
+                    - at: "2026-11-26T09:00:00+09:00"
+                      error: Qui ducimus sequi quo voluptate recusandae voluptatem.
+                      file: Alias ut alias omnis sunt.
+                      name: Nostrum voluptatem molestias accusantium ut qui optio.
                 jobs:
                     - allowed_tools:
                         - Read
@@ -1229,6 +1306,7 @@ components:
                       created_at: "2026-11-26T09:00:00+09:00"
                       description: Dolore esse sed qui autem.
                       enabled: true
+                      file_error: Alias blanditiis dolor veritatis.
                       kind: command
                       last_run:
                         duration_sec: 4982586781940124647
@@ -1257,6 +1335,7 @@ components:
                       created_at: "2026-11-26T09:00:00+09:00"
                       description: Dolore esse sed qui autem.
                       enabled: true
+                      file_error: Alias blanditiis dolor veritatis.
                       kind: command
                       last_run:
                         duration_sec: 4982586781940124647

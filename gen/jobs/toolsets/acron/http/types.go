@@ -111,8 +111,11 @@ type (
 		LastRun *RunTransport `json:"last_run,omitempty"`
 		// When the job was created
 		CreatedAt *string `json:"created_at"`
-		// When the job was last changed
+		// When the definition of the job last changed
 		UpdatedAt *string `json:"updated_at"`
+		// Why the job file, as it is now, cannot be used; the job runs with its last
+		// good definition until the file is fixed
+		FileError *string `json:"file_error,omitempty"`
 	}
 	// DeleteJobPayloadTransport is the internal JSON transport type for DeleteJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -200,6 +203,8 @@ type (
 		Total *int `json:"total"`
 		// Number of jobs in each state, without the filter
 		Counts *StateCountsTransport `json:"counts"`
+		// Job files that cannot be used, on every page; absent when there are none
+		FileErrors []*FileErrorTransport `json:"file_errors,omitempty"`
 	}
 	// PauseJobPayloadTransport is the internal JSON transport type for PauseJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -261,8 +266,11 @@ type (
 		LastRun *RunTransport `json:"last_run,omitempty"`
 		// When the job was created
 		CreatedAt *string `json:"created_at"`
-		// When the job was last changed
+		// When the definition of the job last changed
 		UpdatedAt *string `json:"updated_at"`
+		// Why the job file, as it is now, cannot be used; the job runs with its last
+		// good definition until the file is fixed
+		FileError *string `json:"file_error,omitempty"`
 	}
 	// ResumeJobPayloadTransport is the internal JSON transport type for ResumeJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -324,8 +332,11 @@ type (
 		LastRun *RunTransport `json:"last_run,omitempty"`
 		// When the job was created
 		CreatedAt *string `json:"created_at"`
-		// When the job was last changed
+		// When the definition of the job last changed
 		UpdatedAt *string `json:"updated_at"`
+		// Why the job file, as it is now, cannot be used; the job runs with its last
+		// good definition until the file is fixed
+		FileError *string `json:"file_error,omitempty"`
 	}
 	// RunJobPayloadTransport is the internal JSON transport type for RunJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -452,8 +463,25 @@ type (
 		LastRun *RunTransport `json:"last_run,omitempty"`
 		// When the job was created
 		CreatedAt *string `json:"created_at"`
-		// When the job was last changed
+		// When the definition of the job last changed
 		UpdatedAt *string `json:"updated_at"`
+		// Why the job file, as it is now, cannot be used; the job runs with its last
+		// good definition until the file is fixed
+		FileError *string `json:"file_error,omitempty"`
+	}
+	// FileErrorTransport is the internal JSON transport type for FileErrorTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	FileErrorTransport struct {
+		// Job name, from the file name
+		Name *string `json:"name"`
+		// Path of the file
+		File *string `json:"file"`
+		// Why the file cannot be used
+		Error *string `json:"error"`
+		// When the error was found
+		At *string `json:"at"`
 	}
 	// JobTransport is the internal JSON transport type for JobTransport.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -507,8 +535,11 @@ type (
 		LastRun *RunTransport `json:"last_run,omitempty"`
 		// When the job was created
 		CreatedAt *string `json:"created_at"`
-		// When the job was last changed
+		// When the definition of the job last changed
 		UpdatedAt *string `json:"updated_at"`
+		// Why the job file, as it is now, cannot be used; the job runs with its last
+		// good definition until the file is fixed
+		FileError *string `json:"file_error,omitempty"`
 	}
 	// RunTransport is the internal JSON transport type for RunTransport.
 	// It lives in the toolset-local http package and is used only for JSON

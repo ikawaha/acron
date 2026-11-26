@@ -252,8 +252,11 @@ type CreateResultTransport struct {
 	LastRun *CreateResultRunTransport `json:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `json:"created_at"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt *string `json:"updated_at"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `json:"file_error,omitempty"`
 }
 
 // ValidateCreateResultTransport checks decoded JSON before it becomes a service value.
@@ -445,8 +448,11 @@ type GetResultJobTransport struct {
 	LastRun *GetResultRunTransport `json:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `json:"created_at"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt *string `json:"updated_at"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `json:"file_error,omitempty"`
 }
 
 // ValidateGetResultJobTransport checks decoded JSON before it becomes a service value.
@@ -691,6 +697,41 @@ func ValidateListPayloadTransport(value *ListPayloadTransport) (err error) {
 	return err
 }
 
+// ListResultFileErrorTransport stores JSON fields until they have been validated.
+type ListResultFileErrorTransport struct {
+	// Job name, from the file name
+	Name *string `json:"name"`
+	// Path of the file
+	File *string `json:"file"`
+	// Why the file cannot be used
+	Error *string `json:"error"`
+	// When the error was found
+	At *string `json:"at"`
+}
+
+// ValidateListResultFileErrorTransport checks decoded JSON before it becomes a service value.
+func ValidateListResultFileErrorTransport(value *ListResultFileErrorTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.File == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("file", "body"))
+	}
+	if value.Error == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("error", "body"))
+	}
+	if value.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if value.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
+	}
+	return err
+}
+
 // ListResultJobTransport stores JSON fields until they have been validated.
 type ListResultJobTransport struct {
 	// Unique job name
@@ -740,8 +781,11 @@ type ListResultJobTransport struct {
 	LastRun *ListResultRunTransport `json:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `json:"created_at"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt *string `json:"updated_at"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `json:"file_error,omitempty"`
 }
 
 // ValidateListResultJobTransport checks decoded JSON before it becomes a service value.
@@ -927,6 +971,8 @@ type ListResultTransport struct {
 	Total *int `json:"total"`
 	// Number of jobs in each state, without the filter
 	Counts *ListResultStateCountsTransport `json:"counts"`
+	// Job files that cannot be used, on every page; absent when there are none
+	FileErrors []*ListResultFileErrorTransport `json:"file_errors,omitempty"`
 }
 
 // ValidateListResultTransport checks decoded JSON before it becomes a service value.
@@ -953,6 +999,13 @@ func ValidateListResultTransport(value *ListResultTransport) (err error) {
 	if value.Counts != nil {
 		if err2 := ValidateListResultStateCountsTransport(value.Counts); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	for _, e := range value.FileErrors {
+		if e != nil {
+			if err2 := ValidateListResultFileErrorTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
 		}
 	}
 	return err
@@ -1265,8 +1318,11 @@ type PauseResultTransport struct {
 	LastRun *PauseResultRunTransport `json:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `json:"created_at"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt *string `json:"updated_at"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `json:"file_error,omitempty"`
 }
 
 // ValidatePauseResultTransport checks decoded JSON before it becomes a service value.
@@ -1471,8 +1527,11 @@ type ResumeResultTransport struct {
 	LastRun *ResumeResultRunTransport `json:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `json:"created_at"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt *string `json:"updated_at"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `json:"file_error,omitempty"`
 }
 
 // ValidateResumeResultTransport checks decoded JSON before it becomes a service value.
@@ -1824,8 +1883,11 @@ type UpdateResultTransport struct {
 	LastRun *UpdateResultRunTransport `json:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `json:"created_at"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt *string `json:"updated_at"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `json:"file_error,omitempty"`
 }
 
 // ValidateUpdateResultTransport checks decoded JSON before it becomes a service value.
@@ -2001,6 +2063,7 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			NextRunAt:      in.NextRunAt,
 			CreatedAt:      &in.CreatedAt,
 			UpdatedAt:      &in.UpdatedAt,
+			FileError:      in.FileError,
 		}
 		if in.AllowedTools != nil {
 			body.AllowedTools = make([]string, len(in.AllowedTools))
@@ -2166,6 +2229,16 @@ func EncodeListResult(in *jobs.JobList) ([]byte, error) {
 			body.Jobs[i] = encodeJobToListResultJobTransport(val)
 		}
 		body.Counts = encodeStateCountsToListResultStateCountsTransport(in.Counts)
+		if in.FileErrors != nil {
+			body.FileErrors = make([]*ListResultFileErrorTransport, len(in.FileErrors))
+			for i, val := range in.FileErrors {
+				if val == nil {
+					body.FileErrors[i] = nil
+					continue
+				}
+				body.FileErrors[i] = encodeFileErrorToListResultFileErrorTransport(val)
+			}
+		}
 	}
 	if err := ValidateListResultTransport(body); err != nil {
 		return nil, fmt.Errorf("validate ListResult JSON: %w", err)
@@ -2279,6 +2352,7 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 			NextRunAt:      in.NextRunAt,
 			CreatedAt:      &in.CreatedAt,
 			UpdatedAt:      &in.UpdatedAt,
+			FileError:      in.FileError,
 		}
 		if in.AllowedTools != nil {
 			body.AllowedTools = make([]string, len(in.AllowedTools))
@@ -2346,6 +2420,7 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 			NextRunAt:      in.NextRunAt,
 			CreatedAt:      &in.CreatedAt,
 			UpdatedAt:      &in.UpdatedAt,
+			FileError:      in.FileError,
 		}
 		if in.AllowedTools != nil {
 			body.AllowedTools = make([]string, len(in.AllowedTools))
@@ -2481,6 +2556,7 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 			NextRunAt:      in.NextRunAt,
 			CreatedAt:      &in.CreatedAt,
 			UpdatedAt:      &in.UpdatedAt,
+			FileError:      in.FileError,
 		}
 		if in.AllowedTools != nil {
 			body.AllowedTools = make([]string, len(in.AllowedTools))
@@ -2502,6 +2578,17 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 	return data, nil
 }
 
+func encodeFileErrorToListResultFileErrorTransport(v *jobs.FileError) *ListResultFileErrorTransport {
+	res := &ListResultFileErrorTransport{
+		Name:  &v.Name,
+		File:  &v.File,
+		Error: &v.Error,
+		At:    &v.At,
+	}
+
+	return res
+}
+
 func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 	res := &GetResultJobTransport{
 		Name:           &v.Name,
@@ -2520,6 +2607,7 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 		NextRunAt:      v.NextRunAt,
 		CreatedAt:      &v.CreatedAt,
 		UpdatedAt:      &v.UpdatedAt,
+		FileError:      v.FileError,
 	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
@@ -2552,6 +2640,7 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		NextRunAt:      v.NextRunAt,
 		CreatedAt:      &v.CreatedAt,
 		UpdatedAt:      &v.UpdatedAt,
+		FileError:      v.FileError,
 	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))

@@ -847,6 +847,7 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 		NextRunAt:      v.NextRunAt,
 		CreatedAt:      v.CreatedAt,
 		UpdatedAt:      v.UpdatedAt,
+		FileError:      v.FileError,
 	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
@@ -888,6 +889,19 @@ func marshalJobsStateCountsToStateCountsResponseBody(v *jobs.StateCounts) *State
 		Idle:    v.Idle,
 		Paused:  v.Paused,
 		Done:    v.Done,
+	}
+
+	return res
+}
+
+// marshalJobsFileErrorToFileErrorResponseBody builds a value of type
+// *FileErrorResponseBody from a value of type *jobs.FileError.
+func marshalJobsFileErrorToFileErrorResponseBody(v *jobs.FileError) *FileErrorResponseBody {
+	res := &FileErrorResponseBody{
+		Name:  v.Name,
+		File:  v.File,
+		Error: v.Error,
+		At:    v.At,
 	}
 
 	return res

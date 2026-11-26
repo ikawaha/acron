@@ -624,7 +624,12 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("updated_at")},
 		JSONType:    "string",
-		Description: "When the job was last changed",
+		Description: "When the definition of the job last changed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("file_error")},
+		JSONType:    "string",
+		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
 	},
 }
 var deleteJobPayloadFields = []tools.FieldMetadata{
@@ -794,7 +799,12 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("updated_at")},
 		JSONType:    "string",
-		Description: "When the job was last changed",
+		Description: "When the definition of the job last changed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("file_error")},
+		JSONType:    "string",
+		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs")},
@@ -1114,7 +1124,12 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("updated_at")},
 		JSONType:    "string",
-		Description: "When the job was last changed",
+		Description: "When the definition of the job last changed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("file_error")},
+		JSONType:    "string",
+		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("total")},
@@ -1155,6 +1170,36 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("done")},
 		JSONType:    "integer",
 		Description: "@once jobs whose last run succeeded",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("file_errors")},
+		JSONType:    "array",
+		Description: "Job files that cannot be used, on every page; absent when there are none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("file_errors"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "Job files that cannot be used, on every page; absent when there are none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("file_errors"), tools.DynamicField{}, tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Job name, from the file name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("file_errors"), tools.DynamicField{}, tools.FixedField("file")},
+		JSONType:    "string",
+		Description: "Path of the file",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("file_errors"), tools.DynamicField{}, tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the file cannot be used",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("file_errors"), tools.DynamicField{}, tools.FixedField("at")},
+		JSONType:    "string",
+		Description: "When the error was found",
 	},
 }
 var pauseJobPayloadFields = []tools.FieldMetadata{
@@ -1304,7 +1349,12 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("updated_at")},
 		JSONType:    "string",
-		Description: "When the job was last changed",
+		Description: "When the definition of the job last changed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("file_error")},
+		JSONType:    "string",
+		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
 	},
 }
 var resumeJobPayloadFields = []tools.FieldMetadata{
@@ -1454,7 +1504,12 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("updated_at")},
 		JSONType:    "string",
-		Description: "When the job was last changed",
+		Description: "When the definition of the job last changed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("file_error")},
+		JSONType:    "string",
+		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
 	},
 }
 var runJobPayloadFields = []tools.FieldMetadata{
@@ -1714,7 +1769,12 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("updated_at")},
 		JSONType:    "string",
-		Description: "When the job was last changed",
+		Description: "When the definition of the job last changed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("file_error")},
+		JSONType:    "string",
+		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
 	},
 }
 
@@ -2768,6 +2828,7 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      &in.CreatedAt,
 		UpdatedAt:      &in.UpdatedAt,
+		FileError:      in.FileError,
 	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
@@ -2818,6 +2879,7 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      *in.CreatedAt,
 		UpdatedAt:      *in.UpdatedAt,
+		FileError:      in.FileError,
 	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
@@ -3155,6 +3217,16 @@ func MarshalListJobsResult(v *ListJobsResult) ([]byte, error) {
 		out.Jobs[i] = encodeJobToJobTransport(val)
 	}
 	out.Counts = encodeStateCountsToStateCountsTransport(in.Counts)
+	if in.FileErrors != nil {
+		out.FileErrors = make([]*toolhttp.FileErrorTransport, len(in.FileErrors))
+		for i, val := range in.FileErrors {
+			if val == nil {
+				out.FileErrors[i] = nil
+				continue
+			}
+			out.FileErrors[i] = encodeFileErrorToFileErrorTransport(val)
+		}
+	}
 	return json.Marshal(out)
 }
 
@@ -3190,6 +3262,16 @@ func UnmarshalListJobsResult(data []byte) (*ListJobsResult, error) {
 		out.Jobs[i] = decodeJobTransportToJob(val)
 	}
 	out.Counts = decodeStateCountsTransportToStateCounts(in.Counts)
+	if in.FileErrors != nil {
+		out.FileErrors = make([]*FileError, len(in.FileErrors))
+		for i, val := range in.FileErrors {
+			if val == nil {
+				out.FileErrors[i] = nil
+				continue
+			}
+			out.FileErrors[i] = decodeFileErrorTransportToFileError(val)
+		}
+	}
 	return out, nil
 }
 
@@ -3258,6 +3340,7 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      &in.CreatedAt,
 		UpdatedAt:      &in.UpdatedAt,
+		FileError:      in.FileError,
 	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
@@ -3308,6 +3391,7 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      *in.CreatedAt,
 		UpdatedAt:      *in.UpdatedAt,
+		FileError:      in.FileError,
 	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
@@ -3386,6 +3470,7 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      &in.CreatedAt,
 		UpdatedAt:      &in.UpdatedAt,
+		FileError:      in.FileError,
 	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
@@ -3436,6 +3521,7 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      *in.CreatedAt,
 		UpdatedAt:      *in.UpdatedAt,
+		FileError:      in.FileError,
 	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
@@ -3638,6 +3724,7 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      &in.CreatedAt,
 		UpdatedAt:      &in.UpdatedAt,
+		FileError:      in.FileError,
 	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
@@ -3688,6 +3775,7 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      *in.CreatedAt,
 		UpdatedAt:      *in.UpdatedAt,
+		FileError:      in.FileError,
 	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
@@ -4087,6 +4175,13 @@ func validateListJobsResultJSONValue(path string, value any, description string)
 			); err != nil {
 				return err
 			}
+		case "file_errors":
+			if err := validateListJobsResultRootFileErrorsJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Job files that cannot be used, on every page; absent when there are none",
+			); err != nil {
+				return err
+			}
 		case "jobs":
 			if err := validateListJobsResultRootJobsJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -4104,6 +4199,7 @@ func validateListJobsResultJSONValue(path string, value any, description string)
 		default:
 			return unknownJSONFieldError(path, key, []string{
 				"counts",
+				"file_errors",
 				"jobs",
 				"total",
 			})
@@ -4182,6 +4278,90 @@ func validateListJobsResultStateCountsTransportJSONValue(path string, value any,
 				"ok",
 				"paused",
 				"running",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListJobsResultRootFileErrorsJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsResultRootFileErrorsJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateListJobsResultFileErrorTransportJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateListJobsResultFileErrorTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsResultFileErrorTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "at":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the error was found",
+			); err != nil {
+				return err
+			}
+		case "error":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why the file cannot be used",
+			); err != nil {
+				return err
+			}
+		case "file":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Path of the file",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Job name, from the file name",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"at",
+				"error",
+				"file",
+				"name",
 			})
 		}
 	}
@@ -4274,6 +4454,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "file_error":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
+			); err != nil {
+				return err
+			}
 		case "kind":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -4347,7 +4534,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 		case "updated_at":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "When the job was last changed",
+				typed[key], "When the definition of the job last changed",
 			); err != nil {
 				return err
 			}
@@ -4366,6 +4553,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"created_at",
 				"description",
 				"enabled",
+				"file_error",
 				"kind",
 				"last_run",
 				"model",
@@ -5168,6 +5356,7 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		NextRunAt:      v.NextRunAt,
 		CreatedAt:      *v.CreatedAt,
 		UpdatedAt:      *v.UpdatedAt,
+		FileError:      v.FileError,
 	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
@@ -5199,6 +5388,7 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		NextRunAt:      v.NextRunAt,
 		CreatedAt:      &v.CreatedAt,
 		UpdatedAt:      &v.UpdatedAt,
+		FileError:      v.FileError,
 	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
@@ -5224,6 +5414,16 @@ func decodeStateCountsTransportToStateCounts(v *toolhttp.StateCountsTransport) *
 
 	return res
 }
+func decodeFileErrorTransportToFileError(v *toolhttp.FileErrorTransport) *FileError {
+	res := &FileError{
+		Name:  *v.Name,
+		File:  *v.File,
+		Error: *v.Error,
+		At:    *v.At,
+	}
+
+	return res
+}
 func encodeStateCountsToStateCountsTransport(v *StateCounts) *toolhttp.StateCountsTransport {
 	res := &toolhttp.StateCountsTransport{
 		Failing: &v.Failing,
@@ -5232,6 +5432,16 @@ func encodeStateCountsToStateCountsTransport(v *StateCounts) *toolhttp.StateCoun
 		Idle:    &v.Idle,
 		Paused:  &v.Paused,
 		Done:    &v.Done,
+	}
+
+	return res
+}
+func encodeFileErrorToFileErrorTransport(v *FileError) *toolhttp.FileErrorTransport {
+	res := &toolhttp.FileErrorTransport{
+		Name:  &v.Name,
+		File:  &v.File,
+		Error: &v.Error,
+		At:    &v.At,
 	}
 
 	return res

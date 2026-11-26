@@ -1,0 +1,200 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+)
+
+// schemaVersion is the PRAGMA user_version of the current schema.
+//
+//	0: jobs held the definitions and the state; runs referred to jobs.
+//	1: the definitions moved to YAML files; jobs is their index, job_state
+//	   holds the state and runs refer to it.
+const schemaVersion = 1
+
+// stateSchema is what the files cannot tell. It is kept across index rebuilds.
+const stateSchema = `
+CREATE TABLE IF NOT EXISTS job_state (
+	id          INTEGER PRIMARY KEY AUTOINCREMENT,
+	enabled     INTEGER NOT NULL DEFAULT 1,
+	next_run_at INTEGER,
+	created_at  INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS runs (
+	id          INTEGER PRIMARY KEY AUTOINCREMENT,
+	job_id      INTEGER NOT NULL REFERENCES job_state(id) ON DELETE CASCADE,
+	trigger     TEXT NOT NULL,
+	status      TEXT NOT NULL,
+	started_at  INTEGER NOT NULL,
+	finished_at INTEGER,
+	exit_code   INTEGER,
+	error       TEXT NOT NULL DEFAULT '',
+	log_path    TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS runs_job_id ON runs(job_id, id DESC);
+`
+
+// indexSchema is the index of the job files. It can be dropped and rebuilt
+// from the files.
+const indexSchema = `
+CREATE TABLE IF NOT EXISTS jobs (
+	id              INTEGER PRIMARY KEY REFERENCES job_state(id) ON DELETE CASCADE,
+	name            TEXT NOT NULL UNIQUE,
+	description     TEXT NOT NULL DEFAULT '',
+	schedule        TEXT NOT NULL,
+	kind            TEXT NOT NULL,
+	prompt          TEXT NOT NULL DEFAULT '',
+	command         TEXT NOT NULL DEFAULT '',
+	workdir         TEXT NOT NULL DEFAULT '',
+	allowed_tools   TEXT NOT NULL DEFAULT '[]',
+	permission_mode TEXT NOT NULL DEFAULT '',
+	model           TEXT NOT NULL DEFAULT '',
+	timeout_sec     INTEGER NOT NULL,
+	catch_up        TEXT NOT NULL,
+	file_path       TEXT NOT NULL,
+	file_hash       TEXT NOT NULL,
+	file_size       INTEGER NOT NULL,
+	file_mtime      INTEGER NOT NULL,
+	updated_at      INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS file_errors (
+	name  TEXT PRIMARY KEY,
+	error TEXT NOT NULL,
+	at    INTEGER NOT NULL
+);
+`
+
+// migrate brings the database to the current schema. A database of version 0
+// keeps its jobs as legacy_jobs, for the catalog to write out as files (see
+// LegacyJobs).
+func (s *Store) migrate() error {
+	var version int
+	if err := s.db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
+		return err
+	}
+	switch {
+	case version == schemaVersion:
+		return nil
+	case version > schemaVersion:
+		return fmt.Errorf("the database is of a newer acron (schema %d, this one knows %d)", version, schemaVersion)
+	}
+	legacy, err := s.hasTable("jobs")
+	if err != nil {
+		return err
+	}
+	if !legacy {
+		_, err := s.db.Exec(stateSchema + indexSchema + fmt.Sprintf(`PRAGMA user_version = %d;`, schemaVersion))
+		return err
+	}
+	return s.migrateFromV0()
+}
+
+func (s *Store) hasTable(name string) (bool, error) {
+	var n int
+	err := s.db.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?`, name).Scan(&n)
+	return n > 0, err
+}
+
+// migrateFromV0 moves the state of the jobs to job_state, points runs at it,
+// and keeps the old jobs table as legacy_jobs. IDs stay the same, so runs,
+// log directories and the files written from legacy_jobs agree.
+func (s *Store) migrateFromV0() error {
+	// The foreign keys cannot be switched inside a transaction. With one
+	// connection, this applies to the transaction below.
+	if _, err := s.db.Exec(`PRAGMA foreign_keys = OFF`); err != nil {
+		return err
+	}
+	defer s.db.Exec(`PRAGMA foreign_keys = ON`)
+
+	tx, err := s.db.BeginTx(context.Background(), nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	steps := []string{
+		`ALTER TABLE jobs RENAME TO legacy_jobs`,
+		`ALTER TABLE runs RENAME TO legacy_runs`,
+		`DROP INDEX IF EXISTS runs_job_id`,
+		stateSchema,
+		`INSERT INTO job_state (id, enabled, next_run_at, created_at)
+			SELECT id, enabled, next_run_at, created_at FROM legacy_jobs`,
+		`INSERT INTO runs SELECT id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path
+			FROM legacy_runs`,
+		indexSchema,
+		fmt.Sprintf(`PRAGMA user_version = %d`, schemaVersion),
+	}
+	for _, q := range steps {
+		if _, err := tx.Exec(q); err != nil {
+			return fmt.Errorf("%s: %w", firstLine(q), err)
+		}
+	}
+	// Do not give out again the IDs of jobs and runs deleted before: their log
+	// directories and files may still be there.
+	for from, to := range map[string]string{"legacy_jobs": "job_state", "legacy_runs": "runs"} {
+		if err := keepSequence(tx, from, to); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// keepSequence makes the AUTOINCREMENT of table to continue after the last
+// ID that table from gave out.
+func keepSequence(tx *sql.Tx, from, to string) error {
+	var seq sql.NullInt64
+	if err := tx.QueryRow(`SELECT MAX(seq) FROM sqlite_sequence WHERE name=?`, from).Scan(&seq); err != nil {
+		return err
+	}
+	if !seq.Valid {
+		return nil
+	}
+	if _, err := tx.Exec(`INSERT INTO sqlite_sequence (name, seq) SELECT ?, 0
+		WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name=?)`, to, to); err != nil {
+		return err
+	}
+	_, err := tx.Exec(`UPDATE sqlite_sequence SET seq=MAX(seq, ?) WHERE name=?`, seq.Int64, to)
+	return err
+}
+
+func firstLine(q string) string {
+	for i, c := range q {
+		if c == '\n' {
+			return q[:i]
+		}
+	}
+	return q
+}
+
+// LegacyJobs returns the jobs of a database migrated from version 0, which
+// are still to be written out as files. It returns none once DropLegacyJobs
+// was called.
+func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
+	ok, err := s.hasTable("legacy_jobs")
+	if err != nil || !ok {
+		return nil, err
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, l.kind, l.prompt, l.command,
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up,
+		st.enabled, st.next_run_at, st.created_at, l.updated_at
+		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var jobs []*Job
+	for rows.Next() {
+		j, err := scanJob(rows)
+		if err != nil {
+			return nil, err
+		}
+		jobs = append(jobs, j)
+	}
+	return jobs, rows.Err()
+}
+
+// DropLegacyJobs drops the jobs of version 0, once they are written out as files.
+func (s *Store) DropLegacyJobs(ctx context.Context) error {
+	_, err := s.db.ExecContext(ctx, `DROP TABLE IF EXISTS legacy_jobs`)
+	return err
+}

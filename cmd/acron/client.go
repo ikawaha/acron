@@ -73,29 +73,41 @@ func cmdList(cfg *config.Config, args []string) error {
 	if *state != "" {
 		p.State = strings.Split(*state, ",")
 	}
-	jobs, err := listAll(c, p)
+	jobs, ferrs, err := listAll(c, p)
 	if err != nil {
 		return explain(err)
 	}
 	printJobs(jobs)
+	printFileErrors(ferrs)
 	return nil
 }
 
-// listAll reads every page of the list.
-func listAll(c *genjobs.Client, p *genjobs.ListPayload) ([]*genjobs.Job, error) {
+// listAll reads every page of the list, with the job files that cannot be used.
+func listAll(c *genjobs.Client, p *genjobs.ListPayload) ([]*genjobs.Job, []*genjobs.FileError, error) {
 	limit := 500
 	p.Limit = &limit
 	var jobs []*genjobs.Job
 	for {
 		res, err := c.List(context.Background(), p)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		jobs = append(jobs, res.Jobs...)
 		if len(res.Jobs) == 0 || len(jobs) >= res.Total {
-			return jobs, nil
+			return jobs, res.FileErrors, nil
 		}
 		p.Offset = len(jobs)
+	}
+}
+
+// printFileErrors tells, on stderr, of the job files that cannot be used.
+func printFileErrors(errs []*genjobs.FileError) {
+	if len(errs) == 0 {
+		return
+	}
+	fmt.Fprintf(os.Stderr, "\n%d job file(s) cannot be used (a job that ran before keeps its last good definition):\n", len(errs))
+	for _, e := range errs {
+		fmt.Fprintf(os.Stderr, "  %s: %s\n", e.File, e.Error)
 	}
 }
 
@@ -110,11 +122,12 @@ func cmdStatus(cfg *config.Config, _ []string) error {
 	}
 	fmt.Printf("acron %s at %s (since %s, data %s)\n", st.Version, cfg.BaseURL(), shortTime(st.StartedAt), st.Home)
 	fmt.Printf("jobs %d, running %d, failing %d, paused %d\n\n", st.Jobs, st.Running, st.Failing, st.Paused)
-	jobs, err := listAll(c, &genjobs.ListPayload{Sort: "state"})
+	jobs, ferrs, err := listAll(c, &genjobs.ListPayload{Sort: "state"})
 	if err != nil {
 		return explain(err)
 	}
 	printJobs(jobs)
+	printFileErrors(ferrs)
 	return nil
 }
 
@@ -159,6 +172,9 @@ func cmdShow(cfg *config.Config, args []string) error {
 		fmt.Fprintf(w, "description\t%s\n", *j.Description)
 	}
 	fmt.Fprintf(w, "state\t%s\n", j.State)
+	if j.FileError != nil {
+		fmt.Fprintf(w, "file_error\t%s (runs with its last good definition)\n", *j.FileError)
+	}
 	fmt.Fprintf(w, "schedule\t%s\n", j.Schedule)
 	if j.NextRunAt != nil {
 		fmt.Fprintf(w, "next\t%s\n", shortTime(*j.NextRunAt))

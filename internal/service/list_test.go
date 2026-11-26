@@ -44,8 +44,15 @@ func fixture(t *testing.T) *Service {
 	// A once job that ran: its time is moved to the past after it is created.
 	add("f-done", "@once 2026-11-26T13:00", false)
 	j, _ := st.GetJobByName(ctx, "f-done")
-	j.Schedule, j.Enabled, j.NextRunAt = "@once 2026-11-26T11:00", false, nil
-	if err := st.UpdateJob(ctx, j); err != nil {
+	f, err := st.IndexedFileOf(ctx, j.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	j.Schedule = "@once 2026-11-26T11:00"
+	if err := st.IndexJob(ctx, j, f.File); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetJobState(ctx, j.ID, false, nil); err != nil {
 		t.Fatal(err)
 	}
 	at := now.Add(-time.Hour)

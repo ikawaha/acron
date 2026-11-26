@@ -49,7 +49,8 @@ var Job = Type("Job", func() {
 	Attribute("next_run_at", String, "When the job runs next; absent while paused", timeDSL)
 	Attribute("last_run", Run, "The latest run; absent when the job never ran")
 	RequiredAttribute("created_at", String, "When the job was created", timeDSL)
-	RequiredAttribute("updated_at", String, "When the job was last changed", timeDSL)
+	RequiredAttribute("updated_at", String, "When the definition of the job last changed", timeDSL)
+	Attribute("file_error", String, "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed")
 })
 
 // JobSpec is a job to create.
@@ -70,6 +71,15 @@ var JobList = Type("JobList", func() {
 	RequiredAttribute("jobs", ArrayOf(Job), "Jobs on this page, in the order asked for")
 	RequiredAttribute("total", Int, "Number of jobs that match the state filter, on all pages")
 	RequiredAttribute("counts", StateCounts, "Number of jobs in each state, without the filter")
+	Attribute("file_errors", ArrayOf(FileError), "Job files that cannot be used, on every page; absent when there are none")
+})
+
+// FileError is a job file that cannot be used.
+var FileError = Type("FileError", func() {
+	RequiredAttribute("name", String, "Job name, from the file name")
+	RequiredAttribute("file", String, "Path of the file")
+	RequiredAttribute("error", String, "Why the file cannot be used")
+	RequiredAttribute("at", String, "When the error was found", timeDSL)
 })
 
 var StateCounts = Type("StateCounts", func() {
@@ -109,7 +119,8 @@ var Status = Type("Status", func() {
 const mcpInstructions = `acron is the user's persistent job scheduler. Jobs run shell commands or claude prompts (claude -p) on a cron schedule from a daemon on this machine; they keep running after this session ends and do not expire.
 When the user asks for a recurring or scheduled task, create it with create_job instead of the scheduling built into the client (such as CronCreate or /loop), which is lost when the session ends, unless the user asks for something that lasts only for this session.
 For a task to do once at a later time ("check this tomorrow at 10"), create a job with the schedule @once <time>; it stays with its runs after it ran.
-A prompt job runs unattended in a new session: write a self-contained prompt, list the tools it needs in allowed_tools, and say where it should leave its result. Before creating a job, check list_jobs for one that already does the same.`
+A prompt job runs unattended in a new session: write a self-contained prompt, list the tools it needs in allowed_tools, and say where it should leave its result. Before creating a job, check list_jobs for one that already does the same.
+Each job is also kept as a YAML file in ~/.acron/jobs, which the user may edit; change jobs with these tools, not by writing those files, so that the user approves each change.`
 
 var nameDSL = func() {
 	RequiredAttribute("name", String, "Job name", jobNameDSL)

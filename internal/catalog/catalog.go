@@ -1,0 +1,559 @@
+// Package catalog keeps the job definitions as YAML files, one per job, and
+// the index of them in the store up to date.
+//
+// The files are the source of the definitions: the API writes them, and so
+// may the user, with an editor or git. The index in the store (see package
+// store) is what the scheduler and the API read; Sync brings it in line with
+// the files, and Watch does so whenever they change. A file that cannot be
+// read is recorded as a file error, and its job keeps running with its last
+// good definition.
+package catalog
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io/fs"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/fsnotify/fsnotify"
+
+	"github.com/ikawaha/acron/internal/scheduler"
+	"github.com/ikawaha/acron/internal/store"
+)
+
+// Errors of the writes from the API.
+var (
+	// ErrExists is returned by Create when a job or a file has the name.
+	ErrExists = errors.New("a job with the name exists")
+	// ErrChanged is returned by Update when the file changed on disk since
+	// it was indexed: the change from the API would overwrite it.
+	ErrChanged = errors.New("the job file changed on disk")
+)
+
+const (
+	// settle is how long Watch waits after a change of the files before it
+	// reads them, so that the steps of one save are read together.
+	settle = 200 * time.Millisecond
+	// rescan is how often Watch reads the files without being told of a
+	// change, in case a change was not reported.
+	rescan = time.Minute
+)
+
+// Catalog keeps the job files in a directory and their index in a store.
+type Catalog struct {
+	dir   string
+	store *store.Store
+	log   *slog.Logger
+	now   func() time.Time
+
+	mu       sync.Mutex // serializes Sync and the writes
+	onChange func()
+}
+
+// New creates a catalog of the job files in dir.
+func New(dir string, st *store.Store, log *slog.Logger) *Catalog {
+	return &Catalog{dir: dir, store: st, log: log, now: func() time.Time { return time.Now().Round(0) }}
+}
+
+// OnChange sets a function called after Sync changed a job, such as Wake of
+// the scheduler.
+func (c *Catalog) OnChange(f func()) { c.onChange = f }
+
+// Path returns the path of the file of a job.
+func (c *Catalog) Path(name string) string { return filepath.Join(c.dir, name+Ext) }
+
+// Validate checks a job before it is saved, and puts its schedule in the
+// canonical form.
+func Validate(j *store.Job) error {
+	if !ValidName(j.Name) {
+		return fmt.Errorf("job name %q: use a-z, 0-9, _ and -, up to 64 characters, starting with a letter or digit", j.Name)
+	}
+	expr, err := scheduler.NormalizeSchedule(j.Schedule)
+	if err != nil {
+		return err
+	}
+	j.Schedule = expr
+	switch j.Kind {
+	case store.KindPrompt:
+		if j.Prompt == "" {
+			return errors.New("a job of kind prompt needs a prompt")
+		}
+	case store.KindCommand:
+		if j.Command == "" {
+			return errors.New("a job of kind command needs a command")
+		}
+	default:
+		return fmt.Errorf("kind %q: use prompt or command", j.Kind)
+	}
+	switch j.CatchUp {
+	case store.CatchUpOnce, store.CatchUpSkip:
+	default:
+		return fmt.Errorf("catch_up %q: use once or skip", j.CatchUp)
+	}
+	if !filepath.IsAbs(j.Workdir) {
+		return fmt.Errorf("workdir %q is not an absolute path", j.Workdir)
+	}
+	if fi, err := os.Stat(j.Workdir); err != nil || !fi.IsDir() {
+		return fmt.Errorf("workdir %q is not a directory", j.Workdir)
+	}
+	return nil
+}
+
+// ImportLegacy writes out the jobs of a database from before the job files,
+// and returns how many it wrote. A file that exists is left as it is.
+func (c *Catalog) ImportLegacy(ctx context.Context) (int, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	jobs, err := c.store.LegacyJobs(ctx)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, j := range jobs {
+		if _, err := os.Stat(c.Path(j.Name)); err == nil {
+			c.log.Warn("job file exists; not overwritten by the job from the database", "job", j.Name)
+			continue
+		}
+		b, err := encode(j, nil)
+		if err != nil {
+			return n, err
+		}
+		if _, err := c.write(j.Name, b); err != nil {
+			return n, err
+		}
+		n++
+	}
+	if jobs == nil {
+		return 0, nil
+	}
+	return n, c.store.DropLegacyJobs(ctx)
+}
+
+// Sync brings the index in line with the files.
+func (c *Catalog) Sync(ctx context.Context) error {
+	c.mu.Lock()
+	changed, err := c.sync(ctx)
+	c.mu.Unlock()
+	if changed && c.onChange != nil {
+		c.onChange()
+	}
+	return err
+}
+
+// Watch syncs whenever the files change, until ctx is canceled.
+func (c *Catalog) Watch(ctx context.Context) error {
+	var events <-chan fsnotify.Event
+	var errs <-chan error
+	w, err := fsnotify.NewWatcher()
+	if err == nil {
+		defer w.Close()
+		err = w.Add(c.dir)
+		events, errs = w.Events, w.Errors
+	}
+	if err != nil {
+		c.log.Warn("cannot watch the job files; reading them every minute", "dir", c.dir, "err", err)
+	}
+	settled := time.NewTimer(settle)
+	settled.Stop()
+	tick := time.NewTicker(rescan)
+	defer tick.Stop()
+	sync := func() {
+		if err := c.Sync(ctx); err != nil && ctx.Err() == nil {
+			c.log.Error("read job files", "err", err)
+		}
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case ev := <-events:
+			if _, ok := jobName(filepath.Base(ev.Name)); ok {
+				settled.Reset(settle)
+			}
+		case err := <-errs:
+			c.log.Warn("watch job files", "err", err)
+			settled.Reset(settle)
+		case <-settled.C:
+			sync()
+		case <-tick.C:
+			sync()
+		}
+	}
+}
+
+// jobName returns the name of the job of a file in the directory, and false
+// for other files, such as the temporary ones of write.
+func jobName(base string) (string, bool) {
+	if strings.HasPrefix(base, ".") || filepath.Ext(base) != Ext {
+		return "", false
+	}
+	return strings.TrimSuffix(base, Ext), true
+}
+
+// invalidFile is a job file that cannot be used as it is.
+type invalidFile struct{ err error }
+
+func (e *invalidFile) Error() string { return e.err.Error() }
+
+func invalid(format string, args ...any) error { return &invalidFile{fmt.Errorf(format, args...)} }
+
+type dirFile struct {
+	name string
+	info fs.FileInfo
+}
+
+func (c *Catalog) sync(ctx context.Context) (bool, error) {
+	entries, err := os.ReadDir(c.dir)
+	if err != nil {
+		return false, err
+	}
+	indexed, err := c.store.IndexedFiles(ctx)
+	if err != nil {
+		return false, err
+	}
+	byName := map[string]store.IndexedFile{}
+	for _, ix := range indexed {
+		byName[ix.Name] = ix
+	}
+
+	var files []dirFile
+	present := map[string]bool{}
+	for _, e := range entries {
+		name, ok := jobName(e.Name())
+		if !ok || e.IsDir() {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil || !info.Mode().IsRegular() {
+			continue
+		}
+		files = append(files, dirFile{name, info})
+		present[name] = true
+	}
+
+	// owner tells which file has which ID. The files that did not change
+	// keep theirs; of the others, the first to claim an ID gets it, and a
+	// copy of a file gets a new one.
+	owner := map[int64]string{}
+	var todo []dirFile
+	for _, f := range files {
+		ix, ok := byName[f.name]
+		if ok && ix.Path == f.name+Ext && ix.Size == f.info.Size() && ix.ModTime == f.info.ModTime().UnixNano() {
+			owner[ix.ID] = f.name
+			continue
+		}
+		todo = append(todo, f)
+	}
+
+	changed := false
+	for _, f := range todo {
+		ch, err := c.load(ctx, f.name, byName, owner)
+		var bad *invalidFile
+		switch {
+		case errors.As(err, &bad):
+			c.log.Warn("job file not used", "file", c.Path(f.name), "err", bad.err)
+			if err := c.store.SetFileError(ctx, f.name, bad.Error()); err != nil {
+				return changed, err
+			}
+			if ix, ok := byName[f.name]; ok {
+				if _, taken := owner[ix.ID]; !taken {
+					owner[ix.ID] = f.name // keeps its last good definition
+				}
+			}
+			continue
+		case err != nil:
+			return changed, err
+		}
+		if err := c.store.ClearFileError(ctx, f.name); err != nil {
+			return changed, err
+		}
+		changed = changed || ch
+	}
+
+	for _, ix := range indexed {
+		if present[ix.Name] {
+			continue
+		}
+		if _, ok := owner[ix.ID]; ok {
+			continue // renamed: the entry is the new file's now
+		}
+		c.log.Info("job file removed; the job no longer runs", "job", ix.Name, "id", ix.ID)
+		if err := c.store.UnindexJob(ctx, ix.ID); err != nil {
+			return changed, err
+		}
+		changed = true
+	}
+
+	ferrs, err := c.store.FileErrors(ctx)
+	if err != nil {
+		return changed, err
+	}
+	for _, e := range ferrs {
+		if !present[e.Name] {
+			if err := c.store.ClearFileError(ctx, e.Name); err != nil {
+				return changed, err
+			}
+		}
+	}
+	return changed, nil
+}
+
+// load reads a file that changed and indexes it. It reports whether a job
+// changed; a file that cannot be used is an *invalidFile error.
+func (c *Catalog) load(ctx context.Context, name string, byName map[string]store.IndexedFile, owner map[int64]string) (bool, error) {
+	b, err := os.ReadFile(c.Path(name))
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil // removed while reading: the next sync sees it
+	}
+	if err != nil {
+		return false, invalid("%w", err)
+	}
+	f, err := c.fileOf(name, b)
+	if err != nil {
+		return false, err
+	}
+	if ix, ok := byName[name]; ok && ix.Hash == f.Hash {
+		if _, taken := owner[ix.ID]; !taken {
+			owner[ix.ID] = name
+			return false, c.store.TouchJobFile(ctx, ix.ID, f) // touched, not changed
+		}
+	}
+
+	if !ValidName(name) {
+		return false, invalid("file name %q: a job name uses a-z, 0-9, _ and -, up to 64 characters, starting with a letter or digit", name+Ext)
+	}
+	j, err := decode(name, b)
+	if err != nil {
+		return false, invalid("%w", err)
+	}
+	if err := Validate(j); err != nil {
+		return false, invalid("%w", err)
+	}
+	if j.ID < 0 {
+		return false, invalid("id %d: leave it out, and acron gives the job one", j.ID)
+	}
+	if other, ok := owner[j.ID]; ok && j.ID != 0 && other != name {
+		c.log.Info("job file has the ID of another; giving it a new one", "file", c.Path(name), "id", j.ID, "other", other)
+		j.ID = 0
+	}
+
+	// The state of the job, and whether its next run is to be computed:
+	//   - new to this machine (no ID, or an ID without a state): it runs on
+	//     schedule from now;
+	//   - indexed (maybe under another name): it keeps its state, and runs
+	//     from now when its schedule changed;
+	//   - with a state but not indexed (its file came back): it keeps its
+	//     state, and gets a next run if it runs on schedule without one.
+	var (
+		prev *store.Job
+		st   store.JobState
+	)
+	if j.ID != 0 {
+		var err error
+		if prev, err = c.store.GetJob(ctx, j.ID); err != nil && !errors.Is(err, store.ErrNotFound) {
+			return false, err
+		}
+		if st, err = c.store.GetJobState(ctx, j.ID); err != nil {
+			return false, err
+		}
+	}
+	exists := st.Exists
+	enabled, next := st.Enabled, st.NextRunAt
+	var reschedule bool
+	switch {
+	case !exists:
+		enabled, reschedule = true, true
+	case prev != nil:
+		reschedule = prev.Schedule != j.Schedule
+	default:
+		reschedule = next == nil
+	}
+	if reschedule && enabled {
+		n, err := scheduler.NextAfter(j.Schedule, c.now())
+		if err != nil {
+			return false, invalid("%w", err)
+		}
+		if n == nil {
+			return false, invalid("the time of %q has passed", j.Schedule)
+		}
+		next = n
+	}
+
+	switch {
+	case j.ID == 0:
+		id, err := c.store.NewJobID(ctx)
+		if err != nil {
+			return false, err
+		}
+		if b, err = setID(b, id); err != nil {
+			return false, invalid("%w", err)
+		}
+		if f, err = c.write(name, b); err != nil {
+			return false, err
+		}
+		j.ID = id
+	case !exists:
+		if err := c.store.EnsureJobState(ctx, j.ID); err != nil {
+			return false, err
+		}
+	}
+	owner[j.ID] = name
+	if err := c.store.IndexJob(ctx, j, f); err != nil {
+		return false, err
+	}
+	if reschedule {
+		if err := c.store.SetJobState(ctx, j.ID, enabled, next); err != nil {
+			return false, err
+		}
+	}
+	if prev == nil {
+		c.log.Info("job file read", "job", name, "id", j.ID)
+	} else {
+		c.log.Info("job file changed", "job", name, "id", j.ID)
+	}
+	return true, nil
+}
+
+// fileOf describes the content b of the file of a job as it is on disk.
+func (c *Catalog) fileOf(name string, b []byte) (store.File, error) {
+	info, err := os.Stat(c.Path(name))
+	if err != nil {
+		return store.File{}, err
+	}
+	sum := sha256.Sum256(b)
+	return store.File{
+		Path:    name + Ext,
+		Hash:    hex.EncodeToString(sum[:]),
+		Size:    info.Size(),
+		ModTime: info.ModTime().UnixNano(),
+	}, nil
+}
+
+// write replaces the file of a job with b at once: a reader sees the old
+// content or the new one, never a part.
+func (c *Catalog) write(name string, b []byte) (store.File, error) {
+	tmp, err := os.CreateTemp(c.dir, "."+name+".*.tmp")
+	if err != nil {
+		return store.File{}, err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(b); err != nil {
+		tmp.Close()
+		return store.File{}, err
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return store.File{}, err
+	}
+	if err := tmp.Close(); err != nil {
+		return store.File{}, err
+	}
+	if err := os.Chmod(tmp.Name(), 0o600); err != nil {
+		return store.File{}, err
+	}
+	if err := os.Rename(tmp.Name(), c.Path(name)); err != nil {
+		return store.File{}, err
+	}
+	return c.fileOf(name, b)
+}
+
+// Create writes the file of a new, validated job and indexes it with its
+// state (Enabled, NextRunAt). It fills in the ID and the times.
+func (c *Catalog) Create(ctx context.Context, j *store.Job) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, err := os.Lstat(c.Path(j.Name)); err == nil {
+		return ErrExists
+	}
+	if _, err := c.store.GetJobByName(ctx, j.Name); err == nil {
+		return ErrExists
+	} else if !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
+	id, err := c.store.NewJobID(ctx)
+	if err != nil {
+		return err
+	}
+	j.ID = id
+	b, err := encode(j, nil)
+	if err == nil {
+		var f store.File
+		if f, err = c.write(j.Name, b); err == nil {
+			err = c.store.IndexJob(ctx, j, f)
+		}
+	}
+	if err == nil {
+		err = c.store.SetJobState(ctx, id, j.Enabled, j.NextRunAt)
+	}
+	if err != nil {
+		os.Remove(c.Path(j.Name))
+		c.store.DeleteJob(ctx, id)
+		return err
+	}
+	return c.reload(ctx, j)
+}
+
+// Update writes the definition of a validated job to its file and the index.
+// It does not change the state; the caller saves that with SetJobState. It
+// returns ErrChanged when the file changed on disk since it was indexed, and
+// reads the file again.
+func (c *Catalog) Update(ctx context.Context, j *store.Job) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	ix, err := c.store.IndexedFileOf(ctx, j.ID)
+	if err != nil {
+		return err
+	}
+	old, err := os.ReadFile(c.Path(j.Name))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if sum := sha256.Sum256(old); err != nil || hex.EncodeToString(sum[:]) != ix.Hash {
+		if _, err := c.sync(ctx); err != nil {
+			c.log.Error("read job files", "err", err)
+		}
+		return ErrChanged
+	}
+	b, err := encode(j, old)
+	if err != nil {
+		return err
+	}
+	f, err := c.write(j.Name, b)
+	if err != nil {
+		return err
+	}
+	if err := c.store.IndexJob(ctx, j, f); err != nil {
+		return err
+	}
+	return c.store.ClearFileError(ctx, j.Name)
+}
+
+// Delete removes the file of a job, and the job with its state and runs.
+func (c *Catalog) Delete(ctx context.Context, j *store.Job) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if err := os.Remove(c.Path(j.Name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if err := c.store.ClearFileError(ctx, j.Name); err != nil {
+		return err
+	}
+	return c.store.DeleteJob(ctx, j.ID)
+}
+
+func (c *Catalog) reload(ctx context.Context, j *store.Job) error {
+	got, err := c.store.GetJob(ctx, j.ID)
+	if err != nil {
+		return err
+	}
+	*j = *got
+	return nil
+}

@@ -1,0 +1,409 @@
+package catalog
+
+import (
+	"context"
+	"errors"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/ikawaha/acron/internal/store"
+)
+
+var now = time.Date(2026, 11, 26, 12, 0, 0, 0, time.Local)
+
+func newTestCatalog(t *testing.T) (*Catalog, *store.Store) {
+	t.Helper()
+	dir := t.TempDir()
+	st, err := store.Open(filepath.Join(dir, "acron.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	jobs := filepath.Join(dir, "jobs")
+	if err := os.Mkdir(jobs, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	c := New(jobs, st, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	c.now = func() time.Time { return now }
+	return c, st
+}
+
+// put writes a job file as a user would, and makes its time differ from the
+// one the index saw, as a later write would.
+func put(t *testing.T, c *Catalog, name, content string) {
+	t.Helper()
+	p := c.Path(name)
+	var old time.Time
+	if fi, err := os.Stat(p); err == nil {
+		old = fi.ModTime()
+	}
+	if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if fi, _ := os.Stat(p); !fi.ModTime().After(old) {
+		later := old.Add(time.Second)
+		os.Chtimes(p, later, later)
+	}
+}
+
+func read(t *testing.T, c *Catalog, name string) string {
+	t.Helper()
+	b, err := os.ReadFile(c.Path(name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func mustSync(t *testing.T, c *Catalog) {
+	t.Helper()
+	if err := c.Sync(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func job(t *testing.T, st *store.Store, name string) *store.Job {
+	t.Helper()
+	j, err := st.GetJobByName(context.Background(), name)
+	if err != nil {
+		t.Fatalf("job %s: %v", name, err)
+	}
+	return j
+}
+
+func fileError(t *testing.T, st *store.Store, name string) string {
+	t.Helper()
+	errs, err := st.FileErrors(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range errs {
+		if e.Name == name {
+			return e.Error
+		}
+	}
+	return ""
+}
+
+func spec(t *testing.T, schedule string) string {
+	return "# checks the weather\nkind: command\nschedule: \"" + schedule + "\"\nworkdir: " + t.TempDir() + "\ncommand: |\n  echo one\n  echo two\n"
+}
+
+func TestDecode(t *testing.T) {
+	t.Run("defaults", func(t *testing.T) {
+		j, err := decode("a", []byte("kind: command\nschedule: '@daily'\nworkdir: /tmp\ncommand: true\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if j.Name != "a" || j.ID != 0 || j.TimeoutSec != 1800 || j.CatchUp != store.CatchUpOnce {
+			t.Errorf("job = %+v", j)
+		}
+	})
+	for _, tc := range []struct{ name, content, want string }{
+		{"empty", "", "empty"},
+		{"unknown field", "kind: command\nschedul: '@daily'\n", "schedul"},
+		{"timeout format", "timeout: 30\n", "duration"},
+		{"timeout seconds", "timeout: 90s\n", "whole minutes"},
+		{"timeout too long", "timeout: 25h\n", "whole minutes"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := decode("a", []byte(tc.content))
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("err = %v, want one about %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestEncode(t *testing.T) {
+	j := &store.Job{
+		ID: 7, Name: "a", Kind: store.KindPrompt, Schedule: "0 9 * * *", Workdir: "/tmp", Prompt: "line 1\nline 2\n",
+		AllowedTools: []string{"Read"}, TimeoutSec: 5400, CatchUp: store.CatchUpSkip,
+	}
+	b, err := encode(j, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"id: 7\n", "timeout: 1h30m\n", "prompt: |\n  line 1\n  line 2\n"} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("file lacks %q:\n%s", want, b)
+		}
+	}
+	got, err := decode("a", b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.ID != 7 || got.Prompt != j.Prompt || got.TimeoutSec != 5400 || got.CatchUp != store.CatchUpSkip || got.AllowedTools[0] != "Read" {
+		t.Errorf("round trip = %+v", got)
+	}
+
+	t.Run("keeps comments and order", func(t *testing.T) {
+		old := "# my job\nschedule: \"0 9 * * *\" # every morning\nkind: prompt\nid: 7\nworkdir: /tmp\nprompt: hi\nmodel: opus\n"
+		j := &store.Job{ID: 7, Name: "a", Kind: store.KindPrompt, Schedule: "0 10 * * *", Workdir: "/tmp", Prompt: "hi",
+			TimeoutSec: 1800, CatchUp: store.CatchUpOnce}
+		b, err := encode(j, []byte(old))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := string(b)
+		for _, want := range []string{"# my job\n", "schedule: \"0 10 * * *\" # every morning\n"} {
+			if !strings.Contains(s, want) {
+				t.Errorf("file lacks %q:\n%s", want, s)
+			}
+		}
+		if strings.Contains(s, "model") {
+			t.Errorf("a field left out is still there:\n%s", s)
+		}
+		if strings.Index(s, "schedule") > strings.Index(s, "kind") {
+			t.Errorf("the order changed:\n%s", s)
+		}
+	})
+}
+
+func TestSyncNewFile(t *testing.T) {
+	c, st := newTestCatalog(t)
+	put(t, c, "weather", spec(t, "0 13 * * *"))
+	mustSync(t, c)
+
+	j := job(t, st, "weather")
+	if j.ID == 0 || !j.Enabled || j.NextRunAt == nil || !j.NextRunAt.Equal(now.Add(time.Hour)) {
+		t.Errorf("job = %+v", j)
+	}
+	if j.Command != "echo one\necho two\n" {
+		t.Errorf("command = %q", j.Command)
+	}
+	// The ID is written in the file, and the comment stays.
+	s := read(t, c, "weather")
+	if !strings.HasPrefix(s, "# checks the weather\nid: ") {
+		t.Errorf("file:\n%s", s)
+	}
+
+	// Read again, nothing changes: the write of the ID is known.
+	changed := false
+	c.OnChange(func() { changed = true })
+	mustSync(t, c)
+	if changed {
+		t.Error("a sync without changes reported a change")
+	}
+}
+
+func TestSyncChange(t *testing.T) {
+	c, st := newTestCatalog(t)
+	ctx := context.Background()
+	put(t, c, "weather", spec(t, "0 13 * * *"))
+	mustSync(t, c)
+	j := job(t, st, "weather")
+
+	// A change of the description keeps the next run, even when it is due.
+	due := now.Add(-time.Minute)
+	if err := st.SetNextRun(ctx, j.ID, &due); err != nil {
+		t.Fatal(err)
+	}
+	put(t, c, "weather", strings.Replace(read(t, c, "weather"), "kind:", "description: sunny\nkind:", 1))
+	mustSync(t, c)
+	got := job(t, st, "weather")
+	if got.Description != "sunny" || !got.NextRunAt.Equal(due) {
+		t.Errorf("after a new description: %+v", got)
+	}
+
+	// A change of the schedule computes the next run from now.
+	put(t, c, "weather", strings.Replace(read(t, c, "weather"), "0 13 * * *", "0 15 * * *", 1))
+	mustSync(t, c)
+	got = job(t, st, "weather")
+	if got.ID != j.ID || !got.NextRunAt.Equal(now.Add(3*time.Hour)) {
+		t.Errorf("after a new schedule: %+v", got)
+	}
+
+	// A paused job stays paused.
+	if err := st.SetJobState(ctx, j.ID, false, nil); err != nil {
+		t.Fatal(err)
+	}
+	put(t, c, "weather", strings.Replace(read(t, c, "weather"), "0 15 * * *", "0 16 * * *", 1))
+	mustSync(t, c)
+	if got := job(t, st, "weather"); got.Enabled || got.NextRunAt != nil || got.Schedule != "0 16 * * *" {
+		t.Errorf("paused job after a new schedule: %+v", got)
+	}
+}
+
+func TestSyncInvalid(t *testing.T) {
+	c, st := newTestCatalog(t)
+	put(t, c, "weather", spec(t, "0 13 * * *"))
+	mustSync(t, c)
+	good := read(t, c, "weather")
+
+	// A broken file: the job keeps its last good definition.
+	put(t, c, "weather", strings.Replace(good, "0 13 * * *", "every morning", 1))
+	mustSync(t, c)
+	if got := job(t, st, "weather"); got.Schedule != "0 13 * * *" {
+		t.Errorf("schedule = %q, want the last good one", got.Schedule)
+	}
+	if e := fileError(t, st, "weather"); !strings.Contains(e, "every morning") {
+		t.Errorf("file error = %q", e)
+	}
+
+	// Fixed: the error goes away.
+	put(t, c, "weather", strings.Replace(good, "0 13 * * *", "0 14 * * *", 1))
+	mustSync(t, c)
+	if got := job(t, st, "weather"); got.Schedule != "0 14 * * *" {
+		t.Errorf("schedule = %q after the fix", got.Schedule)
+	}
+	if e := fileError(t, st, "weather"); e != "" {
+		t.Errorf("file error = %q after the fix", e)
+	}
+
+	// A new file that is broken, and one with a bad name: errors, no jobs.
+	put(t, c, "broken", "kind: [\n")
+	put(t, c, "Bad Name", spec(t, "@daily"))
+	put(t, c, "past", spec(t, "@once 2026-11-26T11:00"))
+	mustSync(t, c)
+	for _, name := range []string{"broken", "Bad Name", "past"} {
+		if e := fileError(t, st, name); e == "" {
+			t.Errorf("%s: no file error", name)
+		}
+		if _, err := st.GetJobByName(context.Background(), name); !errors.Is(err, store.ErrNotFound) {
+			t.Errorf("%s: indexed", name)
+		}
+	}
+
+	// Removed, the errors of the files go too.
+	os.Remove(c.Path("broken"))
+	mustSync(t, c)
+	if e := fileError(t, st, "broken"); e != "" {
+		t.Errorf("error of a removed file = %q", e)
+	}
+}
+
+func TestSyncRemoveAndRestore(t *testing.T) {
+	c, st := newTestCatalog(t)
+	ctx := context.Background()
+	put(t, c, "weather", spec(t, "0 13 * * *"))
+	mustSync(t, c)
+	j := job(t, st, "weather")
+	if err := st.CreateRun(ctx, &store.Run{JobID: j.ID, Trigger: store.TriggerManual, Status: store.StatusSuccess, StartedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	content := read(t, c, "weather")
+
+	os.Remove(c.Path("weather"))
+	mustSync(t, c)
+	if _, err := st.GetJobByName(ctx, "weather"); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("a removed file is still indexed: %v", err)
+	}
+
+	// Back, with its ID: the job has its runs again.
+	put(t, c, "weather", content)
+	mustSync(t, c)
+	got := job(t, st, "weather")
+	if got.ID != j.ID || !got.Enabled || got.NextRunAt == nil {
+		t.Errorf("restored job = %+v", got)
+	}
+	if runs, _ := st.ListRuns(ctx, j.ID, 10); len(runs) != 1 {
+		t.Errorf("runs of the restored job = %d, want 1", len(runs))
+	}
+}
+
+func TestSyncRenameAndCopy(t *testing.T) {
+	c, st := newTestCatalog(t)
+	ctx := context.Background()
+	put(t, c, "weather", spec(t, "0 13 * * *"))
+	mustSync(t, c)
+	j := job(t, st, "weather")
+
+	// Renamed: the same job under the new name.
+	if err := os.Rename(c.Path("weather"), c.Path("forecast")); err != nil {
+		t.Fatal(err)
+	}
+	mustSync(t, c)
+	if got := job(t, st, "forecast"); got.ID != j.ID {
+		t.Errorf("renamed job ID = %d, want %d", got.ID, j.ID)
+	}
+	if _, err := st.GetJobByName(ctx, "weather"); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("the old name is still indexed: %v", err)
+	}
+
+	// Copied: the copy is another job, with an ID of its own.
+	put(t, c, "forecast-2", read(t, c, "forecast"))
+	mustSync(t, c)
+	orig, cp := job(t, st, "forecast"), job(t, st, "forecast-2")
+	if orig.ID != j.ID || cp.ID == j.ID {
+		t.Errorf("IDs: original %d, copy %d; want %d and another", orig.ID, cp.ID, j.ID)
+	}
+	if !strings.Contains(read(t, c, "forecast-2"), "id: "+strconv.FormatInt(cp.ID, 10)+"\n") {
+		t.Errorf("the copy's file does not have its new ID:\n%s", read(t, c, "forecast-2"))
+	}
+}
+
+func TestWrites(t *testing.T) {
+	c, st := newTestCatalog(t)
+	ctx := context.Background()
+	next := now.Add(time.Hour)
+	j := &store.Job{Name: "weather", Kind: store.KindCommand, Schedule: "0 13 * * *", Command: "true",
+		Workdir: t.TempDir(), TimeoutSec: 1800, CatchUp: store.CatchUpOnce, Enabled: true, NextRunAt: &next}
+	if err := c.Create(ctx, j); err != nil {
+		t.Fatal(err)
+	}
+	if j.ID == 0 || !j.Enabled || !j.NextRunAt.Equal(next) {
+		t.Errorf("created = %+v", j)
+	}
+	if err := c.Create(ctx, &store.Job{Name: "weather"}); !errors.Is(err, ErrExists) {
+		t.Errorf("create again: err = %v, want ErrExists", err)
+	}
+
+	// The user adds a comment; an update from the API keeps it.
+	put(t, c, "weather", "# mine\n"+read(t, c, "weather"))
+	mustSync(t, c)
+	j = job(t, st, "weather")
+	j.Command = "echo hi"
+	if err := c.Update(ctx, j); err != nil {
+		t.Fatal(err)
+	}
+	s := read(t, c, "weather")
+	if d, err := decode("weather", []byte(s)); err != nil || !strings.HasPrefix(s, "# mine\n") || d.Command != "echo hi" {
+		t.Errorf("file after update (%v):\n%s", err, s)
+	}
+
+	// The file changed on disk and was not read yet: the update is refused,
+	// and the file is read.
+	put(t, c, "weather", strings.Replace(read(t, c, "weather"), "echo hi", "echo disk", 1))
+	j.Command = "echo api"
+	if err := c.Update(ctx, j); !errors.Is(err, ErrChanged) {
+		t.Errorf("update over a change on disk: err = %v, want ErrChanged", err)
+	}
+	if got := job(t, st, "weather"); got.Command != "echo disk" {
+		t.Errorf("command = %q, want the one on disk", got.Command)
+	}
+
+	if err := c.Delete(ctx, j); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(c.Path("weather")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("file after delete: %v", err)
+	}
+	if state, _ := st.GetJobState(ctx, j.ID); state.Exists {
+		t.Error("state after delete")
+	}
+}
+
+func TestWatch(t *testing.T) {
+	c, st := newTestCatalog(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	changed := make(chan struct{}, 10)
+	c.OnChange(func() { changed <- struct{}{} })
+	go c.Watch(ctx)
+	time.Sleep(100 * time.Millisecond) // let it start watching
+
+	put(t, c, "weather", spec(t, "0 13 * * *"))
+	select {
+	case <-changed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("a new file was not read")
+	}
+	job(t, st, "weather")
+}

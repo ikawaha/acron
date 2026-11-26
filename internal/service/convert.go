@@ -18,7 +18,9 @@ const (
 	stateDone    = "done"
 )
 
-func (s *Service) toJob(j *store.Job, last *store.Run) *genjobs.Job {
+// toJob describes a job with its latest run and the error of its file, if
+// ferrs (by job name) has one.
+func (s *Service) toJob(j *store.Job, last *store.Run, ferrs map[string]store.FileError) *genjobs.Job {
 	res := &genjobs.Job{
 		Name:           j.Name,
 		Description:    optional(j.Description),
@@ -43,6 +45,9 @@ func (s *Service) toJob(j *store.Job, last *store.Run) *genjobs.Job {
 	}
 	if last != nil {
 		res.LastRun = s.toRun(last)
+	}
+	if e, ok := ferrs[j.Name]; ok {
+		res.FileError = &e.Error
 	}
 	return res
 }

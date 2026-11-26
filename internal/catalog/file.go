@@ -1,0 +1,235 @@
+package catalog
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"regexp"
+	"time"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/ikawaha/acron/internal/store"
+)
+
+// Ext is the extension of a job file. The name of the file without it is the
+// name of the job.
+const Ext = ".yaml"
+
+// namePattern is what a job name, and so a file name, may be.
+var namePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
+
+// ValidName reports whether a job name may be used, also as a file name.
+func ValidName(name string) bool { return namePattern.MatchString(name) }
+
+// jobFile is the content of a job file. The order of the fields is the order
+// in which a new file lists them.
+type jobFile struct {
+	ID             int64    `yaml:"id,omitempty"`
+	Description    string   `yaml:"description,omitempty"`
+	Kind           string   `yaml:"kind"`
+	Schedule       string   `yaml:"schedule"`
+	CatchUp        string   `yaml:"catch_up,omitempty"`
+	Timeout        string   `yaml:"timeout,omitempty"`
+	Workdir        string   `yaml:"workdir"`
+	Model          string   `yaml:"model,omitempty"`
+	PermissionMode string   `yaml:"permission_mode,omitempty"`
+	AllowedTools   []string `yaml:"allowed_tools,omitempty"`
+	Command        string   `yaml:"command,omitempty"`
+	Prompt         string   `yaml:"prompt,omitempty"`
+}
+
+// Defaults of the fields a file may leave out.
+const (
+	defaultTimeout = 30 * time.Minute
+	maxTimeout     = 24 * time.Hour
+)
+
+// decode reads a job file. The job is named after the file; its ID is 0 when
+// the file has none. It does not validate the job beyond the format.
+func decode(name string, b []byte) (*store.Job, error) {
+	var f jobFile
+	dec := yaml.NewDecoder(bytes.NewReader(b))
+	dec.KnownFields(true)
+	if err := dec.Decode(&f); err != nil {
+		if errors.Is(err, io.EOF) {
+			return nil, errors.New("the file is empty")
+		}
+		return nil, err
+	}
+	timeout := defaultTimeout
+	if f.Timeout != "" {
+		d, err := time.ParseDuration(f.Timeout)
+		if err != nil {
+			return nil, fmt.Errorf("timeout %q: write it as a duration such as 30m or 2h", f.Timeout)
+		}
+		timeout = d
+	}
+	if timeout < time.Minute || timeout > maxTimeout || timeout%time.Minute != 0 {
+		return nil, fmt.Errorf("timeout %q: give whole minutes from 1m to 24h", f.Timeout)
+	}
+	catchUp := f.CatchUp
+	if catchUp == "" {
+		catchUp = store.CatchUpOnce
+	}
+	return &store.Job{
+		ID:             f.ID,
+		Name:           name,
+		Description:    f.Description,
+		Schedule:       f.Schedule,
+		Kind:           f.Kind,
+		Prompt:         f.Prompt,
+		Command:        f.Command,
+		Workdir:        f.Workdir,
+		AllowedTools:   f.AllowedTools,
+		PermissionMode: f.PermissionMode,
+		Model:          f.Model,
+		TimeoutSec:     int(timeout / time.Second),
+		CatchUp:        catchUp,
+	}, nil
+}
+
+func toFile(j *store.Job) jobFile {
+	return jobFile{
+		ID:             j.ID,
+		Description:    j.Description,
+		Kind:           j.Kind,
+		Schedule:       j.Schedule,
+		Workdir:        j.Workdir,
+		Model:          j.Model,
+		PermissionMode: j.PermissionMode,
+		AllowedTools:   j.AllowedTools,
+		Command:        j.Command,
+		Prompt:         j.Prompt,
+		CatchUp:        j.CatchUp,
+		Timeout:        formatTimeout(time.Duration(j.TimeoutSec) * time.Second),
+	}
+}
+
+// formatTimeout writes a timeout of whole minutes as 30m, 2h or 1h30m.
+func formatTimeout(d time.Duration) string {
+	h, m := int(d/time.Hour), int(d%time.Hour/time.Minute)
+	switch {
+	case h == 0:
+		return fmt.Sprintf("%dm", m)
+	case m == 0:
+		return fmt.Sprintf("%dh", h)
+	}
+	return fmt.Sprintf("%dh%dm", h, m)
+}
+
+// encode writes a job as a file. Given the content of the file it replaces,
+// it changes only the fields that differ, so that comments and the order the
+// user gave stay.
+func encode(j *store.Job, old []byte) ([]byte, error) {
+	var fresh yaml.Node
+	if err := fresh.Encode(toFile(j)); err != nil {
+		return nil, err
+	}
+	doc := &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{&fresh}}
+	if len(old) > 0 {
+		var prev yaml.Node
+		if err := yaml.Unmarshal(old, &prev); err == nil && len(prev.Content) == 1 && prev.Content[0].Kind == yaml.MappingNode {
+			merge(prev.Content[0], &fresh)
+			doc = &prev
+		}
+	}
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(doc); err != nil {
+		return nil, err
+	}
+	if err := enc.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// merge makes the mapping dst hold the keys and values of src: it replaces
+// the values that differ, appends the new keys and removes the keys src does
+// not have. The keys it keeps keep their comments and their order.
+func merge(dst, src *yaml.Node) {
+	want := map[string]*yaml.Node{}
+	var order []string
+	for i := 0; i+1 < len(src.Content); i += 2 {
+		k := src.Content[i].Value
+		want[k] = src.Content[i+1]
+		order = append(order, k)
+	}
+	seen := map[string]bool{}
+	content := dst.Content[:0:0]
+	for i := 0; i+1 < len(dst.Content); i += 2 {
+		k, v := dst.Content[i], dst.Content[i+1]
+		nv, ok := want[k.Value]
+		if !ok {
+			continue
+		}
+		seen[k.Value] = true
+		if !sameValue(v, nv) {
+			nv.HeadComment, nv.LineComment, nv.FootComment = v.HeadComment, v.LineComment, v.FootComment
+			if v.Kind == yaml.ScalarNode && nv.Kind == yaml.ScalarNode && nv.Tag == "!!str" {
+				nv.Style = v.Style // the quotes the user chose
+			}
+			v = nv
+		}
+		content = append(content, k, v)
+	}
+	for i, k := range order {
+		if seen[k] {
+			continue
+		}
+		content = append(content, src.Content[2*i], src.Content[2*i+1])
+	}
+	dst.Content = content
+}
+
+// sameValue reports whether two nodes hold the same data, whatever their style.
+func sameValue(a, b *yaml.Node) bool {
+	var va, vb any
+	if a.Decode(&va) != nil || b.Decode(&vb) != nil {
+		return false
+	}
+	ba, err1 := yaml.Marshal(va)
+	bb, err2 := yaml.Marshal(vb)
+	return err1 == nil && err2 == nil && bytes.Equal(ba, bb)
+}
+
+// setID writes the ID into the content of a file, keeping the rest of it.
+func setID(b []byte, id int64) ([]byte, error) {
+	var doc yaml.Node
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		return nil, err
+	}
+	if len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode {
+		return nil, errors.New("the file is not a mapping")
+	}
+	m := doc.Content[0]
+	v := &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!int", Value: fmt.Sprint(id)}
+	found := false
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == "id" {
+			m.Content[i+1] = v
+			found = true
+		}
+	}
+	if !found {
+		k := &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "id"}
+		if len(m.Content) > 0 {
+			// The comment at the top of the file stays at the top.
+			k.HeadComment, m.Content[0].HeadComment = m.Content[0].HeadComment, ""
+		}
+		m.Content = append([]*yaml.Node{k, v}, m.Content...)
+	}
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(&doc); err != nil {
+		return nil, err
+	}
+	if err := enc.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}

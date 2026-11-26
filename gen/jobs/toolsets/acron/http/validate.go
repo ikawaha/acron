@@ -278,6 +278,13 @@ func ValidateListJobsResultTransport(body *ListJobsResultTransport) (err error) 
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	for _, e := range body.FileErrors {
+		if e != nil {
+			if err2 := ValidateFileErrorTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
 	return
 }
 
@@ -571,6 +578,26 @@ func ValidateUpdateJobResultTransport(body *UpdateJobResultTransport) (err error
 	}
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateFileErrorTransport runs the validations defined on FileErrorTransport.
+func ValidateFileErrorTransport(body *FileErrorTransport) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.File == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("file", "body"))
+	}
+	if body.Error == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("error", "body"))
+	}
+	if body.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if body.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *body.At, goa.FormatDateTime))
 	}
 	return
 }

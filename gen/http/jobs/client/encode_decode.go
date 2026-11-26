@@ -1131,6 +1131,7 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 		NextRunAt:      v.NextRunAt,
 		CreatedAt:      *v.CreatedAt,
 		UpdatedAt:      *v.UpdatedAt,
+		FileError:      v.FileError,
 	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
@@ -1172,6 +1173,19 @@ func unmarshalStateCountsResponseBodyToJobsStateCounts(v *StateCountsResponseBod
 		Idle:    *v.Idle,
 		Paused:  *v.Paused,
 		Done:    *v.Done,
+	}
+
+	return res
+}
+
+// unmarshalFileErrorResponseBodyToJobsFileError builds a value of type
+// *jobs.FileError from a value of type *FileErrorResponseBody.
+func unmarshalFileErrorResponseBodyToJobsFileError(v *FileErrorResponseBody) *jobs.FileError {
+	res := &jobs.FileError{
+		Name:  *v.Name,
+		File:  *v.File,
+		Error: *v.Error,
+		At:    *v.At,
 	}
 
 	return res

@@ -1,0 +1,306 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+)
+
+// Job is a scheduled task: its definition, from its file, with its state.
+type Job struct {
+	ID             int64
+	Name           string
+	Description    string
+	Schedule       string
+	Kind           string
+	Prompt         string
+	Command        string
+	Workdir        string
+	AllowedTools   []string
+	PermissionMode string
+	Model          string
+	TimeoutSec     int
+	CatchUp        string
+
+	// State, which the file does not hold.
+	Enabled   bool
+	NextRunAt *time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time // when the definition last changed
+}
+
+// File identifies the content of a job file, to tell whether it changed
+// since it was indexed.
+type File struct {
+	Path    string // relative to the jobs directory
+	Hash    string // SHA-256 of the content, hex
+	Size    int64
+	ModTime int64 // Unix nanoseconds
+}
+
+// IndexedFile is a job file as the index last saw it.
+type IndexedFile struct {
+	ID   int64
+	Name string
+	File
+}
+
+const jobColumns = `j.id, j.name, j.description, j.schedule, j.kind, j.prompt, j.command, j.workdir, j.allowed_tools,
+	j.permission_mode, j.model, j.timeout_sec, j.catch_up, st.enabled, st.next_run_at, st.created_at, j.updated_at`
+
+const jobsFrom = ` FROM jobs j JOIN job_state st ON st.id = j.id`
+
+func scanJob(row scanner) (*Job, error) {
+	var (
+		j       Job
+		tools   string
+		enabled int
+		next    sql.NullInt64
+		created int64
+		updated int64
+	)
+	err := row.Scan(&j.ID, &j.Name, &j.Description, &j.Schedule, &j.Kind, &j.Prompt, &j.Command, &j.Workdir,
+		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &enabled, &next, &created, &updated)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal([]byte(tools), &j.AllowedTools); err != nil {
+		return nil, fmt.Errorf("job %s: allowed_tools: %w", j.Name, err)
+	}
+	j.Enabled = enabled != 0
+	j.NextRunAt = fromNull(next)
+	j.CreatedAt = time.Unix(created, 0)
+	j.UpdatedAt = time.Unix(updated, 0)
+	return &j, nil
+}
+
+// NewJobID gives out a new job ID, with the state of a paused job that has
+// no entry in the index yet. The catalog uses it to write the ID in a file
+// before the file is indexed.
+func (s *Store) NewJobID(ctx context.Context) (int64, error) {
+	res, err := s.db.ExecContext(ctx, `INSERT INTO job_state (enabled, created_at) VALUES (0, ?)`, time.Now().Unix())
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
+// JobState is the state of a job, which its file does not hold.
+type JobState struct {
+	Exists    bool // false for an ID that has no state
+	Enabled   bool
+	NextRunAt *time.Time
+}
+
+// GetJobState returns the state of a job, which may have no file.
+func (s *Store) GetJobState(ctx context.Context, id int64) (JobState, error) {
+	var (
+		enabled int
+		next    sql.NullInt64
+	)
+	err := s.db.QueryRowContext(ctx, `SELECT enabled, next_run_at FROM job_state WHERE id=?`, id).Scan(&enabled, &next)
+	if errors.Is(err, sql.ErrNoRows) {
+		return JobState{}, nil
+	}
+	if err != nil {
+		return JobState{}, err
+	}
+	return JobState{Exists: true, Enabled: enabled != 0, NextRunAt: fromNull(next)}, nil
+}
+
+// EnsureJobState gives a job ID that came with a file a state, of a paused
+// job, unless it has one.
+func (s *Store) EnsureJobState(ctx context.Context, id int64) error {
+	_, err := s.db.ExecContext(ctx, `INSERT OR IGNORE INTO job_state (id, enabled, created_at) VALUES (?, 0, ?)`,
+		id, time.Now().Unix())
+	return err
+}
+
+// IndexJob saves the definition of a job, read from its file, in the index.
+// The job keeps its state. It replaces the entry of another job with the
+// same name (a file whose ID was changed).
+func (s *Store) IndexJob(ctx context.Context, j *Job, f File) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := putIndex(ctx, tx, j, f, time.Now()); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func putIndex(ctx context.Context, tx *sql.Tx, j *Job, f File, now time.Time) error {
+	tools, err := json.Marshal(nonNil(j.AllowedTools))
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM jobs WHERE name=? AND id<>?`, j.Name, j.ID); err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO jobs (id, name, description, schedule, kind, prompt, command,
+		workdir, allowed_tools, permission_mode, model, timeout_sec, catch_up,
+		file_path, file_hash, file_size, file_mtime, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		j.ID, j.Name, j.Description, j.Schedule, j.Kind, j.Prompt, j.Command, j.Workdir, string(tools),
+		j.PermissionMode, j.Model, j.TimeoutSec, j.CatchUp, f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
+	if err != nil {
+		return err
+	}
+	j.UpdatedAt = time.Unix(now.Unix(), 0)
+	return nil
+}
+
+// TouchJobFile records that the file of a job changed its size or time but
+// not its content, so that it is not read again.
+func (s *Store) TouchJobFile(ctx context.Context, id int64, f File) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE jobs SET file_path=?, file_hash=?, file_size=?, file_mtime=? WHERE id=?`,
+		f.Path, f.Hash, f.Size, f.ModTime, id)
+	return err
+}
+
+// UnindexJob removes a job whose file went away from the index. Its state and
+// runs stay, for a file with the same ID that may come back.
+func (s *Store) UnindexJob(ctx context.Context, id int64) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM jobs WHERE id=?`, id)
+	return err
+}
+
+// IndexedFileOf returns the file of an indexed job.
+func (s *Store) IndexedFileOf(ctx context.Context, id int64) (IndexedFile, error) {
+	var f IndexedFile
+	err := s.db.QueryRowContext(ctx, `SELECT id, name, file_path, file_hash, file_size, file_mtime FROM jobs WHERE id=?`,
+		id).Scan(&f.ID, &f.Name, &f.Path, &f.Hash, &f.Size, &f.ModTime)
+	if errors.Is(err, sql.ErrNoRows) {
+		return f, ErrNotFound
+	}
+	return f, err
+}
+
+// IndexedFiles returns the files of the indexed jobs.
+func (s *Store) IndexedFiles(ctx context.Context) ([]IndexedFile, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, name, file_path, file_hash, file_size, file_mtime FROM jobs`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var files []IndexedFile
+	for rows.Next() {
+		var f IndexedFile
+		if err := rows.Scan(&f.ID, &f.Name, &f.Path, &f.Hash, &f.Size, &f.ModTime); err != nil {
+			return nil, err
+		}
+		files = append(files, f)
+	}
+	return files, rows.Err()
+}
+
+// SetJobState saves whether a job runs on schedule and when it runs next.
+func (s *Store) SetJobState(ctx context.Context, id int64, enabled bool, next *time.Time) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE job_state SET enabled=?, next_run_at=? WHERE id=?`,
+		boolInt(enabled), toNull(next), id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// SetNextRun updates only the next run time of a job.
+func (s *Store) SetNextRun(ctx context.Context, id int64, next *time.Time) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE job_state SET next_run_at=? WHERE id=?`, toNull(next), id)
+	return err
+}
+
+// DeleteJob deletes a job: its state, its runs and its entry in the index.
+func (s *Store) DeleteJob(ctx context.Context, id int64) error {
+	res, err := s.db.ExecContext(ctx, `DELETE FROM job_state WHERE id=?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// GetJob returns an indexed job by ID.
+func (s *Store) GetJob(ctx context.Context, id int64) (*Job, error) {
+	return scanJob(s.db.QueryRowContext(ctx, `SELECT `+jobColumns+jobsFrom+` WHERE j.id=?`, id))
+}
+
+// GetJobByName returns an indexed job by name.
+func (s *Store) GetJobByName(ctx context.Context, name string) (*Job, error) {
+	return scanJob(s.db.QueryRowContext(ctx, `SELECT `+jobColumns+jobsFrom+` WHERE j.name=?`, name))
+}
+
+// ListJobs returns all indexed jobs ordered by name.
+func (s *Store) ListJobs(ctx context.Context) ([]*Job, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT `+jobColumns+jobsFrom+` ORDER BY j.name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var jobs []*Job
+	for rows.Next() {
+		j, err := scanJob(rows)
+		if err != nil {
+			return nil, err
+		}
+		jobs = append(jobs, j)
+	}
+	return jobs, rows.Err()
+}
+
+// FileError is a job file that could not be read. A job indexed under the
+// same name keeps its last good definition.
+type FileError struct {
+	Name  string // job name, from the file name
+	Error string
+	At    time.Time
+}
+
+// SetFileError records why the file of a job could not be read.
+func (s *Store) SetFileError(ctx context.Context, name, msg string) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO file_errors (name, error, at) VALUES (?, ?, ?)
+		ON CONFLICT(name) DO UPDATE SET error=excluded.error, at=excluded.at WHERE error<>excluded.error`,
+		name, msg, time.Now().Unix())
+	return err
+}
+
+// ClearFileError forgets the error of a file that was read, or went away.
+func (s *Store) ClearFileError(ctx context.Context, name string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM file_errors WHERE name=?`, name)
+	return err
+}
+
+// FileErrors returns the files that could not be read, by name.
+func (s *Store) FileErrors(ctx context.Context) ([]FileError, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT name, error, at FROM file_errors ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var errs []FileError
+	for rows.Next() {
+		var (
+			e  FileError
+			at int64
+		)
+		if err := rows.Scan(&e.Name, &e.Error, &at); err != nil {
+			return nil, err
+		}
+		e.At = time.Unix(at, 0)
+		errs = append(errs, e)
+	}
+	return errs, rows.Err()
+}

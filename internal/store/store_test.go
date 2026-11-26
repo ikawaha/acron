@@ -21,7 +21,16 @@ func newJob(t *testing.T, st *Store, next time.Time) *Job {
 	t.Helper()
 	j := &Job{Name: "job", Schedule: "*/5 * * * *", Kind: KindCommand, Command: "true", Workdir: t.TempDir(),
 		TimeoutSec: 60, CatchUp: CatchUpOnce, Enabled: true, NextRunAt: &next}
-	if err := st.CreateJob(context.Background(), j); err != nil {
+	ctx := context.Background()
+	id, err := st.NewJobID(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	j.ID = id
+	if err := st.IndexJob(ctx, j, File{Path: "job.yaml"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetJobState(ctx, id, j.Enabled, j.NextRunAt); err != nil {
 		t.Fatal(err)
 	}
 	return j

@@ -16,6 +16,7 @@ import (
 
 	"github.com/kardianos/service"
 
+	"github.com/ikawaha/acron/internal/catalog"
 	"github.com/ikawaha/acron/internal/config"
 	"github.com/ikawaha/acron/internal/scheduler"
 	"github.com/ikawaha/acron/internal/server"
@@ -98,9 +99,22 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	}
 	defer st.Close()
 
+	// The job files are read before the scheduler starts, so that it sees
+	// the jobs as the files define them.
+	cat := catalog.New(cfg.JobsDir(), st, logger)
+	if n, err := cat.ImportLegacy(ctx); err != nil {
+		return fmt.Errorf("write the jobs of the database as files: %w", err)
+	} else if n > 0 {
+		logger.Info("wrote the jobs of the database as files", "count", n, "dir", cfg.JobsDir())
+	}
+	if err := cat.Sync(ctx); err != nil {
+		return fmt.Errorf("read job files: %w", err)
+	}
+
 	runner := &scheduler.Runner{LogDir: cfg.LogDir(), ClaudeBin: os.Getenv("ACRON_CLAUDE"), Log: logger}
 	sched := scheduler.New(st, runner, logger)
-	svc := jobsvc.New(st, sched, jobsvc.Options{Home: cfg.Home, LogDir: cfg.LogDir(), Version: version()})
+	cat.OnChange(sched.Wake)
+	svc := jobsvc.New(st, cat, sched, jobsvc.Options{Home: cfg.Home, LogDir: cfg.LogDir(), Version: version()})
 
 	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
@@ -115,6 +129,8 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 
 	schedDone := make(chan error, 1)
 	go func() { schedDone <- sched.Run(ctx) }()
+	watchDone := make(chan struct{})
+	go func() { cat.Watch(ctx); close(watchDone) }()
 	srvDone := make(chan error, 1)
 	go func() { srvDone <- srv.Serve(ln) }()
 
@@ -133,6 +149,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		logger.Warn("http shutdown", "err", err)
 	}
 	<-schedDone
+	<-watchDone
 	logger.Info("acron stopped")
 	return nil
 }

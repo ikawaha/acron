@@ -99,6 +99,8 @@ type ListResponseBody struct {
 	Total *int `form:"total,omitempty" json:"total,omitempty" xml:"total,omitempty"`
 	// Number of jobs in each state, without the filter
 	Counts *StateCountsResponseBody `form:"counts,omitempty" json:"counts,omitempty" xml:"counts,omitempty"`
+	// Job files that cannot be used, on every page; absent when there are none
+	FileErrors []*FileErrorResponseBody `form:"file_errors,omitempty" json:"file_errors,omitempty" xml:"file_errors,omitempty"`
 }
 
 // GetResponseBody is the type of the "jobs" service "get" endpoint HTTP
@@ -160,8 +162,11 @@ type CreateResponseBody struct {
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
 }
 
 // UpdateResponseBody is the type of the "jobs" service "update" endpoint HTTP
@@ -214,8 +219,11 @@ type UpdateResponseBody struct {
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
 }
 
 // PauseResponseBody is the type of the "jobs" service "pause" endpoint HTTP
@@ -268,8 +276,11 @@ type PauseResponseBody struct {
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
 }
 
 // ResumeResponseBody is the type of the "jobs" service "resume" endpoint HTTP
@@ -322,8 +333,11 @@ type ResumeResponseBody struct {
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
 }
 
 // RunResponseBody2 is the type of the "jobs" service "run" endpoint HTTP
@@ -684,8 +698,11 @@ type JobResponseBody struct {
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
-	// When the job was last changed
+	// When the definition of the job last changed
 	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
 }
 
 // RunResponseBody is used to define fields on response body types.
@@ -726,6 +743,18 @@ type StateCountsResponseBody struct {
 	Paused *int `form:"paused,omitempty" json:"paused,omitempty" xml:"paused,omitempty"`
 	// @once jobs whose last run succeeded
 	Done *int `form:"done,omitempty" json:"done,omitempty" xml:"done,omitempty"`
+}
+
+// FileErrorResponseBody is used to define fields on response body types.
+type FileErrorResponseBody struct {
+	// Job name, from the file name
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// Path of the file
+	File *string `form:"file,omitempty" json:"file,omitempty" xml:"file,omitempty"`
+	// Why the file cannot be used
+	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+	// When the error was found
+	At *string `form:"at,omitempty" json:"at,omitempty" xml:"at,omitempty"`
 }
 
 // NewCreateRequestBody builds the HTTP request body from the payload of the
@@ -810,6 +839,16 @@ func NewListJobListOK(body *ListResponseBody) *jobs.JobList {
 		v.Jobs[i] = unmarshalJobResponseBodyToJobsJob(val)
 	}
 	v.Counts = unmarshalStateCountsResponseBodyToJobsStateCounts(body.Counts)
+	if body.FileErrors != nil {
+		v.FileErrors = make([]*jobs.FileError, len(body.FileErrors))
+		for i, val := range body.FileErrors {
+			if val == nil {
+				v.FileErrors[i] = nil
+				continue
+			}
+			v.FileErrors[i] = unmarshalFileErrorResponseBodyToJobsFileError(val)
+		}
+	}
 
 	return v
 }
@@ -865,6 +904,7 @@ func NewCreateJobCreated(body *CreateResponseBody) *jobs.Job {
 		NextRunAt:      body.NextRunAt,
 		CreatedAt:      *body.CreatedAt,
 		UpdatedAt:      *body.UpdatedAt,
+		FileError:      body.FileError,
 	}
 	if body.AllowedTools != nil {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
@@ -927,6 +967,7 @@ func NewUpdateJobOK(body *UpdateResponseBody) *jobs.Job {
 		NextRunAt:      body.NextRunAt,
 		CreatedAt:      *body.CreatedAt,
 		UpdatedAt:      *body.UpdatedAt,
+		FileError:      body.FileError,
 	}
 	if body.AllowedTools != nil {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
@@ -1003,6 +1044,7 @@ func NewPauseJobOK(body *PauseResponseBody) *jobs.Job {
 		NextRunAt:      body.NextRunAt,
 		CreatedAt:      *body.CreatedAt,
 		UpdatedAt:      *body.UpdatedAt,
+		FileError:      body.FileError,
 	}
 	if body.AllowedTools != nil {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
@@ -1051,6 +1093,7 @@ func NewResumeJobOK(body *ResumeResponseBody) *jobs.Job {
 		NextRunAt:      body.NextRunAt,
 		CreatedAt:      *body.CreatedAt,
 		UpdatedAt:      *body.UpdatedAt,
+		FileError:      body.FileError,
 	}
 	if body.AllowedTools != nil {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
@@ -1230,6 +1273,13 @@ func ValidateListResponseBody(body *ListResponseBody) (err error) {
 	if body.Counts != nil {
 		if err2 := validateStateCountsResponseBody(body.Counts, "body.counts"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	for _, e := range body.FileErrors {
+		if e != nil {
+			if err2 := validateFileErrorResponseBody(e, "body.file_errors[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
 		}
 	}
 	return
@@ -2203,6 +2253,47 @@ func validateStateCountsResponseBody(body *StateCountsResponseBody, path string)
 	}
 	if body.Done == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("done", path))
+	}
+	return
+}
+
+// ValidateFileErrorResponseBody runs the validations defined on FileError
+func ValidateFileErrorResponseBody(body *FileErrorResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.File == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("file", "body"))
+	}
+	if body.Error == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("error", "body"))
+	}
+	if body.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if body.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *body.At, goa.FormatDateTime))
+	}
+	return
+}
+
+// validateFileErrorResponseBody checks FileError and reports errors using the
+// path supplied by its caller
+func validateFileErrorResponseBody(body *FileErrorResponseBody, path string) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", path))
+	}
+	if body.File == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("file", path))
+	}
+	if body.Error == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("error", path))
+	}
+	if body.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", path))
+	}
+	if body.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".at", *body.At, goa.FormatDateTime))
 	}
 	return
 }

@@ -22,21 +22,21 @@ func ToolSchema(name tools.Ident) (*genregistry.ToolSchema, bool) {
 	case "acron.create_job":
 		return declarations.schema8(), true
 	case "acron.delete_job":
-		return declarations.schema70(), true
+		return declarations.schema71(), true
 	case "acron.get_job":
-		return declarations.schema77(), true
+		return declarations.schema78(), true
 	case "acron.get_log":
-		return declarations.schema126(), true
+		return declarations.schema128(), true
 	case "acron.list_jobs":
-		return declarations.schema151(), true
+		return declarations.schema153(), true
 	case "acron.pause_job":
-		return declarations.schema207(), true
+		return declarations.schema216(), true
 	case "acron.resume_job":
-		return declarations.schema243(), true
+		return declarations.schema253(), true
 	case "acron.run_job":
-		return declarations.schema279(), true
+		return declarations.schema290(), true
 	case "acron.update_job":
-		return declarations.schema296(), true
+		return declarations.schema307(), true
 	default:
 		return nil, false
 	}

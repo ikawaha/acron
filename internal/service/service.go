@@ -13,6 +13,7 @@ import (
 	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
+	"github.com/ikawaha/acron/internal/catalog"
 	"github.com/ikawaha/acron/internal/scheduler"
 	"github.com/ikawaha/acron/internal/store"
 )
@@ -20,6 +21,7 @@ import (
 // Service implements genjobs.Service.
 type Service struct {
 	store     *store.Store
+	catalog   *catalog.Catalog
 	sched     *scheduler.Scheduler
 	logDir    string
 	home      string
@@ -38,9 +40,10 @@ type Options struct {
 }
 
 // New creates the service.
-func New(st *store.Store, sched *scheduler.Scheduler, o Options) *Service {
+func New(st *store.Store, cat *catalog.Catalog, sched *scheduler.Scheduler, o Options) *Service {
 	return &Service{
 		store:     st,
+		catalog:   cat,
 		sched:     sched,
 		logDir:    o.LogDir,
 		home:      o.Home,
@@ -64,7 +67,11 @@ func (s *Service) Get(ctx context.Context, p *genjobs.GetPayload) (*genjobs.JobD
 	if len(runs) > 0 {
 		last = runs[0]
 	}
-	res := &genjobs.JobDetail{Job: s.toJob(j, last), Runs: make([]*genjobs.Run, 0, len(runs))}
+	ferrs, err := s.fileErrors(ctx)
+	if err != nil {
+		return nil, err
+	}
+	res := &genjobs.JobDetail{Job: s.toJob(j, last, ferrs), Runs: make([]*genjobs.Run, 0, len(runs))}
 	for _, r := range runs {
 		res.Runs = append(res.Runs, s.toRun(r))
 	}
@@ -73,11 +80,6 @@ func (s *Service) Get(ctx context.Context, p *genjobs.GetPayload) (*genjobs.JobD
 
 // Create creates a job.
 func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job, error) {
-	if _, err := s.store.GetJobByName(ctx, p.Name); err == nil {
-		return nil, genjobs.MakeConflict(fmt.Errorf("a job named %q exists", p.Name))
-	} else if !errors.Is(err, store.ErrNotFound) {
-		return nil, err
-	}
 	j := &store.Job{
 		Name:           p.Name,
 		Description:    deref(p.Description),
@@ -93,7 +95,7 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		CatchUp:        p.CatchUp,
 		Enabled:        !p.Paused,
 	}
-	if err := validate(j); err != nil {
+	if err := catalog.Validate(j); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
 	}
 	if err := s.checkOnce(j); err != nil {
@@ -102,11 +104,13 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 	if err := s.schedule(j); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
 	}
-	if err := s.store.CreateJob(ctx, j); err != nil {
+	if err := s.catalog.Create(ctx, j); errors.Is(err, catalog.ErrExists) {
+		return nil, genjobs.MakeConflict(fmt.Errorf("a job named %q exists, or a file %s", p.Name, s.catalog.Path(p.Name)))
+	} else if err != nil {
 		return nil, err
 	}
 	s.sched.Wake()
-	return s.toJob(j, nil), nil
+	return s.toJob(j, nil, nil), nil
 }
 
 // Update changes some fields of a job.
@@ -130,7 +134,7 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	if p.TimeoutMinutes != nil {
 		j.TimeoutSec = *p.TimeoutMinutes * 60
 	}
-	if err := validate(j); err != nil {
+	if err := catalog.Validate(j); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
 	}
 	if scheduleChanged {
@@ -141,8 +145,15 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 			return nil, genjobs.MakeBadRequest(err)
 		}
 	}
-	if err := s.store.UpdateJob(ctx, j); err != nil {
+	if err := s.catalog.Update(ctx, j); errors.Is(err, catalog.ErrChanged) {
+		return nil, genjobs.MakeConflict(fmt.Errorf("the file %s changed on disk; get the job and try again", s.catalog.Path(j.Name)))
+	} else if err != nil {
 		return nil, err
+	}
+	if scheduleChanged {
+		if err := s.store.SetJobState(ctx, j.ID, j.Enabled, j.NextRunAt); err != nil {
+			return nil, err
+		}
 	}
 	s.sched.Wake()
 	return s.withLastRun(ctx, j)
@@ -155,7 +166,7 @@ func (s *Service) Delete(ctx context.Context, p *genjobs.DeletePayload) error {
 		return err
 	}
 	s.sched.Cancel(j.ID)
-	if err := s.store.DeleteJob(ctx, j.ID); err != nil {
+	if err := s.catalog.Delete(ctx, j); err != nil {
 		return err
 	}
 	return os.RemoveAll(filepath.Join(s.logDir, strconv.FormatInt(j.ID, 10)))
@@ -170,7 +181,7 @@ func (s *Service) Pause(ctx context.Context, p *genjobs.PausePayload) (*genjobs.
 	if j.Enabled {
 		j.Enabled = false
 		j.NextRunAt = nil
-		if err := s.store.UpdateJob(ctx, j); err != nil {
+		if err := s.store.SetJobState(ctx, j.ID, j.Enabled, j.NextRunAt); err != nil {
 			return nil, err
 		}
 	}
@@ -188,7 +199,7 @@ func (s *Service) Resume(ctx context.Context, p *genjobs.ResumePayload) (*genjob
 		if err := s.schedule(j); err != nil {
 			return nil, genjobs.MakeBadRequest(err)
 		}
-		if err := s.store.UpdateJob(ctx, j); err != nil {
+		if err := s.store.SetJobState(ctx, j.ID, j.Enabled, j.NextRunAt); err != nil {
 			return nil, err
 		}
 		s.sched.Wake()
@@ -322,33 +333,24 @@ func (s *Service) withLastRun(ctx context.Context, j *store.Job) (*genjobs.Job, 
 	if len(runs) > 0 {
 		last = runs[0]
 	}
-	return s.toJob(j, last), nil
+	ferrs, err := s.fileErrors(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.toJob(j, last, ferrs), nil
 }
 
-// validate checks a job before it is saved, and puts its schedule in the canonical form.
-func validate(j *store.Job) error {
-	expr, err := scheduler.NormalizeSchedule(j.Schedule)
+// fileErrors returns the errors of the job files, by job name.
+func (s *Service) fileErrors(ctx context.Context) (map[string]store.FileError, error) {
+	errs, err := s.store.FileErrors(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	j.Schedule = expr
-	if !filepath.IsAbs(j.Workdir) {
-		return fmt.Errorf("workdir %q is not an absolute path", j.Workdir)
+	m := make(map[string]store.FileError, len(errs))
+	for _, e := range errs {
+		m[e.Name] = e
 	}
-	if fi, err := os.Stat(j.Workdir); err != nil || !fi.IsDir() {
-		return fmt.Errorf("workdir %q is not a directory", j.Workdir)
-	}
-	switch j.Kind {
-	case store.KindPrompt:
-		if j.Prompt == "" {
-			return errors.New("a job of kind prompt needs a prompt")
-		}
-	case store.KindCommand:
-		if j.Command == "" {
-			return errors.New("a job of kind command needs a command")
-		}
-	}
-	return nil
+	return m, nil
 }
 
 // tail reads at most n bytes from the end of a file.

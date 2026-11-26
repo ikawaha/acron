@@ -542,6 +542,37 @@ paths:
             schemes:
                 - http
 definitions:
+    FileError:
+        title: FileError
+        type: object
+        properties:
+            at:
+                type: string
+                description: When the error was found
+                example: "2026-11-26T09:00:00+09:00"
+                format: date-time
+            error:
+                type: string
+                description: Why the file cannot be used
+                example: Qui ducimus sequi quo voluptate recusandae voluptatem.
+            file:
+                type: string
+                description: Path of the file
+                example: Alias ut alias omnis sunt.
+            name:
+                type: string
+                description: Job name, from the file name
+                example: Nostrum voluptatem molestias accusantium ut qui optio.
+        example:
+            at: "2026-11-26T09:00:00+09:00"
+            error: Qui ducimus sequi quo voluptate recusandae voluptatem.
+            file: Alias ut alias omnis sunt.
+            name: Nostrum voluptatem molestias accusantium ut qui optio.
+        required:
+            - name
+            - file
+            - error
+            - at
     Job:
         title: Job
         type: object
@@ -579,6 +610,10 @@ definitions:
                 type: boolean
                 description: Whether the job runs on schedule; false while paused
                 example: true
+            file_error:
+                type: string
+                description: Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed
+                example: Alias blanditiis dolor veritatis.
             kind:
                 type: string
                 description: prompt runs the prompt with the claude CLI (claude -p); command runs a shell command
@@ -632,7 +667,7 @@ definitions:
                 format: int64
             updated_at:
                 type: string
-                description: When the job was last changed
+                description: When the definition of the job last changed
                 example: "2026-11-26T09:00:00+09:00"
                 format: date-time
             workdir:
@@ -648,6 +683,7 @@ definitions:
             created_at: "2026-11-26T09:00:00+09:00"
             description: Dolore esse sed qui autem.
             enabled: true
+            file_error: Alias blanditiis dolor veritatis.
             kind: command
             last_run:
                 duration_sec: 4982586781940124647
@@ -733,6 +769,7 @@ definitions:
                 created_at: "2026-11-26T09:00:00+09:00"
                 description: Dolore esse sed qui autem.
                 enabled: true
+                file_error: Alias blanditiis dolor veritatis.
                 kind: command
                 last_run:
                     duration_sec: 4982586781940124647
@@ -795,6 +832,20 @@ definitions:
         properties:
             counts:
                 $ref: '#/definitions/StateCounts'
+            file_errors:
+                type: array
+                items:
+                    $ref: '#/definitions/FileError'
+                description: Job files that cannot be used, on every page; absent when there are none
+                example:
+                    - at: "2026-11-26T09:00:00+09:00"
+                      error: Qui ducimus sequi quo voluptate recusandae voluptatem.
+                      file: Alias ut alias omnis sunt.
+                      name: Nostrum voluptatem molestias accusantium ut qui optio.
+                    - at: "2026-11-26T09:00:00+09:00"
+                      error: Qui ducimus sequi quo voluptate recusandae voluptatem.
+                      file: Alias ut alias omnis sunt.
+                      name: Nostrum voluptatem molestias accusantium ut qui optio.
             jobs:
                 type: array
                 items:
@@ -809,6 +860,7 @@ definitions:
                       created_at: "2026-11-26T09:00:00+09:00"
                       description: Dolore esse sed qui autem.
                       enabled: true
+                      file_error: Alias blanditiis dolor veritatis.
                       kind: command
                       last_run:
                         duration_sec: 4982586781940124647
@@ -837,6 +889,7 @@ definitions:
                       created_at: "2026-11-26T09:00:00+09:00"
                       description: Dolore esse sed qui autem.
                       enabled: true
+                      file_error: Alias blanditiis dolor veritatis.
                       kind: command
                       last_run:
                         duration_sec: 4982586781940124647
@@ -870,6 +923,15 @@ definitions:
                 ok: 5826538882751416838
                 paused: 3024314265245072981
                 running: 1908807613112595254
+            file_errors:
+                - at: "2026-11-26T09:00:00+09:00"
+                  error: Qui ducimus sequi quo voluptate recusandae voluptatem.
+                  file: Alias ut alias omnis sunt.
+                  name: Nostrum voluptatem molestias accusantium ut qui optio.
+                - at: "2026-11-26T09:00:00+09:00"
+                  error: Qui ducimus sequi quo voluptate recusandae voluptatem.
+                  file: Alias ut alias omnis sunt.
+                  name: Nostrum voluptatem molestias accusantium ut qui optio.
             jobs:
                 - allowed_tools:
                     - Read
@@ -879,6 +941,7 @@ definitions:
                   created_at: "2026-11-26T09:00:00+09:00"
                   description: Dolore esse sed qui autem.
                   enabled: true
+                  file_error: Alias blanditiis dolor veritatis.
                   kind: command
                   last_run:
                     duration_sec: 4982586781940124647
@@ -907,6 +970,7 @@ definitions:
                   created_at: "2026-11-26T09:00:00+09:00"
                   description: Dolore esse sed qui autem.
                   enabled: true
+                  file_error: Alias blanditiis dolor veritatis.
                   kind: command
                   last_run:
                     duration_sec: 4982586781940124647

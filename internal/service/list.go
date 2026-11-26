@@ -37,6 +37,15 @@ func (s *Service) List(ctx context.Context, p *genjobs.ListPayload) (*genjobs.Jo
 		return nil, err
 	}
 	res := &genjobs.JobList{Counts: countStates(all)}
+	ferrs, err := s.store.FileErrors(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range ferrs {
+		res.FileErrors = append(res.FileErrors, &genjobs.FileError{
+			Name: e.Name, File: s.catalog.Path(e.Name), Error: e.Error, At: formatTime(e.At),
+		})
+	}
 
 	jobs := all
 	if len(p.State) > 0 {
@@ -68,9 +77,13 @@ func (s *Service) allJobs(ctx context.Context) ([]*genjobs.Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	ferrs, err := s.fileErrors(ctx)
+	if err != nil {
+		return nil, err
+	}
 	res := make([]*genjobs.Job, 0, len(jobs))
 	for _, j := range jobs {
-		res = append(res, s.toJob(j, last[j.ID]))
+		res = append(res, s.toJob(j, last[j.ID], ferrs))
 	}
 	return res, nil
 }

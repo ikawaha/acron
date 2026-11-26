@@ -102,8 +102,11 @@ type (
 		LastRun *Run
 		// When the job was created
 		CreatedAt string
-		// When the job was last changed
+		// When the definition of the job last changed
 		UpdatedAt string
+		// Why the job file, as it is now, cannot be used; the job runs with its last
+		// good definition until the file is fixed
+		FileError *string
 	}
 	// DeleteJobPayload defines the JSON payload for the acron.delete_job tool.
 	DeleteJobPayload = struct {
@@ -170,6 +173,8 @@ type (
 		Total int
 		// Number of jobs in each state, without the filter
 		Counts *StateCounts
+		// Job files that cannot be used, on every page; absent when there are none
+		FileErrors []*FileError
 	}
 	// PauseJobPayload defines the JSON payload for the acron.pause_job tool.
 	PauseJobPayload = struct {
@@ -225,8 +230,11 @@ type (
 		LastRun *Run
 		// When the job was created
 		CreatedAt string
-		// When the job was last changed
+		// When the definition of the job last changed
 		UpdatedAt string
+		// Why the job file, as it is now, cannot be used; the job runs with its last
+		// good definition until the file is fixed
+		FileError *string
 	}
 	// ResumeJobPayload defines the JSON payload for the acron.resume_job tool.
 	ResumeJobPayload = struct {
@@ -282,8 +290,11 @@ type (
 		LastRun *Run
 		// When the job was created
 		CreatedAt string
-		// When the job was last changed
+		// When the definition of the job last changed
 		UpdatedAt string
+		// Why the job file, as it is now, cannot be used; the job runs with its last
+		// good definition until the file is fixed
+		FileError *string
 	}
 	// RunJobPayload defines the JSON payload for the acron.run_job tool.
 	RunJobPayload = struct {
@@ -398,8 +409,22 @@ type (
 		LastRun *Run
 		// When the job was created
 		CreatedAt string
-		// When the job was last changed
+		// When the definition of the job last changed
 		UpdatedAt string
+		// Why the job file, as it is now, cannot be used; the job runs with its last
+		// good definition until the file is fixed
+		FileError *string
+	}
+	// FileError is a nested type used by the generated JSON contract.
+	FileError = struct {
+		// Job name, from the file name
+		Name string
+		// Path of the file
+		File string
+		// Why the file cannot be used
+		Error string
+		// When the error was found
+		At string
 	}
 	// Job is a nested type used by the generated JSON contract.
 	Job = struct {
@@ -450,8 +475,11 @@ type (
 		LastRun *Run
 		// When the job was created
 		CreatedAt string
-		// When the job was last changed
+		// When the definition of the job last changed
 		UpdatedAt string
+		// Why the job file, as it is now, cannot be used; the job runs with its last
+		// good definition until the file is fixed
+		FileError *string
 	}
 	// Run is a nested type used by the generated JSON contract.
 	Run = struct {
