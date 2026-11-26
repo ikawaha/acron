@@ -1,0 +1,154 @@
+package config
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"go.yaml.in/yaml/v3"
+)
+
+// FilePath is the settings file of acron, config.yaml in the data directory.
+func (c *Config) FilePath() string { return filepath.Join(c.Home, "config.yaml") }
+
+// file is what config.yaml holds.
+type file struct {
+	Timezone string `yaml:"timezone"`
+}
+
+// Timezone reads the time zone of acron from config.yaml: the IANA name and
+// its location. The name is empty when the file does not give one.
+func (c *Config) Timezone() (string, *time.Location, error) {
+	b, err := os.ReadFile(c.FilePath())
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil, nil
+	}
+	if err != nil {
+		return "", nil, err
+	}
+	var f file
+	if err := yaml.Unmarshal(b, &f); err != nil {
+		return "", nil, fmt.Errorf("%s: %w", c.FilePath(), err)
+	}
+	name := strings.TrimSpace(f.Timezone)
+	if name == "" {
+		return "", nil, nil
+	}
+	loc, err := loadLocation(name)
+	if err != nil {
+		return "", nil, fmt.Errorf("%s: %w", c.FilePath(), err)
+	}
+	return name, loc, nil
+}
+
+// EnsureTimezone reads the time zone of acron, and when config.yaml does
+// not give one, writes there the time zone of the system, so that the times
+// of acron stay the same when the system's changes (on a trip, say). The
+// name is empty when there is none in the file and the system's is not
+// known; acron then uses the local time of the system.
+func (c *Config) EnsureTimezone() (string, *time.Location, error) {
+	name, loc, err := c.Timezone()
+	if err != nil || name != "" {
+		return name, loc, err
+	}
+	name = SystemTimezone()
+	if name == "" {
+		return "", nil, nil
+	}
+	if loc, err = loadLocation(name); err != nil {
+		return "", nil, nil
+	}
+	if err := c.writeTimezone(name); err != nil {
+		return "", nil, err
+	}
+	return name, loc, nil
+}
+
+// writeTimezone sets timezone in config.yaml, keeping the rest of the file
+// and its comments.
+func (c *Config) writeTimezone(name string) error {
+	var doc yaml.Node
+	b, err := os.ReadFile(c.FilePath())
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if len(bytes.TrimSpace(b)) > 0 {
+		if err := yaml.Unmarshal(b, &doc); err != nil {
+			return fmt.Errorf("%s: %w", c.FilePath(), err)
+		}
+	}
+	if doc.Kind != yaml.DocumentNode || len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
+		doc = yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{{Kind: yaml.MappingNode}}}
+	}
+	m := doc.Content[0]
+	set := false
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == "timezone" {
+			m.Content[i+1].SetString(name)
+			set = true
+		}
+	}
+	if !set {
+		key := &yaml.Node{Kind: yaml.ScalarNode, Value: "timezone",
+			HeadComment: "The time zone of the schedules and the times acron shows, unless a job or a group gives its own."}
+		val := &yaml.Node{}
+		val.SetString(name)
+		m.Content = append(m.Content, key, val)
+	}
+	var out bytes.Buffer
+	enc := yaml.NewEncoder(&out)
+	enc.SetIndent(2)
+	if err := enc.Encode(&doc); err != nil {
+		return err
+	}
+	if err := enc.Close(); err != nil {
+		return err
+	}
+	return os.WriteFile(c.FilePath(), out.Bytes(), 0o600)
+}
+
+func loadLocation(name string) (*time.Location, error) {
+	if name == "Local" {
+		return nil, errors.New(`timezone "Local": give an IANA time zone such as Asia/Tokyo`)
+	}
+	loc, err := time.LoadLocation(name)
+	if err != nil {
+		return nil, fmt.Errorf("timezone %q: give an IANA time zone such as Asia/Tokyo", name)
+	}
+	return loc, nil
+}
+
+// localtime is the link that names the time zone of the system.
+var localtime = "/etc/localtime"
+
+// SystemTimezone tells the IANA name of the time zone of the system, from TZ
+// or from the link /etc/localtime; empty when neither tells it.
+func SystemTimezone() string {
+	if v, ok := os.LookupEnv("TZ"); ok {
+		v = strings.TrimPrefix(v, ":")
+		if v == "" {
+			return "UTC" // an empty TZ is UTC
+		}
+		if _, err := loadLocation(v); err == nil && !filepath.IsAbs(v) {
+			return v
+		}
+		return ""
+	}
+	target, err := os.Readlink(localtime)
+	if err != nil {
+		return ""
+	}
+	_, name, ok := strings.Cut(filepath.ToSlash(target), "zoneinfo/")
+	if !ok {
+		return ""
+	}
+	if _, err := loadLocation(name); err != nil {
+		return ""
+	}
+	return name
+}

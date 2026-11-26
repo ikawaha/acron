@@ -28,6 +28,7 @@ type Service struct {
 	home      string
 	version   string
 	lang      string
+	timezone  string
 	startedAt time.Time
 	now       func() time.Time
 }
@@ -40,6 +41,9 @@ type Options struct {
 	LogDir  string // directory of run logs
 	Version string // version of the daemon
 	Lang    string // language of the schedule texts: schedule.Ja or schedule.En
+	// Timezone is the IANA name of the time zone of acron, reported by status;
+	// empty for the local time of the system, not known by name.
+	Timezone string
 }
 
 // New creates the service.
@@ -52,6 +56,7 @@ func New(st *store.Store, cat *catalog.Catalog, sched *scheduler.Scheduler, o Op
 		home:      o.Home,
 		version:   o.Version,
 		lang:      o.Lang,
+		timezone:  o.Timezone,
 		startedAt: time.Now(),
 		now:       func() time.Time { return time.Now().Round(0) },
 	}
@@ -337,6 +342,7 @@ func (s *Service) Status(ctx context.Context) (*genjobs.Status, error) {
 		Version:   s.version,
 		StartedAt: formatTime(s.startedAt),
 		Home:      s.home,
+		Timezone:  s.timezone,
 		Jobs:      len(jobs),
 		Running:   c.Running,
 		Failing:   c.Failing,

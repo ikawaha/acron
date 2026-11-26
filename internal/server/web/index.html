@@ -25,6 +25,7 @@
   .counts { display: flex; gap: 14px; color: var(--muted); font-size: 13px; flex-wrap: wrap; }
   .counts b { color: var(--text); font-variant-numeric: tabular-nums; }
   .updated { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .updated .tz { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; }
   main { padding: 8px 24px 32px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 1100px) { main.has-detail { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
   .file-errors { margin: 8px 24px 0; padding: 10px 14px; border: 1px solid var(--fail); border-radius: 10px;
@@ -144,12 +145,18 @@ try {
 // The natural order of each key, as the server sorts without order.
 const naturalDesc = { state: false, name: false, next_run: false, last_run: true };
 
+// The time zone of acron, from /api/status: times are told in it, not in the
+// browser's. Undefined (the browser's) until it is known, or when acron uses
+// the local time of its system with no name.
+let tz;
+// wall is the date and time of d in the time zone z as YYYY-MM-DDTHH:MM.
+const wall = (d, z) => d.toLocaleString("sv-SE", { timeZone: z, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(" ", "T");
 const fmtTime = s => {
   if (!s) return "—";
-  const d = new Date(s), now = new Date();
-  const sameDay = d.toDateString() === now.toDateString();
-  const t = d.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
-  return sameDay ? t : d.toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" }) + " " + t;
+  const d = new Date(s);
+  const sameDay = wall(d, tz).slice(0, 10) === wall(new Date(), tz).slice(0, 10);
+  const t = d.toLocaleTimeString("ja-JP", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
+  return sameDay ? t : d.toLocaleDateString("ja-JP", { timeZone: tz, month: "numeric", day: "numeric" }) + " " + t;
 };
 const rel = s => {
   if (!s) return "";
@@ -162,7 +169,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const stateLabel = { running: "実行中", queued: "待機中", paused: "停止中", failing: "失敗", ok: "正常", idle: "未実行", done: "完了" };
 // A job with a once schedule whose time has passed cannot be resumed until it gets a new time.
 const isOnce = j => j.schedule.type === "once";
-const oncePassed = j => isOnce(j) && !j.schedule.timezone && new Date(j.schedule.at[0]) <= new Date();
+const oncePassed = j => isOnce(j) && j.schedule.at[0] <= wall(new Date(), j.schedule.timezone || tz);
 // The schedule as its type and fields, as a job file writes them.
 const scheduleFields = s => [
   `type: ${s.type}`,
@@ -197,8 +204,9 @@ async function refresh() {
     if (groupFilter) q.set("group", groupFilter);
     if (sort.desc !== null) q.set("order", sort.desc ? "desc" : "asc");
     if (!showDone) ["failing", "running", "queued", "ok", "idle", "paused"].forEach(st => q.append("state", st));
-    const [res, gl] = await Promise.all([api(`/api/jobs?${q}`), api("/api/groups")]);
+    const [res, gl, st] = await Promise.all([api(`/api/jobs?${q}`), api("/api/groups"), api("/api/status")]);
     groups = gl;
+    tz = st.timezone || undefined;
     if (page > 0 && res.jobs.length === 0 && res.total > 0) { page = Math.floor((res.total - 1) / pageSize); return refresh(); }
     jobs = res.jobs; total = res.total; counts = res.counts; fileErrors = res.file_errors || [];
     tagCounts = res.tags || [];
@@ -354,7 +362,7 @@ function render() {
         <span>失敗 <b>${count("failing")}</b></span><span>停止中 <b>${count("paused")}</b></span>${count("queued") ? `<span>待機中 <b>${count("queued")}</b></span>` : ""}
         ${count("done") ? `<label class="toggle"><input type="checkbox" id="show-done" ${showDone ? "checked" : ""}>完了 <b>${count("done")}</b> を表示</label>` : ""}
       </div>
-      <div class="updated">${lastError ? `<span class="error">更新失敗: ${esc(lastError)}</span>` : "更新 " + new Date().toLocaleTimeString("ja-JP")}</div>
+      <div class="updated">${lastError ? `<span class="error">更新失敗: ${esc(lastError)}</span>` : "更新 " + new Date().toLocaleTimeString("ja-JP", { timeZone: tz })}<span class="tz" title="acron のタイムゾーン。時刻はすべてこのタイムゾーンで表示します">${esc(tz || "システムのローカル時刻")}</span></div>
     </header>
     ${fileErrors.length ? `<section class="file-errors" role="alert">
       <b>使えないジョブファイルが ${fileErrors.length} 件あります。</b>以前に読めたジョブは、最後に読めた定義のまま動きます。
@@ -478,7 +486,7 @@ function renderEdit() {
           ${field("expr", `<label>cron 式<input type="text" name="expr" class="mono" value="${esc(s.expr)}" placeholder="0 9 * * 1-5"></label>`)}
         </div>
         ${field("days", `<div class="days">${dayNames.map(([v, l]) => `<label><input type="checkbox" name="days" value="${v}" ${(s.days || []).includes(v) ? "checked" : ""}>${l}</label>`).join("")}</div>`)}
-        <label>タイムゾーン（省略するとこのマシンのローカル時刻）<input type="text" name="timezone" value="${esc(s.timezone)}" placeholder="Asia/Tokyo"></label>
+        <label>タイムゾーン（省略すると acron のタイムゾーン）<input type="text" name="timezone" value="${esc(s.timezone)}" placeholder="Asia/Tokyo"></label>
         <div class="preview" id="preview"></div>
       </fieldset>
       <label>${j.kind === "prompt" ? "プロンプト" : "コマンド"}<textarea name="body">${esc(j.kind === "prompt" ? j.prompt : j.command)}</textarea></label>

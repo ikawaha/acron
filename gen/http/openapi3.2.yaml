@@ -1583,6 +1583,7 @@ paths:
                                 paused: 3013107395039820300
                                 running: 5386543721827349469
                                 started_at: "2026-11-26T09:00:00+09:00"
+                                timezone: Asia/Tokyo
                                 version: Cupiditate perspiciatis dolor.
 components:
     schemas:
@@ -3057,6 +3058,10 @@ components:
                     description: When the daemon started
                     example: "2026-11-26T09:00:00+09:00"
                     format: date-time
+                timezone:
+                    type: string
+                    description: IANA name of the time zone of acron, in which the schedules without a timezone of their own run and the times are told; empty for the local time of the system
+                    example: Asia/Tokyo
                 version:
                     type: string
                     description: Version of the daemon
@@ -3068,11 +3073,13 @@ components:
                 paused: 3013107395039820300
                 running: 5386543721827349469
                 started_at: "2026-11-26T09:00:00+09:00"
+                timezone: Asia/Tokyo
                 version: Cupiditate perspiciatis dolor.
             required:
                 - version
                 - started_at
                 - home
+                - timezone
                 - jobs
                 - running
                 - failing

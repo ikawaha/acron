@@ -743,6 +743,10 @@ type StatusResponseBody struct {
 	StartedAt string `form:"started_at" json:"started_at" xml:"started_at"`
 	// Data directory
 	Home string `form:"home" json:"home" xml:"home"`
+	// IANA name of the time zone of acron, in which the schedules without a
+	// timezone of their own run and the times are told; empty for the local time
+	// of the system
+	Timezone string `form:"timezone" json:"timezone" xml:"timezone"`
 	// Number of jobs
 	Jobs int `form:"jobs" json:"jobs" xml:"jobs"`
 	// Number of jobs running now
@@ -1928,6 +1932,7 @@ func NewStatusResponseBody(res *jobs.Status) *StatusResponseBody {
 		Version:   res.Version,
 		StartedAt: res.StartedAt,
 		Home:      res.Home,
+		Timezone:  res.Timezone,
 		Jobs:      res.Jobs,
 		Running:   res.Running,
 		Failing:   res.Failing,
