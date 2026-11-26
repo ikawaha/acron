@@ -1274,6 +1274,7 @@ func EncodeCreateGroupRequest(encoder func(*http.Request) goahttp.Encoder) func(
 // jobs create_group endpoint. restoreBody controls whether the response body
 // should be restored after having been read.
 // DecodeCreateGroupResponse may return the following errors:
+//   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
 //   - "conflict" (type *goa.ServiceError): http.StatusConflict
 //   - error: internal error
 func DecodeCreateGroupResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
@@ -1312,6 +1313,20 @@ func DecodeCreateGroupResponse(decoder func(*http.Response) goahttp.Decoder, res
 			}
 			res := NewCreateGroupGroupCreated(&body)
 			return res, nil
+		case http.StatusBadRequest:
+			var (
+				body CreateGroupBadRequestResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "create_group", err)
+			}
+			err = ValidateCreateGroupBadRequestResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "create_group", err)
+			}
+			return nil, NewCreateGroupBadRequest(&body)
 		case http.StatusConflict:
 			var (
 				body CreateGroupConflictResponseBody
@@ -1384,6 +1399,7 @@ func EncodeUpdateGroupRequest(encoder func(*http.Request) goahttp.Encoder) func(
 // should be restored after having been read.
 // DecodeUpdateGroupResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
 //   - "conflict" (type *goa.ServiceError): http.StatusConflict
 //   - error: internal error
 func DecodeUpdateGroupResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
@@ -1436,6 +1452,20 @@ func DecodeUpdateGroupResponse(decoder func(*http.Response) goahttp.Decoder, res
 				return nil, goahttp.ErrValidationError("jobs", "update_group", err)
 			}
 			return nil, NewUpdateGroupNotFound(&body)
+		case http.StatusBadRequest:
+			var (
+				body UpdateGroupBadRequestResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "update_group", err)
+			}
+			err = ValidateUpdateGroupBadRequestResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "update_group", err)
+			}
+			return nil, NewUpdateGroupBadRequest(&body)
 		case http.StatusConflict:
 			var (
 				body UpdateGroupConflictResponseBody
@@ -1728,12 +1758,14 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 		Workdir:        *v.Workdir,
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
+		MaxWait:        v.MaxWait,
 		ScheduleText:   *v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: *v.TimeoutMinutes,
 		CatchUp:        *v.CatchUp,
 		Weight:         *v.Weight,
 		QueueReason:    v.QueueReason,
+		QueueDeadline:  v.QueueDeadline,
 		Enabled:        *v.Enabled,
 		State:          *v.State,
 		NextRunAt:      v.NextRunAt,
@@ -1917,7 +1949,14 @@ func unmarshalGroupResponseBodyToJobsGroup(v *GroupResponseBody) *jobs.Group {
 		Name:          *v.Name,
 		Description:   v.Description,
 		MaxConcurrent: *v.MaxConcurrent,
+		MinGap:        v.MinGap,
+		Cooldown:      v.Cooldown,
+		Queue:         *v.Queue,
+		StarveAfter:   *v.StarveAfter,
 		InUse:         *v.InUse,
+		LastStartAt:   v.LastStartAt,
+		LastEndAt:     v.LastEndAt,
+		NextStartAt:   v.NextStartAt,
 		Version:       *v.Version,
 	}
 	res.Jobs = make([]string, len(v.Jobs))

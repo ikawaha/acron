@@ -176,7 +176,7 @@ func BuildCreatePayload(jobsCreateBody *string) (*jobs.JobSpec, error) {
 		}
 		err = json.Unmarshal([]byte(*jobsCreateBody), &body)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"kind\": \"command\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"tags\": [\n         \"backup\",\n         \"example\"\n      ],\n      \"timeout_minutes\": 2,\n      \"weight\": 4565827898050561357,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"kind\": \"command\",\n      \"max_wait\": \"20m\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"tags\": [\n         \"backup\",\n         \"example\"\n      ],\n      \"timeout_minutes\": 2,\n      \"weight\": 4565827898050561357,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
 		}
 		if body.Schedule == nil {
 			err = goa.MergeErrors(err, goa.MissingFieldError("schedule", "body"))
@@ -218,6 +218,7 @@ func BuildCreatePayload(jobsCreateBody *string) (*jobs.JobSpec, error) {
 		Workdir:        body.Workdir,
 		PermissionMode: body.PermissionMode,
 		Model:          body.Model,
+		MaxWait:        body.MaxWait,
 		TimeoutMinutes: body.TimeoutMinutes,
 		CatchUp:        body.CatchUp,
 		Weight:         body.Weight,
@@ -283,7 +284,7 @@ func BuildUpdatePayload(jobsUpdateBody *string, jobsUpdateName *string) (*jobs.U
 		}
 		err = json.Unmarshal([]byte(*jobsUpdateBody), &body)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"tags\": [\n         \"Quo consequatur reprehenderit expedita enim.\",\n         \"Autem voluptatem voluptatibus vitae sed.\",\n         \"Aut omnis.\",\n         \"Dolore earum iste ipsa.\"\n      ],\n      \"timeout_minutes\": 1121,\n      \"version\": \"Explicabo quasi.\",\n      \"weight\": 5139969022670935866,\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }'")
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"max_wait\": \"Eum iste ducimus quas incidunt aut.\",\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"tags\": [\n         \"Quo consequatur reprehenderit expedita enim.\",\n         \"Autem voluptatem voluptatibus vitae sed.\",\n         \"Aut omnis.\",\n         \"Dolore earum iste ipsa.\"\n      ],\n      \"timeout_minutes\": 1121,\n      \"version\": \"Explicabo quasi.\",\n      \"weight\": 5139969022670935866,\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }'")
 		}
 		if body.Schedule != nil {
 			if err2 := validateScheduleRequestBody(body.Schedule, "body.schedule"); err2 != nil {
@@ -337,6 +338,7 @@ func BuildUpdatePayload(jobsUpdateBody *string, jobsUpdateName *string) (*jobs.U
 		TimeoutMinutes: body.TimeoutMinutes,
 		CatchUp:        body.CatchUp,
 		Weight:         body.Weight,
+		MaxWait:        body.MaxWait,
 	}
 	if body.Schedule != nil {
 		v.Schedule = marshalScheduleRequestBodyToJobsSchedule(body.Schedule)
@@ -559,11 +561,14 @@ func BuildCreateGroupPayload(jobsCreateGroupBody *string) (*jobs.CreateGroupPayl
 		}
 		err = json.Unmarshal([]byte(*jobsCreateGroupBody), &body)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"description\": \"Sunt officiis commodi voluptatem et minus voluptates.\",\n      \"max_concurrent\": 2014270284575165593,\n      \"name\": \"example-api\"\n   }'")
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"cooldown\": \"Impedit saepe aut perspiciatis.\",\n      \"description\": \"Sunt officiis commodi voluptatem et minus voluptates.\",\n      \"max_concurrent\": 2014270284575165593,\n      \"min_gap\": \"Ad voluptatum dolorem iste reprehenderit quas.\",\n      \"name\": \"example-api\",\n      \"queue\": \"strict\",\n      \"starve_after\": \"Aliquid qui laborum quos.\"\n   }'")
 		}
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 		if body.MaxConcurrent < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_concurrent", body.MaxConcurrent, 1, true))
+		}
+		if !(body.Queue == "strict" || body.Queue == "backfill") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.queue", body.Queue, []any{"strict", "backfill"}))
 		}
 		if err != nil {
 			return nil, err
@@ -573,11 +578,21 @@ func BuildCreateGroupPayload(jobsCreateGroupBody *string) (*jobs.CreateGroupPayl
 		Name:          body.Name,
 		Description:   body.Description,
 		MaxConcurrent: body.MaxConcurrent,
+		MinGap:        body.MinGap,
+		Cooldown:      body.Cooldown,
+		Queue:         body.Queue,
+		StarveAfter:   body.StarveAfter,
 	}
 	{
 		var zero int
 		if v.MaxConcurrent == zero {
 			v.MaxConcurrent = 1
+		}
+	}
+	{
+		var zero string
+		if v.Queue == zero {
+			v.Queue = "strict"
 		}
 	}
 
@@ -595,11 +610,16 @@ func BuildUpdateGroupPayload(jobsUpdateGroupBody *string, jobsUpdateGroupName *s
 		}
 		err = json.Unmarshal([]byte(*jobsUpdateGroupBody), &body)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"description\": \"Quod enim error.\",\n      \"max_concurrent\": 6315227253525713180,\n      \"version\": \"Praesentium totam laborum omnis error perferendis.\"\n   }'")
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"cooldown\": \"Ipsum similique cum dolorem quo quibusdam saepe.\",\n      \"description\": \"Quod enim error.\",\n      \"max_concurrent\": 6315227253525713180,\n      \"min_gap\": \"Eos consequatur unde.\",\n      \"queue\": \"strict\",\n      \"starve_after\": \"Et fugit iusto possimus molestias vel ab.\",\n      \"version\": \"Praesentium totam laborum omnis error perferendis.\"\n   }'")
 		}
 		if body.MaxConcurrent != nil {
 			if *body.MaxConcurrent < 1 {
 				err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_concurrent", *body.MaxConcurrent, 1, true))
+			}
+		}
+		if body.Queue != nil {
+			if !(*body.Queue == "strict" || *body.Queue == "backfill") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.queue", *body.Queue, []any{"strict", "backfill"}))
 			}
 		}
 		if err != nil {
@@ -621,6 +641,10 @@ func BuildUpdateGroupPayload(jobsUpdateGroupBody *string, jobsUpdateGroupName *s
 		Version:       body.Version,
 		Description:   body.Description,
 		MaxConcurrent: body.MaxConcurrent,
+		MinGap:        body.MinGap,
+		Cooldown:      body.Cooldown,
+		Queue:         body.Queue,
+		StarveAfter:   body.StarveAfter,
 	}
 	v.Name = name
 

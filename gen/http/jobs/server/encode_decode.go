@@ -976,6 +976,19 @@ func EncodeCreateGroupError(encoder func(context.Context, http.ResponseWriter) g
 			return encodeError(ctx, w, v)
 		}
 		switch en.GoaErrorName() {
+		case "bad_request":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewCreateGroupBadRequestResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusBadRequest)
+			return enc.Encode(body)
 		case "conflict":
 			var res *goa.ServiceError
 			errors.As(v, &res)
@@ -1070,6 +1083,19 @@ func EncodeUpdateGroupError(encoder func(context.Context, http.ResponseWriter) g
 			}
 			w.Header().Set("goa-error", res.GoaErrorName())
 			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		case "bad_request":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewUpdateGroupBadRequestResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusBadRequest)
 			return enc.Encode(body)
 		case "conflict":
 			var res *goa.ServiceError
@@ -1258,12 +1284,14 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 		Workdir:        v.Workdir,
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
+		MaxWait:        v.MaxWait,
 		ScheduleText:   v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: v.TimeoutMinutes,
 		CatchUp:        v.CatchUp,
 		Weight:         v.Weight,
 		QueueReason:    v.QueueReason,
+		QueueDeadline:  v.QueueDeadline,
 		Enabled:        v.Enabled,
 		State:          v.State,
 		NextRunAt:      v.NextRunAt,
@@ -1423,7 +1451,14 @@ func marshalJobsGroupToGroupResponseBody(v *jobs.Group) *GroupResponseBody {
 		Name:          v.Name,
 		Description:   v.Description,
 		MaxConcurrent: v.MaxConcurrent,
+		MinGap:        v.MinGap,
+		Cooldown:      v.Cooldown,
+		Queue:         v.Queue,
+		StarveAfter:   v.StarveAfter,
 		InUse:         v.InUse,
+		LastStartAt:   v.LastStartAt,
+		LastEndAt:     v.LastEndAt,
+		NextStartAt:   v.NextStartAt,
 		Version:       v.Version,
 	}
 	if v.Jobs != nil {

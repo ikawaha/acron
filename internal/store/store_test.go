@@ -106,3 +106,35 @@ func TestAbortRunning(t *testing.T) {
 		}
 	}
 }
+
+func TestGroupActivities(t *testing.T) {
+	ctx := context.Background()
+	st := openTest(t)
+	j := newJob(t, st, time.Now())
+	j.Groups = []string{"api"}
+	if err := st.IndexJob(ctx, j, File{Path: "job.yaml"}); err != nil {
+		t.Fatal(err)
+	}
+	at := func(sec int64) *time.Time { v := time.Unix(sec, 0); return &v }
+	for _, r := range []*Run{
+		{Status: StatusSuccess, StartedAt: *at(100), FinishedAt: at(150)},
+		{Status: StatusFailed, StartedAt: *at(200), FinishedAt: at(260)},
+		// None of these started a process: they do not count.
+		{Status: StatusSkipped, StartedAt: *at(900), FinishedAt: at(900)},
+		{Status: StatusAborted, StartedAt: *at(910), FinishedAt: at(910), Error: ErrorCanceledBeforeStart},
+		{Status: StatusAborted, StartedAt: *at(920), FinishedAt: at(920), Error: ErrorAbortedBeforeStart},
+		{Status: StatusQueued, StartedAt: *at(930), QueuedAt: at(930)},
+	} {
+		r.JobID, r.Trigger = j.ID, TriggerSchedule
+		if err := st.CreateRun(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := st.GroupActivities(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := got["api"]; a.LastStart.Unix() != 200 || a.LastEnd.Unix() != 260 || len(got) != 1 {
+		t.Errorf("activities = %+v", got)
+	}
+}

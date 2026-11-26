@@ -113,6 +113,9 @@ func Validate(j *store.Job) error {
 	if err := ValidTags(j.Tags); err != nil {
 		return err
 	}
+	if j.MaxWait != 0 && (j.MaxWait < time.Minute || j.MaxWait > 7*24*time.Hour || j.MaxWait%time.Second != 0) {
+		return fmt.Errorf("max_wait %s: give whole seconds from 1m to 168h (7 days)", FormatDuration(j.MaxWait))
+	}
 	if j.Weight == 0 {
 		j.Weight = 1
 	}

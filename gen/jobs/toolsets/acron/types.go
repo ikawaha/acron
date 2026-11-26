@@ -22,6 +22,19 @@ type (
 		// Number of slots of the group: the runs of its jobs that run at a time take
 		// at most this many
 		MaxConcurrent int
+		// At least this long from a start of a run of the group to the next start,
+		// such as 30s or 2m; omit for none
+		MinGap *string
+		// At least this long from the end of a run of the group to the next start,
+		// such as 1m; omit for none
+		Cooldown *string
+		// strict: a run waiting for the group keeps the later runs of the group
+		// waiting; backfill: later runs take free slots meanwhile, until the waiting
+		// one waited starve_after (or half its max_wait)
+		Queue string
+		// backfill: a run that waited this long is no longer overtaken, such as 30m;
+		// 30m by default
+		StarveAfter *string
 	}
 	// CreateGroupResult defines the JSON result for the acron.create_group tool.
 	CreateGroupResult = struct {
@@ -32,8 +45,27 @@ type (
 		// Number of slots of the group: the runs of its jobs that run at a time take
 		// at most this many
 		MaxConcurrent int
+		// At least this long from a start of a run of the group to the next start,
+		// such as 30s or 2m; omit for none
+		MinGap *string
+		// At least this long from the end of a run of the group to the next start,
+		// such as 1m; omit for none
+		Cooldown *string
+		// strict: a run waiting for the group keeps the later runs of the group
+		// waiting; backfill: later runs take free slots meanwhile, until the waiting
+		// one waited starve_after (or half its max_wait)
+		Queue string
+		// backfill: a run that waited this long is no longer overtaken, such as 30m
+		StarveAfter string
 		// Slots taken by the runs running now
 		InUse int
+		// When a run of the group last started
+		LastStartAt *string
+		// When a run of the group last ended
+		LastEndAt *string
+		// When min_gap and cooldown let the next run start; absent when they do not
+		// hold one back
+		NextStartAt *string
 		// Names of the jobs in the group
 		Jobs []string
 		// Names of the jobs whose run waits in the queue, in the order they wait
@@ -78,6 +110,10 @@ type (
 		// characters of any script, without spaces or commas. They do not change how
 		// the job runs
 		Tags []string
+		// How long a run may wait for the slots of its groups, such as 20m; past it,
+		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+		// for no limit
+		MaxWait *string
 		// Stop the run after this many minutes
 		TimeoutMinutes int
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -125,6 +161,10 @@ type (
 		// characters of any script, without spaces or commas. They do not change how
 		// the job runs
 		Tags []string
+		// How long a run may wait for the slots of its groups, such as 20m; past it,
+		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+		// for no limit
+		MaxWait *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -141,6 +181,8 @@ type (
 		Weight int
 		// Why its queued run waits, while one does
 		QueueReason *string
+		// When its queued run is skipped for waiting longer than max_wait
+		QueueDeadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -188,8 +230,27 @@ type (
 		// Number of slots of the group: the runs of its jobs that run at a time take
 		// at most this many
 		MaxConcurrent int
+		// At least this long from a start of a run of the group to the next start,
+		// such as 30s or 2m; omit for none
+		MinGap *string
+		// At least this long from the end of a run of the group to the next start,
+		// such as 1m; omit for none
+		Cooldown *string
+		// strict: a run waiting for the group keeps the later runs of the group
+		// waiting; backfill: later runs take free slots meanwhile, until the waiting
+		// one waited starve_after (or half its max_wait)
+		Queue string
+		// backfill: a run that waited this long is no longer overtaken, such as 30m
+		StarveAfter string
 		// Slots taken by the runs running now
 		InUse int
+		// When a run of the group last started
+		LastStartAt *string
+		// When a run of the group last ended
+		LastEndAt *string
+		// When min_gap and cooldown let the next run start; absent when they do not
+		// hold one back
+		NextStartAt *string
 		// Names of the jobs in the group
 		Jobs []string
 		// Names of the jobs whose run waits in the queue, in the order they wait
@@ -319,6 +380,10 @@ type (
 		// characters of any script, without spaces or commas. They do not change how
 		// the job runs
 		Tags []string
+		// How long a run may wait for the slots of its groups, such as 20m; past it,
+		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+		// for no limit
+		MaxWait *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -335,6 +400,8 @@ type (
 		Weight int
 		// Why its queued run waits, while one does
 		QueueReason *string
+		// When its queued run is skipped for waiting longer than max_wait
+		QueueDeadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -400,6 +467,10 @@ type (
 		// characters of any script, without spaces or commas. They do not change how
 		// the job runs
 		Tags []string
+		// How long a run may wait for the slots of its groups, such as 20m; past it,
+		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+		// for no limit
+		MaxWait *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -416,6 +487,8 @@ type (
 		Weight int
 		// Why its queued run waits, while one does
 		QueueReason *string
+		// When its queued run is skipped for waiting longer than max_wait
+		QueueDeadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -484,6 +557,18 @@ type (
 		// Number of slots of the group: the runs of its jobs that run at a time take
 		// at most this many
 		MaxConcurrent *int
+		// At least this long from a start of a run of the group to the next start,
+		// such as 30s or 2m; omit for none; empty or 0s to clear
+		MinGap *string
+		// At least this long from the end of a run of the group to the next start,
+		// such as 1m; omit for none; empty or 0s to clear
+		Cooldown *string
+		// strict: a run waiting for the group keeps the later runs of the group
+		// waiting; backfill: later runs take free slots meanwhile, until the waiting
+		// one waited starve_after (or half its max_wait)
+		Queue *string
+		// backfill: a run that waited this long is no longer overtaken, such as 30m
+		StarveAfter *string
 	}
 	// UpdateGroupResult defines the JSON result for the acron.update_group tool.
 	UpdateGroupResult = struct {
@@ -494,8 +579,27 @@ type (
 		// Number of slots of the group: the runs of its jobs that run at a time take
 		// at most this many
 		MaxConcurrent int
+		// At least this long from a start of a run of the group to the next start,
+		// such as 30s or 2m; omit for none
+		MinGap *string
+		// At least this long from the end of a run of the group to the next start,
+		// such as 1m; omit for none
+		Cooldown *string
+		// strict: a run waiting for the group keeps the later runs of the group
+		// waiting; backfill: later runs take free slots meanwhile, until the waiting
+		// one waited starve_after (or half its max_wait)
+		Queue string
+		// backfill: a run that waited this long is no longer overtaken, such as 30m
+		StarveAfter string
 		// Slots taken by the runs running now
 		InUse int
+		// When a run of the group last started
+		LastStartAt *string
+		// When a run of the group last ended
+		LastEndAt *string
+		// When min_gap and cooldown let the next run start; absent when they do not
+		// hold one back
+		NextStartAt *string
 		// Names of the jobs in the group
 		Jobs []string
 		// Names of the jobs whose run waits in the queue, in the order they wait
@@ -550,6 +654,10 @@ type (
 		// characters of any script, without spaces or commas. They do not change how
 		// the job runs. Replaces the list; an empty list clears it
 		Tags []string
+		// How long a run may wait for the slots of its groups, such as 20m; past it,
+		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+		// for no limit; empty to clear
+		MaxWait *string
 	}
 	// UpdateJobResult defines the JSON result for the acron.update_job tool.
 	UpdateJobResult = struct {
@@ -588,6 +696,10 @@ type (
 		// characters of any script, without spaces or commas. They do not change how
 		// the job runs
 		Tags []string
+		// How long a run may wait for the slots of its groups, such as 20m; past it,
+		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+		// for no limit
+		MaxWait *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -604,6 +716,8 @@ type (
 		Weight int
 		// Why its queued run waits, while one does
 		QueueReason *string
+		// When its queued run is skipped for waiting longer than max_wait
+		QueueDeadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -647,8 +761,27 @@ type (
 		// Number of slots of the group: the runs of its jobs that run at a time take
 		// at most this many
 		MaxConcurrent int
+		// At least this long from a start of a run of the group to the next start,
+		// such as 30s or 2m; omit for none
+		MinGap *string
+		// At least this long from the end of a run of the group to the next start,
+		// such as 1m; omit for none
+		Cooldown *string
+		// strict: a run waiting for the group keeps the later runs of the group
+		// waiting; backfill: later runs take free slots meanwhile, until the waiting
+		// one waited starve_after (or half its max_wait)
+		Queue string
+		// backfill: a run that waited this long is no longer overtaken, such as 30m
+		StarveAfter string
 		// Slots taken by the runs running now
 		InUse int
+		// When a run of the group last started
+		LastStartAt *string
+		// When a run of the group last ended
+		LastEndAt *string
+		// When min_gap and cooldown let the next run start; absent when they do not
+		// hold one back
+		NextStartAt *string
 		// Names of the jobs in the group
 		Jobs []string
 		// Names of the jobs whose run waits in the queue, in the order they wait
@@ -693,6 +826,10 @@ type (
 		// characters of any script, without spaces or commas. They do not change how
 		// the job runs
 		Tags []string
+		// How long a run may wait for the slots of its groups, such as 20m; past it,
+		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+		// for no limit
+		MaxWait *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -709,6 +846,8 @@ type (
 		Weight int
 		// Why its queued run waits, while one does
 		QueueReason *string
+		// When its queued run is skipped for waiting longer than max_wait
+		QueueDeadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of

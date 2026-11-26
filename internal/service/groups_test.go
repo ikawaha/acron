@@ -131,3 +131,41 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 		time.Sleep(20 * time.Millisecond)
 	}
 }
+
+func TestGroupTimingAPI(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newTestService(t, time.Date(2026, 11, 26, 12, 0, 0, 0, time.Local))
+	g, err := s.CreateGroup(ctx, &genjobs.CreateGroupPayload{Name: "api", MaxConcurrent: 1, MinGap: ptr("30s"),
+		Cooldown: ptr("90s"), Queue: "backfill"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if *g.MinGap != "30s" || *g.Cooldown != "1m30s" || g.Queue != "backfill" || g.StarveAfter != "30m" {
+		t.Errorf("group = %+v", g)
+	}
+	for _, p := range []*genjobs.CreateGroupPayload{
+		{Name: "b1", MaxConcurrent: 1, MinGap: ptr("soon"), Queue: "strict"},
+		{Name: "b2", MaxConcurrent: 1, StarveAfter: ptr("5s"), Queue: "strict"},
+	} {
+		if _, err := s.CreateGroup(ctx, p); !isBadRequest(err) {
+			t.Errorf("create %+v: err = %v, want bad_request", p, err)
+		}
+	}
+	got, err := s.UpdateGroup(ctx, &genjobs.UpdateGroupPayload{Name: "api", MinGap: ptr(""), Queue: ptr("strict")})
+	if err != nil || got.MinGap != nil || got.Queue != "strict" || *got.Cooldown != "1m30s" {
+		t.Errorf("update = %+v, %v", got, err)
+	}
+
+	spec := onceSpec(t, "daily 09:00")
+	spec.Name, spec.MaxWait = "report", ptr("20m")
+	j, err := s.Create(ctx, spec)
+	if err != nil || j.MaxWait == nil || *j.MaxWait != "20m" {
+		t.Fatalf("create = %+v, %v", j, err)
+	}
+	if _, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "report", MaxWait: ptr("5s")}); !isBadRequest(err) {
+		t.Errorf("max_wait 5s: err = %v, want bad_request", err)
+	}
+	if j, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "report", MaxWait: ptr("")}); err != nil || j.MaxWait != nil {
+		t.Errorf("clear max_wait = %+v, %v", j, err)
+	}
+}

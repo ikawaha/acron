@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -39,7 +40,7 @@ var (
 const (
 	reasonPaused      = "the job was paused while the run was queued"
 	reasonFileRemoved = "the job file was removed while the run was queued"
-	reasonCanceled    = "canceled before it started"
+	reasonCanceled    = store.ErrorCanceledBeforeStart
 )
 
 // Scheduler checks for due jobs and runs them.
@@ -52,16 +53,19 @@ const (
 // of other groups go on.
 type Scheduler struct {
 	store  *store.Store
-	runner *Runner
+	runner Executor
 	log    *slog.Logger
 	now    func() time.Time
 
 	wake    chan struct{}
+	onWake  func()      // called by Wake too; see WithWake
 	admitMu sync.Locker // one admit at a time
 
-	mu      sync.Locker      // guards running and waiting
-	running map[int64]*slot  // job ID -> its current run
-	waiting map[int64]string // job ID -> why its queued run waits; "" until admit has looked at it
+	mu      sync.Locker                     // guards running and waiting
+	running map[int64]*slot                 // job ID -> its current run
+	waiting map[int64]Wait                  // job ID -> why its queued run waits; Kind "" until admit has looked at it
+	act     map[string]*store.GroupActivity // group -> its last start and end
+	wakeAt  time.Time                       // when a wait ends (a gap, a deadline); zero for none
 	wg      sync.WaitGroup
 }
 
@@ -71,6 +75,17 @@ type slot struct {
 	groups []string
 	weight int
 }
+
+// Executor runs the runs of jobs: Runner, or a fake one in tests.
+type Executor interface {
+	// Run runs a job and records the result in run. It calls started just
+	// before the job starts, and returns when the job ended.
+	Run(ctx context.Context, j *store.Job, run *store.Run, started func() error)
+	// RemoveLogs removes the logs of runs that were deleted.
+	RemoveLogs(paths []string)
+}
+
+var _ Executor = (*Runner)(nil)
 
 // Option configures a Scheduler.
 type Option func(*Scheduler)
@@ -86,8 +101,14 @@ func WithLocks(newLock func(name string) sync.Locker) Option {
 	}
 }
 
+// WithWake makes Wake call f as well as waking the loop. Tests use it to see
+// the wakes, which the loop of Run would act on, and act on them in its stead.
+func WithWake(f func()) Option {
+	return func(s *Scheduler) { s.onWake = f }
+}
+
 // New creates a scheduler.
-func New(st *store.Store, runner *Runner, log *slog.Logger, opts ...Option) *Scheduler {
+func New(st *store.Store, runner Executor, log *slog.Logger, opts ...Option) *Scheduler {
 	s := &Scheduler{
 		store:   st,
 		runner:  runner,
@@ -97,7 +118,8 @@ func New(st *store.Store, runner *Runner, log *slog.Logger, opts ...Option) *Sch
 		mu:      &sync.Mutex{},
 		admitMu: &sync.Mutex{},
 		running: map[int64]*slot{},
-		waiting: map[int64]string{},
+		waiting: map[int64]Wait{},
+		act:     map[string]*store.GroupActivity{},
 	}
 	for _, o := range opts {
 		o(s)
@@ -108,6 +130,9 @@ func New(st *store.Store, runner *Runner, log *slog.Logger, opts ...Option) *Sch
 // Wake asks the scheduler to check for due jobs and the queue now, e.g.
 // after a job or a group changed, or a run ended.
 func (s *Scheduler) Wake() {
+	if s.onWake != nil {
+		s.onWake()
+	}
 	select {
 	case s.wake <- struct{}{}:
 	default:
@@ -123,11 +148,32 @@ func (s *Scheduler) IsRunning(jobID int64) bool {
 }
 
 // Queued reports whether a run of the job waits in the queue, and why.
-func (s *Scheduler) Queued(jobID int64) (string, bool) {
+func (s *Scheduler) Queued(jobID int64) (Wait, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	reason, ok := s.waiting[jobID]
-	return reason, ok
+	w, ok := s.waiting[jobID]
+	return w, ok
+}
+
+// Activity returns when a run of each group last started and ended.
+func (s *Scheduler) Activity() map[string]store.GroupActivity {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	m := make(map[string]store.GroupActivity, len(s.act))
+	for g, a := range s.act {
+		m[g] = *a
+	}
+	return m
+}
+
+// activity returns the activity of a group, to update. It holds s.mu.
+func (s *Scheduler) activity(group string) *store.GroupActivity {
+	a, ok := s.act[group]
+	if !ok {
+		a = &store.GroupActivity{}
+		s.act[group] = a
+	}
+	return a
 }
 
 // Usage returns the slots in use in each group.
@@ -159,23 +205,46 @@ func (s *Scheduler) Run(ctx context.Context) error {
 	if err := s.initNextRuns(ctx); err != nil {
 		return err
 	}
+	// The gaps of the groups count from the runs of the previous daemon.
+	act, err := s.store.GroupActivities(ctx)
+	if err != nil {
+		return fmt.Errorf("read the activity of the groups: %w", err)
+	}
+	s.mu.Lock()
+	for g, a := range act {
+		*s.activity(g) = a
+	}
+	s.mu.Unlock()
 
 	// Know the runs that wait before checking for due jobs, so that a due
 	// job whose run waits is not queued twice.
 	s.admit(ctx)
-	t := time.NewTicker(tick)
-	defer t.Stop()
 	for {
 		s.step(ctx)
+		// Check again at the next tick, or when a wait ends, if sooner.
+		wait := tick
+		s.mu.Lock()
+		at := s.wakeAt
+		s.mu.Unlock()
+		if !at.IsZero() {
+			wait = min(wait, max(at.Sub(s.now()), 0)+wakeSlack)
+		}
+		t := time.NewTimer(wait)
 		select {
 		case <-ctx.Done():
+			t.Stop()
 			s.shutdown()
 			return nil
 		case <-t.C:
 		case <-s.wake:
+			t.Stop()
 		}
 	}
 }
+
+// wakeSlack is added to the end of a wait, so that the check that follows
+// finds it over.
+const wakeSlack = 100 * time.Millisecond
 
 // Check does once what the scheduler does at each tick: it queues the due
 // jobs and starts the queued runs that can start.
@@ -278,7 +347,7 @@ func (s *Scheduler) reserve(jobID int64) error {
 	if _, ok := s.waiting[jobID]; ok {
 		return ErrAlreadyQueued
 	}
-	s.waiting[jobID] = ""
+	s.waiting[jobID] = Wait{}
 	return nil
 }
 
@@ -324,8 +393,18 @@ type admission struct {
 	runCtx context.Context
 }
 
-// admit starts the queued runs whose groups have free slots, in the order
-// they were queued, and drops those of jobs that were paused or removed.
+// deadline is when a queued run is dropped for waiting longer than the
+// max_wait of its job; zero for none.
+func deadline(j *store.Job, r *store.Run) time.Time {
+	if j == nil || j.MaxWait <= 0 || r.QueuedAt == nil {
+		return time.Time{}
+	}
+	return r.QueuedAt.Add(j.MaxWait)
+}
+
+// admit starts the queued runs that can take their slots now, the ones with
+// the nearest deadline first (then in the order they were queued), and drops
+// those of jobs that were removed or that waited longer than their max_wait.
 func (s *Scheduler) admit(ctx context.Context) {
 	s.admitMu.Lock()
 	defer s.admitMu.Unlock()
@@ -352,6 +431,19 @@ func (s *Scheduler) admit(ctx context.Context) {
 	for _, g := range list {
 		groups[g.Name] = g
 	}
+	// Earliest deadline first; runs without one keep the order of the queue.
+	slices.SortStableFunc(runs, func(a, b *store.Run) int {
+		da, db := deadline(byID[a.JobID], a), deadline(byID[b.JobID], b)
+		switch {
+		case da.IsZero() && db.IsZero():
+			return 0
+		case da.IsZero():
+			return 1
+		case db.IsZero():
+			return -1
+		}
+		return da.Compare(db)
+	})
 
 	type drop struct {
 		run    *store.Run
@@ -360,10 +452,17 @@ func (s *Scheduler) admit(ctx context.Context) {
 	var (
 		drops  []drop
 		starts []admission
+		wakeAt time.Time
 	)
+	soonest := func(t time.Time) {
+		if !t.IsZero() && (wakeAt.IsZero() || t.Before(wakeAt)) {
+			wakeAt = t
+		}
+	}
+	now := s.now()
 	s.mu.Lock()
 	usage := s.usage()
-	blocked := map[string]bool{} // groups in which an earlier run waits
+	blocked := map[string]bool{} // groups in which an earlier run keeps the later ones waiting
 	// The marks are updated for the runs read here only: a job reserved
 	// after they were read keeps its mark, as its run is not recorded yet.
 	waiting := s.waiting
@@ -374,26 +473,44 @@ func (s *Scheduler) admit(ctx context.Context) {
 			delete(waiting, r.JobID)
 			continue
 		}
-		if _, busy := s.running[j.ID]; busy {
-			waiting[j.ID] = "the job is running" // started by hand with force
+		due := deadline(j, r)
+		if !due.IsZero() && !now.Before(due) {
+			drops = append(drops, drop{r, fmt.Sprintf("waited longer than max_wait (%s)", j.MaxWait)})
+			delete(waiting, j.ID)
 			continue
 		}
-		if reason, stuck := fits(j, groups, usage, blocked); reason != "" {
-			waiting[j.ID] = reason
+		if _, busy := s.running[j.ID]; busy {
+			waiting[j.ID] = Wait{Kind: WaitRunning, Deadline: due} // started by hand with force
+			soonest(due)
+			continue
+		}
+		if w, stuck := s.fits(j, groups, usage, blocked, now); w.Kind != "" {
+			w.Deadline = due
+			waiting[j.ID] = w
+			soonest(w.Until)
+			soonest(due)
 			for _, g := range stuck {
-				blocked[g] = true
+				if starving(j, r, groups[g], now) || groups[g].Queue != store.QueueBackfill {
+					blocked[g] = true
+				}
 			}
 			continue
 		}
 		for _, g := range j.Groups {
 			usage[g] += j.Weight
+			s.activity(g).LastStart = now
 		}
 		runCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 		s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight}
 		delete(waiting, j.ID)
 		starts = append(starts, admission{j, r, runCtx})
 	}
+	earlier := !wakeAt.IsZero() && (s.wakeAt.IsZero() || wakeAt.Before(s.wakeAt))
+	s.wakeAt = wakeAt
 	s.mu.Unlock()
+	if earlier {
+		s.Wake() // so that the loop waits for the new, sooner end of a wait
+	}
 
 	for _, d := range drops {
 		if err := s.store.DropQueuedRun(ctx, d.run.ID, store.StatusSkipped, d.reason); err != nil && !errors.Is(err, store.ErrNotQueued) {
@@ -414,35 +531,55 @@ func (s *Scheduler) admit(ctx context.Context) {
 	}
 }
 
+// starving reports whether a run waited so long that, in a backfill group,
+// it is no longer overtaken: StarveAfter of the group, or half its max_wait.
+func starving(j *store.Job, r *store.Run, g *store.Group, now time.Time) bool {
+	if g == nil || r.QueuedAt == nil {
+		return false
+	}
+	waited := now.Sub(*r.QueuedAt)
+	return waited >= g.StarveAfter || (j.MaxWait > 0 && waited >= j.MaxWait/2)
+}
+
 // fits tells why a job cannot take its slots now, and the groups in which
-// it waits for slots; an empty reason means it can.
-func fits(j *store.Job, groups map[string]*store.Group, usage map[string]int, blocked map[string]bool) (string, []string) {
+// it waits for them; a Wait of no Kind means it can. It holds s.mu.
+func (s *Scheduler) fits(j *store.Job, groups map[string]*store.Group, usage map[string]int, blocked map[string]bool, now time.Time) (Wait, []string) {
 	var (
-		reason string
-		stuck  []string
+		w     Wait
+		stuck []string
 	)
-	why := func(format string, args ...any) {
-		if reason == "" {
-			reason = fmt.Sprintf(format, args...)
+	why := func(v Wait) {
+		if w.Kind == "" {
+			w = v
 		}
 	}
 	for _, name := range j.Groups {
 		g, ok := groups[name]
-		switch {
-		case !ok:
-			why("group %s is not defined", name)
-		case j.Weight > g.MaxConcurrent:
-			// It never fits: it does not hold up the others.
-			why("the job takes %d slots, but group %s has %d", j.Weight, name, g.MaxConcurrent)
-		case blocked[name]:
-			why("an earlier run waits for group %s", name)
-			stuck = append(stuck, name)
-		case usage[name]+j.Weight > g.MaxConcurrent:
-			why("group %s: %d of %d slots in use", name, usage[name], g.MaxConcurrent)
-			stuck = append(stuck, name)
+		if !ok {
+			why(Wait{Kind: WaitUndefined, Group: name})
+			continue
 		}
+		if j.Weight > g.MaxConcurrent {
+			// It never fits: it does not hold up the others.
+			why(Wait{Kind: WaitTooHeavy, Group: name, Weight: j.Weight, Max: g.MaxConcurrent})
+			continue
+		}
+		a := s.act[name]
+		switch {
+		case blocked[name]:
+			why(Wait{Kind: WaitBehind, Group: name})
+		case usage[name]+j.Weight > g.MaxConcurrent:
+			why(Wait{Kind: WaitSlots, Group: name, Used: usage[name], Max: g.MaxConcurrent})
+		case a != nil && g.MinGap > 0 && now.Before(a.LastStart.Add(g.MinGap)):
+			why(Wait{Kind: WaitMinGap, Group: name, Until: a.LastStart.Add(g.MinGap)})
+		case a != nil && g.Cooldown > 0 && !a.LastEnd.IsZero() && now.Before(a.LastEnd.Add(g.Cooldown)):
+			why(Wait{Kind: WaitCooldown, Group: name, Until: a.LastEnd.Add(g.Cooldown)})
+		default:
+			continue
+		}
+		stuck = append(stuck, name)
 	}
-	return reason, stuck
+	return w, stuck
 }
 
 // advance is the move of a job to its next run time, saved together with a
@@ -460,6 +597,9 @@ func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string) 
 	// Runs outlive the request that started them; they stop only on timeout or shutdown.
 	runCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight}
+	for _, g := range j.Groups {
+		s.activity(g).LastStart = s.now() // a forced start counts for the gaps of the others
+	}
 	s.mu.Unlock()
 
 	run := &store.Run{JobID: j.ID, Trigger: trigger, Status: store.StatusPending, StartedAt: time.Unix(s.now().Unix(), 0)}
@@ -500,6 +640,9 @@ func (s *Scheduler) release(jobID int64) {
 	if r, ok := s.running[jobID]; ok {
 		r.cancel()
 		delete(s.running, jobID)
+		for _, g := range r.groups {
+			s.activity(g).LastEnd = s.now()
+		}
 	}
 }
 

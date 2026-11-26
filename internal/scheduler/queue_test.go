@@ -34,7 +34,8 @@ func queueJob(t *testing.T, st *store.Store, name string, now time.Time, weight 
 	}
 	due := now.Add(-time.Second)
 	j := &store.Job{
-		Name: name, Schedule: schedule.MustParse("*/5 * * * *"), Kind: store.KindCommand, Command: cmd, Workdir: t.TempDir(),
+		// Due once in a test: the next time is a year away, however the test moves its clock.
+		Name: name, Schedule: schedule.MustParse("0 0 1 1 *"), Kind: store.KindCommand, Command: cmd, Workdir: t.TempDir(),
 		TimeoutSec: 60, CatchUp: store.CatchUpOnce, Enabled: true, NextRunAt: &due, Groups: groups, Weight: weight,
 	}
 	addJob(t, st, j)
@@ -85,11 +86,11 @@ func lastRun(t *testing.T, st *store.Store, jobID int64) *store.Run {
 
 func queuedReason(t *testing.T, s *Scheduler, jobID int64) string {
 	t.Helper()
-	reason, ok := s.Queued(jobID)
+	w, ok := s.Queued(jobID)
 	if !ok {
 		t.Fatalf("job %d is not queued", jobID)
 	}
-	return reason
+	return w.Text("en")
 }
 
 func TestQueueWaitsForSlots(t *testing.T) {

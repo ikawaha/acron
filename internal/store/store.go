@@ -296,6 +296,8 @@ func (s *Store) DropQueuedRun(ctx context.Context, id int64, status, reason stri
 const (
 	ErrorAbortedBeforeStart  = "daemon stopped before the run started"
 	ErrorAbortedWhileRunning = "daemon stopped while running"
+	// ErrorCanceledBeforeStart is the error of a queued run that was canceled.
+	ErrorCanceledBeforeStart = "canceled before it started"
 )
 
 // AbortRunning marks runs left pending or running (the daemon stopped) as aborted.

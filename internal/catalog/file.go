@@ -35,6 +35,7 @@ type jobFile struct {
 	Schedule       *fileSchedule `yaml:"schedule"`
 	Groups         []string      `yaml:"groups,omitempty,flow"`
 	Weight         int           `yaml:"weight,omitempty"`
+	MaxWait        string        `yaml:"max_wait,omitempty"`
 	CatchUp        string        `yaml:"catch_up,omitempty"`
 	Timeout        string        `yaml:"timeout,omitempty"`
 	Workdir        string        `yaml:"workdir"`
@@ -84,6 +85,10 @@ func decode(name string, b []byte) (*store.Job, error) {
 	if weight < 1 {
 		return nil, fmt.Errorf("weight %d: give the number of slots the job takes in each of its groups, 1 or more", f.Weight)
 	}
+	maxWait, err := ParseDuration("max_wait", f.MaxWait)
+	if err != nil {
+		return nil, err
+	}
 	catchUp := f.CatchUp
 	if catchUp == "" {
 		catchUp = store.CatchUpOnce
@@ -106,6 +111,7 @@ func decode(name string, b []byte) (*store.Job, error) {
 		Groups:         f.Groups,
 		Tags:           f.Tags,
 		Weight:         weight,
+		MaxWait:        maxWait,
 	}, nil
 }
 
@@ -125,6 +131,7 @@ func toFile(j *store.Job) jobFile {
 		Groups:         j.Groups,
 		Tags:           j.Tags,
 		Weight:         weightOf(j),
+		MaxWait:        maxWaitOf(j),
 		Timeout:        formatTimeout(time.Duration(j.TimeoutSec) * time.Second),
 	}
 }
@@ -135,6 +142,13 @@ func weightOf(j *store.Job) int {
 		return j.Weight
 	}
 	return 0
+}
+
+func maxWaitOf(j *store.Job) string {
+	if j.MaxWait <= 0 {
+		return ""
+	}
+	return FormatDuration(j.MaxWait)
 }
 
 // formatTimeout writes a timeout of whole minutes as 30m, 2h or 1h30m.
