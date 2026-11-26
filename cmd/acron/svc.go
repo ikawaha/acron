@@ -32,8 +32,12 @@ func newService(cfg *config.Config, p service.Interface) (service.Service, error
 	if h, err := os.UserHomeDir(); err == nil {
 		env["HOME"] = h
 	}
-	if v := os.Getenv("ACRON_CLAUDE"); v != "" {
-		env["ACRON_CLAUDE"] = v
+	// CLAUDE_CONFIG_DIR picks the Claude Code configuration (account,
+	// settings, MCP servers) that prompt jobs run with.
+	for _, k := range []string{"ACRON_CLAUDE", "CLAUDE_CONFIG_DIR"} {
+		if v := os.Getenv(k); v != "" {
+			env[k] = v
+		}
 	}
 	opts := service.KeyValue{
 		"KeepAlive": true,

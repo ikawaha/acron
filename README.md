@@ -78,6 +78,9 @@ acron daemon            デーモンをフォアグラウンドで実行
 | `ACRON_HOME` | `~/.acron` | データディレクトリ（DB、ログ、トークン、`daemon.log`） |
 | `ACRON_ADDR` | `127.0.0.1:7319` | デーモンのアドレス |
 | `ACRON_CLAUDE` | `PATH` 上の `claude` | prompt ジョブが使う claude CLI |
+| `CLAUDE_CONFIG_DIR` | （claude の既定、`~/.claude`） | prompt ジョブが使う Claude Code の設定ディレクトリ（アカウント、設定、MCP サーバー） |
+
+`ACRON_CLAUDE` と `CLAUDE_CONFIG_DIR` は、`acron install` を実行したシェルの値がサービスに引き継がれます。変えるときは、値を設定してから `acron uninstall && acron install && acron start` し直します。シェルのエイリアス（`alias claude=...`）はデーモンには効きません。
 
 ## 開発
 
