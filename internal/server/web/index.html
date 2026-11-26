@@ -42,7 +42,8 @@
   .s-ok .dot { background: var(--ok); } .s-failing .dot { background: var(--fail); }
   .s-running .dot { background: var(--run); animation: pulse 1.2s infinite; }
   .s-paused .dot { background: var(--pause); } .s-idle .dot { background: var(--idle); }
-  .s-done .dot { background: transparent; border: 2px solid var(--ok); width: 5px; height: 5px; }
+  .s-done .dot { background: transparent; border: 2px solid var(--ok); }
+  .nowrap { white-space: nowrap; }
   tr.done-row { opacity: .7; }
   .toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .st-success { color: var(--ok); } .st-failed, .st-timeout, .st-aborted { color: var(--fail); }
@@ -140,6 +141,8 @@ async function loadDetail(resetLog) {
 async function select(name) {
   selected = name; logRun = null;
   await loadDetail(true); render();
+  // On a narrow screen the detail comes below the list.
+  if (matchMedia("(max-width: 1099px)").matches) document.querySelector(".detail")?.scrollIntoView({ behavior: "smooth" });
 }
 async function showLog(id) { logRun = id; await loadDetail(false); render(); }
 
@@ -170,8 +173,8 @@ function render() {
     <tr data-name="${esc(j.name)}" class="${j.name === selected ? "selected" : ""} ${j.state === "done" ? "done-row" : ""}">
       <td><span class="state s-${j.state}"><span class="dot"></span>${stateLabel[j.state]}</span></td>
       <td><div class="name">${esc(j.name)}</div>${j.description ? `<div class="desc">${esc(j.description)}</div>` : ""}</td>
-      <td class="hide-sm"><code>${esc(j.schedule)}</code><div class="desc">${isOnce(j) ? "1回だけ · " : ""}${j.kind === "prompt" ? "claude" : "command"}</div></td>
-      <td>${j.next_run_at ? `${fmtTime(j.next_run_at)}<div class="desc">${rel(j.next_run_at)}</div>` : '<span class="muted">—</span>'}</td>
+      <td class="hide-sm"><code class="nowrap">${esc(j.schedule)}</code><div class="desc">${isOnce(j) ? "1回だけ · " : ""}${j.kind === "prompt" ? "claude" : "command"}</div></td>
+      <td class="nowrap">${j.next_run_at ? `${fmtTime(j.next_run_at)}<div class="desc">${rel(j.next_run_at)}</div>` : '<span class="muted">—</span>'}</td>
       <td>${j.last_run ? `<span class="st-${j.last_run.status}">${statusLabel[j.last_run.status]}</span><div class="desc">${fmtTime(j.last_run.started_at)} · ${dur(j.last_run.duration_sec)}</div>` : '<span class="muted">—</span>'}</td>
     </tr>`).join("");
 
