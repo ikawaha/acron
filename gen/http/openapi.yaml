@@ -592,7 +592,7 @@ definitions:
                 finished_at: "2026-11-26T09:00:00+09:00"
                 id: 59604969906299401
                 started_at: "2026-11-26T09:00:00+09:00"
-                status: success
+                status: timeout
                 trigger: schedule
             model: Rerum est natus reprehenderit et.
             name: daily-report
@@ -633,7 +633,7 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: timeout
                       trigger: schedule
                     - duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -641,7 +641,7 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: timeout
                       trigger: schedule
                     - duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -649,7 +649,7 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: timeout
                       trigger: schedule
                     - duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -657,7 +657,7 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: timeout
                       trigger: schedule
         example:
             job:
@@ -677,7 +677,7 @@ definitions:
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: timeout
                     trigger: schedule
                 model: Rerum est natus reprehenderit et.
                 name: daily-report
@@ -696,7 +696,7 @@ definitions:
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: timeout
                   trigger: schedule
                 - duration_sec: 4982586781940124647
                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -704,7 +704,7 @@ definitions:
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: timeout
                   trigger: schedule
                 - duration_sec: 4982586781940124647
                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -712,7 +712,7 @@ definitions:
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: timeout
                   trigger: schedule
                 - duration_sec: 4982586781940124647
                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -720,7 +720,7 @@ definitions:
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: timeout
                   trigger: schedule
         required:
             - job
@@ -751,7 +751,7 @@ definitions:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: timeout
                         trigger: schedule
                       model: Rerum est natus reprehenderit et.
                       name: daily-report
@@ -779,7 +779,7 @@ definitions:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: timeout
                         trigger: schedule
                       model: Rerum est natus reprehenderit et.
                       name: daily-report
@@ -809,7 +809,7 @@ definitions:
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: timeout
                     trigger: schedule
                   model: Rerum est natus reprehenderit et.
                   name: daily-report
@@ -837,7 +837,7 @@ definitions:
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: timeout
                     trigger: schedule
                   model: Rerum est natus reprehenderit et.
                   name: daily-report
@@ -1612,9 +1612,10 @@ definitions:
                 format: date-time
             status:
                 type: string
-                description: 'running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped while it was running)'
-                example: success
+                description: 'pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)'
+                example: timeout
                 enum:
+                    - pending
                     - running
                     - success
                     - failed
@@ -1636,7 +1637,7 @@ definitions:
             finished_at: "2026-11-26T09:00:00+09:00"
             id: 59604969906299401
             started_at: "2026-11-26T09:00:00+09:00"
-            status: success
+            status: timeout
             trigger: schedule
         required:
             - id
@@ -1673,7 +1674,7 @@ definitions:
                 finished_at: "2026-11-26T09:00:00+09:00"
                 id: 59604969906299401
                 started_at: "2026-11-26T09:00:00+09:00"
-                status: success
+                status: timeout
                 trigger: schedule
             truncated: false
         required:

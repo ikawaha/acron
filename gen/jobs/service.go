@@ -215,10 +215,10 @@ type Run struct {
 	// What started the run: schedule, catchup (a run missed while the machine
 	// slept or the daemon was down) or manual
 	Trigger string
-	// running; success; failed (non-zero exit or could not start); timeout;
-	// skipped (not started: the previous run was still running, or it was missed
-	// with catch_up=skip); aborted (canceled, or the daemon stopped while it was
-	// running)
+	// pending (recorded, process not started yet); running; success; failed
+	// (non-zero exit or could not start); timeout; skipped (not started: the
+	// previous run was still running, or it was missed with catch_up=skip);
+	// aborted (canceled, or the daemon stopped before or while it ran)
 	Status string
 	// When the run started
 	StartedAt string
@@ -680,10 +680,10 @@ type jsonRunTransport struct {
 	// What started the run: schedule, catchup (a run missed while the machine
 	// slept or the daemon was down) or manual
 	Trigger *string `json:"trigger"`
-	// running; success; failed (non-zero exit or could not start); timeout;
-	// skipped (not started: the previous run was still running, or it was missed
-	// with catch_up=skip); aborted (canceled, or the daemon stopped while it was
-	// running)
+	// pending (recorded, process not started yet); running; success; failed
+	// (non-zero exit or could not start); timeout; skipped (not started: the
+	// previous run was still running, or it was missed with catch_up=skip);
+	// aborted (canceled, or the daemon stopped before or while it ran)
 	Status *string `json:"status"`
 	// When the run started
 	StartedAt *string `json:"started_at"`
@@ -723,8 +723,8 @@ func validatejsonRunTransport(value *jsonRunTransport) (err error) {
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
 		}
 	}
 	if value.StartedAt != nil {
@@ -836,8 +836,8 @@ func validateRunOriginal(value *Run) (err error) {
 	if !(value.Trigger == "schedule" || value.Trigger == "catchup" || value.Trigger == "manual") {
 		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.trigger", value.Trigger, []any{"schedule", "catchup", "manual"}))
 	}
-	if !(value.Status == "running" || value.Status == "success" || value.Status == "failed" || value.Status == "timeout" || value.Status == "skipped" || value.Status == "aborted") {
-		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.status", value.Status, []any{"running", "success", "failed", "timeout", "skipped", "aborted"}))
+	if !(value.Status == "pending" || value.Status == "running" || value.Status == "success" || value.Status == "failed" || value.Status == "timeout" || value.Status == "skipped" || value.Status == "aborted") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.status", value.Status, []any{"pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
 	}
 	err = goa.MergeErrors(err, goa.ValidateFormat("value.started_at", value.StartedAt, goa.FormatDateTime))
 	if value.FinishedAt != nil {
@@ -2222,7 +2222,7 @@ func validateJobJSONValue5(path string, value any, description string) error {
 		case "status":
 			if err := validateJobJSONValue3(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped while it was running)",
+				typed[key], "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
 			); err != nil {
 				return err
 			}

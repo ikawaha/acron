@@ -29,6 +29,7 @@ const (
 
 // Run statuses.
 const (
+	StatusPending = "pending" // recorded, but the process has not been started yet
 	StatusRunning = "running"
 	StatusSuccess = "success"
 	StatusFailed  = "failed"
@@ -291,11 +292,44 @@ func scanRun(row scanner) (*Run, error) {
 
 // CreateRun inserts a run and sets its ID.
 func (s *Store) CreateRun(ctx context.Context, r *Run) error {
+	return s.insertRun(ctx, s.db, r)
+}
+
+// CreateRunAndAdvance inserts a run and moves the next run time of its job
+// to next, in one transaction. The scheduler uses it so that a scheduled
+// time is never consumed without a run recorded for it: if either fails,
+// neither happens and the time stays due.
+func (s *Store) CreateRunAndAdvance(ctx context.Context, r *Run, next *time.Time) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `UPDATE jobs SET next_run_at=? WHERE id=?`, toNull(next), r.JobID); err != nil {
+		return err
+	}
+	if err := s.insertRun(ctx, tx, r); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// SetRunStatus changes only the status of a run.
+func (s *Store) SetRunStatus(ctx context.Context, id int64, status string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE runs SET status=? WHERE id=?`, status, id)
+	return err
+}
+
+type execer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+func (s *Store) insertRun(ctx context.Context, db execer, r *Run) error {
 	var code any
 	if r.ExitCode != nil {
 		code = *r.ExitCode
 	}
-	res, err := s.db.ExecContext(ctx, `INSERT INTO runs (job_id, trigger, status, started_at, finished_at, exit_code,
+	res, err := db.ExecContext(ctx, `INSERT INTO runs (job_id, trigger, status, started_at, finished_at, exit_code,
 		error, log_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
 		r.JobID, r.Trigger, r.Status, r.StartedAt.Unix(), toNull(r.FinishedAt), code, r.Error, r.LogPath)
 	if err != nil {
@@ -359,14 +393,30 @@ func (s *Store) LastRuns(ctx context.Context) (map[int64]*Run, error) {
 	return m, rows.Err()
 }
 
-// AbortRunning marks runs left in the running state (the daemon stopped mid-run) as aborted.
+// Errors of runs that AbortRunning closes. A run aborted before it started had
+// no side effects, so it is safe to run again.
+const (
+	ErrorAbortedBeforeStart  = "daemon stopped before the run started"
+	ErrorAbortedWhileRunning = "daemon stopped while running"
+)
+
+// AbortRunning marks runs left pending or running (the daemon stopped) as aborted.
 func (s *Store) AbortRunning(ctx context.Context) (int64, error) {
-	res, err := s.db.ExecContext(ctx, `UPDATE runs SET status=?, finished_at=?, error=? WHERE status=?`,
-		StatusAborted, time.Now().Unix(), "daemon stopped while running", StatusRunning)
-	if err != nil {
-		return 0, err
+	now := time.Now().Unix()
+	var n int64
+	for status, msg := range map[string]string{StatusPending: ErrorAbortedBeforeStart, StatusRunning: ErrorAbortedWhileRunning} {
+		res, err := s.db.ExecContext(ctx, `UPDATE runs SET status=?, finished_at=?, error=? WHERE status=?`,
+			StatusAborted, now, msg, status)
+		if err != nil {
+			return n, err
+		}
+		c, err := res.RowsAffected()
+		if err != nil {
+			return n, err
+		}
+		n += c
 	}
-	return res.RowsAffected()
+	return n, nil
 }
 
 // PruneRuns deletes all but the newest keep runs of a job and returns the log paths of the deleted runs.

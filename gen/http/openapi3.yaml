@@ -38,7 +38,7 @@ paths:
                                         finished_at: "2026-11-26T09:00:00+09:00"
                                         id: 59604969906299401
                                         started_at: "2026-11-26T09:00:00+09:00"
-                                        status: success
+                                        status: timeout
                                         trigger: schedule
                                       model: Rerum est natus reprehenderit et.
                                       name: daily-report
@@ -66,7 +66,7 @@ paths:
                                         finished_at: "2026-11-26T09:00:00+09:00"
                                         id: 59604969906299401
                                         started_at: "2026-11-26T09:00:00+09:00"
-                                        status: success
+                                        status: timeout
                                         trigger: schedule
                                       model: Rerum est natus reprehenderit et.
                                       name: daily-report
@@ -131,7 +131,7 @@ paths:
                                     finished_at: "2026-11-26T09:00:00+09:00"
                                     id: 59604969906299401
                                     started_at: "2026-11-26T09:00:00+09:00"
-                                    status: success
+                                    status: timeout
                                     trigger: schedule
                                 model: Vel laboriosam corrupti incidunt eos.
                                 name: daily-report
@@ -258,7 +258,7 @@ paths:
                                         finished_at: "2026-11-26T09:00:00+09:00"
                                         id: 59604969906299401
                                         started_at: "2026-11-26T09:00:00+09:00"
-                                        status: success
+                                        status: timeout
                                         trigger: schedule
                                     model: Rerum est natus reprehenderit et.
                                     name: daily-report
@@ -277,7 +277,7 @@ paths:
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
                                       started_at: "2026-11-26T09:00:00+09:00"
-                                      status: success
+                                      status: timeout
                                       trigger: schedule
                                     - duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -285,7 +285,7 @@ paths:
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
                                       started_at: "2026-11-26T09:00:00+09:00"
-                                      status: success
+                                      status: timeout
                                       trigger: schedule
                                     - duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -293,7 +293,7 @@ paths:
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
                                       started_at: "2026-11-26T09:00:00+09:00"
-                                      status: success
+                                      status: timeout
                                       trigger: schedule
                                     - duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -301,7 +301,7 @@ paths:
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
                                       started_at: "2026-11-26T09:00:00+09:00"
-                                      status: success
+                                      status: timeout
                                       trigger: schedule
                 "404":
                     description: 'not_found: No job has the name'
@@ -379,7 +379,7 @@ paths:
                                     finished_at: "2026-11-26T09:00:00+09:00"
                                     id: 59604969906299401
                                     started_at: "2026-11-26T09:00:00+09:00"
-                                    status: success
+                                    status: timeout
                                     trigger: schedule
                                 model: Quo modi consequatur laborum.
                                 name: daily-report
@@ -522,7 +522,7 @@ paths:
                                     finished_at: "2026-11-26T09:00:00+09:00"
                                     id: 59604969906299401
                                     started_at: "2026-11-26T09:00:00+09:00"
-                                    status: success
+                                    status: timeout
                                     trigger: schedule
                                 truncated: false
                 "404":
@@ -580,7 +580,7 @@ paths:
                                     finished_at: "2026-11-26T09:00:00+09:00"
                                     id: 59604969906299401
                                     started_at: "2026-11-26T09:00:00+09:00"
-                                    status: success
+                                    status: timeout
                                     trigger: schedule
                                 model: Iusto aliquid.
                                 name: daily-report
@@ -647,7 +647,7 @@ paths:
                                     finished_at: "2026-11-26T09:00:00+09:00"
                                     id: 59604969906299401
                                     started_at: "2026-11-26T09:00:00+09:00"
-                                    status: success
+                                    status: timeout
                                     trigger: schedule
                                 model: Et deleniti maxime et.
                                 name: daily-report
@@ -704,7 +704,7 @@ paths:
                                 finished_at: "2026-11-26T09:00:00+09:00"
                                 id: 7404179394825711623
                                 started_at: "2026-11-26T09:00:00+09:00"
-                                status: failed
+                                status: success
                                 trigger: manual
                 "404":
                     description: 'not_found: No job has the name'
@@ -910,7 +910,7 @@ components:
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: timeout
                     trigger: schedule
                 model: Rerum est natus reprehenderit et.
                 name: daily-report
@@ -950,7 +950,7 @@ components:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: timeout
                           trigger: schedule
                         - duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -958,7 +958,7 @@ components:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: timeout
                           trigger: schedule
                         - duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -966,7 +966,7 @@ components:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: timeout
                           trigger: schedule
                         - duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -974,7 +974,7 @@ components:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: timeout
                           trigger: schedule
             example:
                 job:
@@ -994,7 +994,7 @@ components:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: timeout
                         trigger: schedule
                     model: Rerum est natus reprehenderit et.
                     name: daily-report
@@ -1013,7 +1013,7 @@ components:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: timeout
                       trigger: schedule
                     - duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -1021,7 +1021,7 @@ components:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: timeout
                       trigger: schedule
                     - duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -1029,7 +1029,7 @@ components:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: timeout
                       trigger: schedule
                     - duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -1037,7 +1037,7 @@ components:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: timeout
                       trigger: schedule
             required:
                 - job
@@ -1067,7 +1067,7 @@ components:
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: success
+                            status: timeout
                             trigger: schedule
                           model: Rerum est natus reprehenderit et.
                           name: daily-report
@@ -1095,7 +1095,7 @@ components:
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: success
+                            status: timeout
                             trigger: schedule
                           model: Rerum est natus reprehenderit et.
                           name: daily-report
@@ -1125,7 +1125,7 @@ components:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: timeout
                         trigger: schedule
                       model: Rerum est natus reprehenderit et.
                       name: daily-report
@@ -1153,7 +1153,7 @@ components:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: timeout
                         trigger: schedule
                       model: Rerum est natus reprehenderit et.
                       name: daily-report
@@ -1296,9 +1296,10 @@ components:
                     format: date-time
                 status:
                     type: string
-                    description: 'running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped while it was running)'
-                    example: success
+                    description: 'pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)'
+                    example: timeout
                     enum:
+                        - pending
                         - running
                         - success
                         - failed
@@ -1320,7 +1321,7 @@ components:
                 finished_at: "2026-11-26T09:00:00+09:00"
                 id: 59604969906299401
                 started_at: "2026-11-26T09:00:00+09:00"
-                status: success
+                status: timeout
                 trigger: schedule
             required:
                 - id
@@ -1356,7 +1357,7 @@ components:
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: timeout
                     trigger: schedule
                 truncated: false
             required:

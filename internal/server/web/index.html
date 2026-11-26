@@ -43,7 +43,7 @@
   .s-running .dot { background: var(--run); animation: pulse 1.2s infinite; }
   .s-paused .dot { background: var(--pause); } .s-idle .dot { background: var(--idle); }
   .st-success { color: var(--ok); } .st-failed, .st-timeout, .st-aborted { color: var(--fail); }
-  .st-running { color: var(--run); } .st-skipped { color: var(--muted); }
+  .st-running, .st-pending { color: var(--run); } .st-skipped { color: var(--muted); }
   @keyframes pulse { 50% { opacity: .35; } }
   .muted { color: var(--muted); }
   .empty { padding: 40px 24px; text-align: center; color: var(--muted); }
@@ -89,7 +89,7 @@ const rel = s => {
 const dur = s => s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor(s % 3600 / 60)}m`;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const stateLabel = { running: "実行中", paused: "停止中", failing: "失敗", ok: "正常", idle: "未実行" };
-const statusLabel = { running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断" };
+const statusLabel = { pending: "開始待ち", running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断" };
 const triggerLabel = { schedule: "定期", catchup: "取りこぼし", manual: "手動" };
 
 async function api(path, opts = {}) {

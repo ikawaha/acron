@@ -13,8 +13,8 @@ var Run = Type("Run", func() {
 	RequiredAttribute("trigger", String, "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual", func() {
 		Enum("schedule", "catchup", "manual")
 	})
-	RequiredAttribute("status", String, "running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped while it was running)", func() {
-		Enum("running", "success", "failed", "timeout", "skipped", "aborted")
+	RequiredAttribute("status", String, "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)", func() {
+		Enum("pending", "running", "success", "failed", "timeout", "skipped", "aborted")
 	})
 	RequiredAttribute("started_at", String, "When the run started", timeDSL)
 	Attribute("finished_at", String, "When the run finished; absent while it is running", timeDSL)

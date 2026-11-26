@@ -146,22 +146,20 @@ func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) {
 		}
 		return
 	}
-	if err := s.store.SetNextRun(ctx, j.ID, &next); err != nil {
-		s.log.Error("set next run", "job", j.Name, "err", err)
-		return
-	}
-
+	// The next run time moves forward in the same transaction that records
+	// this run (or its skip). If recording fails, the time stays due and the
+	// next check tries again.
 	trigger := store.TriggerSchedule
 	if late := now.Sub(*j.NextRunAt); late > grace {
 		if j.CatchUp == store.CatchUpSkip {
-			s.recordSkipped(ctx, j, store.TriggerCatchUp,
+			s.recordSkipped(ctx, j, store.TriggerCatchUp, &next,
 				fmt.Sprintf("missed the run due at %s (catch_up=skip)", j.NextRunAt.Format(time.RFC3339)))
 			return
 		}
 		trigger = store.TriggerCatchUp
 	}
-	if err := s.start(ctx, j, trigger); errors.Is(err, ErrAlreadyRunning) {
-		s.recordSkipped(ctx, j, trigger, "previous run is still running")
+	if _, err := s.startRun(ctx, j, trigger, &next); errors.Is(err, ErrAlreadyRunning) {
+		s.recordSkipped(ctx, j, trigger, &next, "previous run is still running")
 	} else if err != nil {
 		s.log.Error("start job", "job", j.Name, "err", err)
 	}
@@ -169,15 +167,12 @@ func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) {
 
 // RunNow starts a job immediately, regardless of its schedule and whether it is paused.
 func (s *Scheduler) RunNow(ctx context.Context, j *store.Job) (*store.Run, error) {
-	return s.startRun(ctx, j, store.TriggerManual)
+	return s.startRun(ctx, j, store.TriggerManual, nil)
 }
 
-func (s *Scheduler) start(ctx context.Context, j *store.Job, trigger string) error {
-	_, err := s.startRun(ctx, j, trigger)
-	return err
-}
-
-func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string) (*store.Run, error) {
+// startRun records a pending run and starts it. A scheduled run passes the
+// next run time of the job, which is saved together with the run.
+func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string, next *time.Time) (*store.Run, error) {
 	s.mu.Lock()
 	if _, ok := s.running[j.ID]; ok {
 		s.mu.Unlock()
@@ -188,8 +183,8 @@ func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string) 
 	s.running[j.ID] = cancel
 	s.mu.Unlock()
 
-	run := &store.Run{JobID: j.ID, Trigger: trigger, Status: store.StatusRunning, StartedAt: time.Unix(s.now().Unix(), 0)}
-	if err := s.store.CreateRun(ctx, run); err != nil {
+	run := &store.Run{JobID: j.ID, Trigger: trigger, Status: store.StatusPending, StartedAt: time.Unix(s.now().Unix(), 0)}
+	if err := s.createRun(ctx, run, next); err != nil {
 		s.release(j.ID)
 		return nil, err
 	}
@@ -199,7 +194,11 @@ func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string) 
 	go func() {
 		defer s.wg.Done()
 		defer s.release(j.ID)
-		s.runner.Run(runCtx, j, run)
+		s.runner.Run(runCtx, j, run, func() error {
+			// Mark the run running before the process starts: a run left
+			// pending is then known to have done nothing.
+			return s.store.SetRunStatus(context.Background(), run.ID, store.StatusRunning)
+		})
 		if err := s.store.FinishRun(context.Background(), run); err != nil {
 			s.log.Error("record run", "job", j.Name, "run", run.ID, "err", err)
 		}
@@ -218,11 +217,19 @@ func (s *Scheduler) release(jobID int64) {
 	}
 }
 
-func (s *Scheduler) recordSkipped(ctx context.Context, j *store.Job, trigger, reason string) {
+func (s *Scheduler) createRun(ctx context.Context, r *store.Run, next *time.Time) error {
+	if next == nil {
+		return s.store.CreateRun(ctx, r)
+	}
+	return s.store.CreateRunAndAdvance(ctx, r, next)
+}
+
+func (s *Scheduler) recordSkipped(ctx context.Context, j *store.Job, trigger string, next *time.Time, reason string) {
 	now := time.Unix(s.now().Unix(), 0)
 	r := &store.Run{JobID: j.ID, Trigger: trigger, Status: store.StatusSkipped, StartedAt: now, FinishedAt: &now, Error: reason}
-	if err := s.store.CreateRun(ctx, r); err != nil {
+	if err := s.createRun(ctx, r, next); err != nil {
 		s.log.Error("record skipped run", "job", j.Name, "err", err)
+		return
 	}
 	s.log.Info("job skipped", "job", j.Name, "reason", reason)
 }

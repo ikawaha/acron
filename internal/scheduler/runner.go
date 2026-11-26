@@ -23,8 +23,10 @@ type Runner struct {
 	Log       *slog.Logger
 }
 
-// Run executes the job and fills in the result fields of run.
-func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run) {
+// Run executes the job and fills in the result fields of run. started, if not
+// nil, is called right before the process starts; if it fails, the process
+// is not started.
+func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started func() error) {
 	timeout := time.Duration(j.TimeoutSec) * time.Second
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -61,7 +63,15 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run) {
 	setProcessGroup(cmd)
 	cmd.WaitDelay = 10 * time.Second
 
-	err = cmd.Run()
+	if started != nil {
+		if err := started(); err != nil {
+			finish(store.StatusFailed, nil, "record start: "+err.Error())
+			return
+		}
+	}
+	if err = cmd.Start(); err == nil {
+		err = cmd.Wait()
+	}
 	code := cmd.ProcessState.ExitCode()
 	codePtr := &code
 	if cmd.ProcessState == nil {

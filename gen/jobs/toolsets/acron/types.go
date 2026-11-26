@@ -263,10 +263,10 @@ type (
 		// What started the run: schedule, catchup (a run missed while the machine
 		// slept or the daemon was down) or manual
 		Trigger string
-		// running; success; failed (non-zero exit or could not start); timeout;
-		// skipped (not started: the previous run was still running, or it was missed
-		// with catch_up=skip); aborted (canceled, or the daemon stopped while it was
-		// running)
+		// pending (recorded, process not started yet); running; success; failed
+		// (non-zero exit or could not start); timeout; skipped (not started: the
+		// previous run was still running, or it was missed with catch_up=skip);
+		// aborted (canceled, or the daemon stopped before or while it ran)
 		Status string
 		// When the run started
 		StartedAt string
@@ -415,10 +415,10 @@ type (
 		// What started the run: schedule, catchup (a run missed while the machine
 		// slept or the daemon was down) or manual
 		Trigger string
-		// running; success; failed (non-zero exit or could not start); timeout;
-		// skipped (not started: the previous run was still running, or it was missed
-		// with catch_up=skip); aborted (canceled, or the daemon stopped while it was
-		// running)
+		// pending (recorded, process not started yet); running; success; failed
+		// (non-zero exit or could not start); timeout; skipped (not started: the
+		// previous run was still running, or it was missed with catch_up=skip);
+		// aborted (canceled, or the daemon stopped before or while it ran)
 		Status string
 		// When the run started
 		StartedAt string

@@ -166,7 +166,7 @@ func TestRunnerResults(t *testing.T) {
 				t.Fatal(err)
 			}
 			start := time.Now()
-			s.runner.Run(context.Background(), j, run)
+			s.runner.Run(context.Background(), j, run, nil)
 			if d := time.Since(start); d > 15*time.Second {
 				t.Errorf("took %v", d)
 			}

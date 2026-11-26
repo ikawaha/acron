@@ -427,8 +427,8 @@ func ValidateRunJobResultTransport(body *RunJobResultTransport) (err error) {
 		}
 	}
 	if body.Status != nil {
-		if !(*body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
 		}
 	}
 	if body.StartedAt != nil {
@@ -621,8 +621,8 @@ func ValidateRunTransport(body *RunTransport) (err error) {
 		}
 	}
 	if body.Status != nil {
-		if !(*body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
 		}
 	}
 	if body.StartedAt != nil {
