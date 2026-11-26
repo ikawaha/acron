@@ -52,6 +52,12 @@ func EncodeListRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.R
 		for _, value := range p.State {
 			values.Add("state", value)
 		}
+		for _, value := range p.Tag {
+			values.Add("tag", value)
+		}
+		if p.Group != nil {
+			values.Add("group", *p.Group)
+		}
 		if p.Limit != nil {
 			values.Add("limit", strconv.Itoa(*p.Limit))
 		}
@@ -1749,6 +1755,12 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 			res.Groups[i] = val
 		}
 	}
+	if v.Tags != nil {
+		res.Tags = make([]string, len(v.Tags))
+		for i, val := range v.Tags {
+			res.Tags[i] = val
+		}
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -1830,6 +1842,17 @@ func unmarshalFileErrorResponseBodyToJobsFileError(v *FileErrorResponseBody) *jo
 		File:  *v.File,
 		Error: *v.Error,
 		At:    *v.At,
+	}
+
+	return res
+}
+
+// unmarshalTagCountResponseBodyToJobsTagCount builds a value of type
+// *jobs.TagCount from a value of type *TagCountResponseBody.
+func unmarshalTagCountResponseBodyToJobsTagCount(v *TagCountResponseBody) *jobs.TagCount {
+	res := &jobs.TagCount{
+		Name: *v.Name,
+		Jobs: *v.Jobs,
 	}
 
 	return res

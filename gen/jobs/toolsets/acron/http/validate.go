@@ -380,6 +380,9 @@ func ValidateListJobsPayloadTransport(body *ListJobsPayloadTransport) (err error
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
+	if body.Group != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *body.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
 	if body.Limit != nil {
 		if *body.Limit < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", *body.Limit, 1, true))
@@ -407,6 +410,9 @@ func ValidateListJobsResultTransport(body *ListJobsResultTransport) (err error) 
 	if body.Counts == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("counts", "body"))
 	}
+	if body.Tags == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tags", "body"))
+	}
 	for _, e := range body.Jobs {
 		if e != nil {
 			if err2 := ValidateJobTransport(e); err2 != nil {
@@ -422,6 +428,13 @@ func ValidateListJobsResultTransport(body *ListJobsResultTransport) (err error) 
 	for _, e := range body.FileErrors {
 		if e != nil {
 			if err2 := ValidateFileErrorTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range body.Tags {
+		if e != nil {
+			if err2 := ValidateTagCountTransport(e); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
@@ -1061,6 +1074,17 @@ func ValidateStateCountsTransport(body *StateCountsTransport) (err error) {
 	}
 	if body.Done == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("done", "body"))
+	}
+	return
+}
+
+// ValidateTagCountTransport runs the validations defined on TagCountTransport.
+func ValidateTagCountTransport(body *TagCountTransport) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
 	}
 	return
 }

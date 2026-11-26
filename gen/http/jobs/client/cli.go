@@ -18,7 +18,7 @@ import (
 
 // BuildListPayload builds the payload for the jobs list endpoint from CLI
 // flags.
-func BuildListPayload(jobsListSort string, jobsListOrder *string, jobsListState *string, jobsListLimit *string, jobsListOffset string) (*jobs.ListPayload, error) {
+func BuildListPayload(jobsListSort string, jobsListOrder *string, jobsListState *string, jobsListTag *string, jobsListGroup *string, jobsListLimit *string, jobsListOffset string) (*jobs.ListPayload, error) {
 	var err error
 	var sort string
 	{
@@ -54,6 +54,25 @@ func BuildListPayload(jobsListSort string, jobsListOrder *string, jobsListState 
 					err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
 				}
 			}
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	var tag []string
+	{
+		if jobsListTag != nil {
+			err = json.Unmarshal([]byte(*jobsListTag), &tag)
+			if err != nil {
+				return nil, fmt.Errorf("invalid JSON for tag, \nerror: %s, \nexample of valid JSON:\n%s", err, "'[\n      \"Cum praesentium velit cupiditate.\",\n      \"Quia sit ut.\",\n      \"Ut dicta aliquam id qui sint excepturi.\",\n      \"Aut doloribus delectus dicta deserunt rerum.\"\n   ]'")
+			}
+		}
+	}
+	var group *string
+	{
+		if jobsListGroup != nil {
+			group = jobsListGroup
+			err = goa.MergeErrors(err, goa.ValidatePattern("group", *jobsListGroup, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 			if err != nil {
 				return nil, err
 			}
@@ -99,6 +118,8 @@ func BuildListPayload(jobsListSort string, jobsListOrder *string, jobsListState 
 	v.Sort = sort
 	v.Order = order
 	v.State = state
+	v.Tag = tag
+	v.Group = group
 	v.Limit = limit
 	v.Offset = offset
 
@@ -155,7 +176,7 @@ func BuildCreatePayload(jobsCreateBody *string) (*jobs.JobSpec, error) {
 		}
 		err = json.Unmarshal([]byte(*jobsCreateBody), &body)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"kind\": \"command\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"timeout_minutes\": 2,\n      \"weight\": 4565827898050561357,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"kind\": \"command\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"tags\": [\n         \"backup\",\n         \"example\"\n      ],\n      \"timeout_minutes\": 2,\n      \"weight\": 4565827898050561357,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
 		}
 		if body.Schedule == nil {
 			err = goa.MergeErrors(err, goa.MissingFieldError("schedule", "body"))
@@ -217,6 +238,12 @@ func BuildCreatePayload(jobsCreateBody *string) (*jobs.JobSpec, error) {
 			v.Groups[i] = val
 		}
 	}
+	if body.Tags != nil {
+		v.Tags = make([]string, len(body.Tags))
+		for i, val := range body.Tags {
+			v.Tags[i] = val
+		}
+	}
 	{
 		var zero int
 		if v.TimeoutMinutes == zero {
@@ -256,7 +283,7 @@ func BuildUpdatePayload(jobsUpdateBody *string, jobsUpdateName *string) (*jobs.U
 		}
 		err = json.Unmarshal([]byte(*jobsUpdateBody), &body)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"timeout_minutes\": 1121,\n      \"version\": \"Explicabo quasi.\",\n      \"weight\": 5139969022670935866,\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }'")
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"tags\": [\n         \"Quo consequatur reprehenderit expedita enim.\",\n         \"Autem voluptatem voluptatibus vitae sed.\",\n         \"Aut omnis.\",\n         \"Dolore earum iste ipsa.\"\n      ],\n      \"timeout_minutes\": 1121,\n      \"version\": \"Explicabo quasi.\",\n      \"weight\": 5139969022670935866,\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }'")
 		}
 		if body.Schedule != nil {
 			if err2 := validateScheduleRequestBody(body.Schedule, "body.schedule"); err2 != nil {
@@ -324,6 +351,12 @@ func BuildUpdatePayload(jobsUpdateBody *string, jobsUpdateName *string) (*jobs.U
 		v.Groups = make([]string, len(body.Groups))
 		for i, val := range body.Groups {
 			v.Groups[i] = val
+		}
+	}
+	if body.Tags != nil {
+		v.Tags = make([]string, len(body.Tags))
+		for i, val := range body.Tags {
+			v.Tags[i] = val
 		}
 	}
 	v.Name = name

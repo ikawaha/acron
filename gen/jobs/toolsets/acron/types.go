@@ -74,6 +74,10 @@ type (
 		// Groups the job is in, e.g. the server it calls: a run waits until it can
 		// take weight slots in each of them
 		Groups []string
+		// Labels to find the job by, such as backup or a project; each 1 to 64
+		// characters of any script, without spaces or commas. They do not change how
+		// the job runs
+		Tags []string
 		// Stop the run after this many minutes
 		TimeoutMinutes int
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -117,6 +121,10 @@ type (
 		// Groups the job is in, e.g. the server it calls: a run waits until it can
 		// take weight slots in each of them
 		Groups []string
+		// Labels to find the job by, such as backup or a project; each 1 to 64
+		// characters of any script, without spaces or commas. They do not change how
+		// the job runs
+		Tags []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -246,6 +254,10 @@ type (
 		Order *string
 		// List only the jobs in these states, e.g. ["failing"]
 		State []string
+		// List only the jobs that have all these tags
+		Tag []string
+		// List only the jobs in this group
+		Group *string
 		// Maximum number of jobs to return; by default 20 for MCP clients and 100
 		// otherwise
 		Limit *int
@@ -256,12 +268,14 @@ type (
 	ListJobsResult = struct {
 		// Jobs on this page, in the order asked for
 		Jobs []*Job
-		// Number of jobs that match the state filter, on all pages
+		// Number of jobs that match the filters, on all pages
 		Total int
 		// Number of jobs in each state, without the filter
 		Counts *StateCounts
 		// Job files that cannot be used, on every page; absent when there are none
 		FileErrors []*FileError
+		// The tags of all jobs, by name, with the number of jobs that have each
+		Tags []*TagCount
 	}
 	// PauseJobPayload defines the JSON payload for the acron.pause_job tool.
 	PauseJobPayload = struct {
@@ -301,6 +315,10 @@ type (
 		// Groups the job is in, e.g. the server it calls: a run waits until it can
 		// take weight slots in each of them
 		Groups []string
+		// Labels to find the job by, such as backup or a project; each 1 to 64
+		// characters of any script, without spaces or commas. They do not change how
+		// the job runs
+		Tags []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -378,6 +396,10 @@ type (
 		// Groups the job is in, e.g. the server it calls: a run waits until it can
 		// take weight slots in each of them
 		Groups []string
+		// Labels to find the job by, such as backup or a project; each 1 to 64
+		// characters of any script, without spaces or commas. They do not change how
+		// the job runs
+		Tags []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -524,6 +546,10 @@ type (
 		Groups []string
 		// Number of slots a run takes in each group of the job; give a heavy job more
 		Weight *int
+		// Labels to find the job by, such as backup or a project; each 1 to 64
+		// characters of any script, without spaces or commas. They do not change how
+		// the job runs. Replaces the list; an empty list clears it
+		Tags []string
 	}
 	// UpdateJobResult defines the JSON result for the acron.update_job tool.
 	UpdateJobResult = struct {
@@ -558,6 +584,10 @@ type (
 		// Groups the job is in, e.g. the server it calls: a run waits until it can
 		// take weight slots in each of them
 		Groups []string
+		// Labels to find the job by, such as backup or a project; each 1 to 64
+		// characters of any script, without spaces or commas. They do not change how
+		// the job runs
+		Tags []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -659,6 +689,10 @@ type (
 		// Groups the job is in, e.g. the server it calls: a run waits until it can
 		// take weight slots in each of them
 		Groups []string
+		// Labels to find the job by, such as backup or a project; each 1 to 64
+		// characters of any script, without spaces or commas. They do not change how
+		// the job runs
+		Tags []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -765,5 +799,12 @@ type (
 		Paused int
 		// Jobs with a once schedule whose last run succeeded
 		Done int
+	}
+	// TagCount is a nested type used by the generated JSON contract.
+	TagCount = struct {
+		// Tag
+		Name string
+		// Number of jobs with the tag
+		Jobs int
 	}
 )

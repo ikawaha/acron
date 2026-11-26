@@ -46,6 +46,10 @@ type CreateRequestBody struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes int `form:"timeout_minutes" json:"timeout_minutes" xml:"timeout_minutes"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -99,6 +103,10 @@ type UpdateRequestBody struct {
 	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs. Replaces the list; an empty list clears it
+	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
 }
 
 // CreateGroupRequestBody is the type of the "jobs" service "create_group"
@@ -158,12 +166,14 @@ type PreviewScheduleRequestBody struct {
 type ListResponseBody struct {
 	// Jobs on this page, in the order asked for
 	Jobs []*JobResponseBody `form:"jobs,omitempty" json:"jobs,omitempty" xml:"jobs,omitempty"`
-	// Number of jobs that match the state filter, on all pages
+	// Number of jobs that match the filters, on all pages
 	Total *int `form:"total,omitempty" json:"total,omitempty" xml:"total,omitempty"`
 	// Number of jobs in each state, without the filter
 	Counts *StateCountsResponseBody `form:"counts,omitempty" json:"counts,omitempty" xml:"counts,omitempty"`
 	// Job files that cannot be used, on every page; absent when there are none
 	FileErrors []*FileErrorResponseBody `form:"file_errors,omitempty" json:"file_errors,omitempty" xml:"file_errors,omitempty"`
+	// The tags of all jobs, by name, with the number of jobs that have each
+	Tags []*TagCountResponseBody `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
 }
 
 // GetResponseBody is the type of the "jobs" service "get" endpoint HTTP
@@ -209,6 +219,10 @@ type CreateResponseBody struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `form:"schedule_text,omitempty" json:"schedule_text,omitempty" xml:"schedule_text,omitempty"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -283,6 +297,10 @@ type UpdateResponseBody struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `form:"schedule_text,omitempty" json:"schedule_text,omitempty" xml:"schedule_text,omitempty"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -357,6 +375,10 @@ type PauseResponseBody struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `form:"schedule_text,omitempty" json:"schedule_text,omitempty" xml:"schedule_text,omitempty"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -431,6 +453,10 @@ type ResumeResponseBody struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `form:"schedule_text,omitempty" json:"schedule_text,omitempty" xml:"schedule_text,omitempty"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1042,6 +1068,10 @@ type JobResponseBody struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `form:"schedule_text,omitempty" json:"schedule_text,omitempty" xml:"schedule_text,omitempty"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1165,6 +1195,14 @@ type FileErrorResponseBody struct {
 	At *string `form:"at,omitempty" json:"at,omitempty" xml:"at,omitempty"`
 }
 
+// TagCountResponseBody is used to define fields on response body types.
+type TagCountResponseBody struct {
+	// Tag
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// Number of jobs with the tag
+	Jobs *int `form:"jobs,omitempty" json:"jobs,omitempty" xml:"jobs,omitempty"`
+}
+
 // GroupResponseBody is used to define fields on response body types.
 type GroupResponseBody struct {
 	// Group name
@@ -1242,6 +1280,12 @@ func NewCreateRequestBody(p *jobs.JobSpec) *CreateRequestBody {
 			body.Groups[i] = val
 		}
 	}
+	if p.Tags != nil {
+		body.Tags = make([]string, len(p.Tags))
+		for i, val := range p.Tags {
+			body.Tags[i] = val
+		}
+	}
 	{
 		var zero int
 		if body.TimeoutMinutes == zero {
@@ -1297,6 +1341,12 @@ func NewUpdateRequestBody(p *jobs.UpdatePayload) *UpdateRequestBody {
 		body.Groups = make([]string, len(p.Groups))
 		for i, val := range p.Groups {
 			body.Groups[i] = val
+		}
+	}
+	if p.Tags != nil {
+		body.Tags = make([]string, len(p.Tags))
+		for i, val := range p.Tags {
+			body.Tags[i] = val
 		}
 	}
 	return body
@@ -1380,6 +1430,14 @@ func NewListJobListOK(body *ListResponseBody) *jobs.JobList {
 			v.FileErrors[i] = unmarshalFileErrorResponseBodyToJobsFileError(val)
 		}
 	}
+	v.Tags = make([]*jobs.TagCount, len(body.Tags))
+	for i, val := range body.Tags {
+		if val == nil {
+			v.Tags[i] = nil
+			continue
+		}
+		v.Tags[i] = unmarshalTagCountResponseBodyToJobsTagCount(val)
+	}
 
 	return v
 }
@@ -1452,6 +1510,12 @@ func NewCreateJobCreated(body *CreateResponseBody) *jobs.Job {
 		v.Groups = make([]string, len(body.Groups))
 		for i, val := range body.Groups {
 			v.Groups[i] = val
+		}
+	}
+	if body.Tags != nil {
+		v.Tags = make([]string, len(body.Tags))
+		for i, val := range body.Tags {
+			v.Tags[i] = val
 		}
 	}
 	if body.NextRuns != nil {
@@ -1532,6 +1596,12 @@ func NewUpdateJobOK(body *UpdateResponseBody) *jobs.Job {
 		v.Groups = make([]string, len(body.Groups))
 		for i, val := range body.Groups {
 			v.Groups[i] = val
+		}
+	}
+	if body.Tags != nil {
+		v.Tags = make([]string, len(body.Tags))
+		for i, val := range body.Tags {
+			v.Tags[i] = val
 		}
 	}
 	if body.NextRuns != nil {
@@ -1642,6 +1712,12 @@ func NewPauseJobOK(body *PauseResponseBody) *jobs.Job {
 			v.Groups[i] = val
 		}
 	}
+	if body.Tags != nil {
+		v.Tags = make([]string, len(body.Tags))
+		for i, val := range body.Tags {
+			v.Tags[i] = val
+		}
+	}
 	if body.NextRuns != nil {
 		v.NextRuns = make([]string, len(body.NextRuns))
 		for i, val := range body.NextRuns {
@@ -1706,6 +1782,12 @@ func NewResumeJobOK(body *ResumeResponseBody) *jobs.Job {
 		v.Groups = make([]string, len(body.Groups))
 		for i, val := range body.Groups {
 			v.Groups[i] = val
+		}
+	}
+	if body.Tags != nil {
+		v.Tags = make([]string, len(body.Tags))
+		for i, val := range body.Tags {
+			v.Tags[i] = val
 		}
 	}
 	if body.NextRuns != nil {
@@ -2082,6 +2164,9 @@ func ValidateListResponseBody(body *ListResponseBody) (err error) {
 	if body.Counts == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("counts", "body"))
 	}
+	if body.Tags == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tags", "body"))
+	}
 	for _, e := range body.Jobs {
 		if e != nil {
 			if err2 := validateJobResponseBody(e, "body.jobs[*]"); err2 != nil {
@@ -2097,6 +2182,13 @@ func ValidateListResponseBody(body *ListResponseBody) (err error) {
 	for _, e := range body.FileErrors {
 		if e != nil {
 			if err2 := validateFileErrorResponseBody(e, "body.file_errors[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range body.Tags {
+		if e != nil {
+			if err2 := validateTagCountResponseBody(e, "body.tags[*]"); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
@@ -3616,6 +3708,29 @@ func validateFileErrorResponseBody(body *FileErrorResponseBody, path string) (er
 	}
 	if body.At != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".at", *body.At, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateTagCountResponseBody runs the validations defined on TagCount
+func ValidateTagCountResponseBody(body *TagCountResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	return
+}
+
+// validateTagCountResponseBody checks TagCount and reports errors using the
+// path supplied by its caller
+func validateTagCountResponseBody(body *TagCountResponseBody, path string) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", path))
+	}
+	if body.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", path))
 	}
 	return
 }

@@ -22,6 +22,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/fsnotify/fsnotify"
 
@@ -108,6 +110,9 @@ func Validate(j *store.Job) error {
 		}
 		seen[g] = true
 	}
+	if err := ValidTags(j.Tags); err != nil {
+		return err
+	}
 	if j.Weight == 0 {
 		j.Weight = 1
 	}
@@ -124,6 +129,26 @@ func Validate(j *store.Job) error {
 	}
 	if fi, err := os.Stat(j.Workdir); err != nil || !fi.IsDir() {
 		return fmt.Errorf("workdir %q is not a directory", j.Workdir)
+	}
+	return nil
+}
+
+// maxTagLen is the longest tag, in characters.
+const maxTagLen = 64
+
+// ValidTags checks the tags of a job: each is 1 to 64 characters of any
+// script, without spaces or commas, which separate tags where they are
+// typed in, and none is listed twice.
+func ValidTags(tags []string) error {
+	seen := map[string]bool{}
+	for _, t := range tags {
+		if t == "" || utf8.RuneCountInString(t) > maxTagLen || strings.ContainsFunc(t, func(r rune) bool { return r == ',' || unicode.IsSpace(r) }) {
+			return fmt.Errorf("tag %q: give 1 to %d characters without spaces or commas", t, maxTagLen)
+		}
+		if seen[t] {
+			return fmt.Errorf("tag %q is listed twice", t)
+		}
+		seen[t] = true
 	}
 	return nil
 }

@@ -33,6 +33,7 @@ const (
 	permissionModeDesc = "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
 	modelDesc          = "kind=prompt: claude --model; omit for the default"
 	timeoutDesc        = "Stop the run after this many minutes"
+	tagsDesc           = "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs"
 	groupsDesc         = "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
 	weightDesc         = "Number of slots a run takes in each group of the job; give a heavy job more"
 	maxConcurrentDesc  = "Number of slots of the group: the runs of its jobs that run at a time take at most this many"

@@ -30,6 +30,7 @@ func ValidName(name string) bool { return namePattern.MatchString(name) }
 type jobFile struct {
 	ID             int64         `yaml:"id,omitempty"`
 	Description    string        `yaml:"description,omitempty"`
+	Tags           []string      `yaml:"tags,omitempty,flow"`
 	Kind           string        `yaml:"kind"`
 	Schedule       *fileSchedule `yaml:"schedule"`
 	Groups         []string      `yaml:"groups,omitempty,flow"`
@@ -103,6 +104,7 @@ func decode(name string, b []byte) (*store.Job, error) {
 		TimeoutSec:     int(timeout / time.Second),
 		CatchUp:        catchUp,
 		Groups:         f.Groups,
+		Tags:           f.Tags,
 		Weight:         weight,
 	}, nil
 }
@@ -121,6 +123,7 @@ func toFile(j *store.Job) jobFile {
 		Prompt:         j.Prompt,
 		CatchUp:        j.CatchUp,
 		Groups:         j.Groups,
+		Tags:           j.Tags,
 		Weight:         weightOf(j),
 		Timeout:        formatTimeout(time.Duration(j.TimeoutSec) * time.Second),
 	}

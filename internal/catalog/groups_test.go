@@ -156,3 +156,33 @@ func (g storeGroup) with(n int) storeGroup { g.MaxConcurrent = n; return g }
 func (g storeGroup) store() *store.Group {
 	return &store.Group{Name: g.Name, Description: g.Description, MaxConcurrent: g.MaxConcurrent}
 }
+
+func TestJobTags(t *testing.T) {
+	c, st := newTestCatalog(t)
+	put(t, c, "weather", spec(t, "0 13 * * *")+"tags: [天気, daily]\n")
+	mustSync(t, c)
+	if j := job(t, st, "weather"); len(j.Tags) != 2 || j.Tags[0] != "天気" {
+		t.Errorf("tags = %v", j.Tags)
+	}
+	for _, tc := range []struct{ extra, want string }{
+		{"tags: [\"a b\"]\n", "without spaces"},
+		{"tags: [\"a,b\"]\n", "without spaces"},
+		{"tags: [\"\"]\n", "1 to 64"},
+		{"tags: [" + strings.Repeat("あ", 65) + "]\n", "1 to 64"},
+		{"tags: [x, x]\n", "twice"},
+	} {
+		put(t, c, "bad", spec(t, "0 13 * * *")+tc.extra)
+		mustSync(t, c)
+		if e := fileError(t, st, "bad"); !strings.Contains(e, tc.want) {
+			t.Errorf("%q: error = %q, want one about %q", tc.extra, e, tc.want)
+		}
+	}
+	j := job(t, st, "weather")
+	b, err := encode(j, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "tags: [天気, daily]\n") {
+		t.Errorf("file:\n%s", b)
+	}
+}

@@ -786,6 +786,16 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags")},
+		JSONType:    "array",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("timeout_minutes")},
 		JSONType:    "integer",
 		Description: "Stop the run after this many minutes",
@@ -919,6 +929,16 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}},
 		JSONType:    "string",
 		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags")},
+		JSONType:    "array",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -1259,6 +1279,16 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("groups"), tools.DynamicField{}},
 		JSONType:    "string",
 		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("tags")},
+		JSONType:    "array",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("tags"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule_text")},
@@ -1631,6 +1661,21 @@ var listJobsPayloadFields = []tools.FieldMetadata{
 		Description: "List only the jobs in these states, e.g. [\"failing\"]",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tag")},
+		JSONType:    "array",
+		Description: "List only the jobs that have all these tags",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tag"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "List only the jobs that have all these tags",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("group")},
+		JSONType:    "string",
+		Description: "List only the jobs in this group",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("limit")},
 		JSONType:    "integer",
 		Description: "Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise",
@@ -1766,6 +1811,16 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("tags")},
+		JSONType:    "array",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("tags"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -1893,7 +1948,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("total")},
 		JSONType:    "integer",
-		Description: "Number of jobs that match the state filter, on all pages",
+		Description: "Number of jobs that match the filters, on all pages",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("counts")},
@@ -1964,6 +2019,26 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("file_errors"), tools.DynamicField{}, tools.FixedField("at")},
 		JSONType:    "string",
 		Description: "When the error was found",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags")},
+		JSONType:    "array",
+		Description: "The tags of all jobs, by name, with the number of jobs that have each",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The tags of all jobs, by name, with the number of jobs that have each",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags"), tools.DynamicField{}, tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Tag",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags"), tools.DynamicField{}, tools.FixedField("jobs")},
+		JSONType:    "integer",
+		Description: "Number of jobs with the tag",
 	},
 }
 var pauseJobPayloadFields = []tools.FieldMetadata{
@@ -2089,6 +2164,16 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}},
 		JSONType:    "string",
 		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags")},
+		JSONType:    "array",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -2339,6 +2424,16 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}},
 		JSONType:    "string",
 		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags")},
+		JSONType:    "array",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -2735,6 +2830,16 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		JSONType:    "integer",
 		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags")},
+		JSONType:    "array",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs. Replaces the list; an empty list clears it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs. Replaces the list; an empty list clears it",
+	},
 }
 var updateJobResultFields = []tools.FieldMetadata{
 	{
@@ -2849,6 +2954,16 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}},
 		JSONType:    "string",
 		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags")},
+		JSONType:    "array",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tags"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -4476,6 +4591,12 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 			out.Groups[i] = val
 		}
 	}
+	if in.Tags != nil {
+		out.Tags = make([]string, len(in.Tags))
+		for i, val := range in.Tags {
+			out.Tags[i] = val
+		}
+	}
 	return json.Marshal(out)
 }
 
@@ -4532,6 +4653,12 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 		out.Groups = make([]string, len(in.Groups))
 		for i, val := range in.Groups {
 			out.Groups[i] = val
+		}
+	}
+	if in.Tags != nil {
+		out.Tags = make([]string, len(in.Tags))
+		for i, val := range in.Tags {
+			out.Tags[i] = val
 		}
 	}
 	if in.TimeoutMinutes == nil {
@@ -4591,6 +4718,12 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		out.Groups = make([]string, len(in.Groups))
 		for i, val := range in.Groups {
 			out.Groups[i] = val
+		}
+	}
+	if in.Tags != nil {
+		out.Tags = make([]string, len(in.Tags))
+		for i, val := range in.Tags {
+			out.Tags[i] = val
 		}
 	}
 	if in.NextRuns != nil {
@@ -4659,6 +4792,12 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		out.Groups = make([]string, len(in.Groups))
 		for i, val := range in.Groups {
 			out.Groups[i] = val
+		}
+	}
+	if in.Tags != nil {
+		out.Tags = make([]string, len(in.Tags))
+		for i, val := range in.Tags {
+			out.Tags[i] = val
 		}
 	}
 	if in.NextRuns != nil {
@@ -5156,6 +5295,7 @@ func MarshalListJobsPayload(v *ListJobsPayload) ([]byte, error) {
 	out = &toolhttp.ListJobsPayloadTransport{
 		Sort:   &in.Sort,
 		Order:  in.Order,
+		Group:  in.Group,
 		Limit:  in.Limit,
 		Offset: &in.Offset,
 	}
@@ -5163,6 +5303,12 @@ func MarshalListJobsPayload(v *ListJobsPayload) ([]byte, error) {
 		out.State = make([]string, len(in.State))
 		for i, val := range in.State {
 			out.State[i] = val
+		}
+	}
+	if in.Tag != nil {
+		out.Tag = make([]string, len(in.Tag))
+		for i, val := range in.Tag {
+			out.Tag[i] = val
 		}
 	}
 	return json.Marshal(out)
@@ -5190,6 +5336,7 @@ func UnmarshalListJobsPayload(data []byte) (*ListJobsPayload, error) {
 	var out *ListJobsPayload
 	out = &ListJobsPayload{
 		Order: in.Order,
+		Group: in.Group,
 		Limit: in.Limit,
 	}
 	if in.Sort != nil {
@@ -5205,6 +5352,12 @@ func UnmarshalListJobsPayload(data []byte) (*ListJobsPayload, error) {
 		out.State = make([]string, len(in.State))
 		for i, val := range in.State {
 			out.State[i] = val
+		}
+	}
+	if in.Tag != nil {
+		out.Tag = make([]string, len(in.Tag))
+		for i, val := range in.Tag {
+			out.Tag[i] = val
 		}
 	}
 	if in.Offset == nil {
@@ -5242,6 +5395,14 @@ func MarshalListJobsResult(v *ListJobsResult) ([]byte, error) {
 			}
 			out.FileErrors[i] = encodeFileErrorToFileErrorTransport(val)
 		}
+	}
+	out.Tags = make([]*toolhttp.TagCountTransport, len(in.Tags))
+	for i, val := range in.Tags {
+		if val == nil {
+			out.Tags[i] = nil
+			continue
+		}
+		out.Tags[i] = encodeTagCountToTagCountTransport(val)
 	}
 	return json.Marshal(out)
 }
@@ -5287,6 +5448,14 @@ func UnmarshalListJobsResult(data []byte) (*ListJobsResult, error) {
 			}
 			out.FileErrors[i] = decodeFileErrorTransportToFileError(val)
 		}
+	}
+	out.Tags = make([]*TagCount, len(in.Tags))
+	for i, val := range in.Tags {
+		if val == nil {
+			out.Tags[i] = nil
+			continue
+		}
+		out.Tags[i] = decodeTagCountTransportToTagCount(val)
 	}
 	return out, nil
 }
@@ -5375,6 +5544,12 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 			out.Groups[i] = val
 		}
 	}
+	if in.Tags != nil {
+		out.Tags = make([]string, len(in.Tags))
+		for i, val := range in.Tags {
+			out.Tags[i] = val
+		}
+	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
 		for i, val := range in.NextRuns {
@@ -5441,6 +5616,12 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		out.Groups = make([]string, len(in.Groups))
 		for i, val := range in.Groups {
 			out.Groups[i] = val
+		}
+	}
+	if in.Tags != nil {
+		out.Tags = make([]string, len(in.Tags))
+		for i, val := range in.Tags {
+			out.Tags[i] = val
 		}
 	}
 	if in.NextRuns != nil {
@@ -5539,6 +5720,12 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 			out.Groups[i] = val
 		}
 	}
+	if in.Tags != nil {
+		out.Tags = make([]string, len(in.Tags))
+		for i, val := range in.Tags {
+			out.Tags[i] = val
+		}
+	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
 		for i, val := range in.NextRuns {
@@ -5605,6 +5792,12 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		out.Groups = make([]string, len(in.Groups))
 		for i, val := range in.Groups {
 			out.Groups[i] = val
+		}
+	}
+	if in.Tags != nil {
+		out.Tags = make([]string, len(in.Tags))
+		for i, val := range in.Tags {
+			out.Tags[i] = val
 		}
 	}
 	if in.NextRuns != nil {
@@ -5868,6 +6061,12 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 			out.Groups[i] = val
 		}
 	}
+	if in.Tags != nil {
+		out.Tags = make([]string, len(in.Tags))
+		for i, val := range in.Tags {
+			out.Tags[i] = val
+		}
+	}
 	return json.Marshal(out)
 }
 
@@ -5919,6 +6118,12 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 			out.Groups[i] = val
 		}
 	}
+	if in.Tags != nil {
+		out.Tags = make([]string, len(in.Tags))
+		for i, val := range in.Tags {
+			out.Tags[i] = val
+		}
+	}
 	return out, nil
 }
 
@@ -5964,6 +6169,12 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		out.Groups = make([]string, len(in.Groups))
 		for i, val := range in.Groups {
 			out.Groups[i] = val
+		}
+	}
+	if in.Tags != nil {
+		out.Tags = make([]string, len(in.Tags))
+		for i, val := range in.Tags {
+			out.Tags[i] = val
 		}
 	}
 	if in.NextRuns != nil {
@@ -6032,6 +6243,12 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		out.Groups = make([]string, len(in.Groups))
 		for i, val := range in.Groups {
 			out.Groups[i] = val
+		}
+	}
+	if in.Tags != nil {
+		out.Tags = make([]string, len(in.Tags))
+		for i, val := range in.Tags {
+			out.Tags[i] = val
 		}
 	}
 	if in.NextRuns != nil {
@@ -6368,6 +6585,13 @@ func validateListJobsPayloadJSONValue(path string, value any, description string
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "group":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "List only the jobs in this group",
+			); err != nil {
+				return err
+			}
 		case "limit":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -6403,15 +6627,40 @@ func validateListJobsPayloadJSONValue(path string, value any, description string
 			); err != nil {
 				return err
 			}
+		case "tag":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "List only the jobs that have all these tags",
+			); err != nil {
+				return err
+			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"group",
 				"limit",
 				"offset",
 				"order",
 				"sort",
 				"state",
+				"tag",
 			})
 		}
+	}
+	return nil
+}
+
+// validateStringJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateStringJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "string", "null", description)
+	}
+	_, ok := value.(string)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "string", decodedJSONType(value), description)
 	}
 	return nil
 }
@@ -6431,22 +6680,6 @@ func validateIntJSONValue(path string, value any, description string) error {
 	}
 	if _, err := strconv.ParseInt(typed.String(), 10, strconv.IntSize); err != nil {
 		return invalidGeneratedFieldTypeError(field, "integer", "number", description)
-	}
-	return nil
-}
-
-// validateStringJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateStringJSONValue(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "string", "null", description)
-	}
-	_, ok := value.(string)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "string", decodedJSONType(value), description)
 	}
 	return nil
 }
@@ -6516,10 +6749,17 @@ func validateListJobsResultJSONValue(path string, value any, description string)
 			); err != nil {
 				return err
 			}
+		case "tags":
+			if err := validateListJobsResultRootTagsJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The tags of all jobs, by name, with the number of jobs that have each",
+			); err != nil {
+				return err
+			}
 		case "total":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Number of jobs that match the state filter, on all pages",
+				typed[key], "Number of jobs that match the filters, on all pages",
 			); err != nil {
 				return err
 			}
@@ -6528,6 +6768,7 @@ func validateListJobsResultJSONValue(path string, value any, description string)
 				"counts",
 				"file_errors",
 				"jobs",
+				"tags",
 				"total",
 			})
 		}
@@ -6894,6 +7135,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "tags":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+			); err != nil {
+				return err
+			}
 		case "timeout_minutes":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -6952,6 +7200,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"schedule_source",
 				"schedule_text",
 				"state",
+				"tags",
 				"timeout_minutes",
 				"updated_at",
 				"version",
@@ -7182,6 +7431,74 @@ func validateListJobsResultScheduleTransportJSONValue(path string, value any, de
 	return nil
 }
 
+// validateListJobsResultRootTagsJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsResultRootTagsJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateListJobsResultTagCountTransportJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateListJobsResultTagCountTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsResultTagCountTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "jobs":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of jobs with the tag",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Tag",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"jobs",
+				"name",
+			})
+		}
+	}
+	return nil
+}
+
 // validateGetJobPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
 func validateGetJobPayloadJSONValue(path string, value any, description string) error {
 	field := path
@@ -7398,6 +7715,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "tags":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+			); err != nil {
+				return err
+			}
 		case "timeout_minutes":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -7433,6 +7757,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"permission_mode",
 				"prompt",
 				"schedule",
+				"tags",
 				"timeout_minutes",
 				"weight",
 				"workdir",
@@ -7532,6 +7857,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "tags":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs. Replaces the list; an empty list clears it",
+			); err != nil {
+				return err
+			}
 		case "timeout_minutes":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -7572,6 +7904,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"permission_mode",
 				"prompt",
 				"schedule",
+				"tags",
 				"timeout_minutes",
 				"version",
 				"weight",
@@ -8317,6 +8650,12 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 			res.Groups[i] = val
 		}
 	}
+	if v.Tags != nil {
+		res.Tags = make([]string, len(v.Tags))
+		for i, val := range v.Tags {
+			res.Tags[i] = val
+		}
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -8364,6 +8703,12 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		res.Groups = make([]string, len(v.Groups))
 		for i, val := range v.Groups {
 			res.Groups[i] = val
+		}
+	}
+	if v.Tags != nil {
+		res.Tags = make([]string, len(v.Tags))
+		for i, val := range v.Tags {
+			res.Tags[i] = val
 		}
 	}
 	if v.NextRuns != nil {
@@ -8439,6 +8784,14 @@ func decodeFileErrorTransportToFileError(v *toolhttp.FileErrorTransport) *FileEr
 
 	return res
 }
+func decodeTagCountTransportToTagCount(v *toolhttp.TagCountTransport) *TagCount {
+	res := &TagCount{
+		Name: *v.Name,
+		Jobs: *v.Jobs,
+	}
+
+	return res
+}
 func encodeStateCountsToStateCountsTransport(v *StateCounts) *toolhttp.StateCountsTransport {
 	res := &toolhttp.StateCountsTransport{
 		Failing: &v.Failing,
@@ -8458,6 +8811,14 @@ func encodeFileErrorToFileErrorTransport(v *FileError) *toolhttp.FileErrorTransp
 		File:  &v.File,
 		Error: &v.Error,
 		At:    &v.At,
+	}
+
+	return res
+}
+func encodeTagCountToTagCountTransport(v *TagCount) *toolhttp.TagCountTransport {
+	res := &toolhttp.TagCountTransport{
+		Name: &v.Name,
+		Jobs: &v.Jobs,
 	}
 
 	return res

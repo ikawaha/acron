@@ -171,3 +171,74 @@ func TestListDefaultLimit(t *testing.T) {
 		}
 	}
 }
+
+func TestListByTagAndGroup(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newTestService(t, time.Date(2026, 11, 26, 12, 0, 0, 0, time.Local))
+	for _, j := range []struct {
+		name   string
+		tags   []string
+		groups []string
+	}{
+		{"a", []string{"backup", "夜間"}, []string{"api"}},
+		{"b", []string{"backup"}, nil},
+		{"c", nil, []string{"api", "local"}},
+	} {
+		sp := onceSpec(t, "daily 09:00")
+		sp.Name, sp.Tags, sp.Groups = j.name, j.tags, j.groups
+		if _, err := s.Create(ctx, sp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	names := func(p *genjobs.ListPayload) []string {
+		t.Helper()
+		p.Sort = "name"
+		res, err := s.List(ctx, p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, j := range res.Jobs {
+			out = append(out, j.Name)
+		}
+		if res.Total != len(out) {
+			t.Errorf("total = %d, jobs = %v", res.Total, out)
+		}
+		return out
+	}
+	for _, tc := range []struct {
+		p    *genjobs.ListPayload
+		want []string
+	}{
+		{&genjobs.ListPayload{Tag: []string{"backup"}}, []string{"a", "b"}},
+		{&genjobs.ListPayload{Tag: []string{"backup", "夜間"}}, []string{"a"}}, // all the tags
+		{&genjobs.ListPayload{Tag: []string{"none"}}, nil},
+		{&genjobs.ListPayload{Group: ptr("api")}, []string{"a", "c"}},
+		{&genjobs.ListPayload{Group: ptr("api"), Tag: []string{"backup"}}, []string{"a"}},
+		{&genjobs.ListPayload{Group: ptr("local"), State: []string{"paused"}}, nil},
+	} {
+		if got := names(tc.p); !slices.Equal(got, tc.want) {
+			t.Errorf("list %+v = %v, want %v", tc.p, got, tc.want)
+		}
+	}
+	res, err := s.List(ctx, &genjobs.ListPayload{Sort: "name", Tag: []string{"none"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tags []string
+	for _, tc := range res.Tags {
+		tags = append(tags, fmt.Sprintf("%s:%d", tc.Name, tc.Jobs))
+	}
+	if want := []string{"backup:2", "夜間:1"}; !slices.Equal(tags, want) {
+		t.Errorf("tags = %v, want %v (of all jobs, whatever the filter)", tags, want)
+	}
+
+	// Tags change with update, and are checked.
+	got, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "b", Tags: []string{"backup", "weekly"}})
+	if err != nil || !slices.Equal(got.Tags, []string{"backup", "weekly"}) {
+		t.Errorf("update tags = %v, %v", got, err)
+	}
+	if _, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "b", Tags: []string{"two words"}}); !isBadRequest(err) {
+		t.Errorf("tag with a space: err = %v, want bad_request", err)
+	}
+}

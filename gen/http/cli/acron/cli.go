@@ -29,7 +29,7 @@ func UsageCommands() []string {
 
 // UsageExamples produces an example of a valid invocation of the CLI tool.
 func UsageExamples() string {
-	return os.Args[0] + " " + "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"done\",\n      \"idle\"\n   ]' --limit 176 --offset 8025835892780490091" + "\n" +
+	return os.Args[0] + " " + "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"done\",\n      \"idle\"\n   ]' --tag '[\n      \"Cum praesentium velit cupiditate.\",\n      \"Quia sit ut.\",\n      \"Ut dicta aliquam id qui sint excepturi.\",\n      \"Aut doloribus delectus dicta deserunt rerum.\"\n   ]' --group \"example-api\" --limit 176 --offset 8025835892780490091" + "\n" +
 		""
 }
 
@@ -68,6 +68,8 @@ func ParseEndpoint(
 		jobsListSortFlag   = jobsListFlags.String("sort", "state", "")
 		jobsListOrderFlag  = new(cliStringFlag)
 		jobsListStateFlag  = new(cliStringFlag)
+		jobsListTagFlag    = new(cliStringFlag)
+		jobsListGroupFlag  = new(cliStringFlag)
 		jobsListLimitFlag  = new(cliStringFlag)
 		jobsListOffsetFlag = jobsListFlags.String("offset", "0", "")
 
@@ -125,6 +127,8 @@ func ParseEndpoint(
 	)
 	jobsListFlags.Var(jobsListOrderFlag, "order", "")
 	jobsListFlags.Var(jobsListStateFlag, "state", "")
+	jobsListFlags.Var(jobsListTagFlag, "tag", "")
+	jobsListFlags.Var(jobsListGroupFlag, "group", "")
 	jobsListFlags.Var(jobsListLimitFlag, "limit", "")
 	jobsGetFlags.Var(jobsGetNameFlag, "name", "Job name")
 	jobsCreateFlags.Var(jobsCreateBodyFlag, "body", "")
@@ -275,7 +279,7 @@ func ParseEndpoint(
 			switch epn {
 			case "list":
 				endpoint = c.List()
-				data, err = jobsc.BuildListPayload(*jobsListSortFlag, jobsListOrderFlag.value, jobsListStateFlag.value, jobsListLimitFlag.value, *jobsListOffsetFlag)
+				data, err = jobsc.BuildListPayload(*jobsListSortFlag, jobsListOrderFlag.value, jobsListStateFlag.value, jobsListTagFlag.value, jobsListGroupFlag.value, jobsListLimitFlag.value, *jobsListOffsetFlag)
 			case "get":
 				endpoint = c.Get()
 				data, err = jobsc.BuildGetPayload(jobsGetNameFlag.value, *jobsGetRunsFlag)
@@ -364,6 +368,8 @@ func jobsListUsage() {
 	fmt.Fprint(os.Stderr, " -sort STRING")
 	fmt.Fprint(os.Stderr, " -order STRING")
 	fmt.Fprint(os.Stderr, " -state JSON")
+	fmt.Fprint(os.Stderr, " -tag JSON")
+	fmt.Fprint(os.Stderr, " -group STRING")
 	fmt.Fprint(os.Stderr, " -limit INT")
 	fmt.Fprint(os.Stderr, " -offset INT")
 	fmt.Fprintln(os.Stderr)
@@ -376,12 +382,14 @@ func jobsListUsage() {
 	fmt.Fprintln(os.Stderr, `    -sort STRING: `)
 	fmt.Fprintln(os.Stderr, `    -order STRING: `)
 	fmt.Fprintln(os.Stderr, `    -state JSON: `)
+	fmt.Fprintln(os.Stderr, `    -tag JSON: `)
+	fmt.Fprintln(os.Stderr, `    -group STRING: `)
 	fmt.Fprintln(os.Stderr, `    -limit INT: `)
 	fmt.Fprintln(os.Stderr, `    -offset INT: `)
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"done\",\n      \"idle\"\n   ]' --limit 176 --offset 8025835892780490091")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"done\",\n      \"idle\"\n   ]' --tag '[\n      \"Cum praesentium velit cupiditate.\",\n      \"Quia sit ut.\",\n      \"Ut dicta aliquam id qui sint excepturi.\",\n      \"Aut doloribus delectus dicta deserunt rerum.\"\n   ]' --group \"example-api\" --limit 176 --offset 8025835892780490091")
 }
 
 func jobsGetUsage() {
@@ -419,7 +427,7 @@ func jobsCreateUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs create --body '{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"kind\": \"command\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"timeout_minutes\": 2,\n      \"weight\": 4565827898050561357,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs create --body '{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"kind\": \"command\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"tags\": [\n         \"backup\",\n         \"example\"\n      ],\n      \"timeout_minutes\": 2,\n      \"weight\": 4565827898050561357,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
 }
 
 func jobsUpdateUsage() {
@@ -439,7 +447,7 @@ func jobsUpdateUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs update --body '{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"timeout_minutes\": 1121,\n      \"version\": \"Explicabo quasi.\",\n      \"weight\": 5139969022670935866,\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }' --name \"daily-report\"")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs update --body '{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"tags\": [\n         \"Quo consequatur reprehenderit expedita enim.\",\n         \"Autem voluptatem voluptatibus vitae sed.\",\n         \"Aut omnis.\",\n         \"Dolore earum iste ipsa.\"\n      ],\n      \"timeout_minutes\": 1121,\n      \"version\": \"Explicabo quasi.\",\n      \"weight\": 5139969022670935866,\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }' --name \"daily-report\"")
 }
 
 func jobsDeleteUsage() {
