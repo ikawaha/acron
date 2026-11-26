@@ -57,11 +57,11 @@ type Scheduler struct {
 	now    func() time.Time
 
 	wake    chan struct{}
-	admitMu sync.Mutex // one admit at a time
+	admitMu sync.Locker // one admit at a time
 
-	mu      sync.Mutex
+	mu      sync.Locker      // guards running and waiting
 	running map[int64]*slot  // job ID -> its current run
-	waiting map[int64]string // job ID -> why its queued run waits, as of the last admit
+	waiting map[int64]string // job ID -> why its queued run waits; "" until admit has looked at it
 	wg      sync.WaitGroup
 }
 
@@ -72,17 +72,37 @@ type slot struct {
 	weight int
 }
 
+// Option configures a Scheduler.
+type Option func(*Scheduler)
+
+// WithLocks makes the scheduler take its locks from newLock, by name ("mu",
+// which guards the running and waiting runs, and "admit", held while the
+// queue is checked), instead of using sync.Mutex. Tests use it to let a
+// simulation decide the order in which goroutines take them.
+func WithLocks(newLock func(name string) sync.Locker) Option {
+	return func(s *Scheduler) {
+		s.mu = newLock("mu")
+		s.admitMu = newLock("admit")
+	}
+}
+
 // New creates a scheduler.
-func New(st *store.Store, runner *Runner, log *slog.Logger) *Scheduler {
-	return &Scheduler{
+func New(st *store.Store, runner *Runner, log *slog.Logger, opts ...Option) *Scheduler {
+	s := &Scheduler{
 		store:   st,
 		runner:  runner,
 		log:     log,
 		now:     func() time.Time { return time.Now().Round(0) }, // wall clock only
 		wake:    make(chan struct{}, 1),
+		mu:      &sync.Mutex{},
+		admitMu: &sync.Mutex{},
 		running: map[int64]*slot{},
 		waiting: map[int64]string{},
 	}
+	for _, o := range opts {
+		o(s)
+	}
+	return s
 }
 
 // Wake asks the scheduler to check for due jobs and the queue now, e.g.
@@ -157,6 +177,10 @@ func (s *Scheduler) Run(ctx context.Context) error {
 	}
 }
 
+// Check does once what the scheduler does at each tick: it queues the due
+// jobs and starts the queued runs that can start.
+func (s *Scheduler) Check(ctx context.Context) { s.step(ctx) }
+
 // step queues the due jobs and starts the queued runs that can.
 func (s *Scheduler) step(ctx context.Context) {
 	s.checkDue(ctx)
@@ -230,14 +254,10 @@ func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) {
 		}
 		trigger = store.TriggerCatchUp
 	}
-	s.mu.Lock()
-	_, running := s.running[j.ID]
-	_, queued := s.waiting[j.ID]
-	s.mu.Unlock()
-	switch {
-	case running:
+	switch err := s.reserve(j.ID); {
+	case errors.Is(err, ErrAlreadyRunning):
 		s.recordSkipped(ctx, j, trigger, adv, "previous run is still running")
-	case queued:
+	case errors.Is(err, ErrAlreadyQueued):
 		s.recordSkipped(ctx, j, trigger, adv, "previous run is still queued")
 	default:
 		if _, err := s.enqueue(ctx, j, trigger, adv); err != nil {
@@ -246,17 +266,33 @@ func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) {
 	}
 }
 
-// enqueue records a queued run of a job. A scheduled run passes adv, a
-// manual run nil.
+// reserve marks a job as having a queued run before the run is recorded,
+// under the same lock as the check that it has none, so that no one else
+// queues it meanwhile. enqueue then records the run.
+func (s *Scheduler) reserve(jobID int64) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.running[jobID]; ok {
+		return ErrAlreadyRunning
+	}
+	if _, ok := s.waiting[jobID]; ok {
+		return ErrAlreadyQueued
+	}
+	s.waiting[jobID] = ""
+	return nil
+}
+
+// enqueue records a queued run of a job that reserve marked. A scheduled run
+// passes adv, a manual run nil. If the run cannot be recorded, the mark goes.
 func (s *Scheduler) enqueue(ctx context.Context, j *store.Job, trigger string, adv *advance) (*store.Run, error) {
 	now := time.Unix(s.now().Unix(), 0)
 	run := &store.Run{JobID: j.ID, Trigger: trigger, Status: store.StatusQueued, StartedAt: now, QueuedAt: &now}
 	if err := s.createRun(ctx, run, adv); err != nil {
+		s.mu.Lock()
+		delete(s.waiting, j.ID)
+		s.mu.Unlock()
 		return nil, err
 	}
-	s.mu.Lock()
-	s.waiting[j.ID] = ""
-	s.mu.Unlock()
 	return run, nil
 }
 
@@ -267,15 +303,8 @@ func (s *Scheduler) RunNow(ctx context.Context, j *store.Job, force bool) (*stor
 	if force {
 		return s.startRun(ctx, j, store.TriggerManual)
 	}
-	s.mu.Lock()
-	_, running := s.running[j.ID]
-	_, queued := s.waiting[j.ID]
-	s.mu.Unlock()
-	switch {
-	case running:
-		return nil, ErrAlreadyRunning
-	case queued:
-		return nil, ErrAlreadyQueued
+	if err := s.reserve(j.ID); err != nil {
+		return nil, err
 	}
 	run, err := s.enqueue(ctx, j, store.TriggerManual, nil)
 	if err != nil {
@@ -335,11 +364,14 @@ func (s *Scheduler) admit(ctx context.Context) {
 	s.mu.Lock()
 	usage := s.usage()
 	blocked := map[string]bool{} // groups in which an earlier run waits
-	waiting := map[int64]string{}
+	// The marks are updated for the runs read here only: a job reserved
+	// after they were read keeps its mark, as its run is not recorded yet.
+	waiting := s.waiting
 	for _, r := range runs {
 		j, ok := byID[r.JobID]
 		if !ok {
 			drops = append(drops, drop{r, reasonFileRemoved})
+			delete(waiting, r.JobID)
 			continue
 		}
 		if _, busy := s.running[j.ID]; busy {
@@ -358,9 +390,9 @@ func (s *Scheduler) admit(ctx context.Context) {
 		}
 		runCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 		s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight}
+		delete(waiting, j.ID)
 		starts = append(starts, admission{j, r, runCtx})
 	}
-	s.waiting = waiting
 	s.mu.Unlock()
 
 	for _, d := range drops {
