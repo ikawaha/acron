@@ -15,33 +15,35 @@ import (
 
 // Client is the "jobs" service client.
 type Client struct {
-	ListEndpoint   goa.Endpoint
-	GetEndpoint    goa.Endpoint
-	CreateEndpoint goa.Endpoint
-	UpdateEndpoint goa.Endpoint
-	DeleteEndpoint goa.Endpoint
-	PauseEndpoint  goa.Endpoint
-	ResumeEndpoint goa.Endpoint
-	RunEndpoint    goa.Endpoint
-	CancelEndpoint goa.Endpoint
-	LogEndpoint    goa.Endpoint
-	StatusEndpoint goa.Endpoint
+	ListEndpoint            goa.Endpoint
+	GetEndpoint             goa.Endpoint
+	CreateEndpoint          goa.Endpoint
+	UpdateEndpoint          goa.Endpoint
+	DeleteEndpoint          goa.Endpoint
+	PauseEndpoint           goa.Endpoint
+	ResumeEndpoint          goa.Endpoint
+	RunEndpoint             goa.Endpoint
+	CancelEndpoint          goa.Endpoint
+	LogEndpoint             goa.Endpoint
+	PreviewScheduleEndpoint goa.Endpoint
+	StatusEndpoint          goa.Endpoint
 }
 
 // NewClient initializes a "jobs" service client given the endpoints.
-func NewClient(list, get, create, update, delete_, pause, resume, run, cancel, log, status goa.Endpoint) *Client {
+func NewClient(list, get, create, update, delete_, pause, resume, run, cancel, log, previewSchedule, status goa.Endpoint) *Client {
 	return &Client{
-		ListEndpoint:   list,
-		GetEndpoint:    get,
-		CreateEndpoint: create,
-		UpdateEndpoint: update,
-		DeleteEndpoint: delete_,
-		PauseEndpoint:  pause,
-		ResumeEndpoint: resume,
-		RunEndpoint:    run,
-		CancelEndpoint: cancel,
-		LogEndpoint:    log,
-		StatusEndpoint: status,
+		ListEndpoint:            list,
+		GetEndpoint:             get,
+		CreateEndpoint:          create,
+		UpdateEndpoint:          update,
+		DeleteEndpoint:          delete_,
+		PauseEndpoint:           pause,
+		ResumeEndpoint:          resume,
+		RunEndpoint:             run,
+		CancelEndpoint:          cancel,
+		LogEndpoint:             log,
+		PreviewScheduleEndpoint: previewSchedule,
+		StatusEndpoint:          status,
 	}
 }
 
@@ -86,6 +88,7 @@ func (c *Client) Create(ctx context.Context, p *JobSpec) (res *Job, err error) {
 // Update may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
 //   - "bad_request" (type *goa.ServiceError): The schedule is invalid or the time of a once schedule has passed, or the workdir is not an absolute path to a directory
+//   - "conflict" (type *goa.ServiceError): The job changed since the given version was read, or its file changed on disk and was not read yet; get the job and try again
 //   - error: internal error
 func (c *Client) Update(ctx context.Context, p *UpdatePayload) (res *Job, err error) {
 	var ires any
@@ -167,6 +170,19 @@ func (c *Client) Log(ctx context.Context, p *LogPayload) (res *RunLog, err error
 		return
 	}
 	return ires.(*RunLog), nil
+}
+
+// PreviewSchedule calls the "preview_schedule" endpoint of the "jobs" service.
+// PreviewSchedule may return the following errors:
+//   - "bad_request" (type *goa.ServiceError): The schedule is invalid
+//   - error: internal error
+func (c *Client) PreviewSchedule(ctx context.Context, p *Schedule) (res *SchedulePreview, err error) {
+	var ires any
+	ires, err = c.PreviewScheduleEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*SchedulePreview), nil
 }
 
 // Status calls the "status" endpoint of the "jobs" service.

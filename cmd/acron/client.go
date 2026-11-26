@@ -42,7 +42,7 @@ func newClient(cfg *config.Config) (*genjobs.Client, error) {
 	doer := bearer{token: token, doer: &http.Client{Timeout: 30 * time.Second}}
 	c := genjobsclient.NewClient("http", cfg.Addr, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
 	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.Run(),
-		c.Cancel(), c.Log(), c.Status()), nil
+		c.Cancel(), c.Log(), c.PreviewSchedule(), c.Status()), nil
 }
 
 // explain turns connection errors into a hint to start the daemon.

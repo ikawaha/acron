@@ -158,8 +158,10 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 			return nil, genjobs.MakeBadRequest(err)
 		}
 	}
-	if err := s.catalog.Update(ctx, j); errors.Is(err, catalog.ErrChanged) {
+	if err := s.catalog.Update(ctx, j, deref(p.Version)); errors.Is(err, catalog.ErrChanged) {
 		return nil, genjobs.MakeConflict(fmt.Errorf("the file %s changed on disk; get the job and try again", s.catalog.Path(j.Name)))
+	} else if errors.Is(err, catalog.ErrStale) {
+		return nil, genjobs.MakeConflict(fmt.Errorf("job %q changed since it was read; get it and try again", j.Name))
 	} else if err != nil {
 		return nil, err
 	}
@@ -170,6 +172,23 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	}
 	s.sched.Wake()
 	return s.withLastRun(ctx, j)
+}
+
+// PreviewSchedule checks a schedule without saving it.
+func (s *Service) PreviewSchedule(_ context.Context, p *genjobs.Schedule) (*genjobs.SchedulePreview, error) {
+	sp, err := schedule.Normalize(fromSchedule(p))
+	if err != nil {
+		return nil, genjobs.MakeBadRequest(err)
+	}
+	next, err := schedule.NextN(sp, s.now(), 3)
+	if err != nil {
+		return nil, genjobs.MakeBadRequest(err)
+	}
+	res := &genjobs.SchedulePreview{Schedule: toSchedule(sp), ScheduleText: schedule.Text(sp, s.lang), NextRuns: []string{}}
+	for _, t := range next {
+		res.NextRuns = append(res.NextRuns, formatTime(t))
+	}
+	return res, nil
 }
 
 // Delete deletes a job with its runs and logs.

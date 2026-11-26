@@ -737,6 +737,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "When the definition of the job last changed",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("file_error")},
 		JSONType:    "string",
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
@@ -975,6 +980,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("updated_at")},
 		JSONType:    "string",
 		Description: "When the definition of the job last changed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("file_error")},
@@ -1367,6 +1377,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "When the definition of the job last changed",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("file_error")},
 		JSONType:    "string",
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
@@ -1657,6 +1672,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "When the definition of the job last changed",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("file_error")},
 		JSONType:    "string",
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
@@ -1877,6 +1897,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "When the definition of the job last changed",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("file_error")},
 		JSONType:    "string",
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
@@ -1945,6 +1970,11 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
 		JSONType:    "string",
 		Description: "Job name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("description")},
@@ -2250,6 +2280,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("updated_at")},
 		JSONType:    "string",
 		Description: "When the definition of the job last changed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("file_error")},
@@ -3309,6 +3344,7 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      &in.CreatedAt,
 		UpdatedAt:      &in.UpdatedAt,
+		Version:        &in.Version,
 		FileError:      in.FileError,
 	}
 	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
@@ -3368,6 +3404,7 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      *in.CreatedAt,
 		UpdatedAt:      *in.UpdatedAt,
+		Version:        *in.Version,
 		FileError:      in.FileError,
 	}
 	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
@@ -3837,6 +3874,7 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      &in.CreatedAt,
 		UpdatedAt:      &in.UpdatedAt,
+		Version:        &in.Version,
 		FileError:      in.FileError,
 	}
 	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
@@ -3896,6 +3934,7 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      *in.CreatedAt,
 		UpdatedAt:      *in.UpdatedAt,
+		Version:        *in.Version,
 		FileError:      in.FileError,
 	}
 	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
@@ -3983,6 +4022,7 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      &in.CreatedAt,
 		UpdatedAt:      &in.UpdatedAt,
+		Version:        &in.Version,
 		FileError:      in.FileError,
 	}
 	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
@@ -4042,6 +4082,7 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      *in.CreatedAt,
 		UpdatedAt:      *in.UpdatedAt,
+		Version:        *in.Version,
 		FileError:      in.FileError,
 	}
 	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
@@ -4167,6 +4208,7 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 	var out *toolhttp.UpdateJobPayloadTransport
 	out = &toolhttp.UpdateJobPayloadTransport{
 		Name:           &in.Name,
+		Version:        in.Version,
 		Description:    in.Description,
 		Prompt:         in.Prompt,
 		Command:        in.Command,
@@ -4210,6 +4252,7 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 	var out *UpdateJobPayload
 	out = &UpdateJobPayload{
 		Name:           *in.Name,
+		Version:        in.Version,
 		Description:    in.Description,
 		Prompt:         in.Prompt,
 		Command:        in.Command,
@@ -4257,6 +4300,7 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      &in.CreatedAt,
 		UpdatedAt:      &in.UpdatedAt,
+		Version:        &in.Version,
 		FileError:      in.FileError,
 	}
 	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
@@ -4316,6 +4360,7 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		NextRunAt:      in.NextRunAt,
 		CreatedAt:      *in.CreatedAt,
 		UpdatedAt:      *in.UpdatedAt,
+		Version:        *in.Version,
 		FileError:      in.FileError,
 	}
 	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
@@ -5107,6 +5152,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "version":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read",
+			); err != nil {
+				return err
+			}
 		case "workdir":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -5137,6 +5189,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"state",
 				"timeout_minutes",
 				"updated_at",
+				"version",
 				"workdir",
 			})
 		}
@@ -5689,6 +5742,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "version":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)",
+			); err != nil {
+				return err
+			}
 		case "workdir":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -5708,6 +5768,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"prompt",
 				"schedule",
 				"timeout_minutes",
+				"version",
 				"workdir",
 			})
 		}
@@ -6059,6 +6120,7 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		NextRunAt:      v.NextRunAt,
 		CreatedAt:      *v.CreatedAt,
 		UpdatedAt:      *v.UpdatedAt,
+		Version:        *v.Version,
 		FileError:      v.FileError,
 	}
 	res.Schedule = decodeScheduleTransportToSchedule(v.Schedule)
@@ -6099,6 +6161,7 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		NextRunAt:      v.NextRunAt,
 		CreatedAt:      &v.CreatedAt,
 		UpdatedAt:      &v.UpdatedAt,
+		Version:        &v.Version,
 		FileError:      v.FileError,
 	}
 	res.Schedule = encodeScheduleToScheduleTransport(v.Schedule)

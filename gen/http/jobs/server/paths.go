@@ -59,6 +59,11 @@ func LogJobsPath(name string) string {
 	return fmt.Sprintf("/api/jobs/%v/log", name)
 }
 
+// PreviewScheduleJobsPath returns the URL path to the jobs service preview_schedule HTTP endpoint.
+func PreviewScheduleJobsPath() string {
+	return "/api/schedule/preview"
+}
+
 // StatusJobsPath returns the URL path to the jobs service status HTTP endpoint.
 func StatusJobsPath() string {
 	return "/api/status"

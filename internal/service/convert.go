@@ -40,6 +40,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, ferrs map[string]store.Fi
 		State:          s.state(j, last),
 		CreatedAt:      formatTime(j.CreatedAt),
 		UpdatedAt:      formatTime(j.UpdatedAt),
+		Version:        j.FileHash,
 	}
 	if j.Enabled && j.NextRunAt != nil {
 		t := formatTime(*j.NextRunAt)

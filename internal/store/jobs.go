@@ -28,6 +28,7 @@ type Job struct {
 	Model          string
 	TimeoutSec     int
 	CatchUp        string
+	FileHash       string // SHA-256 of the content of the file, as indexed: the version of the definition
 
 	// State, which the file does not hold.
 	Enabled   bool
@@ -53,7 +54,7 @@ type IndexedFile struct {
 }
 
 const jobColumns = `j.id, j.name, j.description, j.schedule, j.schedule_source, j.kind, j.prompt, j.command, j.workdir, j.allowed_tools,
-	j.permission_mode, j.model, j.timeout_sec, j.catch_up, st.enabled, st.next_run_at, st.created_at, j.updated_at`
+	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
 
 const jobsFrom = ` FROM jobs j JOIN job_state st ON st.id = j.id`
 
@@ -68,7 +69,7 @@ func scanJob(row scanner) (*Job, error) {
 		updated int64
 	)
 	err := row.Scan(&j.ID, &j.Name, &j.Description, &sched, &j.ScheduleSource, &j.Kind, &j.Prompt, &j.Command, &j.Workdir,
-		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &enabled, &next, &created, &updated)
+		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &j.FileHash, &enabled, &next, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -167,6 +168,7 @@ func putIndex(ctx context.Context, tx *sql.Tx, j *Job, f File, now time.Time) er
 		return err
 	}
 	j.UpdatedAt = time.Unix(now.Unix(), 0)
+	j.FileHash = f.Hash
 	return nil
 }
 

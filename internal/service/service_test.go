@@ -222,3 +222,51 @@ func TestSchedule(t *testing.T) {
 		}
 	}
 }
+
+func TestUpdateVersion(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newTestService(t, time.Date(2026, 11, 26, 12, 0, 0, 0, time.Local))
+	spec := onceSpec(t, "daily 09:00")
+	spec.Name = "report"
+	created, err := s.Create(ctx, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if created.Version == "" {
+		t.Fatal("no version")
+	}
+	updated, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "report", Version: &created.Version, Description: ptr("one")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.Version == created.Version {
+		t.Error("the version did not change")
+	}
+	// A change based on the old version is a conflict, and changes nothing.
+	_, err = s.Update(ctx, &genjobs.UpdatePayload{Name: "report", Version: &created.Version, Description: ptr("two")})
+	var se interface{ GoaErrorName() string }
+	if !errors.As(err, &se) || se.GoaErrorName() != "conflict" {
+		t.Errorf("err = %v, want conflict", err)
+	}
+	got, _ := s.Get(ctx, &genjobs.GetPayload{Name: "report", Runs: 1})
+	if *got.Job.Description != "one" || got.Job.Version != updated.Version {
+		t.Errorf("job = %+v", got.Job)
+	}
+}
+
+func TestPreviewSchedule(t *testing.T) {
+	s, _ := newTestService(t, time.Date(2026, 11, 26, 12, 0, 0, 0, time.Local))
+	s.lang = schedule.Ja
+	got, err := s.PreviewSchedule(context.Background(), &genjobs.Schedule{Type: "daily", At: []string{"18:00", "9:00"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(day, hour int) string { return formatTime(time.Date(2026, 11, day, hour, 0, 0, 0, time.Local)) }
+	if got.ScheduleText != "毎日 9:00 と 18:00" || got.Schedule.At[0] != "09:00" ||
+		!slices.Equal(got.NextRuns, []string{at(26, 18), at(27, 9), at(27, 18)}) {
+		t.Errorf("preview = %+v", got)
+	}
+	if _, err := s.PreviewSchedule(context.Background(), &genjobs.Schedule{Type: "weekly", At: []string{"09:00"}}); !isBadRequest(err) {
+		t.Errorf("weekly without days: err = %v, want bad_request", err)
+	}
+}

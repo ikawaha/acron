@@ -114,6 +114,7 @@ paths:
                             - state
                             - created_at
                             - updated_at
+                            - version
                 "400":
                     description: 'bad_request: The schedule is invalid or the time of a once schedule has passed, the workdir is not an absolute path to a directory, or the prompt or command for the kind is missing'
                     schema:
@@ -249,6 +250,7 @@ paths:
                             - state
                             - created_at
                             - updated_at
+                            - version
                 "400":
                     description: 'bad_request: The schedule is invalid or the time of a once schedule has passed, or the workdir is not an absolute path to a directory'
                     schema:
@@ -271,6 +273,18 @@ paths:
                             id: 123abc
                             message: parameter 'p' must be an integer
                             name: not_found
+                            temporary: false
+                            timeout: false
+                "409":
+                    description: 'conflict: The job changed since the given version was read, or its file changed on disk and was not read yet; get the job and try again'
+                    schema:
+                        $ref: '#/definitions/JobsUpdateConflictResponseBody'
+                    examples:
+                        application/vnd.goa.error:
+                            fault: false
+                            id: 123abc
+                            message: parameter 'p' must be an integer
+                            name: conflict
                             temporary: false
                             timeout: false
             schemes:
@@ -401,6 +415,7 @@ paths:
                             - state
                             - created_at
                             - updated_at
+                            - version
                 "404":
                     description: 'not_found: No job has the name'
                     schema:
@@ -446,6 +461,7 @@ paths:
                             - state
                             - created_at
                             - updated_at
+                            - version
                 "400":
                     description: 'bad_request: The job has a once schedule whose time has passed; give it a new time with update first'
                     schema:
@@ -519,6 +535,44 @@ paths:
                             id: 123abc
                             message: parameter 'p' must be an integer
                             name: conflict
+                            temporary: false
+                            timeout: false
+            schemes:
+                - http
+    /api/schedule/preview:
+        post:
+            tags:
+                - jobs
+            summary: preview_schedule jobs
+            description: Check a schedule without saving it, and tell it in words with its next run times. The dashboard uses it while a schedule is edited.
+            operationId: jobs#preview_schedule
+            parameters:
+                - name: preview_schedule_request_body
+                  in: body
+                  required: true
+                  schema:
+                    $ref: '#/definitions/Schedule'
+                    required:
+                        - type
+            responses:
+                "200":
+                    description: OK response.
+                    schema:
+                        $ref: '#/definitions/SchedulePreview'
+                        required:
+                            - schedule
+                            - schedule_text
+                            - next_runs
+                "400":
+                    description: 'bad_request: The schedule is invalid'
+                    schema:
+                        $ref: '#/definitions/JobsPreviewScheduleBadRequestResponseBody'
+                    examples:
+                        application/vnd.goa.error:
+                            fault: false
+                            id: 123abc
+                            message: parameter 'p' must be an integer
+                            name: bad_request
                             temporary: false
                             timeout: false
             schemes:
@@ -690,6 +744,10 @@ definitions:
                 description: When the definition of the job last changed
                 example: "2026-11-26T09:00:00+09:00"
                 format: date-time
+            version:
+                type: string
+                description: Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read
+                example: Voluptas quia.
             workdir:
                 type: string
                 description: Absolute path of the working directory
@@ -739,6 +797,7 @@ definitions:
             state: failing
             timeout_minutes: 4687513089098801883
             updated_at: "2026-11-26T09:00:00+09:00"
+            version: Voluptas quia.
             workdir: /Users/me/src/project
         required:
             - name
@@ -752,6 +811,7 @@ definitions:
             - state
             - created_at
             - updated_at
+            - version
     JobDetail:
         title: JobDetail
         type: object
@@ -842,6 +902,7 @@ definitions:
                 state: failing
                 timeout_minutes: 4687513089098801883
                 updated_at: "2026-11-26T09:00:00+09:00"
+                version: Voluptas quia.
                 workdir: /Users/me/src/project
             runs:
                 - duration_sec: 4982586781940124647
@@ -949,6 +1010,7 @@ definitions:
                       state: failing
                       timeout_minutes: 4687513089098801883
                       updated_at: "2026-11-26T09:00:00+09:00"
+                      version: Voluptas quia.
                       workdir: /Users/me/src/project
                     - allowed_tools:
                         - Read
@@ -994,6 +1056,7 @@ definitions:
                       state: failing
                       timeout_minutes: 4687513089098801883
                       updated_at: "2026-11-26T09:00:00+09:00"
+                      version: Voluptas quia.
                       workdir: /Users/me/src/project
             total:
                 type: integer
@@ -1062,6 +1125,7 @@ definitions:
                   state: failing
                   timeout_minutes: 4687513089098801883
                   updated_at: "2026-11-26T09:00:00+09:00"
+                  version: Voluptas quia.
                   workdir: /Users/me/src/project
                 - allowed_tools:
                     - Read
@@ -1107,6 +1171,7 @@ definitions:
                   state: failing
                   timeout_minutes: 4687513089098801883
                   updated_at: "2026-11-26T09:00:00+09:00"
+                  version: Voluptas quia.
                   workdir: /Users/me/src/project
             total: 256239016215447187
         required:
@@ -1561,6 +1626,49 @@ definitions:
             - temporary
             - timeout
             - fault
+    JobsPreviewScheduleBadRequestResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: true
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: false
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: false
+        description: Error response result type (default view)
+        example:
+            fault: true
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: false
+            timeout: false
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
     JobsResumeBadRequestResponseBody:
         title: 'Mediatype identifier: application/vnd.goa.error; view=default'
         type: object
@@ -1776,6 +1884,49 @@ definitions:
             - temporary
             - timeout
             - fault
+    JobsUpdateConflictResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: false
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: true
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: false
+        description: Error response result type (default view)
+        example:
+            fault: false
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: true
+            timeout: false
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
     JobsUpdateNotFoundResponseBody:
         title: 'Mediatype identifier: application/vnd.goa.error; view=default'
         type: object
@@ -1870,6 +2021,10 @@ definitions:
                 format: int64
                 minimum: 1
                 maximum: 1440
+            version:
+                type: string
+                description: The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)
+                example: Explicabo quasi.
             workdir:
                 type: string
                 description: Absolute path of the working directory
@@ -1899,6 +2054,7 @@ definitions:
                 timezone: Asia/Tokyo
                 type: weekdays
             timeout_minutes: 1121
+            version: Explicabo quasi.
             workdir: Molestias repudiandae dolorem rerum dolorum suscipit.
     Run:
         title: Run
@@ -2081,6 +2237,47 @@ definitions:
             type: weekdays
         required:
             - type
+    SchedulePreview:
+        title: SchedulePreview
+        type: object
+        properties:
+            next_runs:
+                type: array
+                items:
+                    type: string
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                description: The next run times from now, up to 3; empty for a once schedule whose time has passed
+                example:
+                    - "2026-11-26T09:00:00+09:00"
+                    - "2026-11-26T09:00:00+09:00"
+            schedule:
+                $ref: '#/definitions/Schedule'
+            schedule_text:
+                type: string
+                description: The schedule in words
+                example: Nemo et numquam vitae consequatur.
+        example:
+            next_runs:
+                - "2026-11-26T09:00:00+09:00"
+                - "2026-11-26T09:00:00+09:00"
+            schedule:
+                at:
+                    - "09:00"
+                    - "18:00"
+                day: 1
+                days:
+                    - mon
+                    - thu
+                expr: 0 9 1-7 * 1
+                interval: 30m
+                timezone: Asia/Tokyo
+                type: weekdays
+            schedule_text: Nemo et numquam vitae consequatur.
+        required:
+            - schedule
+            - schedule_text
+            - next_runs
     StateCounts:
         title: StateCounts
         type: object

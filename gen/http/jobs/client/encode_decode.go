@@ -378,6 +378,7 @@ func EncodeUpdateRequest(encoder func(*http.Request) goahttp.Encoder) func(*http
 // DecodeUpdateResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
 //   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
+//   - "conflict" (type *goa.ServiceError): http.StatusConflict
 //   - error: internal error
 func DecodeUpdateResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -443,6 +444,20 @@ func DecodeUpdateResponse(decoder func(*http.Response) goahttp.Decoder, restoreB
 				return nil, goahttp.ErrValidationError("jobs", "update", err)
 			}
 			return nil, NewUpdateBadRequest(&body)
+		case http.StatusConflict:
+			var (
+				body UpdateConflictResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "update", err)
+			}
+			err = ValidateUpdateConflictResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "update", err)
+			}
+			return nil, NewUpdateConflict(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -1047,6 +1062,103 @@ func DecodeLogResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody
 	}
 }
 
+// BuildPreviewScheduleRequest instantiates a HTTP request object with method
+// and path set to call the "jobs" service "preview_schedule" endpoint
+func (c *Client) BuildPreviewScheduleRequest(ctx context.Context, v any) (*http.Request, error) {
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: PreviewScheduleJobsPath()}
+	req, err := http.NewRequest("POST", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "preview_schedule", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodePreviewScheduleRequest returns an encoder for requests sent to the
+// jobs preview_schedule server.
+func EncodePreviewScheduleRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.Schedule)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "preview_schedule", "*jobs.Schedule", v)
+		}
+		body := NewPreviewScheduleRequestBody(p)
+		if err := encoder(req).Encode(&body); err != nil {
+			return goahttp.ErrEncodingError("jobs", "preview_schedule", err)
+		}
+		return nil
+	}
+}
+
+// DecodePreviewScheduleResponse returns a decoder for responses returned by
+// the jobs preview_schedule endpoint. restoreBody controls whether the
+// response body should be restored after having been read.
+// DecodePreviewScheduleResponse may return the following errors:
+//   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
+//   - error: internal error
+func DecodePreviewScheduleResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "preview_schedule", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "preview_schedule", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body PreviewScheduleResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "preview_schedule", err)
+			}
+			err = ValidatePreviewScheduleResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "preview_schedule", err)
+			}
+			res := NewPreviewScheduleSchedulePreviewOK(&body)
+			return res, nil
+		case http.StatusBadRequest:
+			var (
+				body PreviewScheduleBadRequestResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "preview_schedule", err)
+			}
+			err = ValidatePreviewScheduleBadRequestResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "preview_schedule", err)
+			}
+			return nil, NewPreviewScheduleBadRequest(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "preview_schedule", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "preview_schedule", resp.StatusCode, string(body))
+		}
+	}
+}
+
 // BuildStatusRequest instantiates a HTTP request object with method and path
 // set to call the "jobs" service "status" endpoint
 func (c *Client) BuildStatusRequest(ctx context.Context, v any) (*http.Request, error) {
@@ -1132,6 +1244,7 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 		NextRunAt:      v.NextRunAt,
 		CreatedAt:      *v.CreatedAt,
 		UpdatedAt:      *v.UpdatedAt,
+		Version:        *v.Version,
 		FileError:      v.FileError,
 	}
 	res.Schedule = unmarshalScheduleResponseBodyToJobsSchedule(v.Schedule)

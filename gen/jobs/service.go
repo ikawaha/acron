@@ -45,6 +45,9 @@ type Service interface {
 	Cancel(context.Context, *CancelPayload) (err error)
 	// Get the output of a run of a job.
 	Log(context.Context, *LogPayload) (res *RunLog, err error)
+	// Check a schedule without saving it, and tell it in words with its next run
+	// times. The dashboard uses it while a schedule is edited.
+	PreviewSchedule(context.Context, *Schedule) (res *SchedulePreview, err error)
 	// Tell the version of the daemon and count the jobs by state.
 	Status(context.Context) (res *Status, err error)
 }
@@ -63,7 +66,7 @@ const ServiceName = "jobs"
 // MethodNames lists the service method names as defined in the design. These
 // are the same values that are set in the endpoint request contexts under the
 // MethodKey key.
-var MethodNames = [11]string{"list", "get", "create", "update", "delete", "pause", "resume", "run", "cancel", "log", "status"}
+var MethodNames = [12]string{"list", "get", "create", "update", "delete", "pause", "resume", "run", "cancel", "log", "preview_schedule", "status"}
 
 // CancelPayload is the payload type of the jobs service cancel method.
 type CancelPayload struct {
@@ -152,6 +155,10 @@ type Job struct {
 	CreatedAt string
 	// When the definition of the job last changed
 	UpdatedAt string
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version string
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string
@@ -299,6 +306,7 @@ type RunPayload struct {
 	Name string
 }
 
+// Schedule is the payload type of the jobs service preview_schedule method.
 type Schedule struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
 	// Friday at the times; weekly: on the days at the times; monthly: on the day
@@ -322,6 +330,18 @@ type Schedule struct {
 	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
 	// this machine
 	Timezone *string
+}
+
+// SchedulePreview is the result type of the jobs service preview_schedule
+// method.
+type SchedulePreview struct {
+	// The schedule in canonical form
+	Schedule *Schedule
+	// The schedule in words
+	ScheduleText string
+	// The next run times from now, up to 3; empty for a once schedule whose time
+	// has passed
+	NextRuns []string
 }
 
 type StateCounts struct {
@@ -361,6 +381,10 @@ type Status struct {
 type UpdatePayload struct {
 	// Job name
 	Name string
+	// The version of the job that the change is based on, from get_job; with it,
+	// the update fails with conflict when the job changed since it was read (e.g.
+	// its file was edited)
+	Version *string
 	// What the job does
 	Description *string
 	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
@@ -745,6 +769,10 @@ type jsonJobTransport struct {
 	CreatedAt *string `json:"created_at"`
 	// When the definition of the job last changed
 	UpdatedAt *string `json:"updated_at"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version *string `json:"version"`
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
@@ -787,6 +815,9 @@ func validatejsonJobTransport(value *jsonJobTransport) (err error) {
 	}
 	if value.UpdatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", "body"))
+	}
+	if value.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
 	}
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
@@ -930,6 +961,42 @@ func validatejsonRunTransport(value *jsonRunTransport) (err error) {
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// jsonSchedulePreviewTransport stores JSON fields until they have been validated.
+type jsonSchedulePreviewTransport struct {
+	// The schedule in canonical form
+	Schedule *jsonScheduleTransport `json:"schedule"`
+	// The schedule in words
+	ScheduleText *string `json:"schedule_text"`
+	// The next run times from now, up to 3; empty for a once schedule whose time
+	// has passed
+	NextRuns []string `json:"next_runs"`
+}
+
+// validatejsonSchedulePreviewTransport checks decoded JSON before it becomes a service value.
+func validatejsonSchedulePreviewTransport(value *jsonSchedulePreviewTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Schedule == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule", "body"))
+	}
+	if value.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
+	if value.NextRuns == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("next_runs", "body"))
+	}
+	if value.Schedule != nil {
+		if err2 := validatejsonScheduleTransport(value.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	for _, e := range value.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
 	return err
 }
@@ -1273,6 +1340,25 @@ func validateRunLogOriginal(value *RunLog) (err error) {
 	return err
 }
 
+// validateSchedulePreviewOriginal checks the original typed value before JSON conversion.
+func validateSchedulePreviewOriginal(value *SchedulePreview) (err error) {
+	if value.Schedule == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule", "value"))
+	}
+	if value.NextRuns == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("next_runs", "value"))
+	}
+	if value.Schedule != nil {
+		if err2 := validateScheduleOriginal(value.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	for _, e := range value.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("value.next_runs[*]", e, goa.FormatDateTime))
+	}
+	return err
+}
+
 // validateStatusOriginal checks the original typed value before JSON conversion.
 func validateStatusOriginal(value *Status) (err error) {
 	err = goa.MergeErrors(err, goa.ValidateFormat("value.started_at", value.StartedAt, goa.FormatDateTime))
@@ -1398,6 +1484,7 @@ func EncodeJob(in *Job) ([]byte, error) {
 			NextRunAt:      in.NextRunAt,
 			CreatedAt:      &in.CreatedAt,
 			UpdatedAt:      &in.UpdatedAt,
+			Version:        &in.Version,
 			FileError:      in.FileError,
 		}
 		timeoutMinutes := jobIntTransport(in.TimeoutMinutes)
@@ -1463,6 +1550,7 @@ func ValidateJobValue(in *Job) error {
 			NextRunAt:      in.NextRunAt,
 			CreatedAt:      &in.CreatedAt,
 			UpdatedAt:      &in.UpdatedAt,
+			Version:        &in.Version,
 			FileError:      in.FileError,
 		}
 		timeoutMinutes := jobIntTransport(in.TimeoutMinutes)
@@ -1533,6 +1621,7 @@ func DecodeJob(data []byte) (out *Job, err error) {
 			NextRunAt:      body.NextRunAt,
 			CreatedAt:      *body.CreatedAt,
 			UpdatedAt:      *body.UpdatedAt,
+			Version:        *body.Version,
 			FileError:      body.FileError,
 		}
 		out.Schedule = decodeScheduleTransportToSchedule(body.Schedule)
@@ -2299,6 +2388,104 @@ func DecodeSchedule(data []byte) (out *Schedule, err error) {
 	return out, nil
 }
 
+// EncodeSchedulePreview turns a service value into JSON using the field names in the Goa design.
+func EncodeSchedulePreview(in *SchedulePreview) ([]byte, error) {
+	if err := checkSchedulePreviewValue(in); err != nil {
+		return nil, fmt.Errorf("encode SchedulePreview JSON: %w", err)
+	}
+	if err := validateSchedulePreviewOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate SchedulePreview value: %w", err)
+	}
+	var body *jsonSchedulePreviewTransport
+	{
+		body = &jsonSchedulePreviewTransport{
+			ScheduleText: &in.ScheduleText,
+		}
+		body.Schedule = encodeScheduleToScheduleTransport2(in.Schedule)
+		body.NextRuns = make([]string, len(in.NextRuns))
+		for i, val := range in.NextRuns {
+			body.NextRuns[i] = val
+		}
+	}
+	if err := validatejsonSchedulePreviewTransport(body); err != nil {
+		return nil, fmt.Errorf("validate SchedulePreview JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode SchedulePreview JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateSchedulePreviewValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateSchedulePreviewValue(in *SchedulePreview) error {
+	if err := checkSchedulePreviewValue(in); err != nil {
+		return fmt.Errorf("validate SchedulePreview value: %w", err)
+	}
+	if err := validateSchedulePreviewOriginal(in); err != nil {
+		return fmt.Errorf("validate SchedulePreview value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "SchedulePreview")
+	}
+
+	var body *jsonSchedulePreviewTransport
+	{
+		body = &jsonSchedulePreviewTransport{
+			ScheduleText: &in.ScheduleText,
+		}
+		body.Schedule = encodeScheduleToScheduleTransport2(in.Schedule)
+		body.NextRuns = make([]string, len(in.NextRuns))
+		for i, val := range in.NextRuns {
+			body.NextRuns[i] = val
+		}
+	}
+	if err := validatejsonSchedulePreviewTransport(body); err != nil {
+		return fmt.Errorf("validate SchedulePreview value: %w", err)
+	}
+	return nil
+}
+
+// DecodeSchedulePreview checks JSON field names from the Goa design and returns a service value.
+func DecodeSchedulePreview(data []byte) (out *SchedulePreview, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode SchedulePreview JSON: %w", err)
+	}
+	if err := validateSchedulePreviewJSONValue("", root, ""); err != nil {
+		return out, fmt.Errorf("decode SchedulePreview JSON: %w", err)
+	}
+	var body *jsonSchedulePreviewTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode SchedulePreview JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode SchedulePreview JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode SchedulePreview JSON after first value: %w", err)
+	}
+	if err := validatejsonSchedulePreviewTransport(body); err != nil {
+		return out, fmt.Errorf("validate SchedulePreview JSON: %w", err)
+	}
+	{
+		out = &SchedulePreview{
+			ScheduleText: *body.ScheduleText,
+		}
+		out.Schedule = decodeScheduleTransportToSchedule(body.Schedule)
+		out.NextRuns = make([]string, len(body.NextRuns))
+		for i, val := range body.NextRuns {
+			out.NextRuns[i] = val
+		}
+	}
+	return out, nil
+}
+
 // EncodeStateCounts turns a service value into JSON using the field names in the Goa design.
 func EncodeStateCounts(in *StateCounts) ([]byte, error) {
 	if err := checkStateCountsValue(in); err != nil {
@@ -2540,6 +2727,7 @@ func decodeJobTransportToJob(v *jsonJobTransport) *Job {
 		NextRunAt:      v.NextRunAt,
 		CreatedAt:      *v.CreatedAt,
 		UpdatedAt:      *v.UpdatedAt,
+		Version:        *v.Version,
 		FileError:      v.FileError,
 	}
 	res.Schedule = decodeScheduleTransportToSchedule(v.Schedule)
@@ -2649,6 +2837,7 @@ func encodeJobToJobTransport(v *Job) *jsonJobTransport {
 		NextRunAt:      v.NextRunAt,
 		CreatedAt:      &v.CreatedAt,
 		UpdatedAt:      &v.UpdatedAt,
+		Version:        &v.Version,
 		FileError:      v.FileError,
 	}
 	timeoutMinutes := jobIntTransport(v.TimeoutMinutes)
@@ -2691,6 +2880,7 @@ func encodeJobToJobTransport2(v *Job) *jsonJobTransport {
 		NextRunAt:      v.NextRunAt,
 		CreatedAt:      &v.CreatedAt,
 		UpdatedAt:      &v.UpdatedAt,
+		Version:        &v.Version,
 		FileError:      v.FileError,
 	}
 	timeoutMinutes := jobIntTransport(v.TimeoutMinutes)
@@ -2776,6 +2966,33 @@ func encodeRunToRunTransport3(v *Run) *jsonRunTransport {
 }
 
 func encodeScheduleToScheduleTransport(v *Schedule) *jsonScheduleTransport {
+	res := &jsonScheduleTransport{
+		Type:     &v.Type,
+		Interval: v.Interval,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.Day != nil {
+		day := jobIntTransport(*v.Day)
+		res.Day = &day
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeScheduleToScheduleTransport2(v *Schedule) *jsonScheduleTransport {
 	res := &jsonScheduleTransport{
 		Type:     &v.Type,
 		Interval: v.Interval,
@@ -3063,6 +3280,13 @@ func validateJobJSONValue(path string, value any, description string) error {
 			); err != nil {
 				return err
 			}
+		case "version":
+			if err := validateFileErrorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read",
+			); err != nil {
+				return err
+			}
 		case "workdir":
 			if err := validateFileErrorJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -3093,6 +3317,7 @@ func validateJobJSONValue(path string, value any, description string) error {
 				"state",
 				"timeout_minutes",
 				"updated_at",
+				"version",
 				"workdir",
 			})
 		}
@@ -3897,6 +4122,82 @@ func validateRunLogJSONValue(path string, value any, description string) error {
 	return nil
 }
 
+// validateSchedulePreviewJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateSchedulePreviewJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "next_runs":
+			if err := validateSchedulePreviewJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The next run times from now, up to 3; empty for a once schedule whose time has passed",
+			); err != nil {
+				return err
+			}
+		case "schedule":
+			if err := validateJobJSONValue8(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The schedule in canonical form",
+			); err != nil {
+				return err
+			}
+		case "schedule_text":
+			if err := validateFileErrorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The schedule in words",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"next_runs",
+				"schedule",
+				"schedule_text",
+			})
+		}
+	}
+	return nil
+}
+
+// validateSchedulePreviewJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateSchedulePreviewJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateFileErrorJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // validateStatusJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
 func validateStatusJSONValue(path string, value any, description string) error {
 	field := path
@@ -4279,6 +4580,9 @@ func checkJobJobValue(in *Job, field string, active map[any]bool) error {
 		if !utf8.ValidString(string(in.UpdatedAt)) {
 			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "updated_at", false))
 		}
+		if !utf8.ValidString(string(in.Version)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "version", false))
+		}
 		if in.FileError != nil {
 			if !utf8.ValidString(string(*in.FileError)) {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "file_error", false))
@@ -4595,6 +4899,46 @@ func checkScheduleValue(in *Schedule) error {
 	active := make(map[any]bool)
 	if err := checkJobScheduleValue(in, "$", active); err != nil {
 		return err
+	}
+	return nil
+}
+
+// checkSchedulePreviewValue checks text and cycles before conversion.
+func checkSchedulePreviewValue(in *SchedulePreview) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkSchedulePreviewSchedulePreviewValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkSchedulePreviewSchedulePreviewValue checks one generated value on the active path.
+func checkSchedulePreviewSchedulePreviewValue(in *SchedulePreview, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if err := checkJobScheduleValue(in.Schedule, generatedJSONChildPath(field, "schedule", false), active); err != nil {
+			return err
+		}
+		if !utf8.ValidString(string(in.ScheduleText)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "schedule_text", false))
+		}
+		for index1, item1 := range in.NextRuns {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "next_runs", false), strconv.Itoa(index1), true))
+			}
+		}
 	}
 	return nil
 }

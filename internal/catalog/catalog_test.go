@@ -232,13 +232,13 @@ func TestScheduleInFile(t *testing.T) {
 		}
 	})
 	t.Run("a new schedule is a mapping", func(t *testing.T) {
-		old := head + "schedule: 0 9 * * 1-5\n"
+		old := head + "schedule: 0 9 * * 1-5 # mornings\ncatch_up: once\n"
 		j.Schedule, j.ScheduleSource = schedule.MustParse("daily 09:00,18:00"), ""
 		b, err := encode(j, []byte(old))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(string(b), "schedule:\n  type: daily\n  at: [\"09:00\", \"18:00\"]\n") {
+		if !strings.Contains(string(b), "schedule: # mornings\n  type: daily\n  at: [\"09:00\", \"18:00\"]\ncatch_up: once\n") {
 			t.Errorf("schedule not written as a mapping:\n%s", b)
 		}
 		got, err := decode("a", b)
@@ -463,7 +463,7 @@ func TestWrites(t *testing.T) {
 	mustSync(t, c)
 	j = job(t, st, "weather")
 	j.Command = "echo hi"
-	if err := c.Update(ctx, j); err != nil {
+	if err := c.Update(ctx, j, ""); err != nil {
 		t.Fatal(err)
 	}
 	s := read(t, c, "weather")
@@ -475,7 +475,7 @@ func TestWrites(t *testing.T) {
 	// and the file is read.
 	put(t, c, "weather", strings.Replace(read(t, c, "weather"), "echo hi", "echo disk", 1))
 	j.Command = "echo api"
-	if err := c.Update(ctx, j); !errors.Is(err, ErrChanged) {
+	if err := c.Update(ctx, j, ""); !errors.Is(err, ErrChanged) {
 		t.Errorf("update over a change on disk: err = %v, want ErrChanged", err)
 	}
 	if got := job(t, st, "weather"); got.Command != "echo disk" {
