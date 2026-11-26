@@ -29,7 +29,7 @@ func UsageCommands() []string {
 
 // UsageExamples produces an example of a valid invocation of the CLI tool.
 func UsageExamples() string {
-	return os.Args[0] + " " + "jobs list" + "\n" +
+	return os.Args[0] + " " + "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"running\",\n      \"failing\"\n   ]' --limit 176 --offset 8025835892780490091" + "\n" +
 		""
 }
 
@@ -64,7 +64,12 @@ func ParseEndpoint(
 	var (
 		jobsFlags = flag.NewFlagSet("jobs", flag.ContinueOnError)
 
-		jobsListFlags = flag.NewFlagSet("list", flag.ExitOnError)
+		jobsListFlags      = flag.NewFlagSet("list", flag.ExitOnError)
+		jobsListSortFlag   = jobsListFlags.String("sort", "state", "")
+		jobsListOrderFlag  = new(cliStringFlag)
+		jobsListStateFlag  = new(cliStringFlag)
+		jobsListLimitFlag  = new(cliStringFlag)
+		jobsListOffsetFlag = jobsListFlags.String("offset", "0", "")
 
 		jobsGetFlags    = flag.NewFlagSet("get", flag.ExitOnError)
 		jobsGetNameFlag = new(cliStringFlag)
@@ -99,6 +104,9 @@ func ParseEndpoint(
 
 		jobsStatusFlags = flag.NewFlagSet("status", flag.ExitOnError)
 	)
+	jobsListFlags.Var(jobsListOrderFlag, "order", "")
+	jobsListFlags.Var(jobsListStateFlag, "state", "")
+	jobsListFlags.Var(jobsListLimitFlag, "limit", "")
 	jobsGetFlags.Var(jobsGetNameFlag, "name", "Job name")
 	jobsCreateFlags.Var(jobsCreateBodyFlag, "body", "")
 	jobsUpdateFlags.Var(jobsUpdateBodyFlag, "body", "")
@@ -218,6 +226,7 @@ func ParseEndpoint(
 			switch epn {
 			case "list":
 				endpoint = c.List()
+				data, err = jobsc.BuildListPayload(*jobsListSortFlag, jobsListOrderFlag.value, jobsListStateFlag.value, jobsListLimitFlag.value, *jobsListOffsetFlag)
 			case "get":
 				endpoint = c.Get()
 				data, err = jobsc.BuildGetPayload(jobsGetNameFlag.value, *jobsGetRunsFlag)
@@ -262,7 +271,7 @@ func jobsUsage() {
 	fmt.Fprintln(os.Stderr, `Scheduled jobs: define them, follow their runs and read their output.`)
 	fmt.Fprintf(os.Stderr, "Usage:\n    %s [globalflags] jobs COMMAND [flags]\n\n", os.Args[0])
 	fmt.Fprintln(os.Stderr, "COMMAND:")
-	fmt.Fprintln(os.Stderr, `    list: List jobs with their state, next run and latest run.`)
+	fmt.Fprintln(os.Stderr, `    list: List jobs with their state, next run and latest run, sorted and in pages.`)
 	fmt.Fprintln(os.Stderr, `    get: Get a job with its latest runs.`)
 	fmt.Fprintln(os.Stderr, `    create: Create a job.`)
 	fmt.Fprintln(os.Stderr, `    update: Change some fields of a job; the fields left out stay as they are.`)
@@ -280,17 +289,27 @@ func jobsUsage() {
 func jobsListUsage() {
 	// Header with flags
 	fmt.Fprintf(os.Stderr, "%s [flags] jobs list", os.Args[0])
+	fmt.Fprint(os.Stderr, " -sort STRING")
+	fmt.Fprint(os.Stderr, " -order STRING")
+	fmt.Fprint(os.Stderr, " -state JSON")
+	fmt.Fprint(os.Stderr, " -limit INT")
+	fmt.Fprint(os.Stderr, " -offset INT")
 	fmt.Fprintln(os.Stderr)
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `List jobs with their state, next run and latest run.`)
+	fmt.Fprintln(os.Stderr, `List jobs with their state, next run and latest run, sorted and in pages.`)
 
 	// Flags list
+	fmt.Fprintln(os.Stderr, `    -sort STRING: `)
+	fmt.Fprintln(os.Stderr, `    -order STRING: `)
+	fmt.Fprintln(os.Stderr, `    -state JSON: `)
+	fmt.Fprintln(os.Stderr, `    -limit INT: `)
+	fmt.Fprintln(os.Stderr, `    -offset INT: `)
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"running\",\n      \"failing\"\n   ]' --limit 176 --offset 8025835892780490091")
 }
 
 func jobsGetUsage() {

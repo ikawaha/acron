@@ -16,6 +16,95 @@ import (
 	goa "goa.design/goa/v3/pkg"
 )
 
+// BuildListPayload builds the payload for the jobs list endpoint from CLI
+// flags.
+func BuildListPayload(jobsListSort string, jobsListOrder *string, jobsListState *string, jobsListLimit *string, jobsListOffset string) (*jobs.ListPayload, error) {
+	var err error
+	var sort string
+	{
+		sort = jobsListSort
+		if !(sort == "state" || sort == "name" || sort == "next_run" || sort == "last_run") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("sort", sort, []any{"state", "name", "next_run", "last_run"}))
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	var order *string
+	{
+		if jobsListOrder != nil {
+			order = jobsListOrder
+			if !(*jobsListOrder == "asc" || *jobsListOrder == "desc") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("order", *jobsListOrder, []any{"asc", "desc"}))
+			}
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	var state []string
+	{
+		if jobsListState != nil {
+			err = json.Unmarshal([]byte(*jobsListState), &state)
+			if err != nil {
+				return nil, fmt.Errorf("invalid JSON for state, \nerror: %s, \nexample of valid JSON:\n%s", err, "'[\n      \"running\",\n      \"failing\"\n   ]'")
+			}
+			for _, e := range state {
+				if !(e == "failing" || e == "running" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+					err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "running", "ok", "idle", "paused", "done"}))
+				}
+			}
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	var limit *int
+	{
+		if jobsListLimit != nil {
+			var v int64
+			v, err = strconv.ParseInt(*jobsListLimit, 10, strconv.IntSize)
+			val := int(v)
+			limit = &val
+			if err != nil {
+				return nil, fmt.Errorf("invalid value for limit, must be INT")
+			}
+			if val < 1 {
+				err = goa.MergeErrors(err, goa.InvalidRangeError("limit", val, 1, true))
+			}
+			if val > 500 {
+				err = goa.MergeErrors(err, goa.InvalidRangeError("limit", val, 500, false))
+			}
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	var offset int
+	{
+		var v int64
+		v, err = strconv.ParseInt(jobsListOffset, 10, strconv.IntSize)
+		offset = int(v)
+		if err != nil {
+			return nil, fmt.Errorf("invalid value for offset, must be INT")
+		}
+		if offset < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("offset", offset, 0, true))
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	v := &jobs.ListPayload{}
+	v.Sort = sort
+	v.Order = order
+	v.State = state
+	v.Limit = limit
+	v.Offset = offset
+
+	return v, nil
+}
+
 // BuildGetPayload builds the payload for the jobs get endpoint from CLI flags.
 func BuildGetPayload(jobsGetName *string, jobsGetRuns string) (*jobs.GetPayload, error) {
 	var err error

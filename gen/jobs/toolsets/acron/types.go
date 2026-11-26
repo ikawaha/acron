@@ -146,11 +146,30 @@ type (
 	}
 	// ListJobsPayload defines the JSON payload for the acron.list_jobs tool.
 	ListJobsPayload = struct {
+		// Order of the jobs: state (the ones that need attention first: failing,
+		// running, ok, idle, paused, done; then by name), name, next_run (soonest
+		// first; jobs with no next run last) or last_run (latest first; jobs that
+		// never ran last)
+		Sort string
+		// asc or desc, to reverse the order of sort; by default the order described
+		// for sort
+		Order *string
+		// List only the jobs in these states, e.g. ["failing"]
+		State []string
+		// Maximum number of jobs to return; by default 20 for MCP clients and 100
+		// otherwise
+		Limit *int
+		// Number of jobs to skip, for the next pages
+		Offset int
 	}
 	// ListJobsResult defines the JSON result for the acron.list_jobs tool.
 	ListJobsResult = struct {
-		// Jobs, by name
+		// Jobs on this page, in the order asked for
 		Jobs []*Job
+		// Number of jobs that match the state filter, on all pages
+		Total int
+		// Number of jobs in each state, without the filter
+		Counts *StateCounts
 	}
 	// PauseJobPayload defines the JSON payload for the acron.pause_job tool.
 	PauseJobPayload = struct {
@@ -456,5 +475,20 @@ type (
 		ExitCode *int
 		// Why the run failed or was skipped
 		Error *string
+	}
+	// StateCounts is a nested type used by the generated JSON contract.
+	StateCounts = struct {
+		// Jobs whose last run did not succeed
+		Failing int
+		// Jobs running now
+		Running int
+		// Jobs whose last run succeeded
+		OK int
+		// Jobs that never ran
+		Idle int
+		// Paused jobs
+		Paused int
+		// @once jobs whose last run succeeded
+		Done int
 	}
 )

@@ -93,8 +93,12 @@ type UpdateRequestBody struct {
 // ListResponseBody is the type of the "jobs" service "list" endpoint HTTP
 // response body.
 type ListResponseBody struct {
-	// Jobs, by name
+	// Jobs on this page, in the order asked for
 	Jobs []*JobResponseBody `form:"jobs" json:"jobs" xml:"jobs"`
+	// Number of jobs that match the state filter, on all pages
+	Total int `form:"total" json:"total" xml:"total"`
+	// Number of jobs in each state, without the filter
+	Counts *StateCountsResponseBody `form:"counts" json:"counts" xml:"counts"`
 }
 
 // GetResponseBody is the type of the "jobs" service "get" endpoint HTTP
@@ -708,10 +712,28 @@ type RunResponseBody struct {
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
 }
 
+// StateCountsResponseBody is used to define fields on response body types.
+type StateCountsResponseBody struct {
+	// Jobs whose last run did not succeed
+	Failing int `form:"failing" json:"failing" xml:"failing"`
+	// Jobs running now
+	Running int `form:"running" json:"running" xml:"running"`
+	// Jobs whose last run succeeded
+	OK int `form:"ok" json:"ok" xml:"ok"`
+	// Jobs that never ran
+	Idle int `form:"idle" json:"idle" xml:"idle"`
+	// Paused jobs
+	Paused int `form:"paused" json:"paused" xml:"paused"`
+	// @once jobs whose last run succeeded
+	Done int `form:"done" json:"done" xml:"done"`
+}
+
 // NewListResponseBody builds the HTTP response body from the result of the
 // "list" endpoint of the "jobs" service.
 func NewListResponseBody(res *jobs.JobList) *ListResponseBody {
-	body := &ListResponseBody{}
+	body := &ListResponseBody{
+		Total: res.Total,
+	}
 	if res.Jobs != nil {
 		body.Jobs = make([]*JobResponseBody, len(res.Jobs))
 		for i, val := range res.Jobs {
@@ -723,6 +745,9 @@ func NewListResponseBody(res *jobs.JobList) *ListResponseBody {
 		}
 	} else {
 		body.Jobs = []*JobResponseBody{}
+	}
+	if res.Counts != nil {
+		body.Counts = marshalJobsStateCountsToStateCountsResponseBody(res.Counts)
 	}
 	return body
 }
@@ -1120,6 +1145,18 @@ func NewLogNotFoundResponseBody(res *goa.ServiceError) *LogNotFoundResponseBody 
 		Fault:     res.Fault,
 	}
 	return body
+}
+
+// NewListPayload builds a jobs service list endpoint payload.
+func NewListPayload(sort string, order *string, state []string, limit *int, offset int) *jobs.ListPayload {
+	v := &jobs.ListPayload{}
+	v.Sort = sort
+	v.Order = order
+	v.State = state
+	v.Limit = limit
+	v.Offset = offset
+
+	return v
 }
 
 // NewGetPayload builds a jobs service get endpoint payload.

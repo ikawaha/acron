@@ -305,8 +305,8 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 		}
 	}
 	if value.State != nil {
-		if !(*value.State == "running" || *value.State == "paused" || *value.State == "failing" || *value.State == "ok" || *value.State == "idle" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*value.State == "failing" || *value.State == "running" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if value.NextRunAt != nil {
@@ -498,8 +498,8 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 		}
 	}
 	if value.State != nil {
-		if !(*value.State == "running" || *value.State == "paused" || *value.State == "failing" || *value.State == "ok" || *value.State == "idle" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*value.State == "failing" || *value.State == "running" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if value.NextRunAt != nil {
@@ -616,6 +616,81 @@ func ValidateGetResultTransport(value *GetResultTransport) (err error) {
 	return err
 }
 
+// ListPayloadIntTransport stores JSON fields until they have been validated.
+type ListPayloadIntTransport int
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *ListPayloadIntTransport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int](data)
+	if err != nil {
+		return fmt.Errorf("decode ListPayloadIntTransport integer: %w", err)
+	}
+	*value = ListPayloadIntTransport(number)
+	return nil
+}
+
+// ValidateListPayloadIntTransport checks decoded JSON before it becomes a service value.
+func ValidateListPayloadIntTransport(value ListPayloadIntTransport) (err error) {
+
+	return err
+}
+
+// ListPayloadTransport stores JSON fields until they have been validated.
+type ListPayloadTransport struct {
+	// Order of the jobs: state (the ones that need attention first: failing,
+	// running, ok, idle, paused, done; then by name), name, next_run (soonest
+	// first; jobs with no next run last) or last_run (latest first; jobs that
+	// never ran last)
+	Sort *string `json:"sort,omitempty"`
+	// asc or desc, to reverse the order of sort; by default the order described
+	// for sort
+	Order *string `json:"order,omitempty"`
+	// List only the jobs in these states, e.g. ["failing"]
+	State []string `json:"state,omitempty"`
+	// Maximum number of jobs to return; by default 20 for MCP clients and 100
+	// otherwise
+	Limit *ListPayloadIntTransport `json:"limit,omitempty"`
+	// Number of jobs to skip, for the next pages
+	Offset *ListPayloadIntTransport `json:"offset,omitempty"`
+}
+
+// ValidateListPayloadTransport checks decoded JSON before it becomes a service value.
+func ValidateListPayloadTransport(value *ListPayloadTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Sort != nil {
+		if !(*value.Sort == "state" || *value.Sort == "name" || *value.Sort == "next_run" || *value.Sort == "last_run") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.sort", *value.Sort, []any{"state", "name", "next_run", "last_run"}))
+		}
+	}
+	if value.Order != nil {
+		if !(*value.Order == "asc" || *value.Order == "desc") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.order", *value.Order, []any{"asc", "desc"}))
+		}
+	}
+	for _, e := range value.State {
+		if !(e == "failing" || e == "running" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "running", "ok", "idle", "paused", "done"}))
+		}
+	}
+	if value.Limit != nil {
+		if int(*value.Limit) < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", int(*value.Limit), 1, true))
+		}
+		if int(*value.Limit) > 500 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", int(*value.Limit), 500, false))
+		}
+	}
+	if value.Offset != nil {
+		if int(*value.Offset) < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.offset", int(*value.Offset), 0, true))
+		}
+	}
+	return err
+}
+
 // ListResultJobTransport stores JSON fields until they have been validated.
 type ListResultJobTransport struct {
 	// Unique job name
@@ -718,8 +793,8 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 		}
 	}
 	if value.State != nil {
-		if !(*value.State == "running" || *value.State == "paused" || *value.State == "failing" || *value.State == "ok" || *value.State == "idle" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*value.State == "failing" || *value.State == "running" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if value.NextRunAt != nil {
@@ -802,10 +877,56 @@ func ValidateListResultRunTransport(value *ListResultRunTransport) (err error) {
 	return err
 }
 
+// ListResultStateCountsTransport stores JSON fields until they have been validated.
+type ListResultStateCountsTransport struct {
+	// Jobs whose last run did not succeed
+	Failing *int `json:"failing"`
+	// Jobs running now
+	Running *int `json:"running"`
+	// Jobs whose last run succeeded
+	OK *int `json:"ok"`
+	// Jobs that never ran
+	Idle *int `json:"idle"`
+	// Paused jobs
+	Paused *int `json:"paused"`
+	// @once jobs whose last run succeeded
+	Done *int `json:"done"`
+}
+
+// ValidateListResultStateCountsTransport checks decoded JSON before it becomes a service value.
+func ValidateListResultStateCountsTransport(value *ListResultStateCountsTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Failing == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("failing", "body"))
+	}
+	if value.Running == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("running", "body"))
+	}
+	if value.OK == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("ok", "body"))
+	}
+	if value.Idle == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("idle", "body"))
+	}
+	if value.Paused == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("paused", "body"))
+	}
+	if value.Done == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("done", "body"))
+	}
+	return err
+}
+
 // ListResultTransport stores JSON fields until they have been validated.
 type ListResultTransport struct {
-	// Jobs, by name
+	// Jobs on this page, in the order asked for
 	Jobs []*ListResultJobTransport `json:"jobs"`
+	// Number of jobs that match the state filter, on all pages
+	Total *int `json:"total"`
+	// Number of jobs in each state, without the filter
+	Counts *ListResultStateCountsTransport `json:"counts"`
 }
 
 // ValidateListResultTransport checks decoded JSON before it becomes a service value.
@@ -816,11 +937,22 @@ func ValidateListResultTransport(value *ListResultTransport) (err error) {
 	if value.Jobs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
 	}
+	if value.Total == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("total", "body"))
+	}
+	if value.Counts == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("counts", "body"))
+	}
 	for _, e := range value.Jobs {
 		if e != nil {
 			if err2 := ValidateListResultJobTransport(e); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
+		}
+	}
+	if value.Counts != nil {
+		if err2 := ValidateListResultStateCountsTransport(value.Counts); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	return err
@@ -1186,8 +1318,8 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 		}
 	}
 	if value.State != nil {
-		if !(*value.State == "running" || *value.State == "paused" || *value.State == "failing" || *value.State == "ok" || *value.State == "idle" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*value.State == "failing" || *value.State == "running" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if value.NextRunAt != nil {
@@ -1392,8 +1524,8 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 		}
 	}
 	if value.State != nil {
-		if !(*value.State == "running" || *value.State == "paused" || *value.State == "failing" || *value.State == "ok" || *value.State == "idle" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*value.State == "failing" || *value.State == "running" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if value.NextRunAt != nil {
@@ -1745,8 +1877,8 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 		}
 	}
 	if value.State != nil {
-		if !(*value.State == "running" || *value.State == "paused" || *value.State == "failing" || *value.State == "ok" || *value.State == "idle" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*value.State == "failing" || *value.State == "running" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if value.NextRunAt != nil {
@@ -1971,11 +2103,60 @@ func EncodeGetResult(in *jobs.JobDetail) ([]byte, error) {
 	return data, nil
 }
 
+// DecodeListPayload checks JSON field names from the Goa design and returns a service value.
+func DecodeListPayload(data []byte) (out *jobs.ListPayload, err error) {
+	var body *ListPayloadTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode ListPayload JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode ListPayload JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode ListPayload JSON after first value: %w", err)
+	}
+	if err := ValidateListPayloadTransport(body); err != nil {
+		return out, fmt.Errorf("validate ListPayload JSON: %w", err)
+	}
+	{
+		out = &jobs.ListPayload{
+			Order: body.Order,
+		}
+		if body.Sort != nil {
+			out.Sort = *body.Sort
+		}
+		if body.Limit != nil {
+			limit := int(*body.Limit)
+			out.Limit = &limit
+		}
+		if body.Offset != nil {
+			out.Offset = int(*body.Offset)
+		}
+		if body.Sort == nil {
+			out.Sort = "state"
+		}
+		if body.State != nil {
+			out.State = make([]string, len(body.State))
+			for i, val := range body.State {
+				out.State[i] = val
+			}
+		}
+		if body.Offset == nil {
+			out.Offset = 0
+		}
+	}
+	return out, nil
+}
+
 // EncodeListResult turns a service value into JSON using the field names in the Goa design.
 func EncodeListResult(in *jobs.JobList) ([]byte, error) {
 	var body *ListResultTransport
 	{
-		body = &ListResultTransport{}
+		body = &ListResultTransport{
+			Total: &in.Total,
+		}
 		body.Jobs = make([]*ListResultJobTransport, len(in.Jobs))
 		for i, val := range in.Jobs {
 			if val == nil {
@@ -1984,6 +2165,7 @@ func EncodeListResult(in *jobs.JobList) ([]byte, error) {
 			}
 			body.Jobs[i] = encodeJobToListResultJobTransport(val)
 		}
+		body.Counts = encodeStateCountsToListResultStateCountsTransport(in.Counts)
 	}
 	if err := ValidateListResultTransport(body); err != nil {
 		return nil, fmt.Errorf("validate ListResult JSON: %w", err)
@@ -2499,6 +2681,19 @@ func encodeRunToUpdateResultRunTransport(v *jobs.Run) *UpdateResultRunTransport 
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeStateCountsToListResultStateCountsTransport(v *jobs.StateCounts) *ListResultStateCountsTransport {
+	res := &ListResultStateCountsTransport{
+		Failing: &v.Failing,
+		Running: &v.Running,
+		OK:      &v.OK,
+		Idle:    &v.Idle,
+		Paused:  &v.Paused,
+		Done:    &v.Done,
 	}
 
 	return res

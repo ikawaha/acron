@@ -25,7 +25,7 @@ var commands = map[string]command{
 	"start":     {"start the registered daemon", cmdService("start")},
 	"stop":      {"stop the registered daemon", cmdService("stop")},
 	"restart":   {"restart the registered daemon", cmdService("restart")},
-	"ls":        {"list jobs", cmdList},
+	"ls":        {"list jobs: ls [-sort state|name|next_run|last_run] [-r] [-state failing,...]", cmdList},
 	"status":    {"show the daemon status and list jobs", cmdStatus},
 	"show":      {"show a job and its latest runs: show <name>", cmdShow},
 	"logs":      {"print the output of a run: logs <name> [-run <id>]", cmdLogs},

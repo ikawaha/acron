@@ -936,6 +936,36 @@ var listJobsPayloadFields = []tools.FieldMetadata{
 	{
 		JSONType: "object",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sort")},
+		JSONType:    "string",
+		Description: "Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("order")},
+		JSONType:    "string",
+		Description: "asc or desc, to reverse the order of sort; by default the order described for sort",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
+		JSONType:    "array",
+		Description: "List only the jobs in these states, e.g. [\"failing\"]",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("state"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "List only the jobs in these states, e.g. [\"failing\"]",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("limit")},
+		JSONType:    "integer",
+		Description: "Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("offset")},
+		JSONType:    "integer",
+		Description: "Number of jobs to skip, for the next pages",
+	},
 }
 var listJobsResultFields = []tools.FieldMetadata{
 	{
@@ -944,12 +974,12 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs")},
 		JSONType:    "array",
-		Description: "Jobs, by name",
+		Description: "Jobs on this page, in the order asked for",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}},
 		JSONType:    "object",
-		Description: "Jobs, by name",
+		Description: "Jobs on this page, in the order asked for",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("name")},
@@ -1085,6 +1115,46 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("updated_at")},
 		JSONType:    "string",
 		Description: "When the job was last changed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("total")},
+		JSONType:    "integer",
+		Description: "Number of jobs that match the state filter, on all pages",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("counts")},
+		JSONType:    "object",
+		Description: "Number of jobs in each state, without the filter",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("failing")},
+		JSONType:    "integer",
+		Description: "Jobs whose last run did not succeed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("running")},
+		JSONType:    "integer",
+		Description: "Jobs running now",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("ok")},
+		JSONType:    "integer",
+		Description: "Jobs whose last run succeeded",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("idle")},
+		JSONType:    "integer",
+		Description: "Jobs that never ran",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("paused")},
+		JSONType:    "integer",
+		Description: "Paused jobs",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("done")},
+		JSONType:    "integer",
+		Description: "@once jobs whose last run succeeded",
 	},
 }
 var pauseJobPayloadFields = []tools.FieldMetadata{
@@ -1810,6 +1880,23 @@ func enrichGetLogResultValidationError(err error) error {
 	m := make(map[string]string)
 	for _, is := range issues {
 		if field, ok := tools.LookupFieldMetadata(getLogResultFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichListJobsPayloadValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(listJobsPayloadFields, is.Field); ok && field.Description != "" {
 			m[is.Field] = field.Description
 		}
 	}
@@ -2988,15 +3075,25 @@ func MarshalListJobsPayload(v *ListJobsPayload) ([]byte, error) {
 	in := v
 	_ = in
 	var out *toolhttp.ListJobsPayloadTransport
-	out = &toolhttp.ListJobsPayloadTransport{}
+	out = &toolhttp.ListJobsPayloadTransport{
+		Sort:   &in.Sort,
+		Order:  in.Order,
+		Limit:  in.Limit,
+		Offset: &in.Offset,
+	}
+	if in.State != nil {
+		out.State = make([]string, len(in.State))
+		for i, val := range in.State {
+			out.State[i] = val
+		}
+	}
 	return json.Marshal(out)
 }
 
 // UnmarshalListJobsPayload deserializes JSON into *ListJobsPayload.
 func UnmarshalListJobsPayload(data []byte) (*ListJobsPayload, error) {
 	if len(data) == 0 {
-		var v *ListJobsPayload
-		return v, nil
+		return nil, fmt.Errorf("listJobsPayload JSON is empty")
 	}
 	var tv toolhttp.ListJobsPayloadTransport
 	if err := validateListJobsPayloadJSON(data); err != nil {
@@ -3005,10 +3102,36 @@ func UnmarshalListJobsPayload(data []byte) (*ListJobsPayload, error) {
 	if err := json.Unmarshal(data, &tv); err != nil {
 		return nil, invalidListJobsPayloadFieldTypeError(err)
 	}
+	if err := toolhttp.ValidateListJobsPayloadTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichListJobsPayloadValidationError(err)
+		return nil, err
+	}
 	in := &tv
 	_ = in
 	var out *ListJobsPayload
-	out = &ListJobsPayload{}
+	out = &ListJobsPayload{
+		Order: in.Order,
+		Limit: in.Limit,
+	}
+	if in.Sort != nil {
+		out.Sort = *in.Sort
+	}
+	if in.Offset != nil {
+		out.Offset = *in.Offset
+	}
+	if in.Sort == nil {
+		out.Sort = "state"
+	}
+	if in.State != nil {
+		out.State = make([]string, len(in.State))
+		for i, val := range in.State {
+			out.State[i] = val
+		}
+	}
+	if in.Offset == nil {
+		out.Offset = 0
+	}
 	return out, nil
 }
 
@@ -3020,7 +3143,9 @@ func MarshalListJobsResult(v *ListJobsResult) ([]byte, error) {
 	in := v
 	_ = in
 	var out *toolhttp.ListJobsResultTransport
-	out = &toolhttp.ListJobsResultTransport{}
+	out = &toolhttp.ListJobsResultTransport{
+		Total: &in.Total,
+	}
 	out.Jobs = make([]*toolhttp.JobTransport, len(in.Jobs))
 	for i, val := range in.Jobs {
 		if val == nil {
@@ -3029,6 +3154,7 @@ func MarshalListJobsResult(v *ListJobsResult) ([]byte, error) {
 		}
 		out.Jobs[i] = encodeJobToJobTransport(val)
 	}
+	out.Counts = encodeStateCountsToStateCountsTransport(in.Counts)
 	return json.Marshal(out)
 }
 
@@ -3052,7 +3178,9 @@ func UnmarshalListJobsResult(data []byte) (*ListJobsResult, error) {
 	in := &tv
 	_ = in
 	var out *ListJobsResult
-	out = &ListJobsResult{}
+	out = &ListJobsResult{
+		Total: *in.Total,
+	}
 	out.Jobs = make([]*Job, len(in.Jobs))
 	for i, val := range in.Jobs {
 		if val == nil {
@@ -3061,6 +3189,7 @@ func UnmarshalListJobsResult(data []byte) (*ListJobsResult, error) {
 		}
 		out.Jobs[i] = decodeJobTransportToJob(val)
 	}
+	out.Counts = decodeStateCountsTransportToStateCounts(in.Counts)
 	return out, nil
 }
 
@@ -3824,8 +3953,108 @@ func validateListJobsPayloadJSONValue(path string, value any, description string
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "limit":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise",
+			); err != nil {
+				return err
+			}
+		case "offset":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of jobs to skip, for the next pages",
+			); err != nil {
+				return err
+			}
+		case "order":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "asc or desc, to reverse the order of sort; by default the order described for sort",
+			); err != nil {
+				return err
+			}
+		case "sort":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)",
+			); err != nil {
+				return err
+			}
+		case "state":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "List only the jobs in these states, e.g. [\"failing\"]",
+			); err != nil {
+				return err
+			}
 		default:
-			return unknownJSONFieldError(path, key, []string{})
+			return unknownJSONFieldError(path, key, []string{
+				"limit",
+				"offset",
+				"order",
+				"sort",
+				"state",
+			})
+		}
+	}
+	return nil
+}
+
+// validateIntJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateIntJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "integer", "null", description)
+	}
+	typed, ok := value.(json.Number)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "integer", decodedJSONType(value), description)
+	}
+	if _, err := strconv.ParseInt(typed.String(), 10, strconv.IntSize); err != nil {
+		return invalidGeneratedFieldTypeError(field, "integer", "number", description)
+	}
+	return nil
+}
+
+// validateStringJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateStringJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "string", "null", description)
+	}
+	_, ok := value.(string)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "string", decodedJSONType(value), description)
+	}
+	return nil
+}
+
+// validateListJobsPayloadRootStateJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsPayloadRootStateJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateStringJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -3851,16 +4080,108 @@ func validateListJobsResultJSONValue(path string, value any, description string)
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "counts":
+			if err := validateListJobsResultStateCountsTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of jobs in each state, without the filter",
+			); err != nil {
+				return err
+			}
 		case "jobs":
 			if err := validateListJobsResultRootJobsJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Jobs, by name",
+				typed[key], "Jobs on this page, in the order asked for",
+			); err != nil {
+				return err
+			}
+		case "total":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of jobs that match the state filter, on all pages",
 			); err != nil {
 				return err
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"counts",
 				"jobs",
+				"total",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListJobsResultStateCountsTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsResultStateCountsTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "done":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "@once jobs whose last run succeeded",
+			); err != nil {
+				return err
+			}
+		case "failing":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Jobs whose last run did not succeed",
+			); err != nil {
+				return err
+			}
+		case "idle":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Jobs that never ran",
+			); err != nil {
+				return err
+			}
+		case "ok":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Jobs whose last run succeeded",
+			); err != nil {
+				return err
+			}
+		case "paused":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Paused jobs",
+			); err != nil {
+				return err
+			}
+		case "running":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Jobs running now",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"done",
+				"failing",
+				"idle",
+				"ok",
+				"paused",
+				"running",
 			})
 		}
 	}
@@ -3912,7 +4233,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 	for _, key := range keys {
 		switch key {
 		case "allowed_tools":
-			if err := validateListJobsResultJobTransportAllowedToolsJSONValue(
+			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
 			); err != nil {
@@ -4063,46 +4384,6 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 	return nil
 }
 
-// validateListJobsResultJobTransportAllowedToolsJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateListJobsResultJobTransportAllowedToolsJSONValue(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "array", "null", description)
-	}
-	typed, ok := value.([]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
-	}
-	for index, item := range typed {
-		if err := validateStringJSONValue(
-			generatedJSONChildPath(path, strconv.Itoa(index), true),
-			item, description,
-		); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// validateStringJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateStringJSONValue(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "string", "null", description)
-	}
-	_, ok := value.(string)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "string", decodedJSONType(value), description)
-	}
-	return nil
-}
-
 // validateBooleanJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
 func validateBooleanJSONValue(path string, value any, description string) error {
 	field := path
@@ -4225,25 +4506,6 @@ func validateInt64JSONValue(path string, value any, description string) error {
 		return invalidGeneratedFieldTypeError(field, "integer", decodedJSONType(value), description)
 	}
 	if _, err := strconv.ParseInt(typed.String(), 10, 64); err != nil {
-		return invalidGeneratedFieldTypeError(field, "integer", "number", description)
-	}
-	return nil
-}
-
-// validateIntJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateIntJSONValue(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "integer", "null", description)
-	}
-	typed, ok := value.(json.Number)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "integer", decodedJSONType(value), description)
-	}
-	if _, err := strconv.ParseInt(typed.String(), 10, strconv.IntSize); err != nil {
 		return invalidGeneratedFieldTypeError(field, "integer", "number", description)
 	}
 	return nil
@@ -4382,7 +4644,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 	for _, key := range keys {
 		switch key {
 		case "allowed_tools":
-			if err := validateListJobsResultJobTransportAllowedToolsJSONValue(
+			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
 			); err != nil {
@@ -4514,7 +4776,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 	for _, key := range keys {
 		switch key {
 		case "allowed_tools":
-			if err := validateListJobsResultJobTransportAllowedToolsJSONValue(
+			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it",
 			); err != nil {
@@ -4946,6 +5208,30 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 	}
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToRunTransport(v.LastRun)
+	}
+
+	return res
+}
+func decodeStateCountsTransportToStateCounts(v *toolhttp.StateCountsTransport) *StateCounts {
+	res := &StateCounts{
+		Failing: *v.Failing,
+		Running: *v.Running,
+		OK:      *v.OK,
+		Idle:    *v.Idle,
+		Paused:  *v.Paused,
+		Done:    *v.Done,
+	}
+
+	return res
+}
+func encodeStateCountsToStateCountsTransport(v *StateCounts) *toolhttp.StateCountsTransport {
+	res := &toolhttp.StateCountsTransport{
+		Failing: &v.Failing,
+		Running: &v.Running,
+		OK:      &v.OK,
+		Idle:    &v.Idle,
+		Paused:  &v.Paused,
+		Done:    &v.Done,
 	}
 
 	return res

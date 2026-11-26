@@ -31,6 +31,10 @@
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-size: 12px; font-weight: 600; color: var(--muted); }
+  th[data-sort] { cursor: pointer; user-select: none; white-space: nowrap; }
+  th[data-sort]:hover, th.sorted { color: var(--text); }
+  button:disabled { opacity: .4; cursor: default; }
+  .pager { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px 12px; font-size: 13px; color: var(--muted); }
   tbody tr { cursor: pointer; }
   tbody tr:hover, tbody tr.selected { background: color-mix(in srgb, var(--text) 5%, transparent); }
   tbody tr:last-child td { border-bottom: 0; }
@@ -77,7 +81,15 @@
 const $app = document.getElementById("app");
 let jobs = [], selected = null, detail = null, logRun = null, logText = null, lastError = null;
 let showDone = false;
-try { showDone = localStorage.getItem("acron.showDone") === "1"; } catch {}
+// The server sorts and pages the list; the dashboard only asks.
+const pageSize = 50;
+let sort = { key: "state", desc: null }, page = 0, total = 0, counts = {};
+try {
+  showDone = localStorage.getItem("acron.showDone") === "1";
+  sort = { ...sort, ...JSON.parse(localStorage.getItem("acron.sort") || "{}") };
+} catch {}
+// The natural order of each key, as the server sorts without order.
+const naturalDesc = { state: false, name: false, next_run: false, last_run: true };
 
 const fmtTime = s => {
   if (!s) return "—";
@@ -107,17 +119,23 @@ async function api(path, opts = {}) {
   if (!res.ok) {
     let msg = res.statusText;
     try { const b = await res.json(); msg = b.message || msg; } catch {}
-    throw new Error(msg);
+    throw Object.assign(new Error(msg), { status: res.status });
   }
   return res.status === 204 ? null : res.json();
 }
 
 async function refresh() {
   try {
-    jobs = (await api("/api/jobs")).jobs;
+    const q = new URLSearchParams({ sort: sort.key, limit: pageSize, offset: page * pageSize });
+    if (sort.desc !== null) q.set("order", sort.desc ? "desc" : "asc");
+    if (!showDone) ["failing", "running", "ok", "idle", "paused"].forEach(st => q.append("state", st));
+    const res = await api(`/api/jobs?${q}`);
+    if (page > 0 && res.jobs.length === 0 && res.total > 0) { page = Math.floor((res.total - 1) / pageSize); return refresh(); }
+    jobs = res.jobs; total = res.total; counts = res.counts;
     if (selected) {
-      if (!jobs.some(j => j.name === selected)) { selected = null; detail = null; }
-      else await loadDetail(false);
+      // The selected job may be on another page: keep it until it is deleted.
+      try { await loadDetail(false); }
+      catch (e) { if (e.status === 404) { selected = null; detail = null; } else throw e; }
     }
     lastError = null;
   } catch (e) {
@@ -167,8 +185,18 @@ function renderLogin() {
 }
 
 function render() {
-  const count = st => jobs.filter(j => j.state === st).length;
-  const shown = jobs.filter(j => showDone || j.state !== "done" || j.name === selected);
+  const count = st => counts[st] || 0;
+  const all = Object.values(counts).reduce((a, b) => a + b, 0);
+  const shown = jobs;
+  const th = (key, label, cls = "") => {
+    const on = sort.key === key, desc = sort.desc ?? naturalDesc[key];
+    return `<th data-sort="${key}" class="${cls} ${on ? "sorted" : ""}" aria-sort="${on ? (desc ? "descending" : "ascending") : "none"}">${label}${on ? (desc ? " ↓" : " ↑") : ""}</th>`;
+  };
+  const pages = Math.ceil(total / pageSize);
+  const pager = pages > 1 ? `<div class="pager">
+      <span>${page * pageSize + 1}–${Math.min((page + 1) * pageSize, total)} / ${total}</span>
+      <button data-page="-1" ${page === 0 ? "disabled" : ""}>前へ</button>
+      <button data-page="1" ${page >= pages - 1 ? "disabled" : ""}>次へ</button></div>` : "";
   const rows = shown.map(j => `
     <tr data-name="${esc(j.name)}" class="${j.name === selected ? "selected" : ""} ${j.state === "done" ? "done-row" : ""}">
       <td><span class="state s-${j.state}"><span class="dot"></span>${stateLabel[j.state]}</span></td>
@@ -178,15 +206,15 @@ function render() {
       <td>${j.last_run ? `<span class="st-${j.last_run.status}">${statusLabel[j.last_run.status]}</span><div class="desc">${fmtTime(j.last_run.started_at)} · ${dur(j.last_run.duration_sec)}</div>` : '<span class="muted">—</span>'}</td>
     </tr>`).join("");
 
-  const list = shown.length ? `<table><thead><tr><th>状態</th><th>ジョブ</th><th class="hide-sm">スケジュール</th><th>次回</th><th>前回</th></tr></thead><tbody>${rows}</tbody></table>`
-    : jobs.length ? `<div class="empty">完了したジョブだけです。上の「完了を表示」で表示できます。</div>`
+  const list = shown.length ? `<table><thead><tr>${th("state", "状態")}${th("name", "ジョブ")}<th class="hide-sm">スケジュール</th>${th("next_run", "次回")}${th("last_run", "前回")}</tr></thead><tbody>${rows}</tbody></table>${pager}`
+    : all ? `<div class="empty">完了したジョブだけです。上の「完了を表示」で表示できます。</div>`
     : `<div class="empty">ジョブはまだありません。<br>Claude に定期タスクを頼むと、ここに表示されます。</div>`;
 
   $app.innerHTML = `
     <header>
       <h1>acron</h1>
       <div class="counts">
-        <span>ジョブ <b>${jobs.length}</b></span><span>実行中 <b>${count("running")}</b></span>
+        <span>ジョブ <b>${all}</b></span><span>実行中 <b>${count("running")}</b></span>
         <span>失敗 <b>${count("failing")}</b></span><span>停止中 <b>${count("paused")}</b></span>
         ${count("done") ? `<label class="toggle"><input type="checkbox" id="show-done" ${showDone ? "checked" : ""}>完了 <b>${count("done")}</b> を表示</label>` : ""}
       </div>
@@ -201,10 +229,23 @@ function render() {
   $app.querySelectorAll("button[data-act]").forEach(b => b.onclick = () => act(b.dataset.act));
   const sd = document.getElementById("show-done");
   if (sd) sd.onchange = () => {
-    showDone = sd.checked;
+    showDone = sd.checked; page = 0;
     try { localStorage.setItem("acron.showDone", showDone ? "1" : "0"); } catch {}
-    render();
+    refresh();
   };
+  $app.querySelectorAll("th[data-sort]").forEach(h => h.onclick = () => {
+    const key = h.dataset.sort;
+    // The first click sorts in the natural order; clicking again reverses it.
+    sort = sort.key === key ? { key, desc: !(sort.desc ?? naturalDesc[key]) } : { key, desc: null };
+    page = 0;
+    try { localStorage.setItem("acron.sort", JSON.stringify(sort)); } catch {}
+    refresh();
+  });
+  $app.querySelectorAll("button[data-page]").forEach(b => b.onclick = async () => {
+    page += Number(b.dataset.page);
+    await refresh();
+    document.querySelector("main")?.scrollIntoView({ behavior: "smooth" });
+  });
 }
 
 function renderDetail() {

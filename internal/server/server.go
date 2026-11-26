@@ -19,6 +19,7 @@ import (
 	genjobs "github.com/ikawaha/acron/gen/jobs"
 	mcpjobssvr "github.com/ikawaha/acron/gen/jsonrpc/mcp_jobs/server"
 	mcpjobs "github.com/ikawaha/acron/gen/mcp_jobs"
+	"github.com/ikawaha/acron/internal/service"
 )
 
 //go:embed web/index.html
@@ -44,7 +45,11 @@ func New(svc genjobs.Service, token, addr string) http.Handler {
 
 	root := http.NewServeMux()
 	root.Handle("/api/", mux)
-	root.Handle("/mcp", mux)
+	// Requests from MCP clients are marked, so that list gives them a
+	// smaller page by default.
+	root.Handle("/mcp", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mux.ServeHTTP(w, r.WithContext(service.WithMCP(r.Context())))
+	}))
 	root.HandleFunc("GET /login", loginHandler(token))
 	root.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")

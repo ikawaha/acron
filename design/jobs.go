@@ -45,9 +45,7 @@ var Job = Type("Job", func() {
 	RequiredAttribute("timeout_minutes", Int, timeoutDesc)
 	RequiredAttribute("catch_up", String, catchUpDesc, catchUpDSL)
 	RequiredAttribute("enabled", Boolean, "Whether the job runs on schedule; false while paused")
-	RequiredAttribute("state", String, "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)", func() {
-		Enum("running", "paused", "failing", "ok", "idle", "done")
-	})
+	RequiredAttribute("state", String, "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)", stateDSL)
 	Attribute("next_run_at", String, "When the job runs next; absent while paused", timeDSL)
 	Attribute("last_run", Run, "The latest run; absent when the job never ran")
 	RequiredAttribute("created_at", String, "When the job was created", timeDSL)
@@ -69,7 +67,18 @@ var JobSpec = Type("JobSpec", func() {
 })
 
 var JobList = Type("JobList", func() {
-	RequiredAttribute("jobs", ArrayOf(Job), "Jobs, by name")
+	RequiredAttribute("jobs", ArrayOf(Job), "Jobs on this page, in the order asked for")
+	RequiredAttribute("total", Int, "Number of jobs that match the state filter, on all pages")
+	RequiredAttribute("counts", StateCounts, "Number of jobs in each state, without the filter")
+})
+
+var StateCounts = Type("StateCounts", func() {
+	RequiredAttribute("failing", Int, "Jobs whose last run did not succeed")
+	RequiredAttribute("running", Int, "Jobs running now")
+	RequiredAttribute("ok", Int, "Jobs whose last run succeeded")
+	RequiredAttribute("idle", Int, "Jobs that never ran")
+	RequiredAttribute("paused", Int, "Paused jobs")
+	RequiredAttribute("done", Int, "@once jobs whose last run succeeded")
 })
 
 var JobDetail = Type("JobDetail", func() {
@@ -123,12 +132,35 @@ var _ = Service("jobs", func() {
 	// method returns without declaring it becomes a 500.
 
 	Method("list", func() {
-		Description("List jobs with their state, next run and latest run.")
+		Description("List jobs with their state, next run and latest run, sorted and in pages.")
+		Payload(func() {
+			Attribute("sort", String, "Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)", func() {
+				Enum("state", "name", "next_run", "last_run")
+				Default("state")
+			})
+			Attribute("order", String, "asc or desc, to reverse the order of sort; by default the order described for sort", func() {
+				Enum("asc", "desc")
+			})
+			Attribute("state", ArrayOf(String, stateDSL), "List only the jobs in these states, e.g. [\"failing\"]")
+			Attribute("limit", Int, "Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise", func() {
+				Minimum(1)
+				Maximum(500)
+			})
+			Attribute("offset", Int, "Number of jobs to skip, for the next pages", func() {
+				Default(0)
+				Minimum(0)
+			})
+		})
 		Result(JobList)
 		HTTP(func() {
 			GET("/api/jobs")
+			Param("sort")
+			Param("order")
+			Param("state")
+			Param("limit")
+			Param("offset")
 		})
-		Tool("list_jobs", "List the scheduled jobs with their state (running, paused, failing, ok, idle), next run and latest run. Use it to see what runs, and to find jobs that fail or stopped", func() {
+		Tool("list_jobs", "List the scheduled jobs with their state, next run and latest run, the ones that need attention (failing, running) first. Use it to see what runs, and to find jobs that fail or stopped; filter with state, and page with limit and offset (total tells how many there are)", func() {
 			ReadOnlyHint(true)
 			OpenWorldHint(false)
 		})

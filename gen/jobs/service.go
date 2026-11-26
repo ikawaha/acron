@@ -23,8 +23,8 @@ import (
 
 // Scheduled jobs: define them, follow their runs and read their output.
 type Service interface {
-	// List jobs with their state, next run and latest run.
-	List(context.Context) (res *JobList, err error)
+	// List jobs with their state, next run and latest run, sorted and in pages.
+	List(context.Context, *ListPayload) (res *JobList, err error)
 	// Get a job with its latest runs.
 	Get(context.Context, *GetPayload) (res *JobDetail, err error)
 	// Create a job.
@@ -148,8 +148,12 @@ type JobDetail struct {
 
 // JobList is the result type of the jobs service list method.
 type JobList struct {
-	// Jobs, by name
+	// Jobs on this page, in the order asked for
 	Jobs []*Job
+	// Number of jobs that match the state filter, on all pages
+	Total int
+	// Number of jobs in each state, without the filter
+	Counts *StateCounts
 }
 
 // JobSpec is the payload type of the jobs service create method.
@@ -191,6 +195,25 @@ type JobSpec struct {
 	CatchUp string
 	// Create the job paused
 	Paused bool
+}
+
+// ListPayload is the payload type of the jobs service list method.
+type ListPayload struct {
+	// Order of the jobs: state (the ones that need attention first: failing,
+	// running, ok, idle, paused, done; then by name), name, next_run (soonest
+	// first; jobs with no next run last) or last_run (latest first; jobs that
+	// never ran last)
+	Sort string
+	// asc or desc, to reverse the order of sort; by default the order described
+	// for sort
+	Order *string
+	// List only the jobs in these states, e.g. ["failing"]
+	State []string
+	// Maximum number of jobs to return; by default 20 for MCP clients and 100
+	// otherwise
+	Limit *int
+	// Number of jobs to skip, for the next pages
+	Offset int
 }
 
 // LogPayload is the payload type of the jobs service log method.
@@ -255,6 +278,21 @@ type RunLog struct {
 type RunPayload struct {
 	// Job name
 	Name string
+}
+
+type StateCounts struct {
+	// Jobs whose last run did not succeed
+	Failing int
+	// Jobs running now
+	Running int
+	// Jobs whose last run succeeded
+	OK int
+	// Jobs that never ran
+	Idle int
+	// Paused jobs
+	Paused int
+	// @once jobs whose last run succeeded
+	Done int
 }
 
 // Status is the result type of the jobs service status method.
@@ -367,6 +405,26 @@ func ValidatejobIntTransport(value jobIntTransport) (err error) {
 	return err
 }
 
+// jobListIntTransport stores JSON fields until they have been validated.
+type jobListIntTransport int
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *jobListIntTransport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int](data)
+	if err != nil {
+		return fmt.Errorf("decode jobListIntTransport integer: %w", err)
+	}
+	*value = jobListIntTransport(number)
+	return nil
+}
+
+// ValidatejobListIntTransport checks decoded JSON before it becomes a service value.
+func ValidatejobListIntTransport(value jobListIntTransport) (err error) {
+
+	return err
+}
+
 // jobSpecIntTransport stores JSON fields until they have been validated.
 type jobSpecIntTransport int
 
@@ -423,8 +481,12 @@ func validatejsonJobDetailTransport(value *jsonJobDetailTransport) (err error) {
 
 // jsonJobListTransport stores JSON fields until they have been validated.
 type jsonJobListTransport struct {
-	// Jobs, by name
+	// Jobs on this page, in the order asked for
 	Jobs []*jsonJobTransport `json:"jobs"`
+	// Number of jobs that match the state filter, on all pages
+	Total *jobListIntTransport `json:"total"`
+	// Number of jobs in each state, without the filter
+	Counts *jsonStateCountsTransport `json:"counts"`
 }
 
 // validatejsonJobListTransport checks decoded JSON before it becomes a service value.
@@ -435,11 +497,22 @@ func validatejsonJobListTransport(value *jsonJobListTransport) (err error) {
 	if value.Jobs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
 	}
+	if value.Total == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("total", "body"))
+	}
+	if value.Counts == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("counts", "body"))
+	}
 	for _, e := range value.Jobs {
 		if e != nil {
 			if err2 := validatejsonJobTransport(e); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
+		}
+	}
+	if value.Counts != nil {
+		if err2 := validatejsonStateCountsTransport(value.Counts); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	return err
@@ -629,8 +702,8 @@ func validatejsonJobTransport(value *jsonJobTransport) (err error) {
 		}
 	}
 	if value.State != nil {
-		if !(*value.State == "running" || *value.State == "paused" || *value.State == "failing" || *value.State == "ok" || *value.State == "idle" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*value.State == "failing" || *value.State == "running" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if value.NextRunAt != nil {
@@ -753,6 +826,48 @@ func validatejsonRunTransport(value *jsonRunTransport) (err error) {
 	return err
 }
 
+// jsonStateCountsTransport stores JSON fields until they have been validated.
+type jsonStateCountsTransport struct {
+	// Jobs whose last run did not succeed
+	Failing *jobListIntTransport `json:"failing"`
+	// Jobs running now
+	Running *jobListIntTransport `json:"running"`
+	// Jobs whose last run succeeded
+	OK *jobListIntTransport `json:"ok"`
+	// Jobs that never ran
+	Idle *jobListIntTransport `json:"idle"`
+	// Paused jobs
+	Paused *jobListIntTransport `json:"paused"`
+	// @once jobs whose last run succeeded
+	Done *jobListIntTransport `json:"done"`
+}
+
+// validatejsonStateCountsTransport checks decoded JSON before it becomes a service value.
+func validatejsonStateCountsTransport(value *jsonStateCountsTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Failing == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("failing", "body"))
+	}
+	if value.Running == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("running", "body"))
+	}
+	if value.OK == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("ok", "body"))
+	}
+	if value.Idle == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("idle", "body"))
+	}
+	if value.Paused == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("paused", "body"))
+	}
+	if value.Done == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("done", "body"))
+	}
+	return err
+}
+
 // jsonStatusTransport stores JSON fields until they have been validated.
 type jsonStatusTransport struct {
 	// Version of the daemon
@@ -832,8 +947,8 @@ func validateJobOriginal(value *Job) (err error) {
 	if !(value.CatchUp == "once" || value.CatchUp == "skip") {
 		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.catch_up", value.CatchUp, []any{"once", "skip"}))
 	}
-	if !(value.State == "running" || value.State == "paused" || value.State == "failing" || value.State == "ok" || value.State == "idle" || value.State == "done") {
-		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.state", value.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+	if !(value.State == "failing" || value.State == "running" || value.State == "ok" || value.State == "idle" || value.State == "paused" || value.State == "done") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.state", value.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 	}
 	if value.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("value.next_run_at", *value.NextRunAt, goa.FormatDateTime))
@@ -890,6 +1005,9 @@ func validateJobDetailOriginal(value *JobDetail) (err error) {
 func validateJobListOriginal(value *JobList) (err error) {
 	if value.Jobs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "value"))
+	}
+	if value.Counts == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("counts", "value"))
 	}
 	for _, e := range value.Jobs {
 		if e != nil {
@@ -1211,6 +1329,8 @@ func EncodeJobList(in *JobList) ([]byte, error) {
 	var body *jsonJobListTransport
 	{
 		body = &jsonJobListTransport{}
+		total := jobListIntTransport(in.Total)
+		body.Total = &total
 		body.Jobs = make([]*jsonJobTransport, len(in.Jobs))
 		for i, val := range in.Jobs {
 			if val == nil {
@@ -1219,6 +1339,7 @@ func EncodeJobList(in *JobList) ([]byte, error) {
 			}
 			body.Jobs[i] = encodeJobToJobTransport2(val)
 		}
+		body.Counts = encodeStateCountsToStateCountsTransport(in.Counts)
 	}
 	if err := validatejsonJobListTransport(body); err != nil {
 		return nil, fmt.Errorf("validate JobList JSON: %w", err)
@@ -1248,6 +1369,8 @@ func ValidateJobListValue(in *JobList) error {
 	var body *jsonJobListTransport
 	{
 		body = &jsonJobListTransport{}
+		total := jobListIntTransport(in.Total)
+		body.Total = &total
 		body.Jobs = make([]*jsonJobTransport, len(in.Jobs))
 		for i, val := range in.Jobs {
 			if val == nil {
@@ -1256,6 +1379,7 @@ func ValidateJobListValue(in *JobList) error {
 			}
 			body.Jobs[i] = encodeJobToJobTransport2(val)
 		}
+		body.Counts = encodeStateCountsToStateCountsTransport(in.Counts)
 	}
 	if err := validatejsonJobListTransport(body); err != nil {
 		return fmt.Errorf("validate JobList value: %w", err)
@@ -1288,7 +1412,9 @@ func DecodeJobList(data []byte) (out *JobList, err error) {
 		return out, fmt.Errorf("validate JobList JSON: %w", err)
 	}
 	{
-		out = &JobList{}
+		out = &JobList{
+			Total: int(*body.Total),
+		}
 		out.Jobs = make([]*Job, len(body.Jobs))
 		for i, val := range body.Jobs {
 			if val == nil {
@@ -1297,6 +1423,7 @@ func DecodeJobList(data []byte) (out *JobList, err error) {
 			}
 			out.Jobs[i] = decodeJobTransportToJob(val)
 		}
+		out.Counts = decodeStateCountsTransportToStateCounts(body.Counts)
 	}
 	return out, nil
 }
@@ -1661,6 +1788,108 @@ func DecodeRunLog(data []byte) (out *RunLog, err error) {
 	return out, nil
 }
 
+// EncodeStateCounts turns a service value into JSON using the field names in the Goa design.
+func EncodeStateCounts(in *StateCounts) ([]byte, error) {
+	if err := checkStateCountsValue(in); err != nil {
+		return nil, fmt.Errorf("encode StateCounts JSON: %w", err)
+	}
+	var body *jsonStateCountsTransport
+	{
+		body = &jsonStateCountsTransport{}
+		failing := jobListIntTransport(in.Failing)
+		body.Failing = &failing
+		running := jobListIntTransport(in.Running)
+		body.Running = &running
+		ok := jobListIntTransport(in.OK)
+		body.OK = &ok
+		idle := jobListIntTransport(in.Idle)
+		body.Idle = &idle
+		paused := jobListIntTransport(in.Paused)
+		body.Paused = &paused
+		done := jobListIntTransport(in.Done)
+		body.Done = &done
+	}
+	if err := validatejsonStateCountsTransport(body); err != nil {
+		return nil, fmt.Errorf("validate StateCounts JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode StateCounts JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateStateCountsValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateStateCountsValue(in *StateCounts) error {
+	if err := checkStateCountsValue(in); err != nil {
+		return fmt.Errorf("validate StateCounts value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "StateCounts")
+	}
+
+	var body *jsonStateCountsTransport
+	{
+		body = &jsonStateCountsTransport{}
+		failing := jobListIntTransport(in.Failing)
+		body.Failing = &failing
+		running := jobListIntTransport(in.Running)
+		body.Running = &running
+		ok := jobListIntTransport(in.OK)
+		body.OK = &ok
+		idle := jobListIntTransport(in.Idle)
+		body.Idle = &idle
+		paused := jobListIntTransport(in.Paused)
+		body.Paused = &paused
+		done := jobListIntTransport(in.Done)
+		body.Done = &done
+	}
+	if err := validatejsonStateCountsTransport(body); err != nil {
+		return fmt.Errorf("validate StateCounts value: %w", err)
+	}
+	return nil
+}
+
+// DecodeStateCounts checks JSON field names from the Goa design and returns a service value.
+func DecodeStateCounts(data []byte) (out *StateCounts, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode StateCounts JSON: %w", err)
+	}
+	if err := validateJobListJSONValue2("", root, ""); err != nil {
+		return out, fmt.Errorf("decode StateCounts JSON: %w", err)
+	}
+	var body *jsonStateCountsTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode StateCounts JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode StateCounts JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode StateCounts JSON after first value: %w", err)
+	}
+	if err := validatejsonStateCountsTransport(body); err != nil {
+		return out, fmt.Errorf("validate StateCounts JSON: %w", err)
+	}
+	{
+		out = &StateCounts{
+			Failing: int(*body.Failing),
+			Running: int(*body.Running),
+			OK:      int(*body.OK),
+			Idle:    int(*body.Idle),
+			Paused:  int(*body.Paused),
+			Done:    int(*body.Done),
+		}
+	}
+	return out, nil
+}
+
 // EncodeStatus turns a service value into JSON using the field names in the Goa design.
 func EncodeStatus(in *Status) ([]byte, error) {
 	if err := checkStatusValue(in); err != nil {
@@ -1820,6 +2049,19 @@ func decodeRunTransportToRun(v *jsonRunTransport) *Run {
 	return res
 }
 
+func decodeStateCountsTransportToStateCounts(v *jsonStateCountsTransport) *StateCounts {
+	res := &StateCounts{
+		Failing: int(*v.Failing),
+		Running: int(*v.Running),
+		OK:      int(*v.OK),
+		Idle:    int(*v.Idle),
+		Paused:  int(*v.Paused),
+		Done:    int(*v.Done),
+	}
+
+	return res
+}
+
 func encodeJobToJobTransport(v *Job) *jsonJobTransport {
 	res := &jsonJobTransport{
 		Name:           &v.Name,
@@ -1942,6 +2184,24 @@ func encodeRunToRunTransport3(v *Run) *jsonRunTransport {
 		exitCode := jobIntTransport(*v.ExitCode)
 		res.ExitCode = &exitCode
 	}
+
+	return res
+}
+
+func encodeStateCountsToStateCountsTransport(v *StateCounts) *jsonStateCountsTransport {
+	res := &jsonStateCountsTransport{}
+	failing := jobListIntTransport(v.Failing)
+	res.Failing = &failing
+	running := jobListIntTransport(v.Running)
+	res.Running = &running
+	ok := jobListIntTransport(v.OK)
+	res.OK = &ok
+	idle := jobListIntTransport(v.Idle)
+	res.Idle = &idle
+	paused := jobListIntTransport(v.Paused)
+	res.Paused = &paused
+	done := jobListIntTransport(v.Done)
+	res.Done = &done
 
 	return res
 }
@@ -2389,16 +2649,32 @@ func validateJobListJSONValue(path string, value any, description string) error 
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
-		case "jobs":
+		case "counts":
 			if err := validateJobListJSONValue2(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Jobs, by name",
+				typed[key], "Number of jobs in each state, without the filter",
+			); err != nil {
+				return err
+			}
+		case "jobs":
+			if err := validateJobListJSONValue3(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Jobs on this page, in the order asked for",
+			); err != nil {
+				return err
+			}
+		case "total":
+			if err := validateJobJSONValue7(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of jobs that match the state filter, on all pages",
 			); err != nil {
 				return err
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"counts",
 				"jobs",
+				"total",
 			})
 		}
 	}
@@ -2407,6 +2683,82 @@ func validateJobListJSONValue(path string, value any, description string) error 
 
 // validateJobListJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
 func validateJobListJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "done":
+			if err := validateJobJSONValue7(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "@once jobs whose last run succeeded",
+			); err != nil {
+				return err
+			}
+		case "failing":
+			if err := validateJobJSONValue7(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Jobs whose last run did not succeed",
+			); err != nil {
+				return err
+			}
+		case "idle":
+			if err := validateJobJSONValue7(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Jobs that never ran",
+			); err != nil {
+				return err
+			}
+		case "ok":
+			if err := validateJobJSONValue7(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Jobs whose last run succeeded",
+			); err != nil {
+				return err
+			}
+		case "paused":
+			if err := validateJobJSONValue7(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Paused jobs",
+			); err != nil {
+				return err
+			}
+		case "running":
+			if err := validateJobJSONValue7(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Jobs running now",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"done",
+				"failing",
+				"idle",
+				"ok",
+				"paused",
+				"running",
+			})
+		}
+	}
+	return nil
+}
+
+// validateJobListJSONValue3 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobListJSONValue3(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -3081,6 +3433,24 @@ func checkJobListJobListValue(in *JobList, field string, active map[any]bool) er
 				return err
 			}
 		}
+		if err := checkJobListStateCountsValue(in.Counts, generatedJSONChildPath(field, "counts", false), active); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkJobListStateCountsValue checks one generated value on the active path.
+func checkJobListStateCountsValue(in *StateCounts, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
 	}
 	return nil
 }
@@ -3203,6 +3573,18 @@ func checkRunLogRunLogValue(in *RunLog, field string, active map[any]bool) error
 		if !utf8.ValidString(string(in.Output)) {
 			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "output", false))
 		}
+	}
+	return nil
+}
+
+// checkStateCountsValue checks text and cycles before conversion.
+func checkStateCountsValue(in *StateCounts) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkJobListStateCountsValue(in, "$", active); err != nil {
+		return err
 	}
 	return nil
 }

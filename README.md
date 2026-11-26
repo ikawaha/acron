@@ -42,6 +42,8 @@ acron ui        # ダッシュボードを開く
 
 スケジューラはタイマーに頼らず、30 秒ごとに実際の時刻と次回の予定を比べます。スリープ中に Go のタイマーが進まない OS でも、予定を取りこぼしません。
 
+一覧（`GET /api/jobs`、MCP の `list_jobs`）は、サーバーで並べ替えて、ページに分けて返します。`sort`（`state` が既定。失敗 → 実行中 → 正常 → 未実行 → 停止中 → 完了の順）、`order`、`state`（絞り込み）、`limit`（既定は 100、MCP のクライアントには 20）、`offset`。結果の `total` が全体の件数、`counts` が状態ごとの件数です。ダッシュボードは列の見出しをクリックすると並べ替え、50 件ごとにページに分けます。
+
 ## MCP ツール
 
 `list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `run_job` / `cancel_job` / `get_log`
@@ -56,7 +58,7 @@ MCP サーバーの instructions で、定期タスクは `CronCreate` ではな
 
 ```
 acron status            デーモンの状態とジョブの一覧
-acron ls                ジョブの一覧
+acron ls                ジョブの一覧（-sort state|name|next_run|last_run、-r で逆順、-state failing,done で絞り込み）
 acron show <name>       ジョブの定義と直近の実行
 acron logs <name>       直近の実行の出力（-run <id> で指定）
 acron run|pause|resume|cancel|rm <name>

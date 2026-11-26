@@ -173,14 +173,33 @@ type (
 	// decode + validation (missing-field detection) before transforming into
 	// the public tool type.
 	ListJobsPayloadTransport struct {
+		// Order of the jobs: state (the ones that need attention first: failing,
+		// running, ok, idle, paused, done; then by name), name, next_run (soonest
+		// first; jobs with no next run last) or last_run (latest first; jobs that
+		// never ran last)
+		Sort *string `json:"sort,omitempty"`
+		// asc or desc, to reverse the order of sort; by default the order described
+		// for sort
+		Order *string `json:"order,omitempty"`
+		// List only the jobs in these states, e.g. ["failing"]
+		State []string `json:"state,omitempty"`
+		// Maximum number of jobs to return; by default 20 for MCP clients and 100
+		// otherwise
+		Limit *int `json:"limit,omitempty"`
+		// Number of jobs to skip, for the next pages
+		Offset *int `json:"offset,omitempty"`
 	}
 	// ListJobsResultTransport is the internal JSON transport type for ListJobsResult.
 	// It lives in the toolset-local http package and is used only for JSON
 	// decode + validation (missing-field detection) before transforming into
 	// the public tool type.
 	ListJobsResultTransport struct {
-		// Jobs, by name
+		// Jobs on this page, in the order asked for
 		Jobs []*JobTransport `json:"jobs"`
+		// Number of jobs that match the state filter, on all pages
+		Total *int `json:"total"`
+		// Number of jobs in each state, without the filter
+		Counts *StateCountsTransport `json:"counts"`
 	}
 	// PauseJobPayloadTransport is the internal JSON transport type for PauseJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -516,5 +535,23 @@ type (
 		ExitCode *int `json:"exit_code,omitempty"`
 		// Why the run failed or was skipped
 		Error *string `json:"error,omitempty"`
+	}
+	// StateCountsTransport is the internal JSON transport type for StateCountsTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	StateCountsTransport struct {
+		// Jobs whose last run did not succeed
+		Failing *int `json:"failing"`
+		// Jobs running now
+		Running *int `json:"running"`
+		// Jobs whose last run succeeded
+		OK *int `json:"ok"`
+		// Jobs that never ran
+		Idle *int `json:"idle"`
+		// Paused jobs
+		Paused *int `json:"paused"`
+		// @once jobs whose last run succeeded
+		Done *int `json:"done"`
 	}
 )

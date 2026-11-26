@@ -36,6 +36,31 @@ func (c *Client) BuildListRequest(ctx context.Context, v any) (*http.Request, er
 	return req, nil
 }
 
+// EncodeListRequest returns an encoder for requests sent to the jobs list
+// server.
+func EncodeListRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.ListPayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "list", "*jobs.ListPayload", v)
+		}
+		values := req.URL.Query()
+		values.Add("sort", p.Sort)
+		if p.Order != nil {
+			values.Add("order", *p.Order)
+		}
+		for _, value := range p.State {
+			values.Add("state", value)
+		}
+		if p.Limit != nil {
+			values.Add("limit", strconv.Itoa(*p.Limit))
+		}
+		values.Add("offset", strconv.Itoa(p.Offset))
+		req.URL.RawQuery = values.Encode()
+		return nil
+	}
+}
+
 // DecodeListResponse returns a decoder for responses returned by the jobs list
 // endpoint. restoreBody controls whether the response body should be restored
 // after having been read.
@@ -1132,6 +1157,21 @@ func unmarshalRunResponseBodyToJobsRun(v *RunResponseBody) *jobs.Run {
 		DurationSec: *v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+
+	return res
+}
+
+// unmarshalStateCountsResponseBodyToJobsStateCounts builds a value of type
+// *jobs.StateCounts from a value of type *StateCountsResponseBody.
+func unmarshalStateCountsResponseBodyToJobsStateCounts(v *StateCountsResponseBody) *jobs.StateCounts {
+	res := &jobs.StateCounts{
+		Failing: *v.Failing,
+		Running: *v.Running,
+		OK:      *v.OK,
+		Idle:    *v.Idle,
+		Paused:  *v.Paused,
+		Done:    *v.Done,
 	}
 
 	return res

@@ -53,17 +53,50 @@ func explain(err error) error {
 	return err
 }
 
-func cmdList(cfg *config.Config, _ []string) error {
+func cmdList(cfg *config.Config, args []string) error {
+	fs := flag.NewFlagSet("ls", flag.ContinueOnError)
+	sort := fs.String("sort", "state", "order: state, name, next_run or last_run")
+	desc := fs.Bool("r", false, "reverse the order")
+	state := fs.String("state", "", "list only these states, comma separated (failing,running,ok,idle,paused,done)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
 	c, err := newClient(cfg)
 	if err != nil {
 		return err
 	}
-	res, err := c.List(context.Background())
+	p := &genjobs.ListPayload{Sort: *sort}
+	if *desc {
+		p.Order = new(string)
+		*p.Order = "desc"
+	}
+	if *state != "" {
+		p.State = strings.Split(*state, ",")
+	}
+	jobs, err := listAll(c, p)
 	if err != nil {
 		return explain(err)
 	}
-	printJobs(res.Jobs)
+	printJobs(jobs)
 	return nil
+}
+
+// listAll reads every page of the list.
+func listAll(c *genjobs.Client, p *genjobs.ListPayload) ([]*genjobs.Job, error) {
+	limit := 500
+	p.Limit = &limit
+	var jobs []*genjobs.Job
+	for {
+		res, err := c.List(context.Background(), p)
+		if err != nil {
+			return nil, err
+		}
+		jobs = append(jobs, res.Jobs...)
+		if len(res.Jobs) == 0 || len(jobs) >= res.Total {
+			return jobs, nil
+		}
+		p.Offset = len(jobs)
+	}
 }
 
 func cmdStatus(cfg *config.Config, _ []string) error {
@@ -77,11 +110,11 @@ func cmdStatus(cfg *config.Config, _ []string) error {
 	}
 	fmt.Printf("acron %s at %s (since %s, data %s)\n", st.Version, cfg.BaseURL(), shortTime(st.StartedAt), st.Home)
 	fmt.Printf("jobs %d, running %d, failing %d, paused %d\n\n", st.Jobs, st.Running, st.Failing, st.Paused)
-	res, err := c.List(context.Background())
+	jobs, err := listAll(c, &genjobs.ListPayload{Sort: "state"})
 	if err != nil {
 		return explain(err)
 	}
-	printJobs(res.Jobs)
+	printJobs(jobs)
 	return nil
 }
 

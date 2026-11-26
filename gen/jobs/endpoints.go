@@ -64,7 +64,8 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 // service "jobs".
 func NewListEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
-		return s.List(ctx)
+		p := req.(*ListPayload)
+		return s.List(ctx, p)
 	}
 }
 

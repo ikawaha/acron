@@ -31,6 +31,87 @@ func EncodeListResponse(encoder func(context.Context, http.ResponseWriter) goaht
 	}
 }
 
+// DecodeListRequest returns a decoder for requests sent to the jobs list
+// endpoint.
+func DecodeListRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.ListPayload, error) {
+	return func(r *http.Request) (*jobs.ListPayload, error) {
+		var payload *jobs.ListPayload
+		var (
+			sort   string
+			order  *string
+			state  []string
+			limit  *int
+			offset int
+			err    error
+		)
+		qp := r.URL.Query()
+		sortRaw := qp.Get("sort")
+		if sortRaw != "" {
+			sort = sortRaw
+		} else {
+			sort = "state"
+		}
+		if !(sort == "state" || sort == "name" || sort == "next_run" || sort == "last_run") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("sort", sort, []any{"state", "name", "next_run", "last_run"}))
+		}
+		orderRaw := qp.Get("order")
+		if orderRaw != "" {
+			order = &orderRaw
+		}
+		if order != nil {
+			if !(*order == "asc" || *order == "desc") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("order", *order, []any{"asc", "desc"}))
+			}
+		}
+		state = qp["state"]
+		for _, e := range state {
+			if !(e == "failing" || e == "running" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "running", "ok", "idle", "paused", "done"}))
+			}
+		}
+		{
+			limitRaw := qp.Get("limit")
+			if limitRaw != "" {
+				v, err2 := strconv.ParseInt(limitRaw, 10, strconv.IntSize)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("limit", limitRaw, "integer"))
+				}
+				pv := int(v)
+				limit = &pv
+			}
+		}
+		if limit != nil {
+			if *limit < 1 {
+				err = goa.MergeErrors(err, goa.InvalidRangeError("limit", *limit, 1, true))
+			}
+		}
+		if limit != nil {
+			if *limit > 500 {
+				err = goa.MergeErrors(err, goa.InvalidRangeError("limit", *limit, 500, false))
+			}
+		}
+		{
+			offsetRaw := qp.Get("offset")
+			if offsetRaw != "" {
+				v, err2 := strconv.ParseInt(offsetRaw, 10, strconv.IntSize)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("offset", offsetRaw, "integer"))
+				}
+				offset = int(v)
+			}
+		}
+		if offset < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("offset", offset, 0, true))
+		}
+		if err != nil {
+			return payload, err
+		}
+		payload = NewListPayload(sort, order, state, limit, offset)
+
+		return payload, nil
+	}
+}
+
 // EncodeGetResponse returns an encoder for responses returned by the jobs get
 // endpoint.
 func EncodeGetResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
@@ -792,6 +873,21 @@ func marshalJobsRunToRunResponseBody(v *jobs.Run) *RunResponseBody {
 		DurationSec: v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+
+	return res
+}
+
+// marshalJobsStateCountsToStateCountsResponseBody builds a value of type
+// *StateCountsResponseBody from a value of type *jobs.StateCounts.
+func marshalJobsStateCountsToStateCountsResponseBody(v *jobs.StateCounts) *StateCountsResponseBody {
+	res := &StateCountsResponseBody{
+		Failing: v.Failing,
+		Running: v.Running,
+		OK:      v.OK,
+		Idle:    v.Idle,
+		Paused:  v.Paused,
+		Done:    v.Done,
 	}
 
 	return res

@@ -50,23 +50,6 @@ func New(st *store.Store, sched *scheduler.Scheduler, o Options) *Service {
 	}
 }
 
-// List lists jobs with their state, next run and latest run.
-func (s *Service) List(ctx context.Context) (*genjobs.JobList, error) {
-	jobs, err := s.store.ListJobs(ctx)
-	if err != nil {
-		return nil, err
-	}
-	last, err := s.store.LastRuns(ctx)
-	if err != nil {
-		return nil, err
-	}
-	res := &genjobs.JobList{Jobs: make([]*genjobs.Job, 0, len(jobs))}
-	for _, j := range jobs {
-		res.Jobs = append(res.Jobs, s.toJob(j, last[j.ID]))
-	}
-	return res, nil
-}
-
 // Get gets a job with its latest runs.
 func (s *Service) Get(ctx context.Context, p *genjobs.GetPayload) (*genjobs.JobDetail, error) {
 	j, err := s.job(ctx, p.Name)
@@ -275,27 +258,20 @@ func (s *Service) Log(ctx context.Context, p *genjobs.LogPayload) (*genjobs.RunL
 
 // Status tells the version of the daemon and counts the jobs by state.
 func (s *Service) Status(ctx context.Context) (*genjobs.Status, error) {
-	list, err := s.List(ctx)
+	jobs, err := s.allJobs(ctx)
 	if err != nil {
 		return nil, err
 	}
-	res := &genjobs.Status{
+	c := countStates(jobs)
+	return &genjobs.Status{
 		Version:   s.version,
 		StartedAt: formatTime(s.startedAt),
 		Home:      s.home,
-		Jobs:      len(list.Jobs),
-	}
-	for _, j := range list.Jobs {
-		switch j.State {
-		case stateRunning:
-			res.Running++
-		case stateFailing:
-			res.Failing++
-		case statePaused:
-			res.Paused++
-		}
-	}
-	return res, nil
+		Jobs:      len(jobs),
+		Running:   c.Running,
+		Failing:   c.Failing,
+		Paused:    c.Paused,
+	}, nil
 }
 
 // job finds a job by name, or returns not_found.

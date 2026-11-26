@@ -104,8 +104,8 @@ func ValidateCreateJobResultTransport(body *CreateJobResultTransport) (err error
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -222,16 +222,60 @@ func ValidateGetLogResultTransport(body *GetLogResultTransport) (err error) {
 	return
 }
 
+// ValidateListJobsPayloadTransport runs the validations defined on ListJobsPayloadTransport.
+func ValidateListJobsPayloadTransport(body *ListJobsPayloadTransport) (err error) {
+	if body.Sort != nil {
+		if !(*body.Sort == "state" || *body.Sort == "name" || *body.Sort == "next_run" || *body.Sort == "last_run") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.sort", *body.Sort, []any{"state", "name", "next_run", "last_run"}))
+		}
+	}
+	if body.Order != nil {
+		if !(*body.Order == "asc" || *body.Order == "desc") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.order", *body.Order, []any{"asc", "desc"}))
+		}
+	}
+	for _, e := range body.State {
+		if !(e == "failing" || e == "running" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "running", "ok", "idle", "paused", "done"}))
+		}
+	}
+	if body.Limit != nil {
+		if *body.Limit < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", *body.Limit, 1, true))
+		}
+		if *body.Limit > 500 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", *body.Limit, 500, false))
+		}
+	}
+	if body.Offset != nil {
+		if *body.Offset < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.offset", *body.Offset, 0, true))
+		}
+	}
+	return
+}
+
 // ValidateListJobsResultTransport runs the validations defined on ListJobsResultTransport.
 func ValidateListJobsResultTransport(body *ListJobsResultTransport) (err error) {
 	if body.Jobs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	if body.Total == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("total", "body"))
+	}
+	if body.Counts == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("counts", "body"))
 	}
 	for _, e := range body.Jobs {
 		if e != nil {
 			if err2 := ValidateJobTransport(e); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
+		}
+	}
+	if body.Counts != nil {
+		if err2 := ValidateStateCountsTransport(body.Counts); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	return
@@ -294,8 +338,8 @@ func ValidatePauseJobResultTransport(body *PauseJobResultTransport) (err error) 
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -372,8 +416,8 @@ func ValidateResumeJobResultTransport(body *ResumeJobResultTransport) (err error
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -510,8 +554,8 @@ func ValidateUpdateJobResultTransport(body *UpdateJobResultTransport) (err error
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -577,8 +621,8 @@ func ValidateJobTransport(body *JobTransport) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -630,6 +674,29 @@ func ValidateRunTransport(body *RunTransport) (err error) {
 	}
 	if body.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *body.FinishedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateStateCountsTransport runs the validations defined on StateCountsTransport.
+func ValidateStateCountsTransport(body *StateCountsTransport) (err error) {
+	if body.Failing == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("failing", "body"))
+	}
+	if body.Running == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("running", "body"))
+	}
+	if body.OK == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("ok", "body"))
+	}
+	if body.Idle == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("idle", "body"))
+	}
+	if body.Paused == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("paused", "body"))
+	}
+	if body.Done == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("done", "body"))
 	}
 	return
 }

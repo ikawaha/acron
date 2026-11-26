@@ -46,9 +46,9 @@ func NewClient(list, get, create, update, delete_, pause, resume, run, cancel, l
 }
 
 // List calls the "list" endpoint of the "jobs" service.
-func (c *Client) List(ctx context.Context) (res *JobList, err error) {
+func (c *Client) List(ctx context.Context, p *ListPayload) (res *JobList, err error) {
 	var ires any
-	ires, err = c.ListEndpoint(ctx, nil)
+	ires, err = c.ListEndpoint(ctx, p)
 	if err != nil {
 		return
 	}

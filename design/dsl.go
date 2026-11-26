@@ -38,6 +38,10 @@ const (
 
 var kindDSL = func() { Enum("prompt", "command") }
 
+// stateDSL lists the job states, from the ones that need attention: the
+// order of sort=state.
+var stateDSL = func() { Enum("failing", "running", "ok", "idle", "paused", "done") }
+
 var catchUpDSL = func() { Enum("once", "skip") }
 
 var timeoutDSL = func() {

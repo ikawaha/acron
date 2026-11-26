@@ -18,8 +18,57 @@ paths:
             tags:
                 - jobs
             summary: list jobs
-            description: List jobs with their state, next run and latest run.
+            description: List jobs with their state, next run and latest run, sorted and in pages.
             operationId: jobs#list
+            parameters:
+                - name: sort
+                  in: query
+                  description: 'Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)'
+                  required: false
+                  type: string
+                  default: state
+                  enum:
+                    - state
+                    - name
+                    - next_run
+                    - last_run
+                - name: order
+                  in: query
+                  description: asc or desc, to reverse the order of sort; by default the order described for sort
+                  required: false
+                  type: string
+                  enum:
+                    - asc
+                    - desc
+                - name: state
+                  in: query
+                  description: List only the jobs in these states, e.g. ["failing"]
+                  required: false
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                        - failing
+                        - running
+                        - ok
+                        - idle
+                        - paused
+                        - done
+                  collectionFormat: multi
+                - name: limit
+                  in: query
+                  description: Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise
+                  required: false
+                  type: integer
+                  maximum: 500
+                  minimum: 1
+                - name: offset
+                  in: query
+                  description: Number of jobs to skip, for the next pages
+                  required: false
+                  type: integer
+                  default: 0
+                  minimum: 0
             responses:
                 "200":
                     description: OK response.
@@ -27,6 +76,8 @@ paths:
                         $ref: '#/definitions/JobList'
                         required:
                             - jobs
+                            - total
+                            - counts
             schemes:
                 - http
         post:
@@ -566,13 +617,13 @@ definitions:
             state:
                 type: string
                 description: 'Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)'
-                example: running
+                example: failing
                 enum:
-                    - running
-                    - paused
                     - failing
+                    - running
                     - ok
                     - idle
+                    - paused
                     - done
             timeout_minutes:
                 type: integer
@@ -613,7 +664,7 @@ definitions:
             permission_mode: Expedita est ipsa in ut qui.
             prompt: Ducimus velit minus omnis.
             schedule: 0 9 * * 1-5
-            state: running
+            state: failing
             timeout_minutes: 4687513089098801883
             updated_at: "2026-11-26T09:00:00+09:00"
             workdir: /Users/me/src/project
@@ -698,7 +749,7 @@ definitions:
                 permission_mode: Expedita est ipsa in ut qui.
                 prompt: Ducimus velit minus omnis.
                 schedule: 0 9 * * 1-5
-                state: running
+                state: failing
                 timeout_minutes: 4687513089098801883
                 updated_at: "2026-11-26T09:00:00+09:00"
                 workdir: /Users/me/src/project
@@ -742,11 +793,13 @@ definitions:
         title: JobList
         type: object
         properties:
+            counts:
+                $ref: '#/definitions/StateCounts'
             jobs:
                 type: array
                 items:
                     $ref: '#/definitions/Job'
-                description: Jobs, by name
+                description: Jobs on this page, in the order asked for
                 example:
                     - allowed_tools:
                         - Read
@@ -772,7 +825,7 @@ definitions:
                       permission_mode: Expedita est ipsa in ut qui.
                       prompt: Ducimus velit minus omnis.
                       schedule: 0 9 * * 1-5
-                      state: running
+                      state: failing
                       timeout_minutes: 4687513089098801883
                       updated_at: "2026-11-26T09:00:00+09:00"
                       workdir: /Users/me/src/project
@@ -800,11 +853,23 @@ definitions:
                       permission_mode: Expedita est ipsa in ut qui.
                       prompt: Ducimus velit minus omnis.
                       schedule: 0 9 * * 1-5
-                      state: running
+                      state: failing
                       timeout_minutes: 4687513089098801883
                       updated_at: "2026-11-26T09:00:00+09:00"
                       workdir: /Users/me/src/project
+            total:
+                type: integer
+                description: Number of jobs that match the state filter, on all pages
+                example: 256239016215447187
+                format: int64
         example:
+            counts:
+                done: 6812787858477731199
+                failing: 2196071349674700215
+                idle: 2260028297259717441
+                ok: 5826538882751416838
+                paused: 3024314265245072981
+                running: 1908807613112595254
             jobs:
                 - allowed_tools:
                     - Read
@@ -830,7 +895,7 @@ definitions:
                   permission_mode: Expedita est ipsa in ut qui.
                   prompt: Ducimus velit minus omnis.
                   schedule: 0 9 * * 1-5
-                  state: running
+                  state: failing
                   timeout_minutes: 4687513089098801883
                   updated_at: "2026-11-26T09:00:00+09:00"
                   workdir: /Users/me/src/project
@@ -858,12 +923,15 @@ definitions:
                   permission_mode: Expedita est ipsa in ut qui.
                   prompt: Ducimus velit minus omnis.
                   schedule: 0 9 * * 1-5
-                  state: running
+                  state: failing
                   timeout_minutes: 4687513089098801883
                   updated_at: "2026-11-26T09:00:00+09:00"
                   workdir: /Users/me/src/project
+            total: 256239016215447187
         required:
             - jobs
+            - total
+            - counts
     JobSpec:
         title: JobSpec
         type: object
@@ -1738,6 +1806,54 @@ definitions:
             - run
             - output
             - truncated
+    StateCounts:
+        title: StateCounts
+        type: object
+        properties:
+            done:
+                type: integer
+                description: '@once jobs whose last run succeeded'
+                example: 6812787858477731199
+                format: int64
+            failing:
+                type: integer
+                description: Jobs whose last run did not succeed
+                example: 2196071349674700215
+                format: int64
+            idle:
+                type: integer
+                description: Jobs that never ran
+                example: 2260028297259717441
+                format: int64
+            ok:
+                type: integer
+                description: Jobs whose last run succeeded
+                example: 5826538882751416838
+                format: int64
+            paused:
+                type: integer
+                description: Paused jobs
+                example: 3024314265245072981
+                format: int64
+            running:
+                type: integer
+                description: Jobs running now
+                example: 1908807613112595254
+                format: int64
+        example:
+            done: 6812787858477731199
+            failing: 2196071349674700215
+            idle: 2260028297259717441
+            ok: 5826538882751416838
+            paused: 3024314265245072981
+            running: 1908807613112595254
+        required:
+            - failing
+            - running
+            - ok
+            - idle
+            - paused
+            - done
     Status:
         title: Status
         type: object

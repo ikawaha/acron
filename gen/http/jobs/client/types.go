@@ -93,8 +93,12 @@ type UpdateRequestBody struct {
 // ListResponseBody is the type of the "jobs" service "list" endpoint HTTP
 // response body.
 type ListResponseBody struct {
-	// Jobs, by name
+	// Jobs on this page, in the order asked for
 	Jobs []*JobResponseBody `form:"jobs,omitempty" json:"jobs,omitempty" xml:"jobs,omitempty"`
+	// Number of jobs that match the state filter, on all pages
+	Total *int `form:"total,omitempty" json:"total,omitempty" xml:"total,omitempty"`
+	// Number of jobs in each state, without the filter
+	Counts *StateCountsResponseBody `form:"counts,omitempty" json:"counts,omitempty" xml:"counts,omitempty"`
 }
 
 // GetResponseBody is the type of the "jobs" service "get" endpoint HTTP
@@ -708,6 +712,22 @@ type RunResponseBody struct {
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
 }
 
+// StateCountsResponseBody is used to define fields on response body types.
+type StateCountsResponseBody struct {
+	// Jobs whose last run did not succeed
+	Failing *int `form:"failing,omitempty" json:"failing,omitempty" xml:"failing,omitempty"`
+	// Jobs running now
+	Running *int `form:"running,omitempty" json:"running,omitempty" xml:"running,omitempty"`
+	// Jobs whose last run succeeded
+	OK *int `form:"ok,omitempty" json:"ok,omitempty" xml:"ok,omitempty"`
+	// Jobs that never ran
+	Idle *int `form:"idle,omitempty" json:"idle,omitempty" xml:"idle,omitempty"`
+	// Paused jobs
+	Paused *int `form:"paused,omitempty" json:"paused,omitempty" xml:"paused,omitempty"`
+	// @once jobs whose last run succeeded
+	Done *int `form:"done,omitempty" json:"done,omitempty" xml:"done,omitempty"`
+}
+
 // NewCreateRequestBody builds the HTTP request body from the payload of the
 // "create" endpoint of the "jobs" service.
 func NewCreateRequestBody(p *jobs.JobSpec) *CreateRequestBody {
@@ -778,7 +798,9 @@ func NewUpdateRequestBody(p *jobs.UpdatePayload) *UpdateRequestBody {
 // NewListJobListOK builds a "jobs" service "list" endpoint result from a HTTP
 // "OK" response.
 func NewListJobListOK(body *ListResponseBody) *jobs.JobList {
-	v := &jobs.JobList{}
+	v := &jobs.JobList{
+		Total: *body.Total,
+	}
 	v.Jobs = make([]*jobs.Job, len(body.Jobs))
 	for i, val := range body.Jobs {
 		if val == nil {
@@ -787,6 +809,7 @@ func NewListJobListOK(body *ListResponseBody) *jobs.JobList {
 		}
 		v.Jobs[i] = unmarshalJobResponseBodyToJobsJob(val)
 	}
+	v.Counts = unmarshalStateCountsResponseBodyToJobsStateCounts(body.Counts)
 
 	return v
 }
@@ -1191,11 +1214,22 @@ func ValidateListResponseBody(body *ListResponseBody) (err error) {
 	if body.Jobs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
 	}
+	if body.Total == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("total", "body"))
+	}
+	if body.Counts == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("counts", "body"))
+	}
 	for _, e := range body.Jobs {
 		if e != nil {
 			if err2 := validateJobResponseBody(e, "body.jobs[*]"); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
+		}
+	}
+	if body.Counts != nil {
+		if err2 := validateStateCountsResponseBody(body.Counts, "body.counts"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	return
@@ -1270,8 +1304,8 @@ func ValidateCreateResponseBody(body *CreateResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -1337,8 +1371,8 @@ func ValidateUpdateResponseBody(body *UpdateResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -1404,8 +1438,8 @@ func ValidatePauseResponseBody(body *PauseResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -1471,8 +1505,8 @@ func ValidateResumeResponseBody(body *ResumeResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -1964,8 +1998,8 @@ func ValidateJobResponseBody(body *JobResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -2032,8 +2066,8 @@ func validateJobResponseBody(body *JobResponseBody, path string) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -2122,6 +2156,53 @@ func validateRunResponseBody(body *RunResponseBody, path string) (err error) {
 	}
 	if body.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".finished_at", *body.FinishedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateStateCountsResponseBody runs the validations defined on StateCounts
+func ValidateStateCountsResponseBody(body *StateCountsResponseBody) (err error) {
+	if body.Failing == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("failing", "body"))
+	}
+	if body.Running == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("running", "body"))
+	}
+	if body.OK == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("ok", "body"))
+	}
+	if body.Idle == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("idle", "body"))
+	}
+	if body.Paused == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("paused", "body"))
+	}
+	if body.Done == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("done", "body"))
+	}
+	return
+}
+
+// validateStateCountsResponseBody checks StateCounts and reports errors using
+// the path supplied by its caller
+func validateStateCountsResponseBody(body *StateCountsResponseBody, path string) (err error) {
+	if body.Failing == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("failing", path))
+	}
+	if body.Running == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("running", path))
+	}
+	if body.OK == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("ok", path))
+	}
+	if body.Idle == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("idle", path))
+	}
+	if body.Paused == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("paused", path))
+	}
+	if body.Done == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("done", path))
 	}
 	return
 }

@@ -1,0 +1,156 @@
+package service
+
+import (
+	"cmp"
+	"context"
+	"slices"
+	"time"
+
+	genjobs "github.com/ikawaha/acron/gen/jobs"
+)
+
+// Default page sizes of list. MCP clients get fewer jobs, since the result
+// goes into the context of a model.
+const (
+	defaultLimit    = 100
+	defaultMCPLimit = 20
+)
+
+type mcpKey struct{}
+
+// WithMCP marks a request that comes from an MCP client.
+func WithMCP(ctx context.Context) context.Context { return context.WithValue(ctx, mcpKey{}, true) }
+
+func fromMCP(ctx context.Context) bool { v, _ := ctx.Value(mcpKey{}).(bool); return v }
+
+// stateRank is the order of sort=state: the states that need attention first.
+var stateRank = map[string]int{stateFailing: 0, stateRunning: 1, stateOK: 2, stateIdle: 3, statePaused: 4, stateDone: 5}
+
+// List lists jobs with their state, next run and latest run, sorted and in pages.
+//
+// The state of a job is computed, not stored, so all jobs are loaded and
+// sorted here. That is fine for thousands of jobs; beyond that, the state
+// would be stored to sort in SQL, without changing the API.
+func (s *Service) List(ctx context.Context, p *genjobs.ListPayload) (*genjobs.JobList, error) {
+	all, err := s.allJobs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	res := &genjobs.JobList{Counts: countStates(all)}
+
+	jobs := all
+	if len(p.State) > 0 {
+		jobs = slices.DeleteFunc(slices.Clone(all), func(j *genjobs.Job) bool { return !slices.Contains(p.State, j.State) })
+	}
+	sortJobs(jobs, p.Sort, p.Order)
+	res.Total = len(jobs)
+
+	limit := defaultLimit
+	if fromMCP(ctx) {
+		limit = defaultMCPLimit
+	}
+	if p.Limit != nil {
+		limit = *p.Limit
+	}
+	start := min(p.Offset, len(jobs))
+	end := min(start+limit, len(jobs))
+	res.Jobs = jobs[start:end]
+	return res, nil
+}
+
+// allJobs loads every job with its state and latest run, by name.
+func (s *Service) allJobs(ctx context.Context) ([]*genjobs.Job, error) {
+	jobs, err := s.store.ListJobs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	last, err := s.store.LastRuns(ctx)
+	if err != nil {
+		return nil, err
+	}
+	res := make([]*genjobs.Job, 0, len(jobs))
+	for _, j := range jobs {
+		res = append(res, s.toJob(j, last[j.ID]))
+	}
+	return res, nil
+}
+
+func countStates(jobs []*genjobs.Job) *genjobs.StateCounts {
+	c := &genjobs.StateCounts{}
+	for _, j := range jobs {
+		switch j.State {
+		case stateFailing:
+			c.Failing++
+		case stateRunning:
+			c.Running++
+		case stateOK:
+			c.OK++
+		case stateIdle:
+			c.Idle++
+		case statePaused:
+			c.Paused++
+		case stateDone:
+			c.Done++
+		}
+	}
+	return c
+}
+
+// sortJobs sorts jobs by key. order reverses the key (asc or desc); without
+// it, each key has its natural order. Jobs without a value for the key (no
+// next run, never ran) come last either way, and ties go by name.
+func sortJobs(jobs []*genjobs.Job, key string, order *string) {
+	var compare func(a, b *genjobs.Job) (int, bool) // result, and whether both have a value
+	desc := false
+	switch key {
+	case "name":
+		compare = func(a, b *genjobs.Job) (int, bool) { return cmp.Compare(a.Name, b.Name), true }
+	case "next_run":
+		compare = func(a, b *genjobs.Job) (int, bool) { return compareTimes(a.NextRunAt, b.NextRunAt) }
+	case "last_run":
+		desc = true
+		compare = func(a, b *genjobs.Job) (int, bool) { return compareTimes(lastStarted(a), lastStarted(b)) }
+	default: // state
+		compare = func(a, b *genjobs.Job) (int, bool) { return cmp.Compare(stateRank[a.State], stateRank[b.State]), true }
+	}
+	if order != nil {
+		desc = *order == "desc"
+	}
+	slices.SortStableFunc(jobs, func(a, b *genjobs.Job) int {
+		c, both := compare(a, b)
+		if both && desc {
+			c = -c
+		}
+		if c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Name, b.Name)
+	})
+}
+
+func lastStarted(j *genjobs.Job) *string {
+	if j.LastRun == nil {
+		return nil
+	}
+	return &j.LastRun.StartedAt
+}
+
+// compareTimes compares two optional times (RFC 3339), putting a missing one
+// last. The bool is false when one of them is missing, so that reversing the
+// order keeps the missing ones last.
+func compareTimes(a, b *string) (int, bool) {
+	switch {
+	case a == nil && b == nil:
+		return 0, false
+	case a == nil:
+		return 1, false
+	case b == nil:
+		return -1, false
+	}
+	ta, errA := time.Parse(time.RFC3339, *a)
+	tb, errB := time.Parse(time.RFC3339, *b)
+	if errA != nil || errB != nil {
+		return cmp.Compare(*a, *b), true
+	}
+	return ta.Compare(tb), true
+}
