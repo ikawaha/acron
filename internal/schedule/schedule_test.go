@@ -205,3 +205,34 @@ func TestText(t *testing.T) {
 		}
 	}
 }
+
+// A schedule without a timezone runs in time.Local, whatever the location
+// of the time it is given; one with a timezone runs in it.
+func TestNextInLocal(t *testing.T) {
+	tokyo, _ := time.LoadLocation("Asia/Tokyo")
+	ny, _ := time.LoadLocation("America/New_York")
+	prev := time.Local
+	time.Local = tokyo
+	t.Cleanup(func() { time.Local = prev })
+
+	from := time.Date(2026, 11, 27, 0, 0, 0, 0, time.UTC) // 09:00 in Tokyo
+	for _, c := range []struct {
+		spec Spec
+		want time.Time
+	}{
+		{MustParse("daily 10:00"), time.Date(2026, 11, 27, 10, 0, 0, 0, tokyo)},
+		{Spec{Type: Daily, At: []string{"10:00"}, Timezone: "America/New_York"}, time.Date(2026, 11, 27, 10, 0, 0, 0, ny)},
+	} {
+		got, err := Next(c.spec, from)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !got.Equal(c.want) {
+			t.Errorf("%+v: next = %v, want %v", c.spec, got, c.want)
+		}
+		runs, err := NextN(c.spec, from, 1)
+		if err != nil || len(runs) != 1 || !runs[0].Equal(c.want) {
+			t.Errorf("%+v: next runs = %v, %v, want %v", c.spec, runs, err, c.want)
+		}
+	}
+}

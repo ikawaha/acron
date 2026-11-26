@@ -48,7 +48,7 @@ type Spec struct {
 	Days     []string `json:"days,omitempty"`     // weekly: DayNames, in the order of the week
 	Day      int      `json:"day,omitempty"`      // monthly: 1 to 31
 	Expr     string   `json:"expr,omitempty"`     // cron
-	Timezone string   `json:"timezone,omitempty"` // IANA name; empty for the local time of the daemon
+	Timezone string   `json:"timezone,omitempty"` // IANA name; empty for the time zone of acron (time.Local)
 }
 
 // Equal reports whether two normalized schedules are the same.
@@ -149,7 +149,7 @@ func location(name string) (*time.Location, error) {
 	}
 	loc, err := time.LoadLocation(name)
 	if err != nil {
-		return nil, fmt.Errorf("timezone %q: give an IANA time zone such as Asia/Tokyo, or leave it out for local time", name)
+		return nil, fmt.Errorf("timezone %q: give an IANA time zone such as Asia/Tokyo, or leave it out for the time zone of acron", name)
 	}
 	return loc, nil
 }
@@ -258,13 +258,16 @@ func parseOnce(v string, loc *time.Location) (time.Time, error) {
 
 // Next returns the first run time of a normalized schedule strictly after t,
 // or nil when the schedule has no more runs (a once schedule whose time has
-// passed).
+// passed). A schedule without a timezone runs in time.Local, whatever the
+// location of t.
 func Next(s Spec, t time.Time) (*time.Time, error) {
 	c, err := compile(s)
 	if err != nil {
 		return nil, err
 	}
-	next := c.Next(t)
+	// The parser reads a schedule without a time zone in the location of the
+	// time it is given, not in time.Local.
+	next := c.Next(t.In(time.Local))
 	if next.IsZero() {
 		return nil, nil
 	}
@@ -278,6 +281,7 @@ func NextN(s Spec, t time.Time, n int) ([]time.Time, error) {
 		return nil, err
 	}
 	var out []time.Time
+	t = t.In(time.Local) // as in Next
 	for len(out) < n {
 		t = c.Next(t)
 		if t.IsZero() {

@@ -9,6 +9,7 @@ import (
 	"os"
 	"runtime/debug"
 	"sort"
+	"time"
 
 	"github.com/ikawaha/acron/internal/config"
 )
@@ -53,6 +54,13 @@ func main() {
 	}
 	cfg, err := config.Load()
 	if err == nil {
+		// The CLI tells times in the time zone of acron, as the daemon does.
+		// The daemon reads it again, and writes it when the file has none.
+		if _, loc, tzErr := cfg.Timezone(); tzErr != nil {
+			fmt.Fprintln(os.Stderr, "acron: warning:", tzErr)
+		} else if loc != nil {
+			time.Local = loc
+		}
 		err = cmd.run(cfg, os.Args[2:])
 	}
 	if err != nil {

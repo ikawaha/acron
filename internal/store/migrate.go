@@ -20,7 +20,8 @@ import (
 //	4: jobs.tags.
 //	5: groups.min_gap_sec, cooldown_sec, queue and starve_after_sec, and
 //	   jobs.max_wait_sec.
-const schemaVersion = 5
+//	6: settings, such as the time zone the next runs were computed in.
+const schemaVersion = 6
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -43,6 +44,10 @@ CREATE TABLE IF NOT EXISTS runs (
 	queued_at   INTEGER
 );
 CREATE INDEX IF NOT EXISTS runs_job_id ON runs(job_id, id DESC);
+CREATE TABLE IF NOT EXISTS settings (
+	key   TEXT PRIMARY KEY,
+	value TEXT NOT NULL
+);
 `
 
 // indexSchema is the index of the job files. It can be dropped and rebuilt
@@ -141,6 +146,10 @@ var upgrades = map[int]string{
 		ALTER TABLE groups ADD COLUMN cooldown_sec INTEGER NOT NULL DEFAULT 0;
 		ALTER TABLE groups ADD COLUMN queue TEXT NOT NULL DEFAULT 'strict';
 		ALTER TABLE groups ADD COLUMN starve_after_sec INTEGER NOT NULL DEFAULT 1800;`,
+	5: `CREATE TABLE IF NOT EXISTS settings (
+			key   TEXT PRIMARY KEY,
+			value TEXT NOT NULL
+		);`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {

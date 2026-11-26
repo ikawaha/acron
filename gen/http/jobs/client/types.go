@@ -743,6 +743,10 @@ type StatusResponseBody struct {
 	StartedAt *string `form:"started_at,omitempty" json:"started_at,omitempty" xml:"started_at,omitempty"`
 	// Data directory
 	Home *string `form:"home,omitempty" json:"home,omitempty" xml:"home,omitempty"`
+	// IANA name of the time zone of acron, in which the schedules without a
+	// timezone of their own run and the times are told; empty for the local time
+	// of the system
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
 	// Number of jobs
 	Jobs *int `form:"jobs,omitempty" json:"jobs,omitempty" xml:"jobs,omitempty"`
 	// Number of jobs running now
@@ -2394,6 +2398,7 @@ func NewStatusStatusOK(body *StatusResponseBody) *jobs.Status {
 		Version:   *body.Version,
 		StartedAt: *body.StartedAt,
 		Home:      *body.Home,
+		Timezone:  *body.Timezone,
 		Jobs:      *body.Jobs,
 		Running:   *body.Running,
 		Failing:   *body.Failing,
@@ -3086,6 +3091,9 @@ func ValidateStatusResponseBody(body *StatusResponseBody) (err error) {
 	}
 	if body.Home == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("home", "body"))
+	}
+	if body.Timezone == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timezone", "body"))
 	}
 	if body.Jobs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))

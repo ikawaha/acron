@@ -138,3 +138,19 @@ func TestGroupActivities(t *testing.T) {
 		t.Errorf("activities = %+v", got)
 	}
 }
+
+func TestSettings(t *testing.T) {
+	st := openTest(t)
+	ctx := context.Background()
+	if v, err := st.Setting(ctx, SettingTimezone); err != nil || v != "" {
+		t.Fatalf("unset: %q, %v", v, err)
+	}
+	for _, v := range []string{"Asia/Tokyo", "UTC"} {
+		if err := st.SetSetting(ctx, SettingTimezone, v); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := st.Setting(ctx, SettingTimezone); err != nil || got != v {
+			t.Errorf("got %q, %v, want %q", got, err, v)
+		}
+	}
+}

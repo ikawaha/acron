@@ -507,6 +507,10 @@ type Status struct {
 	StartedAt string
 	// Data directory
 	Home string
+	// IANA name of the time zone of acron, in which the schedules without a
+	// timezone of their own run and the times are told; empty for the local time
+	// of the system
+	Timezone string
 	// Number of jobs
 	Jobs int
 	// Number of jobs running now
@@ -1502,6 +1506,10 @@ type jsonStatusTransport struct {
 	StartedAt *string `json:"started_at"`
 	// Data directory
 	Home *string `json:"home"`
+	// IANA name of the time zone of acron, in which the schedules without a
+	// timezone of their own run and the times are told; empty for the local time
+	// of the system
+	Timezone *string `json:"timezone"`
 	// Number of jobs
 	Jobs *statusIntTransport `json:"jobs"`
 	// Number of jobs running now
@@ -1525,6 +1533,9 @@ func validatejsonStatusTransport(value *jsonStatusTransport) (err error) {
 	}
 	if value.Home == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("home", "body"))
+	}
+	if value.Timezone == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timezone", "body"))
 	}
 	if value.Jobs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
@@ -3462,6 +3473,7 @@ func EncodeStatus(in *Status) ([]byte, error) {
 			Version:   &in.Version,
 			StartedAt: &in.StartedAt,
 			Home:      &in.Home,
+			Timezone:  &in.Timezone,
 		}
 		jobs := statusIntTransport(in.Jobs)
 		body.Jobs = &jobs
@@ -3503,6 +3515,7 @@ func ValidateStatusValue(in *Status) error {
 			Version:   &in.Version,
 			StartedAt: &in.StartedAt,
 			Home:      &in.Home,
+			Timezone:  &in.Timezone,
 		}
 		jobs := statusIntTransport(in.Jobs)
 		body.Jobs = &jobs
@@ -3548,6 +3561,7 @@ func DecodeStatus(data []byte) (out *Status, err error) {
 			Version:   *body.Version,
 			StartedAt: *body.StartedAt,
 			Home:      *body.Home,
+			Timezone:  *body.Timezone,
 			Jobs:      int(*body.Jobs),
 			Running:   int(*body.Running),
 			Failing:   int(*body.Failing),
@@ -5888,6 +5902,13 @@ func validateStatusJSONValue(path string, value any, description string) error {
 			); err != nil {
 				return err
 			}
+		case "timezone":
+			if err := validateFileErrorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "IANA name of the time zone of acron, in which the schedules without a timezone of their own run and the times are told; empty for the local time of the system",
+			); err != nil {
+				return err
+			}
 		case "version":
 			if err := validateFileErrorJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -5903,6 +5924,7 @@ func validateStatusJSONValue(path string, value any, description string) error {
 				"paused",
 				"running",
 				"started_at",
+				"timezone",
 				"version",
 			})
 		}
@@ -6816,6 +6838,9 @@ func checkStatusStatusValue(in *Status, field string, active map[any]bool) error
 		}
 		if !utf8.ValidString(string(in.Home)) {
 			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "home", false))
+		}
+		if !utf8.ValidString(string(in.Timezone)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "timezone", false))
 		}
 	}
 	return nil

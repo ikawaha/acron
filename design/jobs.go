@@ -50,7 +50,7 @@ var Schedule = Type("Schedule", func() {
 	Attribute("expr", String, "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m", func() {
 		Example("0 9 1-7 * 1")
 	})
-	Attribute("timezone", String, "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine", func() {
+	Attribute("timezone", String, "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)", func() {
 		Example("Asia/Tokyo")
 	})
 })
@@ -196,6 +196,9 @@ var Status = Type("Status", func() {
 	RequiredAttribute("version", String, "Version of the daemon")
 	RequiredAttribute("started_at", String, "When the daemon started", timeDSL)
 	RequiredAttribute("home", String, "Data directory")
+	RequiredAttribute("timezone", String, "IANA name of the time zone of acron, in which the schedules without a timezone of their own run and the times are told; empty for the local time of the system", func() {
+		Example("Asia/Tokyo")
+	})
 	RequiredAttribute("jobs", Int, "Number of jobs")
 	RequiredAttribute("running", Int, "Number of jobs running now")
 	RequiredAttribute("failing", Int, "Number of jobs whose last run did not succeed")

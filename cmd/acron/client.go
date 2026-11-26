@@ -184,7 +184,11 @@ func cmdStatus(cfg *config.Config, _ []string) error {
 	if err != nil {
 		return explain(err)
 	}
-	fmt.Printf("acron %s at %s (since %s, data %s)\n", st.Version, cfg.BaseURL(), shortTime(st.StartedAt), st.Home)
+	tz := st.Timezone
+	if tz == "" {
+		tz = "local time of the system"
+	}
+	fmt.Printf("acron %s at %s (since %s, data %s, timezone %s)\n", st.Version, cfg.BaseURL(), shortTime(st.StartedAt), st.Home, tz)
 	fmt.Printf("jobs %d, running %d, failing %d, paused %d\n\n", st.Jobs, st.Running, st.Failing, st.Paused)
 	jobs, ferrs, err := listAll(c, &genjobs.ListPayload{Sort: "state"})
 	if err != nil {

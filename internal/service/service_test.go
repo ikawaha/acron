@@ -270,3 +270,15 @@ func TestPreviewSchedule(t *testing.T) {
 		t.Errorf("weekly without days: err = %v, want bad_request", err)
 	}
 }
+
+func TestStatusTimezone(t *testing.T) {
+	s, _ := newTestService(t, time.Date(2026, 11, 26, 12, 0, 0, 0, time.Local))
+	s.timezone = "Asia/Tokyo"
+	got, err := s.Status(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Timezone != "Asia/Tokyo" {
+		t.Errorf("timezone = %q", got.Timezone)
+	}
+}

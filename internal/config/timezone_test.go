@@ -1,0 +1,98 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestSystemTimezone(t *testing.T) {
+	t.Run("TZ", func(t *testing.T) {
+		for v, want := range map[string]string{
+			"Asia/Tokyo":  "Asia/Tokyo",
+			":Asia/Tokyo": "Asia/Tokyo",
+			"":            "UTC",
+			"Mars/Base":   "",
+			"/etc/foo":    "",
+		} {
+			t.Setenv("TZ", v)
+			if got := SystemTimezone(); got != want {
+				t.Errorf("TZ=%q: %q, want %q", v, got, want)
+			}
+		}
+	})
+	t.Run("localtime", func(t *testing.T) {
+		t.Setenv("TZ", "")
+		os.Unsetenv("TZ")
+		dir := t.TempDir()
+		link := filepath.Join(dir, "localtime")
+		if err := os.Symlink("/var/db/timezone/zoneinfo/America/New_York", link); err != nil {
+			t.Skip("no symlinks:", err)
+		}
+		prev := localtime
+		localtime = link
+		t.Cleanup(func() { localtime = prev })
+		if got := SystemTimezone(); got != "America/New_York" {
+			t.Errorf("got %q, want America/New_York", got)
+		}
+		localtime = filepath.Join(dir, "none")
+		if got := SystemTimezone(); got != "" {
+			t.Errorf("no link: got %q, want empty", got)
+		}
+	})
+}
+
+func TestEnsureTimezone(t *testing.T) {
+	t.Setenv("TZ", "Asia/Tokyo")
+	c := &Config{Home: t.TempDir()}
+
+	// No file: the system's is written.
+	name, loc, err := c.EnsureTimezone()
+	if err != nil || name != "Asia/Tokyo" || loc == nil || loc.String() != "Asia/Tokyo" {
+		t.Fatalf("got %q, %v, %v", name, loc, err)
+	}
+	b, _ := os.ReadFile(c.FilePath())
+	if !strings.Contains(string(b), "timezone: Asia/Tokyo\n") || !strings.Contains(string(b), "# The time zone") {
+		t.Errorf("file:\n%s", b)
+	}
+
+	// Once written, it stays when the system's changes.
+	t.Setenv("TZ", "Europe/Paris")
+	if name, _, _ := c.EnsureTimezone(); name != "Asia/Tokyo" {
+		t.Errorf("after the system changed: %q, want Asia/Tokyo", name)
+	}
+
+	// A file with other content and no timezone keeps it.
+	other := "# mine\nfoo: 1 # keep\n"
+	if err := os.WriteFile(c.FilePath(), []byte(other), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if name, _, err := c.EnsureTimezone(); err != nil || name != "Europe/Paris" {
+		t.Fatalf("got %q, %v", name, err)
+	}
+	b, _ = os.ReadFile(c.FilePath())
+	if !strings.HasPrefix(string(b), "# mine\nfoo: 1 # keep\n") || !strings.Contains(string(b), "timezone: Europe/Paris\n") {
+		t.Errorf("file:\n%s", b)
+	}
+
+	// A wrong name is an error, not replaced.
+	for _, v := range []string{"Mars/Base", "Local"} {
+		if err := os.WriteFile(c.FilePath(), []byte("timezone: "+v+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := c.EnsureTimezone(); err == nil || !strings.Contains(err.Error(), "IANA") {
+			t.Errorf("%s: err = %v", v, err)
+		}
+	}
+
+	// The system's not known: nothing is written.
+	c = &Config{Home: t.TempDir()}
+	t.Setenv("TZ", "Mars/Base")
+	if name, loc, err := c.EnsureTimezone(); name != "" || loc != nil || err != nil {
+		t.Errorf("unknown: %q, %v, %v", name, loc, err)
+	}
+	if _, err := os.Stat(c.FilePath()); !os.IsNotExist(err) {
+		t.Errorf("the file was written: %v", err)
+	}
+}

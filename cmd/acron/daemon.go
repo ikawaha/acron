@@ -81,6 +81,13 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	if err := cfg.EnsureDirs(); err != nil {
 		return err
 	}
+	tz, loc, err := cfg.EnsureTimezone()
+	if err != nil {
+		return fmt.Errorf("time zone: %w", err)
+	}
+	if loc != nil {
+		time.Local = loc // before any goroutine reads it
+	}
 	logFile, err := os.OpenFile(filepath.Join(cfg.Home, "daemon.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
 		return err
@@ -110,12 +117,17 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	if err := cat.Sync(ctx); err != nil {
 		return fmt.Errorf("read job files: %w", err)
 	}
+	if n, err := scheduler.ApplyTimezone(ctx, st, time.Local.String(), time.Now()); err != nil {
+		return fmt.Errorf("time zone: %w", err)
+	} else if n > 0 {
+		logger.Info("the time zone changed; computed the next runs again", "timezone", time.Local.String(), "jobs", n)
+	}
 
 	runner := &scheduler.Runner{LogDir: cfg.LogDir(), ClaudeBin: os.Getenv("ACRON_CLAUDE"), Log: logger}
 	sched := scheduler.New(st, runner, logger)
 	cat.OnChange(sched.Wake)
 	svc := jobsvc.New(st, cat, sched, jobsvc.Options{Home: cfg.Home, LogDir: cfg.LogDir(), Version: version(),
-		Lang: config.Lang()})
+		Lang: config.Lang(), Timezone: tz})
 
 	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
@@ -125,7 +137,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		Handler:           server.New(svc, token, cfg.Addr),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	logger.Info("acron started", "version", version(), "addr", cfg.BaseURL(), "home", cfg.Home, "pid", os.Getpid())
+	logger.Info("acron started", "version", version(), "addr", cfg.BaseURL(), "home", cfg.Home, "timezone", time.Local.String(), "pid", os.Getpid())
 	ready <- nil
 
 	schedDone := make(chan error, 1)
