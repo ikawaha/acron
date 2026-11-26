@@ -795,9 +795,6 @@ func ValidateScheduleTransport(body *ScheduleTransport) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
 		}
 	}
-	if body.Interval != nil {
-		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *body.Interval, "^([0-9]+h)?([0-9]+m)?$"))
-	}
 	for _, e := range body.Days {
 		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))

@@ -1040,9 +1040,6 @@ func validatejsonScheduleTransport(value *jsonScheduleTransport) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
 		}
 	}
-	if value.Interval != nil {
-		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *value.Interval, "^([0-9]+h)?([0-9]+m)?$"))
-	}
 	for _, e := range value.Days {
 		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
@@ -1217,9 +1214,6 @@ func validateJobOriginal(value *Job) (err error) {
 func validateScheduleOriginal(value *Schedule) (err error) {
 	if !(value.Type == "every" || value.Type == "daily" || value.Type == "weekdays" || value.Type == "weekly" || value.Type == "monthly" || value.Type == "once" || value.Type == "cron") {
 		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.type", value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
-	}
-	if value.Interval != nil {
-		err = goa.MergeErrors(err, goa.ValidatePattern("value.interval", *value.Interval, "^([0-9]+h)?([0-9]+m)?$"))
 	}
 	for _, e := range value.Days {
 		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {

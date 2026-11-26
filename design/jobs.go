@@ -32,7 +32,7 @@ var Schedule = Type("Schedule", func() {
 		Example("weekdays")
 	})
 	Attribute("interval", String, "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run", func() {
-		Pattern(`^([0-9]+h)?([0-9]+m)?$`)
+		// No Pattern: the service tells what is wrong in words.
 		Example("30m")
 	})
 	Attribute("at", ArrayOf(String), "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM", func() {
