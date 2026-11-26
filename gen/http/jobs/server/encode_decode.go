@@ -40,6 +40,8 @@ func DecodeListRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.De
 			sort   string
 			order  *string
 			state  []string
+			tag    []string
+			group  *string
 			limit  *int
 			offset int
 			err    error
@@ -68,6 +70,14 @@ func DecodeListRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.De
 			if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
 				err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
 			}
+		}
+		tag = qp["tag"]
+		groupRaw := qp.Get("group")
+		if groupRaw != "" {
+			group = &groupRaw
+		}
+		if group != nil {
+			err = goa.MergeErrors(err, goa.ValidatePattern("group", *group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 		}
 		{
 			limitRaw := qp.Get("limit")
@@ -106,7 +116,7 @@ func DecodeListRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.De
 		if err != nil {
 			return payload, err
 		}
-		payload = NewListPayload(sort, order, state, limit, offset)
+		payload = NewListPayload(sort, order, state, tag, group, limit, offset)
 
 		return payload, nil
 	}
@@ -1277,6 +1287,12 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 			res.Groups[i] = val
 		}
 	}
+	if v.Tags != nil {
+		res.Tags = make([]string, len(v.Tags))
+		for i, val := range v.Tags {
+			res.Tags[i] = val
+		}
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -1358,6 +1374,17 @@ func marshalJobsFileErrorToFileErrorResponseBody(v *jobs.FileError) *FileErrorRe
 		File:  v.File,
 		Error: v.Error,
 		At:    v.At,
+	}
+
+	return res
+}
+
+// marshalJobsTagCountToTagCountResponseBody builds a value of type
+// *TagCountResponseBody from a value of type *jobs.TagCount.
+func marshalJobsTagCountToTagCountResponseBody(v *jobs.TagCount) *TagCountResponseBody {
+	res := &TagCountResponseBody{
+		Name: v.Name,
+		Jobs: v.Jobs,
 	}
 
 	return res

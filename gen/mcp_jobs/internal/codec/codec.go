@@ -244,6 +244,10 @@ type CreatePayloadTransport struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `json:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `json:"tags,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *CreatePayloadIntTransport `json:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -466,6 +470,10 @@ type CreateResultTransport struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `json:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `json:"tags,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -787,6 +795,10 @@ type GetResultJobTransport struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `json:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `json:"tags,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1185,6 +1197,10 @@ type ListPayloadTransport struct {
 	Order *string `json:"order,omitempty"`
 	// List only the jobs in these states, e.g. ["failing"]
 	State []string `json:"state,omitempty"`
+	// List only the jobs that have all these tags
+	Tag []string `json:"tag,omitempty"`
+	// List only the jobs in this group
+	Group *string `json:"group,omitempty"`
 	// Maximum number of jobs to return; by default 20 for MCP clients and 100
 	// otherwise
 	Limit *ListPayloadIntTransport `json:"limit,omitempty"`
@@ -1211,6 +1227,9 @@ func ValidateListPayloadTransport(value *ListPayloadTransport) (err error) {
 		if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
+	}
+	if value.Group != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *value.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
 	if value.Limit != nil {
 		if int(*value.Limit) < 1 {
@@ -1296,6 +1315,10 @@ type ListResultJobTransport struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `json:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `json:"tags,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1597,16 +1620,40 @@ func ValidateListResultStateCountsTransport(value *ListResultStateCountsTranspor
 	return err
 }
 
+// ListResultTagCountTransport stores JSON fields until they have been validated.
+type ListResultTagCountTransport struct {
+	// Tag
+	Name *string `json:"name"`
+	// Number of jobs with the tag
+	Jobs *int `json:"jobs"`
+}
+
+// ValidateListResultTagCountTransport checks decoded JSON before it becomes a service value.
+func ValidateListResultTagCountTransport(value *ListResultTagCountTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	return err
+}
+
 // ListResultTransport stores JSON fields until they have been validated.
 type ListResultTransport struct {
 	// Jobs on this page, in the order asked for
 	Jobs []*ListResultJobTransport `json:"jobs"`
-	// Number of jobs that match the state filter, on all pages
+	// Number of jobs that match the filters, on all pages
 	Total *int `json:"total"`
 	// Number of jobs in each state, without the filter
 	Counts *ListResultStateCountsTransport `json:"counts"`
 	// Job files that cannot be used, on every page; absent when there are none
 	FileErrors []*ListResultFileErrorTransport `json:"file_errors,omitempty"`
+	// The tags of all jobs, by name, with the number of jobs that have each
+	Tags []*ListResultTagCountTransport `json:"tags"`
 }
 
 // ValidateListResultTransport checks decoded JSON before it becomes a service value.
@@ -1623,6 +1670,9 @@ func ValidateListResultTransport(value *ListResultTransport) (err error) {
 	if value.Counts == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("counts", "body"))
 	}
+	if value.Tags == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tags", "body"))
+	}
 	for _, e := range value.Jobs {
 		if e != nil {
 			if err2 := ValidateListResultJobTransport(e); err2 != nil {
@@ -1638,6 +1688,13 @@ func ValidateListResultTransport(value *ListResultTransport) (err error) {
 	for _, e := range value.FileErrors {
 		if e != nil {
 			if err2 := ValidateListResultFileErrorTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range value.Tags {
+		if e != nil {
+			if err2 := ValidateListResultTagCountTransport(e); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
@@ -2003,6 +2060,10 @@ type PauseResultTransport struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `json:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `json:"tags,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -2310,6 +2371,10 @@ type ResumeResultTransport struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `json:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `json:"tags,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -2750,6 +2815,10 @@ type UpdatePayloadTransport struct {
 	Groups []string `json:"groups,omitempty"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *UpdatePayloadIntTransport `json:"weight,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs. Replaces the list; an empty list clears it
+	Tags []string `json:"tags,omitempty"`
 }
 
 // ValidateUpdatePayloadTransport checks decoded JSON before it becomes a service value.
@@ -2949,6 +3018,10 @@ type UpdateResultTransport struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `json:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `json:"tags,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -3219,6 +3292,12 @@ func DecodeCreatePayload(data []byte) (out *jobs.JobSpec, err error) {
 				out.Groups[i] = val
 			}
 		}
+		if body.Tags != nil {
+			out.Tags = make([]string, len(body.Tags))
+			for i, val := range body.Tags {
+				out.Tags[i] = val
+			}
+		}
 		if body.TimeoutMinutes == nil {
 			out.TimeoutMinutes = 30
 		}
@@ -3273,6 +3352,12 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			body.Groups = make([]string, len(in.Groups))
 			for i, val := range in.Groups {
 				body.Groups[i] = val
+			}
+		}
+		if in.Tags != nil {
+			body.Tags = make([]string, len(in.Tags))
+			for i, val := range in.Tags {
+				body.Tags[i] = val
 			}
 		}
 		if in.NextRuns != nil {
@@ -3504,6 +3589,7 @@ func DecodeListPayload(data []byte) (out *jobs.ListPayload, err error) {
 	{
 		out = &jobs.ListPayload{
 			Order: body.Order,
+			Group: body.Group,
 		}
 		if body.Sort != nil {
 			out.Sort = *body.Sort
@@ -3522,6 +3608,12 @@ func DecodeListPayload(data []byte) (out *jobs.ListPayload, err error) {
 			out.State = make([]string, len(body.State))
 			for i, val := range body.State {
 				out.State[i] = val
+			}
+		}
+		if body.Tag != nil {
+			out.Tag = make([]string, len(body.Tag))
+			for i, val := range body.Tag {
+				out.Tag[i] = val
 			}
 		}
 		if body.Offset == nil {
@@ -3556,6 +3648,14 @@ func EncodeListResult(in *jobs.JobList) ([]byte, error) {
 				}
 				body.FileErrors[i] = encodeFileErrorToListResultFileErrorTransport(val)
 			}
+		}
+		body.Tags = make([]*ListResultTagCountTransport, len(in.Tags))
+		for i, val := range in.Tags {
+			if val == nil {
+				body.Tags[i] = nil
+				continue
+			}
+			body.Tags[i] = encodeTagCountToListResultTagCountTransport(val)
 		}
 	}
 	if err := ValidateListResultTransport(body); err != nil {
@@ -3689,6 +3789,12 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 				body.Groups[i] = val
 			}
 		}
+		if in.Tags != nil {
+			body.Tags = make([]string, len(in.Tags))
+			for i, val := range in.Tags {
+				body.Tags[i] = val
+			}
+		}
 		if in.NextRuns != nil {
 			body.NextRuns = make([]string, len(in.NextRuns))
 			for i, val := range in.NextRuns {
@@ -3772,6 +3878,12 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 			body.Groups = make([]string, len(in.Groups))
 			for i, val := range in.Groups {
 				body.Groups[i] = val
+			}
+		}
+		if in.Tags != nil {
+			body.Tags = make([]string, len(in.Tags))
+			for i, val := range in.Tags {
+				body.Tags[i] = val
 			}
 		}
 		if in.NextRuns != nil {
@@ -3964,6 +4076,12 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 				out.Groups[i] = val
 			}
 		}
+		if body.Tags != nil {
+			out.Tags = make([]string, len(body.Tags))
+			for i, val := range body.Tags {
+				out.Tags[i] = val
+			}
+		}
 	}
 	return out, nil
 }
@@ -4006,6 +4124,12 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 			body.Groups = make([]string, len(in.Groups))
 			for i, val := range in.Groups {
 				body.Groups[i] = val
+			}
+		}
+		if in.Tags != nil {
+			body.Tags = make([]string, len(in.Tags))
+			for i, val := range in.Tags {
+				body.Tags[i] = val
 			}
 		}
 		if in.NextRuns != nil {
@@ -4150,6 +4274,12 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 			res.Groups[i] = val
 		}
 	}
+	if v.Tags != nil {
+		res.Tags = make([]string, len(v.Tags))
+		for i, val := range v.Tags {
+			res.Tags[i] = val
+		}
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -4198,6 +4328,12 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		res.Groups = make([]string, len(v.Groups))
 		for i, val := range v.Groups {
 			res.Groups[i] = val
+		}
+	}
+	if v.Tags != nil {
+		res.Tags = make([]string, len(v.Tags))
+		for i, val := range v.Tags {
+			res.Tags[i] = val
 		}
 	}
 	if v.NextRuns != nil {
@@ -4494,6 +4630,15 @@ func encodeStateCountsToListResultStateCountsTransport(v *jobs.StateCounts) *Lis
 		Idle:    &v.Idle,
 		Paused:  &v.Paused,
 		Done:    &v.Done,
+	}
+
+	return res
+}
+
+func encodeTagCountToListResultTagCountTransport(v *jobs.TagCount) *ListResultTagCountTransport {
+	res := &ListResultTagCountTransport{
+		Name: &v.Name,
+		Jobs: &v.Jobs,
 	}
 
 	return res

@@ -196,6 +196,10 @@ type Job struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -248,12 +252,14 @@ type JobDetail struct {
 type JobList struct {
 	// Jobs on this page, in the order asked for
 	Jobs []*Job
-	// Number of jobs that match the state filter, on all pages
+	// Number of jobs that match the filters, on all pages
 	Total int
 	// Number of jobs in each state, without the filter
 	Counts *StateCounts
 	// Job files that cannot be used, on every page; absent when there are none
 	FileErrors []*FileError
+	// The tags of all jobs, by name, with the number of jobs that have each
+	Tags []*TagCount
 }
 
 // JobSpec is the payload type of the jobs service create method.
@@ -289,6 +295,10 @@ type JobSpec struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string
 	// Stop the run after this many minutes
 	TimeoutMinutes int
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -312,6 +322,10 @@ type ListPayload struct {
 	Order *string
 	// List only the jobs in these states, e.g. ["failing"]
 	State []string
+	// List only the jobs that have all these tags
+	Tag []string
+	// List only the jobs in this group
+	Group *string
 	// Maximum number of jobs to return; by default 20 for MCP clients and 100
 	// otherwise
 	Limit *int
@@ -461,6 +475,13 @@ type Status struct {
 	Paused int
 }
 
+type TagCount struct {
+	// Tag
+	Name string
+	// Number of jobs with the tag
+	Jobs int
+}
+
 // UpdateGroupPayload is the payload type of the jobs service update_group
 // method.
 type UpdateGroupPayload struct {
@@ -519,6 +540,10 @@ type UpdatePayload struct {
 	Groups []string
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs. Replaces the list; an empty list clears it
+	Tags []string
 }
 
 // MakeNotFound builds a goa.ServiceError from an error.
@@ -787,12 +812,14 @@ func validatejsonJobDetailTransport(value *jsonJobDetailTransport) (err error) {
 type jsonJobListTransport struct {
 	// Jobs on this page, in the order asked for
 	Jobs []*jsonJobTransport `json:"jobs"`
-	// Number of jobs that match the state filter, on all pages
+	// Number of jobs that match the filters, on all pages
 	Total *jobListIntTransport `json:"total"`
 	// Number of jobs in each state, without the filter
 	Counts *jsonStateCountsTransport `json:"counts"`
 	// Job files that cannot be used, on every page; absent when there are none
 	FileErrors []*jsonFileErrorTransport `json:"file_errors,omitempty"`
+	// The tags of all jobs, by name, with the number of jobs that have each
+	Tags []*jsonTagCountTransport `json:"tags"`
 }
 
 // validatejsonJobListTransport checks decoded JSON before it becomes a service value.
@@ -809,6 +836,9 @@ func validatejsonJobListTransport(value *jsonJobListTransport) (err error) {
 	if value.Counts == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("counts", "body"))
 	}
+	if value.Tags == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tags", "body"))
+	}
 	for _, e := range value.Jobs {
 		if e != nil {
 			if err2 := validatejsonJobTransport(e); err2 != nil {
@@ -824,6 +854,13 @@ func validatejsonJobListTransport(value *jsonJobListTransport) (err error) {
 	for _, e := range value.FileErrors {
 		if e != nil {
 			if err2 := validatejsonFileErrorTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range value.Tags {
+		if e != nil {
+			if err2 := validatejsonTagCountTransport(e); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
@@ -864,6 +901,10 @@ type jsonJobSpecTransport struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `json:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `json:"tags,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *jobSpecIntTransport `json:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -962,6 +1003,10 @@ type jsonJobTransport struct {
 	// Groups the job is in, e.g. the server it calls: a run waits until it can
 	// take weight slots in each of them
 	Groups []string `json:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `json:"tags,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1389,6 +1434,28 @@ func validatejsonStatusTransport(value *jsonStatusTransport) (err error) {
 	return err
 }
 
+// jsonTagCountTransport stores JSON fields until they have been validated.
+type jsonTagCountTransport struct {
+	// Tag
+	Name *string `json:"name"`
+	// Number of jobs with the tag
+	Jobs *jobListIntTransport `json:"jobs"`
+}
+
+// validatejsonTagCountTransport checks decoded JSON before it becomes a service value.
+func validatejsonTagCountTransport(value *jsonTagCountTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	return err
+}
+
 // statusIntTransport stores JSON fields until they have been validated.
 type statusIntTransport int
 
@@ -1553,6 +1620,9 @@ func validateJobListOriginal(value *JobList) (err error) {
 	}
 	if value.Counts == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("counts", "value"))
+	}
+	if value.Tags == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tags", "value"))
 	}
 	for _, e := range value.Jobs {
 		if e != nil {
@@ -2018,6 +2088,12 @@ func EncodeJob(in *Job) ([]byte, error) {
 				body.Groups[i] = val
 			}
 		}
+		if in.Tags != nil {
+			body.Tags = make([]string, len(in.Tags))
+			for i, val := range in.Tags {
+				body.Tags[i] = val
+			}
+		}
 		if in.NextRuns != nil {
 			body.NextRuns = make([]string, len(in.NextRuns))
 			for i, val := range in.NextRuns {
@@ -2091,6 +2167,12 @@ func ValidateJobValue(in *Job) error {
 			body.Groups = make([]string, len(in.Groups))
 			for i, val := range in.Groups {
 				body.Groups[i] = val
+			}
+		}
+		if in.Tags != nil {
+			body.Tags = make([]string, len(in.Tags))
+			for i, val := range in.Tags {
+				body.Tags[i] = val
 			}
 		}
 		if in.NextRuns != nil {
@@ -2168,6 +2250,12 @@ func DecodeJob(data []byte) (out *Job, err error) {
 			out.Groups = make([]string, len(body.Groups))
 			for i, val := range body.Groups {
 				out.Groups[i] = val
+			}
+		}
+		if body.Tags != nil {
+			out.Tags = make([]string, len(body.Tags))
+			for i, val := range body.Tags {
+				out.Tags[i] = val
 			}
 		}
 		if body.NextRuns != nil {
@@ -2319,6 +2407,14 @@ func EncodeJobList(in *JobList) ([]byte, error) {
 				body.FileErrors[i] = encodeFileErrorToFileErrorTransport(val)
 			}
 		}
+		body.Tags = make([]*jsonTagCountTransport, len(in.Tags))
+		for i, val := range in.Tags {
+			if val == nil {
+				body.Tags[i] = nil
+				continue
+			}
+			body.Tags[i] = encodeTagCountToTagCountTransport(val)
+		}
 	}
 	if err := validatejsonJobListTransport(body); err != nil {
 		return nil, fmt.Errorf("validate JobList JSON: %w", err)
@@ -2368,6 +2464,14 @@ func ValidateJobListValue(in *JobList) error {
 				}
 				body.FileErrors[i] = encodeFileErrorToFileErrorTransport(val)
 			}
+		}
+		body.Tags = make([]*jsonTagCountTransport, len(in.Tags))
+		for i, val := range in.Tags {
+			if val == nil {
+				body.Tags[i] = nil
+				continue
+			}
+			body.Tags[i] = encodeTagCountToTagCountTransport(val)
 		}
 	}
 	if err := validatejsonJobListTransport(body); err != nil {
@@ -2423,6 +2527,14 @@ func DecodeJobList(data []byte) (out *JobList, err error) {
 				out.FileErrors[i] = decodeFileErrorTransportToFileError(val)
 			}
 		}
+		out.Tags = make([]*TagCount, len(body.Tags))
+		for i, val := range body.Tags {
+			if val == nil {
+				out.Tags[i] = nil
+				continue
+			}
+			out.Tags[i] = decodeTagCountTransportToTagCount(val)
+		}
 	}
 	return out, nil
 }
@@ -2464,6 +2576,12 @@ func EncodeJobSpec(in *JobSpec) ([]byte, error) {
 			body.Groups = make([]string, len(in.Groups))
 			for i, val := range in.Groups {
 				body.Groups[i] = val
+			}
+		}
+		if in.Tags != nil {
+			body.Tags = make([]string, len(in.Tags))
+			for i, val := range in.Tags {
+				body.Tags[i] = val
 			}
 		}
 	}
@@ -2521,6 +2639,12 @@ func ValidateJobSpecValue(in *JobSpec) error {
 			body.Groups = make([]string, len(in.Groups))
 			for i, val := range in.Groups {
 				body.Groups[i] = val
+			}
+		}
+		if in.Tags != nil {
+			body.Tags = make([]string, len(in.Tags))
+			for i, val := range in.Tags {
+				body.Tags[i] = val
 			}
 		}
 	}
@@ -2588,6 +2712,12 @@ func DecodeJobSpec(data []byte) (out *JobSpec, err error) {
 			out.Groups = make([]string, len(body.Groups))
 			for i, val := range body.Groups {
 				out.Groups[i] = val
+			}
+		}
+		if body.Tags != nil {
+			out.Tags = make([]string, len(body.Tags))
+			for i, val := range body.Tags {
+				out.Tags[i] = val
 			}
 		}
 		if body.TimeoutMinutes == nil {
@@ -2689,7 +2819,7 @@ func DecodeRun(data []byte) (out *Run, err error) {
 	if err != nil {
 		return out, fmt.Errorf("decode Run JSON: %w", err)
 	}
-	if err := validateJobJSONValue5("", root, ""); err != nil {
+	if err := validateJobJSONValue6("", root, ""); err != nil {
 		return out, fmt.Errorf("decode Run JSON: %w", err)
 	}
 	var body *jsonRunTransport
@@ -2913,7 +3043,7 @@ func DecodeSchedule(data []byte) (out *Schedule, err error) {
 	if err != nil {
 		return out, fmt.Errorf("decode Schedule JSON: %w", err)
 	}
-	if err := validateJobJSONValue8("", root, ""); err != nil {
+	if err := validateJobJSONValue9("", root, ""); err != nil {
 		return out, fmt.Errorf("decode Schedule JSON: %w", err)
 	}
 	var body *jsonScheduleTransport
@@ -3272,6 +3402,88 @@ func DecodeStatus(data []byte) (out *Status, err error) {
 	return out, nil
 }
 
+// EncodeTagCount turns a service value into JSON using the field names in the Goa design.
+func EncodeTagCount(in *TagCount) ([]byte, error) {
+	if err := checkTagCountValue(in); err != nil {
+		return nil, fmt.Errorf("encode TagCount JSON: %w", err)
+	}
+	var body *jsonTagCountTransport
+	{
+		body = &jsonTagCountTransport{
+			Name: &in.Name,
+		}
+		jobs := jobListIntTransport(in.Jobs)
+		body.Jobs = &jobs
+	}
+	if err := validatejsonTagCountTransport(body); err != nil {
+		return nil, fmt.Errorf("validate TagCount JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode TagCount JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateTagCountValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateTagCountValue(in *TagCount) error {
+	if err := checkTagCountValue(in); err != nil {
+		return fmt.Errorf("validate TagCount value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "TagCount")
+	}
+
+	var body *jsonTagCountTransport
+	{
+		body = &jsonTagCountTransport{
+			Name: &in.Name,
+		}
+		jobs := jobListIntTransport(in.Jobs)
+		body.Jobs = &jobs
+	}
+	if err := validatejsonTagCountTransport(body); err != nil {
+		return fmt.Errorf("validate TagCount value: %w", err)
+	}
+	return nil
+}
+
+// DecodeTagCount checks JSON field names from the Goa design and returns a service value.
+func DecodeTagCount(data []byte) (out *TagCount, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode TagCount JSON: %w", err)
+	}
+	if err := validateJobListJSONValue6("", root, ""); err != nil {
+		return out, fmt.Errorf("decode TagCount JSON: %w", err)
+	}
+	var body *jsonTagCountTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode TagCount JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode TagCount JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode TagCount JSON after first value: %w", err)
+	}
+	if err := validatejsonTagCountTransport(body); err != nil {
+		return out, fmt.Errorf("validate TagCount JSON: %w", err)
+	}
+	{
+		out = &TagCount{
+			Name: *body.Name,
+			Jobs: int(*body.Jobs),
+		}
+	}
+	return out, nil
+}
+
 func decodeFileErrorTransportToFileError(v *jsonFileErrorTransport) *FileError {
 	res := &FileError{
 		Name:  *v.Name,
@@ -3338,6 +3550,12 @@ func decodeJobTransportToJob(v *jsonJobTransport) *Job {
 		res.Groups = make([]string, len(v.Groups))
 		for i, val := range v.Groups {
 			res.Groups[i] = val
+		}
+	}
+	if v.Tags != nil {
+		res.Tags = make([]string, len(v.Tags))
+		for i, val := range v.Tags {
+			res.Tags[i] = val
 		}
 	}
 	if v.NextRuns != nil {
@@ -3408,6 +3626,15 @@ func decodeStateCountsTransportToStateCounts(v *jsonStateCountsTransport) *State
 		Idle:    int(*v.Idle),
 		Paused:  int(*v.Paused),
 		Done:    int(*v.Done),
+	}
+
+	return res
+}
+
+func decodeTagCountTransportToTagCount(v *jsonTagCountTransport) *TagCount {
+	res := &TagCount{
+		Name: *v.Name,
+		Jobs: int(*v.Jobs),
 	}
 
 	return res
@@ -3485,6 +3712,12 @@ func encodeJobToJobTransport(v *Job) *jsonJobTransport {
 			res.Groups[i] = val
 		}
 	}
+	if v.Tags != nil {
+		res.Tags = make([]string, len(v.Tags))
+		for i, val := range v.Tags {
+			res.Tags[i] = val
+		}
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -3535,6 +3768,12 @@ func encodeJobToJobTransport2(v *Job) *jsonJobTransport {
 		res.Groups = make([]string, len(v.Groups))
 		for i, val := range v.Groups {
 			res.Groups[i] = val
+		}
+	}
+	if v.Tags != nil {
+		res.Tags = make([]string, len(v.Tags))
+		for i, val := range v.Tags {
+			res.Tags[i] = val
 		}
 	}
 	if v.NextRuns != nil {
@@ -3683,6 +3922,16 @@ func encodeStateCountsToStateCountsTransport(v *StateCounts) *jsonStateCountsTra
 	res.Paused = &paused
 	done := jobListIntTransport(v.Done)
 	res.Done = &done
+
+	return res
+}
+
+func encodeTagCountToTagCountTransport(v *TagCount) *jsonTagCountTransport {
+	res := &jsonTagCountTransport{
+		Name: &v.Name,
+	}
+	jobs := jobListIntTransport(v.Jobs)
+	res.Jobs = &jobs
 
 	return res
 }
@@ -4062,7 +4311,7 @@ func validateJobJSONValue(path string, value any, description string) error {
 				return err
 			}
 		case "enabled":
-			if err := validateJobJSONValue3(
+			if err := validateJobJSONValue4(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Whether the job runs on schedule; false while paused",
 			); err != nil {
@@ -4076,7 +4325,7 @@ func validateJobJSONValue(path string, value any, description string) error {
 				return err
 			}
 		case "groups":
-			if err := validateJobJSONValue4(
+			if err := validateJobJSONValue5(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
 			); err != nil {
@@ -4090,7 +4339,7 @@ func validateJobJSONValue(path string, value any, description string) error {
 				return err
 			}
 		case "last_run":
-			if err := validateJobJSONValue5(
+			if err := validateJobJSONValue6(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "The latest run; absent when the job never ran",
 			); err != nil {
@@ -4118,7 +4367,7 @@ func validateJobJSONValue(path string, value any, description string) error {
 				return err
 			}
 		case "next_runs":
-			if err := validateJobJSONValue7(
+			if err := validateJobJSONValue8(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "The next run times on schedule, up to 3; absent while paused",
 			); err != nil {
@@ -4146,7 +4395,7 @@ func validateJobJSONValue(path string, value any, description string) error {
 				return err
 			}
 		case "schedule":
-			if err := validateJobJSONValue8(
+			if err := validateJobJSONValue9(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
 			); err != nil {
@@ -4170,6 +4419,13 @@ func validateJobJSONValue(path string, value any, description string) error {
 			if err := validateFileErrorJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+			); err != nil {
+				return err
+			}
+		case "tags":
+			if err := validateJobJSONValue3(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
 			); err != nil {
 				return err
 			}
@@ -4231,6 +4487,7 @@ func validateJobJSONValue(path string, value any, description string) error {
 				"schedule_source",
 				"schedule_text",
 				"state",
+				"tags",
 				"timeout_minutes",
 				"updated_at",
 				"version",
@@ -4266,8 +4523,8 @@ func validateJobJSONValue2(path string, value any, description string) error {
 	return nil
 }
 
-// validateJobJSONValue3 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue3(path string, value any, description string) error {
+// validateJobJSONValue4 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobJSONValue4(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -4282,8 +4539,8 @@ func validateJobJSONValue3(path string, value any, description string) error {
 	return nil
 }
 
-// validateJobJSONValue4 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue4(path string, value any, description string) error {
+// validateJobJSONValue5 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobJSONValue5(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -4306,8 +4563,8 @@ func validateJobJSONValue4(path string, value any, description string) error {
 	return nil
 }
 
-// validateJobJSONValue5 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue5(path string, value any, description string) error {
+// validateJobJSONValue6 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobJSONValue6(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -4327,7 +4584,7 @@ func validateJobJSONValue5(path string, value any, description string) error {
 	for _, key := range keys {
 		switch key {
 		case "duration_sec":
-			if err := validateJobJSONValue6(
+			if err := validateJobJSONValue7(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "How long the run took, or has taken so far, in seconds",
 			); err != nil {
@@ -4355,7 +4612,7 @@ func validateJobJSONValue5(path string, value any, description string) error {
 				return err
 			}
 		case "id":
-			if err := validateJobJSONValue6(
+			if err := validateJobJSONValue7(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Run ID",
 			); err != nil {
@@ -4406,8 +4663,8 @@ func validateJobJSONValue5(path string, value any, description string) error {
 	return nil
 }
 
-// validateJobJSONValue6 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue6(path string, value any, description string) error {
+// validateJobJSONValue7 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobJSONValue7(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -4422,8 +4679,8 @@ func validateJobJSONValue6(path string, value any, description string) error {
 	return nil
 }
 
-// validateJobJSONValue7 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue7(path string, value any, description string) error {
+// validateJobJSONValue8 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobJSONValue8(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -4446,8 +4703,8 @@ func validateJobJSONValue7(path string, value any, description string) error {
 	return nil
 }
 
-// validateJobJSONValue8 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue8(path string, value any, description string) error {
+// validateJobJSONValue9 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobJSONValue9(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -4467,7 +4724,7 @@ func validateJobJSONValue8(path string, value any, description string) error {
 	for _, key := range keys {
 		switch key {
 		case "at":
-			if err := validateJobJSONValue9(
+			if err := validateJobJSONValue10(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
 			); err != nil {
@@ -4481,7 +4738,7 @@ func validateJobJSONValue8(path string, value any, description string) error {
 				return err
 			}
 		case "days":
-			if err := validateJobJSONValue10(
+			if err := validateJobJSONValue11(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "weekly: days of the week",
 			); err != nil {
@@ -4530,8 +4787,8 @@ func validateJobJSONValue8(path string, value any, description string) error {
 	return nil
 }
 
-// validateJobJSONValue9 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue9(path string, value any, description string) error {
+// validateJobJSONValue10 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobJSONValue10(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -4554,8 +4811,32 @@ func validateJobJSONValue9(path string, value any, description string) error {
 	return nil
 }
 
-// validateJobJSONValue10 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue10(path string, value any, description string) error {
+// validateJobJSONValue11 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobJSONValue11(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateFileErrorJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateJobJSONValue3 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobJSONValue3(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -4639,7 +4920,7 @@ func validateJobDetailJSONValue2(path string, value any, description string) err
 		if item == nil {
 			continue
 		}
-		if err := validateJobJSONValue5(
+		if err := validateJobJSONValue6(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -4690,10 +4971,17 @@ func validateJobListJSONValue(path string, value any, description string) error 
 			); err != nil {
 				return err
 			}
+		case "tags":
+			if err := validateJobListJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The tags of all jobs, by name, with the number of jobs that have each",
+			); err != nil {
+				return err
+			}
 		case "total":
 			if err := validateGroupJSONValue2(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Number of jobs that match the state filter, on all pages",
+				typed[key], "Number of jobs that match the filters, on all pages",
 			); err != nil {
 				return err
 			}
@@ -4702,6 +4990,7 @@ func validateJobListJSONValue(path string, value any, description string) error 
 				"counts",
 				"file_errors",
 				"jobs",
+				"tags",
 				"total",
 			})
 		}
@@ -4847,6 +5136,77 @@ func validateJobListJSONValue4(path string, value any, description string) error
 	return nil
 }
 
+// validateJobListJSONValue5 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobListJSONValue5(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if item == nil {
+			continue
+		}
+		if err := validateJobListJSONValue6(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateJobListJSONValue6 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobListJSONValue6(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "jobs":
+			if err := validateGroupJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of jobs with the tag",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateFileErrorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Tag",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"jobs",
+				"name",
+			})
+		}
+	}
+	return nil
+}
+
 // validateJobSpecJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
 func validateJobSpecJSONValue(path string, value any, description string) error {
 	field := path
@@ -4924,7 +5284,7 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 				return err
 			}
 		case "paused":
-			if err := validateJobJSONValue3(
+			if err := validateJobJSONValue4(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Create the job paused",
 			); err != nil {
@@ -4945,9 +5305,16 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 				return err
 			}
 		case "schedule":
-			if err := validateJobJSONValue8(
+			if err := validateJobJSONValue9(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+			); err != nil {
+				return err
+			}
+		case "tags":
+			if err := validateJobSpecJSONValue4(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
 			); err != nil {
 				return err
 			}
@@ -4986,6 +5353,7 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 				"permission_mode",
 				"prompt",
 				"schedule",
+				"tags",
 				"timeout_minutes",
 				"weight",
 				"workdir",
@@ -5043,6 +5411,30 @@ func validateJobSpecJSONValue3(path string, value any, description string) error
 	return nil
 }
 
+// validateJobSpecJSONValue4 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobSpecJSONValue4(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateFileErrorJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // validateRunLogJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
 func validateRunLogJSONValue(path string, value any, description string) error {
 	field := path
@@ -5078,14 +5470,14 @@ func validateRunLogJSONValue(path string, value any, description string) error {
 				return err
 			}
 		case "run":
-			if err := validateJobJSONValue5(
+			if err := validateJobJSONValue6(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "The run",
 			); err != nil {
 				return err
 			}
 		case "truncated":
-			if err := validateJobJSONValue3(
+			if err := validateJobJSONValue4(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Whether only the tail of the output is included",
 			); err != nil {
@@ -5131,7 +5523,7 @@ func validateSchedulePreviewJSONValue(path string, value any, description string
 				return err
 			}
 		case "schedule":
-			if err := validateJobJSONValue8(
+			if err := validateJobJSONValue9(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "The schedule in canonical form",
 			); err != nil {
@@ -5626,6 +6018,13 @@ func checkJobJobValue(in *Job, field string, active map[any]bool) error {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "groups", false), strconv.Itoa(index1), true))
 			}
 		}
+		for index1, item1 := range in.Tags {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "tags", false), strconv.Itoa(index1), true))
+			}
+		}
 		if !utf8.ValidString(string(in.ScheduleText)) {
 			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "schedule_text", false))
 		}
@@ -5841,6 +6240,13 @@ func checkJobListJobListValue(in *JobList, field string, active map[any]bool) er
 				return err
 			}
 		}
+		for index1, item1 := range in.Tags {
+			_ = index1
+			_ = item1
+			if err := checkJobListTagCountValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "tags", false), strconv.Itoa(index1), true), active); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
@@ -5856,6 +6262,24 @@ func checkJobListStateCountsValue(in *StateCounts, field string, active map[any]
 	active[in] = true
 	defer delete(active, in)
 	if in != nil {
+	}
+	return nil
+}
+
+// checkJobListTagCountValue checks one generated value on the active path.
+func checkJobListTagCountValue(in *TagCount, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.Name)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "name", false))
+		}
 	}
 	return nil
 }
@@ -5932,6 +6356,13 @@ func checkJobSpecJobSpecValue(in *JobSpec, field string, active map[any]bool) er
 			_ = item1
 			if !utf8.ValidString(string(item1)) {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "groups", false), strconv.Itoa(index1), true))
+			}
+		}
+		for index1, item1 := range in.Tags {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "tags", false), strconv.Itoa(index1), true))
 			}
 		}
 		if !utf8.ValidString(string(in.CatchUp)) {
@@ -6085,6 +6516,18 @@ func checkStatusStatusValue(in *Status, field string, active map[any]bool) error
 		if !utf8.ValidString(string(in.Home)) {
 			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "home", false))
 		}
+	}
+	return nil
+}
+
+// checkTagCountValue checks text and cycles before conversion.
+func checkTagCountValue(in *TagCount) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkJobListTagCountValue(in, "$", active); err != nil {
+		return err
 	}
 	return nil
 }

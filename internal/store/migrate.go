@@ -17,7 +17,8 @@ import (
 //	   again.
 //	3: groups (the index of the group files), jobs.groups and jobs.weight,
 //	   and runs.queued_at for the runs that wait for their groups.
-const schemaVersion = 3
+//	4: jobs.tags.
+const schemaVersion = 4
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -61,6 +62,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 	timeout_sec     INTEGER NOT NULL,
 	catch_up        TEXT NOT NULL,
 	groups          TEXT NOT NULL DEFAULT '[]',
+	tags            TEXT NOT NULL DEFAULT '[]',
 	weight          INTEGER NOT NULL DEFAULT 1,
 	file_path       TEXT NOT NULL,
 	file_hash       TEXT NOT NULL,
@@ -126,6 +128,7 @@ var upgrades = map[int]string{
 			max_concurrent INTEGER NOT NULL,
 			file_hash      TEXT NOT NULL
 		);`,
+	3: `ALTER TABLE jobs ADD COLUMN tags TEXT NOT NULL DEFAULT '[]';`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -213,7 +216,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', 1, '',
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

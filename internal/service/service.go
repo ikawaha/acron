@@ -98,6 +98,7 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		TimeoutSec:     p.TimeoutMinutes * 60,
 		CatchUp:        p.CatchUp,
 		Groups:         p.Groups,
+		Tags:           p.Tags,
 		Weight:         p.Weight,
 		Enabled:        !p.Paused,
 	}
@@ -154,6 +155,9 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	}
 	if p.Weight != nil {
 		j.Weight = *p.Weight
+	}
+	if p.Tags != nil {
+		j.Tags = p.Tags
 	}
 	if err := catalog.Validate(j); err != nil {
 		return nil, genjobs.MakeBadRequest(err)

@@ -335,6 +335,36 @@ paths:
                   example:
                     - done
                     - idle
+                - name: tag
+                  in: query
+                  description: List only the jobs that have all these tags
+                  allowEmptyValue: true
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                        example: Cum praesentium velit cupiditate.
+                    description: List only the jobs that have all these tags
+                    example:
+                        - Cum praesentium velit cupiditate.
+                        - Quia sit ut.
+                        - Ut dicta aliquam id qui sint excepturi.
+                        - Aut doloribus delectus dicta deserunt rerum.
+                  example:
+                    - Cum praesentium velit cupiditate.
+                    - Quia sit ut.
+                    - Ut dicta aliquam id qui sint excepturi.
+                    - Aut doloribus delectus dicta deserunt rerum.
+                - name: group
+                  in: query
+                  description: List only the jobs in this group
+                  allowEmptyValue: true
+                  schema:
+                    type: string
+                    description: List only the jobs in this group
+                    example: example-api
+                    pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+                  example: example-api
                 - name: limit
                   in: query
                   description: Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise
@@ -433,6 +463,9 @@ paths:
                                       schedule_source: 0 9 * * 1-5
                                       schedule_text: weekdays at 9:00
                                       state: ok
+                                      tags:
+                                        - backup
+                                        - example
                                       timeout_minutes: 4687513089098801883
                                       updated_at: "2026-11-26T09:00:00+09:00"
                                       version: Voluptas quia.
@@ -486,11 +519,19 @@ paths:
                                       schedule_source: 0 9 * * 1-5
                                       schedule_text: weekdays at 9:00
                                       state: ok
+                                      tags:
+                                        - backup
+                                        - example
                                       timeout_minutes: 4687513089098801883
                                       updated_at: "2026-11-26T09:00:00+09:00"
                                       version: Voluptas quia.
                                       weight: 5914844731386143583
                                       workdir: /Users/me/src/project
+                                tags:
+                                    - jobs: 2622487477468700416
+                                      name: Corrupti molestiae ut accusamus quisquam qui et.
+                                    - jobs: 2622487477468700416
+                                      name: Corrupti molestiae ut accusamus quisquam qui et.
                                 total: 256239016215447187
         post:
             tags:
@@ -534,6 +575,9 @@ paths:
                                 interval: 30m
                                 timezone: Asia/Tokyo
                                 type: weekdays
+                            tags:
+                                - backup
+                                - example
                             timeout_minutes: 2
                             weight: 4565827898050561357
                             workdir: /Users/me/src/project
@@ -594,6 +638,9 @@ paths:
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
                                 state: idle
+                                tags:
+                                    - backup
+                                    - example
                                 timeout_minutes: 3766395050926085459
                                 updated_at: "2026-11-26T09:00:00+09:00"
                                 version: Qui sequi voluptatem est.
@@ -746,6 +793,9 @@ paths:
                                     schedule_source: 0 9 * * 1-5
                                     schedule_text: weekdays at 9:00
                                     state: ok
+                                    tags:
+                                        - backup
+                                        - example
                                     timeout_minutes: 4687513089098801883
                                     updated_at: "2026-11-26T09:00:00+09:00"
                                     version: Voluptas quia.
@@ -853,6 +903,11 @@ paths:
                                 interval: 30m
                                 timezone: Asia/Tokyo
                                 type: weekdays
+                            tags:
+                                - Quo consequatur reprehenderit expedita enim.
+                                - Autem voluptatem voluptatibus vitae sed.
+                                - Aut omnis.
+                                - Dolore earum iste ipsa.
                             timeout_minutes: 1121
                             version: Explicabo quasi.
                             weight: 5139969022670935866
@@ -913,6 +968,9 @@ paths:
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
                                 state: ok
+                                tags:
+                                    - backup
+                                    - example
                                 timeout_minutes: 1469383393682410142
                                 updated_at: "2026-11-26T09:00:00+09:00"
                                 version: Quasi hic eos architecto nemo quia quia.
@@ -1153,6 +1211,9 @@ paths:
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
                                 state: paused
+                                tags:
+                                    - backup
+                                    - example
                                 timeout_minutes: 6252624061256766772
                                 updated_at: "2026-11-26T09:00:00+09:00"
                                 version: Incidunt et ut veniam ut.
@@ -1248,6 +1309,9 @@ paths:
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
                                 state: queued
+                                tags:
+                                    - backup
+                                    - example
                                 timeout_minutes: 9108436618021337743
                                 updated_at: "2026-11-26T09:00:00+09:00"
                                 version: Consequatur quae culpa doloribus aut aperiam corrupti.
@@ -1794,6 +1858,15 @@ components:
                         - idle
                         - paused
                         - done
+                tags:
+                    type: array
+                    items:
+                        type: string
+                        example: Temporibus est sed laboriosam aut est aliquam.
+                    description: Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs
+                    example:
+                        - backup
+                        - example
                 timeout_minutes:
                     type: integer
                     description: Stop the run after this many minutes
@@ -1866,6 +1939,9 @@ components:
                 schedule_source: 0 9 * * 1-5
                 schedule_text: weekdays at 9:00
                 state: ok
+                tags:
+                    - backup
+                    - example
                 timeout_minutes: 4687513089098801883
                 updated_at: "2026-11-26T09:00:00+09:00"
                 version: Voluptas quia.
@@ -1982,6 +2058,9 @@ components:
                     schedule_source: 0 9 * * 1-5
                     schedule_text: weekdays at 9:00
                     state: ok
+                    tags:
+                        - backup
+                        - example
                     timeout_minutes: 4687513089098801883
                     updated_at: "2026-11-26T09:00:00+09:00"
                     version: Voluptas quia.
@@ -2100,6 +2179,9 @@ components:
                           schedule_source: 0 9 * * 1-5
                           schedule_text: weekdays at 9:00
                           state: ok
+                          tags:
+                            - backup
+                            - example
                           timeout_minutes: 4687513089098801883
                           updated_at: "2026-11-26T09:00:00+09:00"
                           version: Voluptas quia.
@@ -2153,14 +2235,27 @@ components:
                           schedule_source: 0 9 * * 1-5
                           schedule_text: weekdays at 9:00
                           state: ok
+                          tags:
+                            - backup
+                            - example
                           timeout_minutes: 4687513089098801883
                           updated_at: "2026-11-26T09:00:00+09:00"
                           version: Voluptas quia.
                           weight: 5914844731386143583
                           workdir: /Users/me/src/project
+                tags:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/TagCount'
+                    description: The tags of all jobs, by name, with the number of jobs that have each
+                    example:
+                        - jobs: 2622487477468700416
+                          name: Corrupti molestiae ut accusamus quisquam qui et.
+                        - jobs: 2622487477468700416
+                          name: Corrupti molestiae ut accusamus quisquam qui et.
                 total:
                     type: integer
-                    description: Number of jobs that match the state filter, on all pages
+                    description: Number of jobs that match the filters, on all pages
                     example: 256239016215447187
                     format: int64
             example:
@@ -2230,6 +2325,9 @@ components:
                       schedule_source: 0 9 * * 1-5
                       schedule_text: weekdays at 9:00
                       state: ok
+                      tags:
+                        - backup
+                        - example
                       timeout_minutes: 4687513089098801883
                       updated_at: "2026-11-26T09:00:00+09:00"
                       version: Voluptas quia.
@@ -2283,16 +2381,25 @@ components:
                       schedule_source: 0 9 * * 1-5
                       schedule_text: weekdays at 9:00
                       state: ok
+                      tags:
+                        - backup
+                        - example
                       timeout_minutes: 4687513089098801883
                       updated_at: "2026-11-26T09:00:00+09:00"
                       version: Voluptas quia.
                       weight: 5914844731386143583
                       workdir: /Users/me/src/project
+                tags:
+                    - jobs: 2622487477468700416
+                      name: Corrupti molestiae ut accusamus quisquam qui et.
+                    - jobs: 2622487477468700416
+                      name: Corrupti molestiae ut accusamus quisquam qui et.
                 total: 256239016215447187
             required:
                 - jobs
                 - total
                 - counts
+                - tags
         JobSpec:
             type: object
             properties:
@@ -2363,6 +2470,15 @@ components:
                     example: Aperiam eius iusto et tempore.
                 schedule:
                     $ref: '#/components/schemas/Schedule'
+                tags:
+                    type: array
+                    items:
+                        type: string
+                        example: Temporibus quas officia nulla rerum.
+                    description: Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs
+                    example:
+                        - backup
+                        - example
                 timeout_minutes:
                     type: integer
                     description: Stop the run after this many minutes
@@ -2412,6 +2528,9 @@ components:
                     interval: 30m
                     timezone: Asia/Tokyo
                     type: weekdays
+                tags:
+                    - backup
+                    - example
                 timeout_minutes: 2
                 weight: 4565827898050561357
                 workdir: /Users/me/src/project
@@ -2752,6 +2871,24 @@ components:
                 - running
                 - failing
                 - paused
+        TagCount:
+            type: object
+            properties:
+                jobs:
+                    type: integer
+                    description: Number of jobs with the tag
+                    example: 2622487477468700416
+                    format: int64
+                name:
+                    type: string
+                    description: Tag
+                    example: Corrupti molestiae ut accusamus quisquam qui et.
+            example:
+                jobs: 2622487477468700416
+                name: Corrupti molestiae ut accusamus quisquam qui et.
+            required:
+                - name
+                - jobs
         UpdateGroupRequestBody:
             type: object
             properties:
@@ -2828,6 +2965,17 @@ components:
                     example: Distinctio dolor similique laborum ab.
                 schedule:
                     $ref: '#/components/schemas/Schedule'
+                tags:
+                    type: array
+                    items:
+                        type: string
+                        example: Quo consequatur reprehenderit expedita enim.
+                    description: Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs. Replaces the list; an empty list clears it
+                    example:
+                        - Quo consequatur reprehenderit expedita enim.
+                        - Autem voluptatem voluptatibus vitae sed.
+                        - Aut omnis.
+                        - Dolore earum iste ipsa.
                 timeout_minutes:
                     type: integer
                     description: Stop the run after this many minutes
@@ -2878,6 +3026,11 @@ components:
                     interval: 30m
                     timezone: Asia/Tokyo
                     type: weekdays
+                tags:
+                    - Quo consequatur reprehenderit expedita enim.
+                    - Autem voluptatem voluptatibus vitae sed.
+                    - Aut omnis.
+                    - Dolore earum iste ipsa.
                 timeout_minutes: 1121
                 version: Explicabo quasi.
                 weight: 5139969022670935866

@@ -36,7 +36,7 @@ func (s *Service) List(ctx context.Context, p *genjobs.ListPayload) (*genjobs.Jo
 	if err != nil {
 		return nil, err
 	}
-	res := &genjobs.JobList{Counts: countStates(all)}
+	res := &genjobs.JobList{Counts: countStates(all), Tags: countTags(all)}
 	ferrs, err := s.store.FileErrors(ctx)
 	if err != nil {
 		return nil, err
@@ -47,10 +47,17 @@ func (s *Service) List(ctx context.Context, p *genjobs.ListPayload) (*genjobs.Jo
 		})
 	}
 
-	jobs := all
-	if len(p.State) > 0 {
-		jobs = slices.DeleteFunc(slices.Clone(all), func(j *genjobs.Job) bool { return !slices.Contains(p.State, j.State) })
-	}
+	jobs := slices.DeleteFunc(slices.Clone(all), func(j *genjobs.Job) bool {
+		if len(p.State) > 0 && !slices.Contains(p.State, j.State) {
+			return true
+		}
+		for _, t := range p.Tag {
+			if !slices.Contains(j.Tags, t) {
+				return true // all the tags are needed
+			}
+		}
+		return p.Group != nil && !slices.Contains(j.Groups, *p.Group)
+	})
 	sortJobs(jobs, p.Sort, p.Order)
 	res.Total = len(jobs)
 
@@ -65,6 +72,22 @@ func (s *Service) List(ctx context.Context, p *genjobs.ListPayload) (*genjobs.Jo
 	end := min(start+limit, len(jobs))
 	res.Jobs = jobs[start:end]
 	return res, nil
+}
+
+// countTags counts the jobs that have each tag, by tag.
+func countTags(jobs []*genjobs.Job) []*genjobs.TagCount {
+	n := map[string]int{}
+	for _, j := range jobs {
+		for _, t := range j.Tags {
+			n[t]++
+		}
+	}
+	res := make([]*genjobs.TagCount, 0, len(n))
+	for t, c := range n {
+		res = append(res, &genjobs.TagCount{Name: t, Jobs: c})
+	}
+	slices.SortFunc(res, func(a, b *genjobs.TagCount) int { return cmp.Compare(a.Name, b.Name) })
+	return res
 }
 
 // allJobs loads every job with its state and latest run, by name.

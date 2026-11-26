@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"slices"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -59,9 +60,15 @@ func cmdList(cfg *config.Config, args []string) error {
 	fs := flag.NewFlagSet("ls", flag.ContinueOnError)
 	sort := fs.String("sort", "state", "order: state, name, next_run or last_run")
 	desc := fs.Bool("r", false, "reverse the order")
-	state := fs.String("state", "", "list only these states, comma separated (failing,running,ok,idle,paused,done)")
+	state := fs.String("state", "", "list only these states, comma separated (failing,running,queued,ok,idle,paused,done)")
+	tag := fs.String("tag", "", "list only the jobs with all these tags, comma separated")
+	group := fs.String("group", "", "list only the jobs in this group")
+	by := fs.String("by", "", "group: list the jobs under each of their groups")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if *by != "" && *by != "group" {
+		return fmt.Errorf("-by %q: use -by group", *by)
 	}
 	c, err := newClient(cfg)
 	if err != nil {
@@ -75,13 +82,68 @@ func cmdList(cfg *config.Config, args []string) error {
 	if *state != "" {
 		p.State = strings.Split(*state, ",")
 	}
+	if *tag != "" {
+		p.Tag = strings.Split(*tag, ",")
+	}
+	if *group != "" {
+		p.Group = group
+	}
 	jobs, ferrs, err := listAll(c, p)
 	if err != nil {
 		return explain(err)
 	}
-	printJobs(jobs)
+	if *by == "group" {
+		groups, err := c.ListGroups(context.Background())
+		if err != nil {
+			return explain(err)
+		}
+		printByGroup(jobs, groups)
+	} else {
+		printJobs(jobs)
+	}
 	printFileErrors(ferrs)
 	return nil
+}
+
+// printByGroup lists the jobs under each of their groups, in the order of
+// the list; a job in two groups is under both.
+func printByGroup(jobs []*genjobs.Job, groups *genjobs.GroupList) {
+	var none []*genjobs.Job
+	in := map[string][]*genjobs.Job{}
+	for _, j := range jobs {
+		if len(j.Groups) == 0 {
+			none = append(none, j)
+		}
+		for _, g := range j.Groups {
+			in[g] = append(in[g], j)
+		}
+	}
+	first := true
+	section := func(title string, js []*genjobs.Job) {
+		if len(js) == 0 {
+			return
+		}
+		if !first {
+			fmt.Println()
+		}
+		first = false
+		fmt.Println(title)
+		printJobs(js)
+	}
+	for _, g := range groups.Groups {
+		title := fmt.Sprintf("== %s (%d/%d slots in use", g.Name, g.InUse, g.MaxConcurrent)
+		if len(g.Waiting) > 0 {
+			title += fmt.Sprintf(", %d waiting", len(g.Waiting))
+		}
+		section(title+")", in[g.Name])
+	}
+	for _, name := range groups.Undefined {
+		section("== "+name+" (not defined: its jobs wait until it is)", in[name])
+	}
+	section("== no group", none)
+	if first {
+		fmt.Println("no jobs")
+	}
 }
 
 // listAll reads every page of the list, with the job files that cannot be used.
@@ -138,7 +200,11 @@ func printJobs(jobs []*genjobs.Job) {
 		fmt.Println("no jobs")
 		return
 	}
+	tagged := slices.ContainsFunc(jobs, func(j *genjobs.Job) bool { return len(j.Tags) > 0 })
 	rows := [][]string{{"STATE", "NAME", "SCHEDULE", "NEXT", "LAST"}}
+	if tagged {
+		rows[0] = append(rows[0], "TAGS")
+	}
 	for _, j := range jobs {
 		next := "-"
 		if j.NextRunAt != nil {
@@ -148,7 +214,11 @@ func printJobs(jobs []*genjobs.Job) {
 		if j.LastRun != nil {
 			last = j.LastRun.Status + " " + shortTime(j.LastRun.StartedAt)
 		}
-		rows = append(rows, []string{j.State, j.Name, j.ScheduleText, next, last})
+		row := []string{j.State, j.Name, j.ScheduleText, next, last}
+		if tagged {
+			row = append(row, strings.Join(j.Tags, ","))
+		}
+		rows = append(rows, row)
 	}
 	printTable(rows)
 }
@@ -256,6 +326,9 @@ func cmdShow(cfg *config.Config, args []string) error {
 	}
 	if len(j.Groups) > 0 {
 		fmt.Fprintf(w, "groups\t%s (weight %d)\n", strings.Join(j.Groups, ", "), j.Weight)
+	}
+	if len(j.Tags) > 0 {
+		fmt.Fprintf(w, "tags\t%s\n", strings.Join(j.Tags, ", "))
 	}
 	fmt.Fprintf(w, "kind\t%s\n", j.Kind)
 	fmt.Fprintf(w, "workdir\t%s\n", j.Workdir)

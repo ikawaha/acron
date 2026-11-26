@@ -38,6 +38,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, ferrs map[string]store.Fi
 		TimeoutMinutes: j.TimeoutSec / 60,
 		CatchUp:        j.CatchUp,
 		Groups:         j.Groups,
+		Tags:           j.Tags,
 		Weight:         max(j.Weight, 1),
 		Enabled:        j.Enabled,
 		State:          s.state(j, last),

@@ -77,6 +77,7 @@ var JobTrait = func() {
 	Attribute("permission_mode", String, permissionModeDesc)
 	Attribute("model", String, modelDesc)
 	Attribute("groups", ArrayOf(String, groupNameDSL), groupsDesc)
+	Attribute("tags", ArrayOf(String), tagsDesc, func() { Example([]string{"backup", "example"}) })
 }
 
 // Job is a job as shown to clients.
@@ -125,9 +126,15 @@ var JobSpec = Type("JobSpec", func() {
 
 var JobList = Type("JobList", func() {
 	RequiredAttribute("jobs", ArrayOf(Job), "Jobs on this page, in the order asked for")
-	RequiredAttribute("total", Int, "Number of jobs that match the state filter, on all pages")
+	RequiredAttribute("total", Int, "Number of jobs that match the filters, on all pages")
 	RequiredAttribute("counts", StateCounts, "Number of jobs in each state, without the filter")
 	Attribute("file_errors", ArrayOf(FileError), "Job files that cannot be used, on every page; absent when there are none")
+	RequiredAttribute("tags", ArrayOf(TagCount), "The tags of all jobs, by name, with the number of jobs that have each")
+})
+
+var TagCount = Type("TagCount", func() {
+	RequiredAttribute("name", String, "Tag")
+	RequiredAttribute("jobs", Int, "Number of jobs with the tag")
 })
 
 // FileError is a job file that cannot be used.
@@ -227,6 +234,8 @@ var _ = Service("jobs", func() {
 				Enum("asc", "desc")
 			})
 			Attribute("state", ArrayOf(String, stateDSL), "List only the jobs in these states, e.g. [\"failing\"]")
+			Attribute("tag", ArrayOf(String), "List only the jobs that have all these tags")
+			Attribute("group", String, "List only the jobs in this group", groupNameDSL)
 			Attribute("limit", Int, "Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise", func() {
 				Minimum(1)
 				Maximum(500)
@@ -242,10 +251,12 @@ var _ = Service("jobs", func() {
 			Param("sort")
 			Param("order")
 			Param("state")
+			Param("tag")
+			Param("group")
 			Param("limit")
 			Param("offset")
 		})
-		Tool("list_jobs", "List the scheduled jobs with their state, next run and latest run, the ones that need attention (failing, running) first. Use it to see what runs, and to find jobs that fail or stopped; filter with state, and page with limit and offset (total tells how many there are)", func() {
+		Tool("list_jobs", "List the scheduled jobs with their state, next run and latest run, the ones that need attention (failing, running) first. Use it to see what runs, and to find jobs that fail or stopped; filter with state, tag and group, and page with limit and offset (total tells how many there are)", func() {
 			ReadOnlyHint(true)
 			OpenWorldHint(false)
 		})
@@ -309,6 +320,7 @@ var _ = Service("jobs", func() {
 			Attribute("catch_up", String, catchUpDesc, catchUpDSL)
 			Attribute("groups", ArrayOf(String, groupNameDSL), groupsDesc+". Replaces the list; an empty list takes the job out of all groups")
 			Attribute("weight", Int, weightDesc, func() { Minimum(1) })
+			Attribute("tags", ArrayOf(String), tagsDesc+". Replaces the list; an empty list clears it")
 		})
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")

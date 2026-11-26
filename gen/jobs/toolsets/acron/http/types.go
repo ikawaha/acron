@@ -86,6 +86,10 @@ type (
 		// Groups the job is in, e.g. the server it calls: a run waits until it can
 		// take weight slots in each of them
 		Groups []string `json:"groups,omitempty"`
+		// Labels to find the job by, such as backup or a project; each 1 to 64
+		// characters of any script, without spaces or commas. They do not change how
+		// the job runs
+		Tags []string `json:"tags,omitempty"`
 		// Stop the run after this many minutes
 		TimeoutMinutes *int `json:"timeout_minutes,omitempty"`
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -132,6 +136,10 @@ type (
 		// Groups the job is in, e.g. the server it calls: a run waits until it can
 		// take weight slots in each of them
 		Groups []string `json:"groups,omitempty"`
+		// Labels to find the job by, such as backup or a project; each 1 to 64
+		// characters of any script, without spaces or commas. They do not change how
+		// the job runs
+		Tags []string `json:"tags,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -294,6 +302,10 @@ type (
 		Order *string `json:"order,omitempty"`
 		// List only the jobs in these states, e.g. ["failing"]
 		State []string `json:"state,omitempty"`
+		// List only the jobs that have all these tags
+		Tag []string `json:"tag,omitempty"`
+		// List only the jobs in this group
+		Group *string `json:"group,omitempty"`
 		// Maximum number of jobs to return; by default 20 for MCP clients and 100
 		// otherwise
 		Limit *int `json:"limit,omitempty"`
@@ -307,12 +319,14 @@ type (
 	ListJobsResultTransport struct {
 		// Jobs on this page, in the order asked for
 		Jobs []*JobTransport `json:"jobs"`
-		// Number of jobs that match the state filter, on all pages
+		// Number of jobs that match the filters, on all pages
 		Total *int `json:"total"`
 		// Number of jobs in each state, without the filter
 		Counts *StateCountsTransport `json:"counts"`
 		// Job files that cannot be used, on every page; absent when there are none
 		FileErrors []*FileErrorTransport `json:"file_errors,omitempty"`
+		// The tags of all jobs, by name, with the number of jobs that have each
+		Tags []*TagCountTransport `json:"tags"`
 	}
 	// PauseJobPayloadTransport is the internal JSON transport type for PauseJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -358,6 +372,10 @@ type (
 		// Groups the job is in, e.g. the server it calls: a run waits until it can
 		// take weight slots in each of them
 		Groups []string `json:"groups,omitempty"`
+		// Labels to find the job by, such as backup or a project; each 1 to 64
+		// characters of any script, without spaces or commas. They do not change how
+		// the job runs
+		Tags []string `json:"tags,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -441,6 +459,10 @@ type (
 		// Groups the job is in, e.g. the server it calls: a run waits until it can
 		// take weight slots in each of them
 		Groups []string `json:"groups,omitempty"`
+		// Labels to find the job by, such as backup or a project; each 1 to 64
+		// characters of any script, without spaces or commas. They do not change how
+		// the job runs
+		Tags []string `json:"tags,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -602,6 +624,10 @@ type (
 		Groups []string `json:"groups,omitempty"`
 		// Number of slots a run takes in each group of the job; give a heavy job more
 		Weight *int `json:"weight,omitempty"`
+		// Labels to find the job by, such as backup or a project; each 1 to 64
+		// characters of any script, without spaces or commas. They do not change how
+		// the job runs. Replaces the list; an empty list clears it
+		Tags []string `json:"tags,omitempty"`
 	}
 	// UpdateJobResultTransport is the internal JSON transport type for UpdateJobResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -639,6 +665,10 @@ type (
 		// Groups the job is in, e.g. the server it calls: a run waits until it can
 		// take weight slots in each of them
 		Groups []string `json:"groups,omitempty"`
+		// Labels to find the job by, such as backup or a project; each 1 to 64
+		// characters of any script, without spaces or commas. They do not change how
+		// the job runs
+		Tags []string `json:"tags,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -749,6 +779,10 @@ type (
 		// Groups the job is in, e.g. the server it calls: a run waits until it can
 		// take weight slots in each of them
 		Groups []string `json:"groups,omitempty"`
+		// Labels to find the job by, such as backup or a project; each 1 to 64
+		// characters of any script, without spaces or commas. They do not change how
+		// the job runs
+		Tags []string `json:"tags,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -864,5 +898,15 @@ type (
 		Paused *int `json:"paused"`
 		// Jobs with a once schedule whose last run succeeded
 		Done *int `json:"done"`
+	}
+	// TagCountTransport is the internal JSON transport type for TagCountTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	TagCountTransport struct {
+		// Tag
+		Name *string `json:"name"`
+		// Number of jobs with the tag
+		Jobs *int `json:"jobs"`
 	}
 )

@@ -55,6 +55,17 @@
   .groups tbody tr { cursor: default; }
   .groups tbody tr:hover { background: none; }
   .queue-reason { color: var(--queue); }
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .chip { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; }
+  .chip.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .chip b { font-weight: 600; margin-left: 3px; }
+  .filters .toggle { margin-left: auto; color: var(--muted); }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+  .tag { font-size: 11px; padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--muted); }
+  tr.section td { background: color-mix(in srgb, var(--text) 4%, transparent); font-size: 12px; color: var(--muted); padding: 6px 12px; cursor: default; }
+  tr.section b { color: var(--text); }
+  .groups tbody tr[data-group] { cursor: pointer; }
+  .groups tbody tr[data-group]:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
   .s-done .dot { background: transparent; border: 2px solid var(--ok); }
   .nowrap { white-space: nowrap; }
   tr.done-row { opacity: .7; }
@@ -107,6 +118,22 @@ let showDone = false;
 let editing = null;
 // The groups of jobs, with their slots and the jobs that wait.
 let groups = { groups: [], undefined: [] };
+// Filters of the list and the grouped view, kept in the browser.
+let tagFilter = [], groupFilter = null, byGroup = false, tagCounts = [];
+try {
+  tagFilter = JSON.parse(localStorage.getItem("acron.tags") || "[]");
+  groupFilter = localStorage.getItem("acron.group") || null;
+  byGroup = localStorage.getItem("acron.byGroup") === "1";
+} catch {}
+function saveFilters() {
+  try {
+    localStorage.setItem("acron.tags", JSON.stringify(tagFilter));
+    groupFilter ? localStorage.setItem("acron.group", groupFilter) : localStorage.removeItem("acron.group");
+    localStorage.setItem("acron.byGroup", byGroup ? "1" : "0");
+  } catch {}
+}
+// In the grouped view, the list is not paged: it shows all jobs, up to this many.
+const groupedLimit = 500;
 // The server sorts and pages the list; the dashboard only asks.
 const pageSize = 50;
 let sort = { key: "state", desc: null }, page = 0, total = 0, counts = {}, fileErrors = [];
@@ -164,13 +191,20 @@ async function refresh() {
   // Rendering would replace the form being filled in.
   if (editing) return;
   try {
-    const q = new URLSearchParams({ sort: sort.key, limit: pageSize, offset: page * pageSize });
+    const q = byGroup ? new URLSearchParams({ sort: sort.key, limit: groupedLimit, offset: 0 })
+      : new URLSearchParams({ sort: sort.key, limit: pageSize, offset: page * pageSize });
+    tagFilter.forEach(t => q.append("tag", t));
+    if (groupFilter) q.set("group", groupFilter);
     if (sort.desc !== null) q.set("order", sort.desc ? "desc" : "asc");
     if (!showDone) ["failing", "running", "queued", "ok", "idle", "paused"].forEach(st => q.append("state", st));
     const [res, gl] = await Promise.all([api(`/api/jobs?${q}`), api("/api/groups")]);
     groups = gl;
     if (page > 0 && res.jobs.length === 0 && res.total > 0) { page = Math.floor((res.total - 1) / pageSize); return refresh(); }
     jobs = res.jobs; total = res.total; counts = res.counts; fileErrors = res.file_errors || [];
+    tagCounts = res.tags || [];
+    // A tag no job has any more is no filter.
+    const known = new Set(tagCounts.map(t => t.name));
+    if (tagFilter.some(t => !known.has(t))) { tagFilter = tagFilter.filter(t => known.has(t)); saveFilters(); return refresh(); }
     if (selected) {
       // The selected job may be on another page: keep it until it is deleted.
       try { await loadDetail(false); }
@@ -226,10 +260,40 @@ async function act(action) {
   await refresh();
 }
 
+function tagsOf(j) {
+  return j.tags?.length ? `<div class="tags">${j.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : "";
+}
+
+// renderFilters shows the tags to filter by, the group filtered by, and the
+// switch of the grouped view.
+function renderFilters() {
+  const hasGroups = (groups.groups || []).length || (groups.undefined || []).length;
+  if (!tagCounts.length && !groupFilter && !hasGroups) return "";
+  return `<div class="filters">
+    ${tagCounts.map(t => `<button class="chip ${tagFilter.includes(t.name) ? "on" : ""}" data-tag="${esc(t.name)}" aria-pressed="${tagFilter.includes(t.name)}">${esc(t.name)}<b>${t.jobs}</b></button>`).join("")}
+    ${groupFilter ? `<button class="chip on" id="clear-group" title="グループの絞り込みを外す">グループ: ${esc(groupFilter)} ×</button>` : ""}
+    ${hasGroups ? `<label class="toggle"><input type="checkbox" id="by-group" ${byGroup ? "checked" : ""}>グループごと</label>` : ""}
+  </div>`;
+}
+
+// groupedRows puts the jobs under each of their groups, in the order of the
+// list. A job in two groups is under both; jobs without groups come last.
+function groupedRows(list, row) {
+  const sections = [];
+  const defined = groups.groups || [];
+  for (const g of defined) sections.push({ title: `<b>${esc(g.name)}</b> · 使用中の枠 ${g.in_use} / ${g.max_concurrent}${g.waiting.length ? ` · <span class="queue-reason">待機中 ${g.waiting.length}</span>` : ""}`, has: j => (j.groups || []).includes(g.name) });
+  for (const name of groups.undefined || []) sections.push({ title: `<b>${esc(name)}</b> · <span class="error">定義されていません</span>`, has: j => (j.groups || []).includes(name) });
+  sections.push({ title: "<b>グループなし</b>", has: j => !(j.groups || []).length });
+  return sections.map(s => {
+    const js = list.filter(s.has);
+    return js.length ? `<tr class="section"><td colspan="5">${s.title}</td></tr>${js.map(row).join("")}` : "";
+  }).join("");
+}
+
 function renderGroups() {
   const gs = groups.groups || [], undef = groups.undefined || [];
   if (!gs.length && !undef.length) return "";
-  const rows = gs.map(g => `<tr>
+  const rows = gs.map(g => `<tr data-group="${esc(g.name)}" title="このグループのジョブだけを表示">
       <td><div class="name">${esc(g.name)}</div>${g.description ? `<div class="desc">${esc(g.description)}</div>` : ""}</td>
       <td class="nowrap">${g.in_use} / ${g.max_concurrent}</td>
       <td>${g.jobs.length ? g.jobs.map(esc).join(", ") : '<span class="muted">—</span>'}</td>
@@ -255,23 +319,26 @@ function render() {
     const on = sort.key === key, desc = sort.desc ?? naturalDesc[key];
     return `<th data-sort="${key}" class="${cls} ${on ? "sorted" : ""}" aria-sort="${on ? (desc ? "descending" : "ascending") : "none"}">${label}${on ? (desc ? " ↓" : " ↑") : ""}</th>`;
   };
-  const pages = Math.ceil(total / pageSize);
+  const pages = byGroup ? 1 : Math.ceil(total / pageSize);
   const pager = pages > 1 ? `<div class="pager">
       <span>${page * pageSize + 1}–${Math.min((page + 1) * pageSize, total)} / ${total}</span>
       <button data-page="-1" ${page === 0 ? "disabled" : ""}>前へ</button>
       <button data-page="1" ${page >= pages - 1 ? "disabled" : ""}>次へ</button></div>` : "";
-  const rows = shown.map(j => `
+  const row = j => `
     <tr data-name="${esc(j.name)}" class="${j.name === selected ? "selected" : ""} ${j.state === "done" ? "done-row" : ""}">
       <td><span class="state s-${j.state}"><span class="dot"></span>${stateLabel[j.state]}</span></td>
-      <td><div class="name">${esc(j.name)}</div>${j.description ? `<div class="desc">${esc(j.description)}</div>` : ""}</td>
+      <td><div class="name">${esc(j.name)}</div>${j.description ? `<div class="desc">${esc(j.description)}</div>` : ""}${tagsOf(j)}</td>
       <td class="hide-sm"><span class="nowrap">${esc(j.schedule_text)}</span><div class="desc">${isOnce(j) ? "1回だけ · " : ""}${j.kind === "prompt" ? "claude" : "command"}</div></td>
       <td class="nowrap">${j.next_run_at ? `${fmtTime(j.next_run_at)}<div class="desc">${rel(j.next_run_at)}</div>` : '<span class="muted">—</span>'}</td>
       <td>${j.last_run ? `<span class="st-${j.last_run.status}">${statusLabel[j.last_run.status]}</span><div class="desc">${fmtTime(j.last_run.started_at)} · ${dur(j.last_run.duration_sec)}</div>` : '<span class="muted">—</span>'}</td>
-    </tr>`).join("");
+    </tr>`;
+  const rows = byGroup ? groupedRows(shown, row) : shown.map(row).join("");
+  const filtering = tagFilter.length || groupFilter;
 
-  const list = shown.length ? `<table><thead><tr>${th("state", "状態")}${th("name", "ジョブ")}<th class="hide-sm">スケジュール</th>${th("next_run", "次回")}${th("last_run", "前回")}</tr></thead><tbody>${rows}</tbody></table>${pager}`
+  const list = renderFilters() + (shown.length ? `<table><thead><tr>${th("state", "状態")}${th("name", "ジョブ")}<th class="hide-sm">スケジュール</th>${th("next_run", "次回")}${th("last_run", "前回")}</tr></thead><tbody>${rows}</tbody></table>${pager}${byGroup && total > groupedLimit ? `<div class="desc" style="padding:10px 12px">${groupedLimit} 件まで表示しています（全 ${total} 件）。タグやグループで絞り込んでください。</div>` : ""}`
+    : filtering ? `<div class="empty">条件に合うジョブはありません。</div>`
     : all ? `<div class="empty">完了したジョブだけです。上の「完了を表示」で表示できます。</div>`
-    : `<div class="empty">ジョブはまだありません。<br>Claude に定期タスクを頼むと、ここに表示されます。</div>`;
+    : `<div class="empty">ジョブはまだありません。<br>Claude に定期タスクを頼むと、ここに表示されます。</div>`);
 
   $app.innerHTML = `
     <header>
@@ -292,6 +359,19 @@ function render() {
       ${detail ? renderDetail() : ""}
     </main>`;
   $app.querySelectorAll("tbody tr[data-name]").forEach(tr => tr.onclick = () => select(tr.dataset.name));
+  $app.querySelectorAll("[data-tag]").forEach(b => b.onclick = () => {
+    const t = b.dataset.tag;
+    tagFilter = tagFilter.includes(t) ? tagFilter.filter(x => x !== t) : [...tagFilter, t];
+    page = 0; saveFilters(); refresh();
+  });
+  $app.querySelectorAll("tr[data-group]").forEach(tr => tr.onclick = () => {
+    groupFilter = groupFilter === tr.dataset.group ? null : tr.dataset.group;
+    page = 0; saveFilters(); refresh();
+  });
+  const cg = document.getElementById("clear-group");
+  if (cg) cg.onclick = () => { groupFilter = null; page = 0; saveFilters(); refresh(); };
+  const bg = document.getElementById("by-group");
+  if (bg) bg.onchange = () => { byGroup = bg.checked; page = 0; saveFilters(); refresh(); };
   $app.querySelectorAll("tr[data-run]").forEach(tr => tr.onclick = e => { e.stopPropagation(); showLog(Number(tr.dataset.run)); });
   $app.querySelectorAll("button[data-act]").forEach(b => b.onclick = () => act(b.dataset.act));
   if (editing) bindEdit();
@@ -343,6 +423,7 @@ function renderDetail() {
       <dt>作業ディレクトリ</dt><dd class="mono">${esc(j.workdir)}</dd>
       ${j.kind === "prompt" ? `<dt>allowedTools</dt><dd class="mono">${esc((j.allowed_tools || []).join(", ") || "—")}</dd>` : ""}
       ${j.queue_reason ? `<dt>待機中</dt><dd class="queue-reason">${esc(j.queue_reason)}</dd>` : ""}
+      ${j.tags?.length ? `<dt>タグ</dt><dd>${tagsOf(j)}</dd>` : ""}
       <dt>グループ</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? `（枠 ${j.weight}）` : ""}` : "—"}</dd>
       <dt>タイムアウト</dt><dd>${j.timeout_minutes}分</dd>
       <dt>取りこぼし</dt><dd>${j.catch_up === "once" ? "復帰時に1回実行" : "スキップ"}</dd>
@@ -404,6 +485,9 @@ function renderEdit() {
       <div class="row">
         <label>タイムアウト（分）<input type="number" name="timeout_minutes" min="1" max="1440" value="${j.timeout_minutes}"></label>
         <label>取りこぼし<select name="catch_up">${opt("once", "復帰時に1回実行", j.catch_up)}${opt("skip", "スキップ", j.catch_up)}</select></label>
+      </div>
+      <div class="row">
+        <label>タグ（カンマ区切り）<input type="text" name="tags" value="${esc((j.tags || []).join(", "))}" placeholder="backup, 取り込み"></label>
       </div>
       <div class="row">
         <label>グループ（カンマ区切り）<input type="text" name="groups" value="${esc((j.groups || []).join(", "))}" placeholder="example-api"></label>
@@ -478,6 +562,7 @@ function bindEdit() {
       timeout_minutes: Number(f.elements.timeout_minutes.value),
       catch_up: f.elements.catch_up.value,
       groups: f.elements.groups.value.split(/[,\s]+/).map(x => x.trim()).filter(Boolean),
+      tags: f.elements.tags.value.split(/[,\s]+/).map(x => x.trim()).filter(Boolean),
       weight: Number(f.elements.weight.value) || 1,
     };
     body[j.kind === "prompt" ? "prompt" : "command"] = f.elements.body.value;

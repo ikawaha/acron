@@ -150,6 +150,7 @@ func TestMigrateFromV1(t *testing.T) {
 	for _, q := range []string{
 		`ALTER TABLE jobs DROP COLUMN schedule_source`,
 		`ALTER TABLE jobs DROP COLUMN groups`,
+		`ALTER TABLE jobs DROP COLUMN tags`,
 		`ALTER TABLE jobs DROP COLUMN weight`,
 		`ALTER TABLE runs DROP COLUMN queued_at`,
 		`DROP TABLE groups`,
