@@ -13,6 +13,34 @@ type (
 		// Job name
 		Name string
 	}
+	// CreateGroupPayload defines the JSON payload for the acron.create_group tool.
+	CreateGroupPayload = struct {
+		// Group name
+		Name string
+		// What the jobs of the group share, such as a server
+		Description *string
+		// Number of slots of the group: the runs of its jobs that run at a time take
+		// at most this many
+		MaxConcurrent int
+	}
+	// CreateGroupResult defines the JSON result for the acron.create_group tool.
+	CreateGroupResult = struct {
+		// Group name
+		Name string
+		// What the jobs of the group share, such as a server
+		Description *string
+		// Number of slots of the group: the runs of its jobs that run at a time take
+		// at most this many
+		MaxConcurrent int
+		// Slots taken by the runs running now
+		InUse int
+		// Names of the jobs in the group
+		Jobs []string
+		// Names of the jobs whose run waits in the queue, in the order they wait
+		Waiting []string
+		// Version of the definition of the group; it changes whenever its file changes
+		Version string
+	}
 	// CreateJobPayload defines the JSON payload for the acron.create_job tool.
 	CreateJobPayload = struct {
 		// Unique job name
@@ -43,11 +71,16 @@ type (
 		PermissionMode *string
 		// kind=prompt: claude --model; omit for the default
 		Model *string
+		// Groups the job is in, e.g. the server it calls: a run waits until it can
+		// take weight slots in each of them
+		Groups []string
 		// Stop the run after this many minutes
 		TimeoutMinutes int
 		// What to do with runs missed while the machine slept or the daemon was down:
 		// once runs once on recovery, skip skips them
 		CatchUp string
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight int
 		// Create the job paused
 		Paused bool
 	}
@@ -81,6 +114,9 @@ type (
 		PermissionMode *string
 		// kind=prompt: claude --model; omit for the default
 		Model *string
+		// Groups the job is in, e.g. the server it calls: a run waits until it can
+		// take weight slots in each of them
+		Groups []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -93,11 +129,16 @@ type (
 		// What to do with runs missed while the machine slept or the daemon was down:
 		// once runs once on recovery, skip skips them
 		CatchUp string
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight int
+		// Why its queued run waits, while one does
+		QueueReason *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
-		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-		// with a once schedule whose last run succeeded)
+		// Summary for the dashboard: running (now), queued (a run waits for slots of
+		// its groups), paused, failing (the last run did not succeed), ok (the last
+		// run succeeded), idle (never ran) or done (a job with a once schedule whose
+		// last run succeeded)
 		State string
 		// When the job runs next; absent while paused
 		NextRunAt *string
@@ -115,10 +156,38 @@ type (
 		// good definition until the file is fixed
 		FileError *string
 	}
+	// DeleteGroupPayload defines the JSON payload for the acron.delete_group tool.
+	DeleteGroupPayload = struct {
+		// Group name
+		Name string
+	}
 	// DeleteJobPayload defines the JSON payload for the acron.delete_job tool.
 	DeleteJobPayload = struct {
 		// Job name
 		Name string
+	}
+	// GetGroupPayload defines the JSON payload for the acron.get_group tool.
+	GetGroupPayload = struct {
+		// Group name
+		Name string
+	}
+	// GetGroupResult defines the JSON result for the acron.get_group tool.
+	GetGroupResult = struct {
+		// Group name
+		Name string
+		// What the jobs of the group share, such as a server
+		Description *string
+		// Number of slots of the group: the runs of its jobs that run at a time take
+		// at most this many
+		MaxConcurrent int
+		// Slots taken by the runs running now
+		InUse int
+		// Names of the jobs in the group
+		Jobs []string
+		// Names of the jobs whose run waits in the queue, in the order they wait
+		Waiting []string
+		// Version of the definition of the group; it changes whenever its file changes
+		Version string
 	}
 	// GetJobPayload defines the JSON payload for the acron.get_job tool.
 	GetJobPayload = struct {
@@ -153,6 +222,17 @@ type (
 		Output string
 		// Whether only the tail of the output is included
 		Truncated bool
+	}
+	// ListGroupsPayload defines the JSON payload for the acron.list_groups tool.
+	ListGroupsPayload = struct {
+	}
+	// ListGroupsResult defines the JSON result for the acron.list_groups tool.
+	ListGroupsResult = struct {
+		// Groups, by name
+		Groups []*Group
+		// Groups that jobs are in but that are not defined: runs of those jobs wait
+		// until they are
+		Undefined []string
 	}
 	// ListJobsPayload defines the JSON payload for the acron.list_jobs tool.
 	ListJobsPayload = struct {
@@ -218,6 +298,9 @@ type (
 		PermissionMode *string
 		// kind=prompt: claude --model; omit for the default
 		Model *string
+		// Groups the job is in, e.g. the server it calls: a run waits until it can
+		// take weight slots in each of them
+		Groups []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -230,11 +313,16 @@ type (
 		// What to do with runs missed while the machine slept or the daemon was down:
 		// once runs once on recovery, skip skips them
 		CatchUp string
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight int
+		// Why its queued run waits, while one does
+		QueueReason *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
-		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-		// with a once schedule whose last run succeeded)
+		// Summary for the dashboard: running (now), queued (a run waits for slots of
+		// its groups), paused, failing (the last run did not succeed), ok (the last
+		// run succeeded), idle (never ran) or done (a job with a once schedule whose
+		// last run succeeded)
 		State string
 		// When the job runs next; absent while paused
 		NextRunAt *string
@@ -287,6 +375,9 @@ type (
 		PermissionMode *string
 		// kind=prompt: claude --model; omit for the default
 		Model *string
+		// Groups the job is in, e.g. the server it calls: a run waits until it can
+		// take weight slots in each of them
+		Groups []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -299,11 +390,16 @@ type (
 		// What to do with runs missed while the machine slept or the daemon was down:
 		// once runs once on recovery, skip skips them
 		CatchUp string
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight int
+		// Why its queued run waits, while one does
+		QueueReason *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
-		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-		// with a once schedule whose last run succeeded)
+		// Summary for the dashboard: running (now), queued (a run waits for slots of
+		// its groups), paused, failing (the last run did not succeed), ok (the last
+		// run succeeded), idle (never ran) or done (a job with a once schedule whose
+		// last run succeeded)
 		State string
 		// When the job runs next; absent while paused
 		NextRunAt *string
@@ -325,6 +421,8 @@ type (
 	RunJobPayload = struct {
 		// Job name
 		Name string
+		// Start at once, even if the groups of the job have no free slots
+		Force bool
 	}
 	// RunJobResult defines the JSON result for the acron.run_job tool.
 	RunJobResult = struct {
@@ -333,12 +431,15 @@ type (
 		// What started the run: schedule, catchup (a run missed while the machine
 		// slept or the daemon was down) or manual
 		Trigger string
-		// pending (recorded, process not started yet); running; success; failed
-		// (non-zero exit or could not start); timeout; skipped (not started: the
-		// previous run was still running, or it was missed with catch_up=skip);
-		// aborted (canceled, or the daemon stopped before or while it ran)
+		// queued (waiting for slots of its groups); pending (recorded, process not
+		// started yet); running; success; failed (non-zero exit or could not start);
+		// timeout; skipped (not started: the previous run was still running, or it was
+		// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
+		// or while it ran)
 		Status string
-		// When the run started
+		// When the run was queued; absent for a run that started at once
+		QueuedAt *string
+		// When the run started, or for a queued run when it was queued
 		StartedAt string
 		// When the run finished; absent while it is running
 		FinishedAt *string
@@ -348,6 +449,37 @@ type (
 		ExitCode *int
 		// Why the run failed or was skipped
 		Error *string
+	}
+	// UpdateGroupPayload defines the JSON payload for the acron.update_group tool.
+	UpdateGroupPayload = struct {
+		// Group name
+		Name string
+		// The version of the group that the change is based on; with it, the update
+		// fails with conflict when the group changed since it was read
+		Version *string
+		// What the jobs of the group share
+		Description *string
+		// Number of slots of the group: the runs of its jobs that run at a time take
+		// at most this many
+		MaxConcurrent *int
+	}
+	// UpdateGroupResult defines the JSON result for the acron.update_group tool.
+	UpdateGroupResult = struct {
+		// Group name
+		Name string
+		// What the jobs of the group share, such as a server
+		Description *string
+		// Number of slots of the group: the runs of its jobs that run at a time take
+		// at most this many
+		MaxConcurrent int
+		// Slots taken by the runs running now
+		InUse int
+		// Names of the jobs in the group
+		Jobs []string
+		// Names of the jobs whose run waits in the queue, in the order they wait
+		Waiting []string
+		// Version of the definition of the group; it changes whenever its file changes
+		Version string
 	}
 	// UpdateJobPayload defines the JSON payload for the acron.update_job tool.
 	UpdateJobPayload = struct {
@@ -386,6 +518,12 @@ type (
 		// What to do with runs missed while the machine slept or the daemon was down:
 		// once runs once on recovery, skip skips them
 		CatchUp *string
+		// Groups the job is in, e.g. the server it calls: a run waits until it can
+		// take weight slots in each of them. Replaces the list; an empty list takes
+		// the job out of all groups
+		Groups []string
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight *int
 	}
 	// UpdateJobResult defines the JSON result for the acron.update_job tool.
 	UpdateJobResult = struct {
@@ -417,6 +555,9 @@ type (
 		PermissionMode *string
 		// kind=prompt: claude --model; omit for the default
 		Model *string
+		// Groups the job is in, e.g. the server it calls: a run waits until it can
+		// take weight slots in each of them
+		Groups []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -429,11 +570,16 @@ type (
 		// What to do with runs missed while the machine slept or the daemon was down:
 		// once runs once on recovery, skip skips them
 		CatchUp string
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight int
+		// Why its queued run waits, while one does
+		QueueReason *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
-		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-		// with a once schedule whose last run succeeded)
+		// Summary for the dashboard: running (now), queued (a run waits for slots of
+		// its groups), paused, failing (the last run did not succeed), ok (the last
+		// run succeeded), idle (never ran) or done (a job with a once schedule whose
+		// last run succeeded)
 		State string
 		// When the job runs next; absent while paused
 		NextRunAt *string
@@ -461,6 +607,24 @@ type (
 		Error string
 		// When the error was found
 		At string
+	}
+	// Group is a nested type used by the generated JSON contract.
+	Group = struct {
+		// Group name
+		Name string
+		// What the jobs of the group share, such as a server
+		Description *string
+		// Number of slots of the group: the runs of its jobs that run at a time take
+		// at most this many
+		MaxConcurrent int
+		// Slots taken by the runs running now
+		InUse int
+		// Names of the jobs in the group
+		Jobs []string
+		// Names of the jobs whose run waits in the queue, in the order they wait
+		Waiting []string
+		// Version of the definition of the group; it changes whenever its file changes
+		Version string
 	}
 	// Job is a nested type used by the generated JSON contract.
 	Job = struct {
@@ -492,6 +656,9 @@ type (
 		PermissionMode *string
 		// kind=prompt: claude --model; omit for the default
 		Model *string
+		// Groups the job is in, e.g. the server it calls: a run waits until it can
+		// take weight slots in each of them
+		Groups []string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -504,11 +671,16 @@ type (
 		// What to do with runs missed while the machine slept or the daemon was down:
 		// once runs once on recovery, skip skips them
 		CatchUp string
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight int
+		// Why its queued run waits, while one does
+		QueueReason *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
-		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-		// with a once schedule whose last run succeeded)
+		// Summary for the dashboard: running (now), queued (a run waits for slots of
+		// its groups), paused, failing (the last run did not succeed), ok (the last
+		// run succeeded), idle (never ran) or done (a job with a once schedule whose
+		// last run succeeded)
 		State string
 		// When the job runs next; absent while paused
 		NextRunAt *string
@@ -533,12 +705,15 @@ type (
 		// What started the run: schedule, catchup (a run missed while the machine
 		// slept or the daemon was down) or manual
 		Trigger string
-		// pending (recorded, process not started yet); running; success; failed
-		// (non-zero exit or could not start); timeout; skipped (not started: the
-		// previous run was still running, or it was missed with catch_up=skip);
-		// aborted (canceled, or the daemon stopped before or while it ran)
+		// queued (waiting for slots of its groups); pending (recorded, process not
+		// started yet); running; success; failed (non-zero exit or could not start);
+		// timeout; skipped (not started: the previous run was still running, or it was
+		// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
+		// or while it ran)
 		Status string
-		// When the run started
+		// When the run was queued; absent for a run that started at once
+		QueuedAt *string
+		// When the run started, or for a queued run when it was queued
 		StartedAt string
 		// When the run finished; absent while it is running
 		FinishedAt *string
@@ -580,6 +755,8 @@ type (
 		Failing int
 		// Jobs running now
 		Running int
+		// Jobs whose run waits for slots of its groups
+		Queued int
 		// Jobs whose last run succeeded
 		OK int
 		// Jobs that never ran

@@ -35,6 +35,7 @@ const (
 
 // Run statuses.
 const (
+	StatusQueued  = "queued"  // due, waiting for slots of its groups
 	StatusPending = "pending" // recorded, but the process has not been started yet
 	StatusRunning = "running"
 	StatusSuccess = "success"
@@ -62,6 +63,7 @@ type Run struct {
 	ExitCode   *int
 	Error      string
 	LogPath    string
+	QueuedAt   *time.Time // when the run was queued, if it waited for its groups; StartedAt is when it left the queue
 }
 
 // Duration is how long the run took, or has taken so far.
@@ -98,7 +100,7 @@ func (s *Store) Close() error { return s.db.Close() }
 
 type scanner interface{ Scan(dest ...any) error }
 
-const runColumns = `id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path`
+const runColumns = `id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path, queued_at`
 
 func scanRun(row scanner) (*Run, error) {
 	var (
@@ -106,8 +108,9 @@ func scanRun(row scanner) (*Run, error) {
 		started  int64
 		finished sql.NullInt64
 		code     sql.NullInt64
+		queued   sql.NullInt64
 	)
-	err := row.Scan(&r.ID, &r.JobID, &r.Trigger, &r.Status, &started, &finished, &code, &r.Error, &r.LogPath)
+	err := row.Scan(&r.ID, &r.JobID, &r.Trigger, &r.Status, &started, &finished, &code, &r.Error, &r.LogPath, &queued)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -116,6 +119,7 @@ func scanRun(row scanner) (*Run, error) {
 	}
 	r.StartedAt = time.Unix(started, 0)
 	r.FinishedAt = fromNull(finished)
+	r.QueuedAt = fromNull(queued)
 	if code.Valid {
 		c := int(code.Int64)
 		r.ExitCode = &c
@@ -168,8 +172,8 @@ func (s *Store) insertRun(ctx context.Context, db execer, r *Run) error {
 		code = *r.ExitCode
 	}
 	res, err := db.ExecContext(ctx, `INSERT INTO runs (job_id, trigger, status, started_at, finished_at, exit_code,
-		error, log_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		r.JobID, r.Trigger, r.Status, r.StartedAt.Unix(), toNull(r.FinishedAt), code, r.Error, r.LogPath)
+		error, log_path, queued_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		r.JobID, r.Trigger, r.Status, r.StartedAt.Unix(), toNull(r.FinishedAt), code, r.Error, r.LogPath, toNull(r.QueuedAt))
 	if err != nil {
 		return err
 	}
@@ -229,6 +233,62 @@ func (s *Store) LastRuns(ctx context.Context) (map[int64]*Run, error) {
 		m[r.JobID] = r
 	}
 	return m, rows.Err()
+}
+
+// QueuedRuns returns the runs waiting for their groups, oldest first.
+func (s *Store) QueuedRuns(ctx context.Context) ([]*Run, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT `+runColumns+` FROM runs WHERE status=? ORDER BY id`, StatusQueued)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var runs []*Run
+	for rows.Next() {
+		r, err := scanRun(rows)
+		if err != nil {
+			return nil, err
+		}
+		runs = append(runs, r)
+	}
+	return runs, rows.Err()
+}
+
+// ErrNotQueued is returned when a run to take out of the queue is no longer
+// in it, e.g. it was canceled meanwhile.
+var ErrNotQueued = errors.New("the run is not queued")
+
+// StartQueuedRun takes a run out of the queue to start it: it becomes pending,
+// started at the given time.
+func (s *Store) StartQueuedRun(ctx context.Context, r *Run, at time.Time) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE runs SET status=?, started_at=? WHERE id=? AND status=?`,
+		StatusPending, at.Unix(), r.ID, StatusQueued)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return ErrNotQueued
+	}
+	r.Status, r.StartedAt = StatusPending, time.Unix(at.Unix(), 0)
+	return nil
+}
+
+// DropQueuedRun takes a run out of the queue without running it, as skipped
+// or aborted, with the reason.
+func (s *Store) DropQueuedRun(ctx context.Context, id int64, status, reason string) error {
+	now := time.Now().Unix()
+	res, err := s.db.ExecContext(ctx, `UPDATE runs SET status=?, started_at=?, finished_at=?, error=? WHERE id=? AND status=?`,
+		status, now, now, reason, id, StatusQueued)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return ErrNotQueued
+	}
+	return nil
 }
 
 // Errors of runs that AbortRunning closes. A run aborted before it started had

@@ -30,6 +30,22 @@ func CancelJobPayloadCodec() tools.JSONCodec[*CancelJobPayload] {
 	}
 }
 
+// CreateGroupPayloadCodec returns a fresh codec for *CreateGroupPayload.
+func CreateGroupPayloadCodec() tools.JSONCodec[*CreateGroupPayload] {
+	return tools.JSONCodec[*CreateGroupPayload]{
+		ToJSON:   MarshalCreateGroupPayload,
+		FromJSON: UnmarshalCreateGroupPayload,
+	}
+}
+
+// CreateGroupResultCodec returns a fresh codec for *CreateGroupResult.
+func CreateGroupResultCodec() tools.JSONCodec[*CreateGroupResult] {
+	return tools.JSONCodec[*CreateGroupResult]{
+		ToJSON:   MarshalCreateGroupResult,
+		FromJSON: UnmarshalCreateGroupResult,
+	}
+}
+
 // CreateJobPayloadCodec returns a fresh codec for *CreateJobPayload.
 func CreateJobPayloadCodec() tools.JSONCodec[*CreateJobPayload] {
 	return tools.JSONCodec[*CreateJobPayload]{
@@ -46,11 +62,35 @@ func CreateJobResultCodec() tools.JSONCodec[*CreateJobResult] {
 	}
 }
 
+// DeleteGroupPayloadCodec returns a fresh codec for *DeleteGroupPayload.
+func DeleteGroupPayloadCodec() tools.JSONCodec[*DeleteGroupPayload] {
+	return tools.JSONCodec[*DeleteGroupPayload]{
+		ToJSON:   MarshalDeleteGroupPayload,
+		FromJSON: UnmarshalDeleteGroupPayload,
+	}
+}
+
 // DeleteJobPayloadCodec returns a fresh codec for *DeleteJobPayload.
 func DeleteJobPayloadCodec() tools.JSONCodec[*DeleteJobPayload] {
 	return tools.JSONCodec[*DeleteJobPayload]{
 		ToJSON:   MarshalDeleteJobPayload,
 		FromJSON: UnmarshalDeleteJobPayload,
+	}
+}
+
+// GetGroupPayloadCodec returns a fresh codec for *GetGroupPayload.
+func GetGroupPayloadCodec() tools.JSONCodec[*GetGroupPayload] {
+	return tools.JSONCodec[*GetGroupPayload]{
+		ToJSON:   MarshalGetGroupPayload,
+		FromJSON: UnmarshalGetGroupPayload,
+	}
+}
+
+// GetGroupResultCodec returns a fresh codec for *GetGroupResult.
+func GetGroupResultCodec() tools.JSONCodec[*GetGroupResult] {
+	return tools.JSONCodec[*GetGroupResult]{
+		ToJSON:   MarshalGetGroupResult,
+		FromJSON: UnmarshalGetGroupResult,
 	}
 }
 
@@ -83,6 +123,22 @@ func GetLogResultCodec() tools.JSONCodec[*GetLogResult] {
 	return tools.JSONCodec[*GetLogResult]{
 		ToJSON:   MarshalGetLogResult,
 		FromJSON: UnmarshalGetLogResult,
+	}
+}
+
+// ListGroupsPayloadCodec returns a fresh codec for *ListGroupsPayload.
+func ListGroupsPayloadCodec() tools.JSONCodec[*ListGroupsPayload] {
+	return tools.JSONCodec[*ListGroupsPayload]{
+		ToJSON:   MarshalListGroupsPayload,
+		FromJSON: UnmarshalListGroupsPayload,
+	}
+}
+
+// ListGroupsResultCodec returns a fresh codec for *ListGroupsResult.
+func ListGroupsResultCodec() tools.JSONCodec[*ListGroupsResult] {
+	return tools.JSONCodec[*ListGroupsResult]{
+		ToJSON:   MarshalListGroupsResult,
+		FromJSON: UnmarshalListGroupsResult,
 	}
 }
 
@@ -150,6 +206,22 @@ func RunJobResultCodec() tools.JSONCodec[*RunJobResult] {
 	}
 }
 
+// UpdateGroupPayloadCodec returns a fresh codec for *UpdateGroupPayload.
+func UpdateGroupPayloadCodec() tools.JSONCodec[*UpdateGroupPayload] {
+	return tools.JSONCodec[*UpdateGroupPayload]{
+		ToJSON:   MarshalUpdateGroupPayload,
+		FromJSON: UnmarshalUpdateGroupPayload,
+	}
+}
+
+// UpdateGroupResultCodec returns a fresh codec for *UpdateGroupResult.
+func UpdateGroupResultCodec() tools.JSONCodec[*UpdateGroupResult] {
+	return tools.JSONCodec[*UpdateGroupResult]{
+		ToJSON:   MarshalUpdateGroupResult,
+		FromJSON: UnmarshalUpdateGroupResult,
+	}
+}
+
 // UpdateJobPayloadCodec returns a fresh codec for *UpdateJobPayload.
 func UpdateJobPayloadCodec() tools.JSONCodec[*UpdateJobPayload] {
 	return tools.JSONCodec[*UpdateJobPayload]{
@@ -180,6 +252,32 @@ var (
 			return UnmarshalCancelJobPayload(data)
 		},
 	}
+	// createGroupPayloadCodec provides an untyped codec for *CreateGroupPayload.
+	createGroupPayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*CreateGroupPayload); ok {
+				return MarshalCreateGroupPayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *CreateGroupPayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalCreateGroupPayload(data)
+		},
+	}
+	// createGroupResultCodec provides an untyped codec for *CreateGroupResult.
+	createGroupResultCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*CreateGroupResult); ok {
+				return MarshalCreateGroupResult(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *CreateGroupResult: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalCreateGroupResult(data)
+		},
+	}
 	// createJobPayloadCodec provides an untyped codec for *CreateJobPayload.
 	createJobPayloadCodec = tools.JSONCodec[any]{
 		ToJSON: func(v any) ([]byte, error) {
@@ -206,6 +304,19 @@ var (
 			return UnmarshalCreateJobResult(data)
 		},
 	}
+	// deleteGroupPayloadCodec provides an untyped codec for *DeleteGroupPayload.
+	deleteGroupPayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*DeleteGroupPayload); ok {
+				return MarshalDeleteGroupPayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *DeleteGroupPayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalDeleteGroupPayload(data)
+		},
+	}
 	// deleteJobPayloadCodec provides an untyped codec for *DeleteJobPayload.
 	deleteJobPayloadCodec = tools.JSONCodec[any]{
 		ToJSON: func(v any) ([]byte, error) {
@@ -217,6 +328,32 @@ var (
 		},
 		FromJSON: func(data []byte) (any, error) {
 			return UnmarshalDeleteJobPayload(data)
+		},
+	}
+	// getGroupPayloadCodec provides an untyped codec for *GetGroupPayload.
+	getGroupPayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*GetGroupPayload); ok {
+				return MarshalGetGroupPayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *GetGroupPayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalGetGroupPayload(data)
+		},
+	}
+	// getGroupResultCodec provides an untyped codec for *GetGroupResult.
+	getGroupResultCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*GetGroupResult); ok {
+				return MarshalGetGroupResult(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *GetGroupResult: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalGetGroupResult(data)
 		},
 	}
 	// getJobPayloadCodec provides an untyped codec for *GetJobPayload.
@@ -269,6 +406,32 @@ var (
 		},
 		FromJSON: func(data []byte) (any, error) {
 			return UnmarshalGetLogResult(data)
+		},
+	}
+	// listGroupsPayloadCodec provides an untyped codec for *ListGroupsPayload.
+	listGroupsPayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ListGroupsPayload); ok {
+				return MarshalListGroupsPayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ListGroupsPayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalListGroupsPayload(data)
+		},
+	}
+	// listGroupsResultCodec provides an untyped codec for *ListGroupsResult.
+	listGroupsResultCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ListGroupsResult); ok {
+				return MarshalListGroupsResult(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ListGroupsResult: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalListGroupsResult(data)
 		},
 	}
 	// listJobsPayloadCodec provides an untyped codec for *ListJobsPayload.
@@ -375,6 +538,32 @@ var (
 			return UnmarshalRunJobResult(data)
 		},
 	}
+	// updateGroupPayloadCodec provides an untyped codec for *UpdateGroupPayload.
+	updateGroupPayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*UpdateGroupPayload); ok {
+				return MarshalUpdateGroupPayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *UpdateGroupPayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalUpdateGroupPayload(data)
+		},
+	}
+	// updateGroupResultCodec provides an untyped codec for *UpdateGroupResult.
+	updateGroupResultCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*UpdateGroupResult); ok {
+				return MarshalUpdateGroupResult(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *UpdateGroupResult: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalUpdateGroupResult(data)
+		},
+	}
 	// updateJobPayloadCodec provides an untyped codec for *UpdateJobPayload.
 	updateJobPayloadCodec = tools.JSONCodec[any]{
 		ToJSON: func(v any) ([]byte, error) {
@@ -410,6 +599,76 @@ var cancelJobPayloadFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
 		JSONType:    "string",
 		Description: "Job name",
+	},
+}
+var createGroupPayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Group name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("description")},
+		JSONType:    "string",
+		Description: "What the jobs of the group share, such as a server",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("max_concurrent")},
+		JSONType:    "integer",
+		Description: "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
+	},
+}
+var createGroupResultFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Group name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("description")},
+		JSONType:    "string",
+		Description: "What the jobs of the group share, such as a server",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("max_concurrent")},
+		JSONType:    "integer",
+		Description: "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("in_use")},
+		JSONType:    "integer",
+		Description: "Slots taken by the runs running now",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs")},
+		JSONType:    "array",
+		Description: "Names of the jobs in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Names of the jobs in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("waiting")},
+		JSONType:    "array",
+		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("waiting"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "Version of the definition of the group; it changes whenever its file changes",
 	},
 }
 var createJobPayloadFields = []tools.FieldMetadata{
@@ -517,6 +776,16 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Description: "kind=prompt: claude --model; omit for the default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups")},
+		JSONType:    "array",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("timeout_minutes")},
 		JSONType:    "integer",
 		Description: "Stop the run after this many minutes",
@@ -525,6 +794,11 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("catch_up")},
 		JSONType:    "string",
 		Description: "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("paused")},
@@ -637,6 +911,16 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: claude --model; omit for the default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups")},
+		JSONType:    "array",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -667,6 +951,16 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
+		JSONType:    "string",
+		Description: "Why its queued run waits, while one does",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("enabled")},
 		JSONType:    "boolean",
 		Description: "Whether the job runs on schedule; false while paused",
@@ -674,7 +968,7 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("next_run_at")},
@@ -699,12 +993,17 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("started_at")},
 		JSONType:    "string",
-		Description: "When the run started",
+		Description: "When the run started, or for a queued run when it was queued",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("finished_at")},
@@ -747,6 +1046,16 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
 	},
 }
+var deleteGroupPayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Group name",
+	},
+}
 var deleteJobPayloadFields = []tools.FieldMetadata{
 	{
 		JSONType: "object",
@@ -755,6 +1064,66 @@ var deleteJobPayloadFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
 		JSONType:    "string",
 		Description: "Job name",
+	},
+}
+var getGroupPayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Group name",
+	},
+}
+var getGroupResultFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Group name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("description")},
+		JSONType:    "string",
+		Description: "What the jobs of the group share, such as a server",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("max_concurrent")},
+		JSONType:    "integer",
+		Description: "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("in_use")},
+		JSONType:    "integer",
+		Description: "Slots taken by the runs running now",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs")},
+		JSONType:    "array",
+		Description: "Names of the jobs in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Names of the jobs in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("waiting")},
+		JSONType:    "array",
+		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("waiting"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "Version of the definition of the group; it changes whenever its file changes",
 	},
 }
 var getJobPayloadFields = []tools.FieldMetadata{
@@ -882,6 +1251,16 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: claude --model; omit for the default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("groups")},
+		JSONType:    "array",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("groups"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -912,6 +1291,16 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_reason")},
+		JSONType:    "string",
+		Description: "Why its queued run waits, while one does",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("enabled")},
 		JSONType:    "boolean",
 		Description: "Whether the job runs on schedule; false while paused",
@@ -919,7 +1308,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("next_run_at")},
@@ -944,12 +1333,17 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("started_at")},
 		JSONType:    "string",
-		Description: "When the run started",
+		Description: "When the run started, or for a queued run when it was queued",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("finished_at")},
@@ -1014,12 +1408,17 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("started_at")},
 		JSONType:    "string",
-		Description: "When the run started",
+		Description: "When the run started, or for a queued run when it was queued",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("finished_at")},
@@ -1089,12 +1488,17 @@ var getLogResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("started_at")},
 		JSONType:    "string",
-		Description: "When the run started",
+		Description: "When the run started, or for a queued run when it was queued",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("finished_at")},
@@ -1125,6 +1529,81 @@ var getLogResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("truncated")},
 		JSONType:    "boolean",
 		Description: "Whether only the tail of the output is included",
+	},
+}
+var listGroupsPayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+}
+var listGroupsResultFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups")},
+		JSONType:    "array",
+		Description: "Groups, by name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "Groups, by name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Group name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("description")},
+		JSONType:    "string",
+		Description: "What the jobs of the group share, such as a server",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("max_concurrent")},
+		JSONType:    "integer",
+		Description: "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("in_use")},
+		JSONType:    "integer",
+		Description: "Slots taken by the runs running now",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("jobs")},
+		JSONType:    "array",
+		Description: "Names of the jobs in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("jobs"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Names of the jobs in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("waiting")},
+		JSONType:    "array",
+		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("waiting"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "Version of the definition of the group; it changes whenever its file changes",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("undefined")},
+		JSONType:    "array",
+		Description: "Groups that jobs are in but that are not defined: runs of those jobs wait until they are",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("undefined"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Groups that jobs are in but that are not defined: runs of those jobs wait until they are",
 	},
 }
 var listJobsPayloadFields = []tools.FieldMetadata{
@@ -1277,6 +1756,16 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: claude --model; omit for the default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("groups")},
+		JSONType:    "array",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("groups"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -1307,6 +1796,16 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_reason")},
+		JSONType:    "string",
+		Description: "Why its queued run waits, while one does",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("enabled")},
 		JSONType:    "boolean",
 		Description: "Whether the job runs on schedule; false while paused",
@@ -1314,7 +1813,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("next_run_at")},
@@ -1339,12 +1838,17 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("started_at")},
 		JSONType:    "string",
-		Description: "When the run started",
+		Description: "When the run started, or for a queued run when it was queued",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("finished_at")},
@@ -1405,6 +1909,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("running")},
 		JSONType:    "integer",
 		Description: "Jobs running now",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("queued")},
+		JSONType:    "integer",
+		Description: "Jobs whose run waits for slots of its groups",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("ok")},
@@ -1572,6 +2081,16 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: claude --model; omit for the default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups")},
+		JSONType:    "array",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -1602,6 +2121,16 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
+		JSONType:    "string",
+		Description: "Why its queued run waits, while one does",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("enabled")},
 		JSONType:    "boolean",
 		Description: "Whether the job runs on schedule; false while paused",
@@ -1609,7 +2138,7 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("next_run_at")},
@@ -1634,12 +2163,17 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("started_at")},
 		JSONType:    "string",
-		Description: "When the run started",
+		Description: "When the run started, or for a queued run when it was queued",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("finished_at")},
@@ -1797,6 +2331,16 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: claude --model; omit for the default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups")},
+		JSONType:    "array",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -1827,6 +2371,16 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
+		JSONType:    "string",
+		Description: "Why its queued run waits, while one does",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("enabled")},
 		JSONType:    "boolean",
 		Description: "Whether the job runs on schedule; false while paused",
@@ -1834,7 +2388,7 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("next_run_at")},
@@ -1859,12 +2413,17 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("started_at")},
 		JSONType:    "string",
-		Description: "When the run started",
+		Description: "When the run started, or for a queued run when it was queued",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("finished_at")},
@@ -1916,6 +2475,11 @@ var runJobPayloadFields = []tools.FieldMetadata{
 		JSONType:    "string",
 		Description: "Job name",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("force")},
+		JSONType:    "boolean",
+		Description: "Start at once, even if the groups of the job have no free slots",
+	},
 }
 var runJobResultFields = []tools.FieldMetadata{
 	{
@@ -1934,12 +2498,17 @@ var runJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("started_at")},
 		JSONType:    "string",
-		Description: "When the run started",
+		Description: "When the run started, or for a queued run when it was queued",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("finished_at")},
@@ -1960,6 +2529,81 @@ var runJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+}
+var updateGroupPayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Group name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("description")},
+		JSONType:    "string",
+		Description: "What the jobs of the group share",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("max_concurrent")},
+		JSONType:    "integer",
+		Description: "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
+	},
+}
+var updateGroupResultFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Group name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("description")},
+		JSONType:    "string",
+		Description: "What the jobs of the group share, such as a server",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("max_concurrent")},
+		JSONType:    "integer",
+		Description: "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("in_use")},
+		JSONType:    "integer",
+		Description: "Slots taken by the runs running now",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs")},
+		JSONType:    "array",
+		Description: "Names of the jobs in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Names of the jobs in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("waiting")},
+		JSONType:    "array",
+		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("waiting"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "Version of the definition of the group; it changes whenever its file changes",
 	},
 }
 var updateJobPayloadFields = []tools.FieldMetadata{
@@ -2076,6 +2720,21 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		JSONType:    "string",
 		Description: "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups")},
+		JSONType:    "array",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
+	},
 }
 var updateJobResultFields = []tools.FieldMetadata{
 	{
@@ -2182,6 +2841,16 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: claude --model; omit for the default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups")},
+		JSONType:    "array",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -2212,6 +2881,16 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Description: "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
+		JSONType:    "string",
+		Description: "Why its queued run waits, while one does",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("enabled")},
 		JSONType:    "boolean",
 		Description: "Whether the job runs on schedule; false while paused",
@@ -2219,7 +2898,7 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("next_run_at")},
@@ -2244,12 +2923,17 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("started_at")},
 		JSONType:    "string",
-		Description: "When the run started",
+		Description: "When the run started, or for a queued run when it was queued",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("finished_at")},
@@ -2341,6 +3025,40 @@ func enrichCancelJobPayloadValidationError(err error) error {
 	}
 	return tools.NewValidationError(ve.Error(), issues, m)
 }
+func enrichCreateGroupPayloadValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(createGroupPayloadFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichCreateGroupResultValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(createGroupResultFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
 func enrichCreateJobPayloadValidationError(err error) error {
 	var ve *tools.ValidationError
 	if !errors.As(err, &ve) {
@@ -2375,6 +3093,23 @@ func enrichCreateJobResultValidationError(err error) error {
 	}
 	return tools.NewValidationError(ve.Error(), issues, m)
 }
+func enrichDeleteGroupPayloadValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(deleteGroupPayloadFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
 func enrichDeleteJobPayloadValidationError(err error) error {
 	var ve *tools.ValidationError
 	if !errors.As(err, &ve) {
@@ -2387,6 +3122,40 @@ func enrichDeleteJobPayloadValidationError(err error) error {
 	m := make(map[string]string)
 	for _, is := range issues {
 		if field, ok := tools.LookupFieldMetadata(deleteJobPayloadFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichGetGroupPayloadValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(getGroupPayloadFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichGetGroupResultValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(getGroupResultFields, is.Field); ok && field.Description != "" {
 			m[is.Field] = field.Description
 		}
 	}
@@ -2455,6 +3224,23 @@ func enrichGetLogResultValidationError(err error) error {
 	m := make(map[string]string)
 	for _, is := range issues {
 		if field, ok := tools.LookupFieldMetadata(getLogResultFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichListGroupsResultValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(listGroupsResultFields, is.Field); ok && field.Description != "" {
 			m[is.Field] = field.Description
 		}
 	}
@@ -2596,6 +3382,40 @@ func enrichRunJobResultValidationError(err error) error {
 	}
 	return tools.NewValidationError(ve.Error(), issues, m)
 }
+func enrichUpdateGroupPayloadValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(updateGroupPayloadFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichUpdateGroupResultValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(updateGroupResultFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
 func enrichUpdateJobPayloadValidationError(err error) error {
 	var ve *tools.ValidationError
 	if !errors.As(err, &ve) {
@@ -2641,6 +3461,68 @@ func invalidCancelJobPayloadFieldTypeError(err error) error {
 		field = "$payload"
 	}
 	metadata, ok := tools.LookupFieldMetadata(cancelJobPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidCreateGroupPayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "CreateGroupPayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(createGroupPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidCreateGroupResultFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "CreateGroupResultTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(createGroupResultFields, field)
 	if !ok || metadata.JSONType == "" {
 		return err
 	}
@@ -2723,6 +3605,37 @@ func invalidCreateJobResultFieldTypeError(err error) error {
 		nil,
 	)
 }
+func invalidDeleteGroupPayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "DeleteGroupPayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(deleteGroupPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
 func invalidDeleteJobPayloadFieldTypeError(err error) error {
 	var typeErr *json.UnmarshalTypeError
 	if !errors.As(err, &typeErr) {
@@ -2734,6 +3647,68 @@ func invalidDeleteJobPayloadFieldTypeError(err error) error {
 		field = "$payload"
 	}
 	metadata, ok := tools.LookupFieldMetadata(deleteJobPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidGetGroupPayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "GetGroupPayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(getGroupPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidGetGroupResultFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "GetGroupResultTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(getGroupResultFields, field)
 	if !ok || metadata.JSONType == "" {
 		return err
 	}
@@ -2858,6 +3833,68 @@ func invalidGetLogResultFieldTypeError(err error) error {
 		field = "$payload"
 	}
 	metadata, ok := tools.LookupFieldMetadata(getLogResultFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidListGroupsPayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ListGroupsPayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(listGroupsPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidListGroupsResultFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ListGroupsResultTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(listGroupsResultFields, field)
 	if !ok || metadata.JSONType == "" {
 		return err
 	}
@@ -3126,6 +4163,68 @@ func invalidRunJobResultFieldTypeError(err error) error {
 		nil,
 	)
 }
+func invalidUpdateGroupPayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "UpdateGroupPayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(updateGroupPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidUpdateGroupResultFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "UpdateGroupResultTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(updateGroupResultFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
 func invalidUpdateJobPayloadFieldTypeError(err error) error {
 	var typeErr *json.UnmarshalTypeError
 	if !errors.As(err, &typeErr) {
@@ -3229,6 +4328,119 @@ func UnmarshalCancelJobPayload(data []byte) (*CancelJobPayload, error) {
 	return out, nil
 }
 
+// MarshalCreateGroupPayload serializes *CreateGroupPayload into JSON.
+func MarshalCreateGroupPayload(v *CreateGroupPayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("createGroupPayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.CreateGroupPayloadTransport
+	out = &toolhttp.CreateGroupPayloadTransport{
+		Name:          &in.Name,
+		Description:   in.Description,
+		MaxConcurrent: &in.MaxConcurrent,
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalCreateGroupPayload deserializes JSON into *CreateGroupPayload.
+func UnmarshalCreateGroupPayload(data []byte) (*CreateGroupPayload, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("createGroupPayload JSON is empty")
+	}
+	var tv toolhttp.CreateGroupPayloadTransport
+	if err := validateCreateGroupPayloadJSON(data); err != nil {
+		return nil, invalidCreateGroupPayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidCreateGroupPayloadFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateCreateGroupPayloadTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichCreateGroupPayloadValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *CreateGroupPayload
+	out = &CreateGroupPayload{
+		Name:        *in.Name,
+		Description: in.Description,
+	}
+	if in.MaxConcurrent != nil {
+		out.MaxConcurrent = *in.MaxConcurrent
+	}
+	if in.MaxConcurrent == nil {
+		out.MaxConcurrent = 1
+	}
+	return out, nil
+}
+
+// MarshalCreateGroupResult serializes *CreateGroupResult into JSON.
+func MarshalCreateGroupResult(v *CreateGroupResult) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("createGroupResult is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.CreateGroupResultTransport
+	out = &toolhttp.CreateGroupResultTransport{
+		Name:          &in.Name,
+		Description:   in.Description,
+		MaxConcurrent: &in.MaxConcurrent,
+		InUse:         &in.InUse,
+		Version:       &in.Version,
+	}
+	out.Jobs = make([]string, len(in.Jobs))
+	for i, val := range in.Jobs {
+		out.Jobs[i] = val
+	}
+	out.Waiting = make([]string, len(in.Waiting))
+	for i, val := range in.Waiting {
+		out.Waiting[i] = val
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalCreateGroupResult deserializes JSON into *CreateGroupResult.
+func UnmarshalCreateGroupResult(data []byte) (*CreateGroupResult, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("createGroupResult JSON is empty")
+	}
+	var tv toolhttp.CreateGroupResultTransport
+	if err := validateGetGroupResultJSON(data); err != nil {
+		return nil, invalidCreateGroupResultFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidCreateGroupResultFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateCreateGroupResultTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichCreateGroupResultValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *CreateGroupResult
+	out = &CreateGroupResult{
+		Name:          *in.Name,
+		Description:   in.Description,
+		MaxConcurrent: *in.MaxConcurrent,
+		InUse:         *in.InUse,
+		Version:       *in.Version,
+	}
+	out.Jobs = make([]string, len(in.Jobs))
+	for i, val := range in.Jobs {
+		out.Jobs[i] = val
+	}
+	out.Waiting = make([]string, len(in.Waiting))
+	for i, val := range in.Waiting {
+		out.Waiting[i] = val
+	}
+	return out, nil
+}
+
 // MarshalCreateJobPayload serializes *CreateJobPayload into JSON.
 func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 	if v == nil {
@@ -3248,6 +4460,7 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 		Model:          in.Model,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
+		Weight:         &in.Weight,
 		Paused:         &in.Paused,
 	}
 	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
@@ -3255,6 +4468,12 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.Groups != nil {
+		out.Groups = make([]string, len(in.Groups))
+		for i, val := range in.Groups {
+			out.Groups[i] = val
 		}
 	}
 	return json.Marshal(out)
@@ -3296,6 +4515,9 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 	if in.CatchUp != nil {
 		out.CatchUp = *in.CatchUp
 	}
+	if in.Weight != nil {
+		out.Weight = *in.Weight
+	}
 	if in.Paused != nil {
 		out.Paused = *in.Paused
 	}
@@ -3306,11 +4528,20 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 			out.AllowedTools[i] = val
 		}
 	}
+	if in.Groups != nil {
+		out.Groups = make([]string, len(in.Groups))
+		for i, val := range in.Groups {
+			out.Groups[i] = val
+		}
+	}
 	if in.TimeoutMinutes == nil {
 		out.TimeoutMinutes = 30
 	}
 	if in.CatchUp == nil {
 		out.CatchUp = "once"
+	}
+	if in.Weight == nil {
+		out.Weight = 1
 	}
 	if in.Paused == nil {
 		out.Paused = false
@@ -3339,6 +4570,8 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
+		Weight:         &in.Weight,
+		QueueReason:    in.QueueReason,
 		Enabled:        &in.Enabled,
 		State:          &in.State,
 		NextRunAt:      in.NextRunAt,
@@ -3352,6 +4585,12 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.Groups != nil {
+		out.Groups = make([]string, len(in.Groups))
+		for i, val := range in.Groups {
+			out.Groups[i] = val
 		}
 	}
 	if in.NextRuns != nil {
@@ -3399,6 +4638,8 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
 		CatchUp:        *in.CatchUp,
+		Weight:         *in.Weight,
+		QueueReason:    in.QueueReason,
 		Enabled:        *in.Enabled,
 		State:          *in.State,
 		NextRunAt:      in.NextRunAt,
@@ -3414,6 +4655,12 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 			out.AllowedTools[i] = val
 		}
 	}
+	if in.Groups != nil {
+		out.Groups = make([]string, len(in.Groups))
+		for i, val := range in.Groups {
+			out.Groups[i] = val
+		}
+	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
 		for i, val := range in.NextRuns {
@@ -3422,6 +4669,46 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
+	}
+	return out, nil
+}
+
+// MarshalDeleteGroupPayload serializes *DeleteGroupPayload into JSON.
+func MarshalDeleteGroupPayload(v *DeleteGroupPayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("deleteGroupPayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.DeleteGroupPayloadTransport
+	out = &toolhttp.DeleteGroupPayloadTransport{
+		Name: &in.Name,
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalDeleteGroupPayload deserializes JSON into *DeleteGroupPayload.
+func UnmarshalDeleteGroupPayload(data []byte) (*DeleteGroupPayload, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("deleteGroupPayload JSON is empty")
+	}
+	var tv toolhttp.DeleteGroupPayloadTransport
+	if err := validateGetGroupPayloadJSON(data); err != nil {
+		return nil, invalidDeleteGroupPayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidDeleteGroupPayloadFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateDeleteGroupPayloadTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichDeleteGroupPayloadValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *DeleteGroupPayload
+	out = &DeleteGroupPayload{
+		Name: *in.Name,
 	}
 	return out, nil
 }
@@ -3462,6 +4749,110 @@ func UnmarshalDeleteJobPayload(data []byte) (*DeleteJobPayload, error) {
 	var out *DeleteJobPayload
 	out = &DeleteJobPayload{
 		Name: *in.Name,
+	}
+	return out, nil
+}
+
+// MarshalGetGroupPayload serializes *GetGroupPayload into JSON.
+func MarshalGetGroupPayload(v *GetGroupPayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("getGroupPayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.GetGroupPayloadTransport
+	out = &toolhttp.GetGroupPayloadTransport{
+		Name: &in.Name,
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalGetGroupPayload deserializes JSON into *GetGroupPayload.
+func UnmarshalGetGroupPayload(data []byte) (*GetGroupPayload, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("getGroupPayload JSON is empty")
+	}
+	var tv toolhttp.GetGroupPayloadTransport
+	if err := validateGetGroupPayloadJSON(data); err != nil {
+		return nil, invalidGetGroupPayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidGetGroupPayloadFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateGetGroupPayloadTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichGetGroupPayloadValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *GetGroupPayload
+	out = &GetGroupPayload{
+		Name: *in.Name,
+	}
+	return out, nil
+}
+
+// MarshalGetGroupResult serializes *GetGroupResult into JSON.
+func MarshalGetGroupResult(v *GetGroupResult) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("getGroupResult is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.GetGroupResultTransport
+	out = &toolhttp.GetGroupResultTransport{
+		Name:          &in.Name,
+		Description:   in.Description,
+		MaxConcurrent: &in.MaxConcurrent,
+		InUse:         &in.InUse,
+		Version:       &in.Version,
+	}
+	out.Jobs = make([]string, len(in.Jobs))
+	for i, val := range in.Jobs {
+		out.Jobs[i] = val
+	}
+	out.Waiting = make([]string, len(in.Waiting))
+	for i, val := range in.Waiting {
+		out.Waiting[i] = val
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalGetGroupResult deserializes JSON into *GetGroupResult.
+func UnmarshalGetGroupResult(data []byte) (*GetGroupResult, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("getGroupResult JSON is empty")
+	}
+	var tv toolhttp.GetGroupResultTransport
+	if err := validateGetGroupResultJSON(data); err != nil {
+		return nil, invalidGetGroupResultFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidGetGroupResultFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateGetGroupResultTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichGetGroupResultValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *GetGroupResult
+	out = &GetGroupResult{
+		Name:          *in.Name,
+		Description:   in.Description,
+		MaxConcurrent: *in.MaxConcurrent,
+		InUse:         *in.InUse,
+		Version:       *in.Version,
+	}
+	out.Jobs = make([]string, len(in.Jobs))
+	for i, val := range in.Jobs {
+		out.Jobs[i] = val
+	}
+	out.Waiting = make([]string, len(in.Waiting))
+	for i, val := range in.Waiting {
+		out.Waiting[i] = val
 	}
 	return out, nil
 }
@@ -3659,6 +5050,98 @@ func UnmarshalGetLogResult(data []byte) (*GetLogResult, error) {
 		Truncated: *in.Truncated,
 	}
 	out.Run = decodeRunTransportToRun(in.Run)
+	return out, nil
+}
+
+// MarshalListGroupsPayload serializes *ListGroupsPayload into JSON.
+func MarshalListGroupsPayload(v *ListGroupsPayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("listGroupsPayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ListGroupsPayloadTransport
+	out = &toolhttp.ListGroupsPayloadTransport{}
+	return json.Marshal(out)
+}
+
+// UnmarshalListGroupsPayload deserializes JSON into *ListGroupsPayload.
+func UnmarshalListGroupsPayload(data []byte) (*ListGroupsPayload, error) {
+	if len(data) == 0 {
+		var v *ListGroupsPayload
+		return v, nil
+	}
+	var tv toolhttp.ListGroupsPayloadTransport
+	if err := validateListGroupsPayloadJSON(data); err != nil {
+		return nil, invalidListGroupsPayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidListGroupsPayloadFieldTypeError(err)
+	}
+	in := &tv
+	_ = in
+	var out *ListGroupsPayload
+	out = &ListGroupsPayload{}
+	return out, nil
+}
+
+// MarshalListGroupsResult serializes *ListGroupsResult into JSON.
+func MarshalListGroupsResult(v *ListGroupsResult) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("listGroupsResult is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ListGroupsResultTransport
+	out = &toolhttp.ListGroupsResultTransport{}
+	out.Groups = make([]*toolhttp.GroupTransport, len(in.Groups))
+	for i, val := range in.Groups {
+		if val == nil {
+			out.Groups[i] = nil
+			continue
+		}
+		out.Groups[i] = encodeGroupToGroupTransport(val)
+	}
+	out.Undefined = make([]string, len(in.Undefined))
+	for i, val := range in.Undefined {
+		out.Undefined[i] = val
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalListGroupsResult deserializes JSON into *ListGroupsResult.
+func UnmarshalListGroupsResult(data []byte) (*ListGroupsResult, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("listGroupsResult JSON is empty")
+	}
+	var tv toolhttp.ListGroupsResultTransport
+	if err := validateListGroupsResultJSON(data); err != nil {
+		return nil, invalidListGroupsResultFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidListGroupsResultFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateListGroupsResultTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichListGroupsResultValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *ListGroupsResult
+	out = &ListGroupsResult{}
+	out.Groups = make([]*Group, len(in.Groups))
+	for i, val := range in.Groups {
+		if val == nil {
+			out.Groups[i] = nil
+			continue
+		}
+		out.Groups[i] = decodeGroupTransportToGroup(val)
+	}
+	out.Undefined = make([]string, len(in.Undefined))
+	for i, val := range in.Undefined {
+		out.Undefined[i] = val
+	}
 	return out, nil
 }
 
@@ -3869,6 +5352,8 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
+		Weight:         &in.Weight,
+		QueueReason:    in.QueueReason,
 		Enabled:        &in.Enabled,
 		State:          &in.State,
 		NextRunAt:      in.NextRunAt,
@@ -3882,6 +5367,12 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.Groups != nil {
+		out.Groups = make([]string, len(in.Groups))
+		for i, val := range in.Groups {
+			out.Groups[i] = val
 		}
 	}
 	if in.NextRuns != nil {
@@ -3929,6 +5420,8 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
 		CatchUp:        *in.CatchUp,
+		Weight:         *in.Weight,
+		QueueReason:    in.QueueReason,
 		Enabled:        *in.Enabled,
 		State:          *in.State,
 		NextRunAt:      in.NextRunAt,
@@ -3942,6 +5435,12 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.Groups != nil {
+		out.Groups = make([]string, len(in.Groups))
+		for i, val := range in.Groups {
+			out.Groups[i] = val
 		}
 	}
 	if in.NextRuns != nil {
@@ -4017,6 +5516,8 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
+		Weight:         &in.Weight,
+		QueueReason:    in.QueueReason,
 		Enabled:        &in.Enabled,
 		State:          &in.State,
 		NextRunAt:      in.NextRunAt,
@@ -4030,6 +5531,12 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.Groups != nil {
+		out.Groups = make([]string, len(in.Groups))
+		for i, val := range in.Groups {
+			out.Groups[i] = val
 		}
 	}
 	if in.NextRuns != nil {
@@ -4077,6 +5584,8 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
 		CatchUp:        *in.CatchUp,
+		Weight:         *in.Weight,
+		QueueReason:    in.QueueReason,
 		Enabled:        *in.Enabled,
 		State:          *in.State,
 		NextRunAt:      in.NextRunAt,
@@ -4090,6 +5599,12 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.Groups != nil {
+		out.Groups = make([]string, len(in.Groups))
+		for i, val := range in.Groups {
+			out.Groups[i] = val
 		}
 	}
 	if in.NextRuns != nil {
@@ -4113,7 +5628,8 @@ func MarshalRunJobPayload(v *RunJobPayload) ([]byte, error) {
 	_ = in
 	var out *toolhttp.RunJobPayloadTransport
 	out = &toolhttp.RunJobPayloadTransport{
-		Name: &in.Name,
+		Name:  &in.Name,
+		Force: &in.Force,
 	}
 	return json.Marshal(out)
 }
@@ -4124,7 +5640,7 @@ func UnmarshalRunJobPayload(data []byte) (*RunJobPayload, error) {
 		return nil, fmt.Errorf("runJobPayload JSON is empty")
 	}
 	var tv toolhttp.RunJobPayloadTransport
-	if err := validateDeleteJobPayloadJSON(data); err != nil {
+	if err := validateRunJobPayloadJSON(data); err != nil {
 		return nil, invalidRunJobPayloadFieldTypeError(err)
 	}
 	if err := json.Unmarshal(data, &tv); err != nil {
@@ -4141,6 +5657,12 @@ func UnmarshalRunJobPayload(data []byte) (*RunJobPayload, error) {
 	out = &RunJobPayload{
 		Name: *in.Name,
 	}
+	if in.Force != nil {
+		out.Force = *in.Force
+	}
+	if in.Force == nil {
+		out.Force = false
+	}
 	return out, nil
 }
 
@@ -4156,6 +5678,7 @@ func MarshalRunJobResult(v *RunJobResult) ([]byte, error) {
 		ID:          &in.ID,
 		Trigger:     &in.Trigger,
 		Status:      &in.Status,
+		QueuedAt:    in.QueuedAt,
 		StartedAt:   &in.StartedAt,
 		FinishedAt:  in.FinishedAt,
 		DurationSec: &in.DurationSec,
@@ -4189,11 +5712,122 @@ func UnmarshalRunJobResult(data []byte) (*RunJobResult, error) {
 		ID:          *in.ID,
 		Trigger:     *in.Trigger,
 		Status:      *in.Status,
+		QueuedAt:    in.QueuedAt,
 		StartedAt:   *in.StartedAt,
 		FinishedAt:  in.FinishedAt,
 		DurationSec: *in.DurationSec,
 		ExitCode:    in.ExitCode,
 		Error:       in.Error,
+	}
+	return out, nil
+}
+
+// MarshalUpdateGroupPayload serializes *UpdateGroupPayload into JSON.
+func MarshalUpdateGroupPayload(v *UpdateGroupPayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("updateGroupPayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.UpdateGroupPayloadTransport
+	out = &toolhttp.UpdateGroupPayloadTransport{
+		Name:          &in.Name,
+		Version:       in.Version,
+		Description:   in.Description,
+		MaxConcurrent: in.MaxConcurrent,
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalUpdateGroupPayload deserializes JSON into *UpdateGroupPayload.
+func UnmarshalUpdateGroupPayload(data []byte) (*UpdateGroupPayload, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("updateGroupPayload JSON is empty")
+	}
+	var tv toolhttp.UpdateGroupPayloadTransport
+	if err := validateUpdateGroupPayloadJSON(data); err != nil {
+		return nil, invalidUpdateGroupPayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidUpdateGroupPayloadFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateUpdateGroupPayloadTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichUpdateGroupPayloadValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *UpdateGroupPayload
+	out = &UpdateGroupPayload{
+		Name:          *in.Name,
+		Version:       in.Version,
+		Description:   in.Description,
+		MaxConcurrent: in.MaxConcurrent,
+	}
+	return out, nil
+}
+
+// MarshalUpdateGroupResult serializes *UpdateGroupResult into JSON.
+func MarshalUpdateGroupResult(v *UpdateGroupResult) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("updateGroupResult is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.UpdateGroupResultTransport
+	out = &toolhttp.UpdateGroupResultTransport{
+		Name:          &in.Name,
+		Description:   in.Description,
+		MaxConcurrent: &in.MaxConcurrent,
+		InUse:         &in.InUse,
+		Version:       &in.Version,
+	}
+	out.Jobs = make([]string, len(in.Jobs))
+	for i, val := range in.Jobs {
+		out.Jobs[i] = val
+	}
+	out.Waiting = make([]string, len(in.Waiting))
+	for i, val := range in.Waiting {
+		out.Waiting[i] = val
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalUpdateGroupResult deserializes JSON into *UpdateGroupResult.
+func UnmarshalUpdateGroupResult(data []byte) (*UpdateGroupResult, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("updateGroupResult JSON is empty")
+	}
+	var tv toolhttp.UpdateGroupResultTransport
+	if err := validateGetGroupResultJSON(data); err != nil {
+		return nil, invalidUpdateGroupResultFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidUpdateGroupResultFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateUpdateGroupResultTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichUpdateGroupResultValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *UpdateGroupResult
+	out = &UpdateGroupResult{
+		Name:          *in.Name,
+		Description:   in.Description,
+		MaxConcurrent: *in.MaxConcurrent,
+		InUse:         *in.InUse,
+		Version:       *in.Version,
+	}
+	out.Jobs = make([]string, len(in.Jobs))
+	for i, val := range in.Jobs {
+		out.Jobs[i] = val
+	}
+	out.Waiting = make([]string, len(in.Waiting))
+	for i, val := range in.Waiting {
+		out.Waiting[i] = val
 	}
 	return out, nil
 }
@@ -4217,6 +5851,7 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		Model:          in.Model,
 		TimeoutMinutes: in.TimeoutMinutes,
 		CatchUp:        in.CatchUp,
+		Weight:         in.Weight,
 	}
 	if in.Schedule != nil {
 		out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
@@ -4225,6 +5860,12 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.Groups != nil {
+		out.Groups = make([]string, len(in.Groups))
+		for i, val := range in.Groups {
+			out.Groups[i] = val
 		}
 	}
 	return json.Marshal(out)
@@ -4261,6 +5902,7 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		Model:          in.Model,
 		TimeoutMinutes: in.TimeoutMinutes,
 		CatchUp:        in.CatchUp,
+		Weight:         in.Weight,
 	}
 	if in.Schedule != nil {
 		out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
@@ -4269,6 +5911,12 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.Groups != nil {
+		out.Groups = make([]string, len(in.Groups))
+		for i, val := range in.Groups {
+			out.Groups[i] = val
 		}
 	}
 	return out, nil
@@ -4295,6 +5943,8 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
+		Weight:         &in.Weight,
+		QueueReason:    in.QueueReason,
 		Enabled:        &in.Enabled,
 		State:          &in.State,
 		NextRunAt:      in.NextRunAt,
@@ -4308,6 +5958,12 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.Groups != nil {
+		out.Groups = make([]string, len(in.Groups))
+		for i, val := range in.Groups {
+			out.Groups[i] = val
 		}
 	}
 	if in.NextRuns != nil {
@@ -4355,6 +6011,8 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
 		CatchUp:        *in.CatchUp,
+		Weight:         *in.Weight,
+		QueueReason:    in.QueueReason,
 		Enabled:        *in.Enabled,
 		State:          *in.State,
 		NextRunAt:      in.NextRunAt,
@@ -4368,6 +6026,12 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.Groups != nil {
+		out.Groups = make([]string, len(in.Groups))
+		for i, val := range in.Groups {
+			out.Groups[i] = val
 		}
 	}
 	if in.NextRuns != nil {
@@ -4462,6 +6126,16 @@ func validateDeleteJobPayloadJSON(data []byte) error {
 	return validateDeleteJobPayloadJSONValue("", root, "")
 }
 
+// validateRunJobPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateRunJobPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateRunJobPayloadJSONValue("", root, "")
+}
+
 // validateRunJobResultJSON parses one JSON document and checks the exact value
 // shapes known from this generated Goa type.
 func validateRunJobResultJSON(data []byte) error {
@@ -4490,6 +6164,66 @@ func validateGetLogResultJSON(data []byte) error {
 		return err
 	}
 	return validateGetLogResultJSONValue("", root, "")
+}
+
+// validateListGroupsPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateListGroupsPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateListGroupsPayloadJSONValue("", root, "")
+}
+
+// validateListGroupsResultJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateListGroupsResultJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateListGroupsResultJSONValue("", root, "")
+}
+
+// validateGetGroupPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateGetGroupPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateGetGroupPayloadJSONValue("", root, "")
+}
+
+// validateGetGroupResultJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateGetGroupResultJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateListGroupsResultGroupTransportJSONValue("", root, "")
+}
+
+// validateCreateGroupPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateCreateGroupPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateCreateGroupPayloadJSONValue("", root, "")
+}
+
+// validateUpdateGroupPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateUpdateGroupPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateUpdateGroupPayloadJSONValue("", root, "")
 }
 
 // readStrictToolJSON checks the complete JSON document for malformed text and
@@ -4856,6 +6590,13 @@ func validateListJobsResultStateCountsTransportJSONValue(path string, value any,
 			); err != nil {
 				return err
 			}
+		case "queued":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Jobs whose run waits for slots of its groups",
+			); err != nil {
+				return err
+			}
 		case "running":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -4870,6 +6611,7 @@ func validateListJobsResultStateCountsTransportJSONValue(path string, value any,
 				"idle",
 				"ok",
 				"paused",
+				"queued",
 				"running",
 			})
 		}
@@ -5054,6 +6796,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "groups":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+			); err != nil {
+				return err
+			}
 		case "kind":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -5110,6 +6859,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "queue_reason":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why its queued run waits, while one does",
+			); err != nil {
+				return err
+			}
 		case "schedule":
 			if err := validateListJobsResultScheduleTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -5134,7 +6890,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 		case "state":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+				typed[key], "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
 			); err != nil {
 				return err
 			}
@@ -5159,6 +6915,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "weight":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of slots a run takes in each group of the job; give a heavy job more",
+			); err != nil {
+				return err
+			}
 		case "workdir":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -5175,6 +6938,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"description",
 				"enabled",
 				"file_error",
+				"groups",
 				"kind",
 				"last_run",
 				"model",
@@ -5183,6 +6947,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"next_runs",
 				"permission_mode",
 				"prompt",
+				"queue_reason",
 				"schedule",
 				"schedule_source",
 				"schedule_text",
@@ -5190,6 +6955,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"timeout_minutes",
 				"updated_at",
 				"version",
+				"weight",
 				"workdir",
 			})
 		}
@@ -5268,17 +7034,24 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "queued_at":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the run was queued; absent for a run that started at once",
+			); err != nil {
+				return err
+			}
 		case "started_at":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "When the run started",
+				typed[key], "When the run started, or for a queued run when it was queued",
 			); err != nil {
 				return err
 			}
 		case "status":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+				typed[key], "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
 			); err != nil {
 				return err
 			}
@@ -5296,6 +7069,7 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 				"exit_code",
 				"finished_at",
 				"id",
+				"queued_at",
 				"started_at",
 				"status",
 				"trigger",
@@ -5568,6 +7342,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "groups":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+			); err != nil {
+				return err
+			}
 		case "kind":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -5624,6 +7405,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "weight":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of slots a run takes in each group of the job; give a heavy job more",
+			); err != nil {
+				return err
+			}
 		case "workdir":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -5637,6 +7425,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"catch_up",
 				"command",
 				"description",
+				"groups",
 				"kind",
 				"model",
 				"name",
@@ -5645,6 +7434,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"prompt",
 				"schedule",
 				"timeout_minutes",
+				"weight",
 				"workdir",
 			})
 		}
@@ -5700,6 +7490,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "groups":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups",
+			); err != nil {
+				return err
+			}
 		case "model":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -5749,6 +7546,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "weight":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of slots a run takes in each group of the job; give a heavy job more",
+			); err != nil {
+				return err
+			}
 		case "workdir":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -5762,6 +7566,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"catch_up",
 				"command",
 				"description",
+				"groups",
 				"model",
 				"name",
 				"permission_mode",
@@ -5769,6 +7574,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"schedule",
 				"timeout_minutes",
 				"version",
+				"weight",
 				"workdir",
 			})
 		}
@@ -5805,6 +7611,50 @@ func validateDeleteJobPayloadJSONValue(path string, value any, description strin
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"name",
+			})
+		}
+	}
+	return nil
+}
+
+// validateRunJobPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateRunJobPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "force":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Start at once, even if the groups of the job have no free slots",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Job name",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"force",
 				"name",
 			})
 		}
@@ -5918,6 +7768,333 @@ func validateGetLogResultJSONValue(path string, value any, description string) e
 				"output",
 				"run",
 				"truncated",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListGroupsPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListGroupsPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		default:
+			return unknownJSONFieldError(path, key, []string{})
+		}
+	}
+	return nil
+}
+
+// validateListGroupsResultJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListGroupsResultJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "groups":
+			if err := validateListGroupsResultRootGroupsJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Groups, by name",
+			); err != nil {
+				return err
+			}
+		case "undefined":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Groups that jobs are in but that are not defined: runs of those jobs wait until they are",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"groups",
+				"undefined",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListGroupsResultRootGroupsJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListGroupsResultRootGroupsJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateListGroupsResultGroupTransportJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateListGroupsResultGroupTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListGroupsResultGroupTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "description":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What the jobs of the group share, such as a server",
+			); err != nil {
+				return err
+			}
+		case "in_use":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Slots taken by the runs running now",
+			); err != nil {
+				return err
+			}
+		case "jobs":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Names of the jobs in the group",
+			); err != nil {
+				return err
+			}
+		case "max_concurrent":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Group name",
+			); err != nil {
+				return err
+			}
+		case "version":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Version of the definition of the group; it changes whenever its file changes",
+			); err != nil {
+				return err
+			}
+		case "waiting":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Names of the jobs whose run waits in the queue, in the order they wait",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"description",
+				"in_use",
+				"jobs",
+				"max_concurrent",
+				"name",
+				"version",
+				"waiting",
+			})
+		}
+	}
+	return nil
+}
+
+// validateGetGroupPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateGetGroupPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "name":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Group name",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"name",
+			})
+		}
+	}
+	return nil
+}
+
+// validateCreateGroupPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateCreateGroupPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "description":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What the jobs of the group share, such as a server",
+			); err != nil {
+				return err
+			}
+		case "max_concurrent":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Group name",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"description",
+				"max_concurrent",
+				"name",
+			})
+		}
+	}
+	return nil
+}
+
+// validateUpdateGroupPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateUpdateGroupPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "description":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What the jobs of the group share",
+			); err != nil {
+				return err
+			}
+		case "max_concurrent":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Group name",
+			); err != nil {
+				return err
+			}
+		case "version":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"description",
+				"max_concurrent",
+				"name",
+				"version",
 			})
 		}
 	}
@@ -6078,6 +8255,7 @@ func decodeRunTransportToRun(v *toolhttp.RunTransport) *Run {
 		ID:          *v.ID,
 		Trigger:     *v.Trigger,
 		Status:      *v.Status,
+		QueuedAt:    v.QueuedAt,
 		StartedAt:   *v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: *v.DurationSec,
@@ -6092,6 +8270,7 @@ func encodeRunToRunTransport(v *Run) *toolhttp.RunTransport {
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
@@ -6115,6 +8294,8 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: *v.TimeoutMinutes,
 		CatchUp:        *v.CatchUp,
+		Weight:         *v.Weight,
+		QueueReason:    v.QueueReason,
 		Enabled:        *v.Enabled,
 		State:          *v.State,
 		NextRunAt:      v.NextRunAt,
@@ -6128,6 +8309,12 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
 		for i, val := range v.AllowedTools {
 			res.AllowedTools[i] = val
+		}
+	}
+	if v.Groups != nil {
+		res.Groups = make([]string, len(v.Groups))
+		for i, val := range v.Groups {
+			res.Groups[i] = val
 		}
 	}
 	if v.NextRuns != nil {
@@ -6156,6 +8343,8 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: &v.TimeoutMinutes,
 		CatchUp:        &v.CatchUp,
+		Weight:         &v.Weight,
+		QueueReason:    v.QueueReason,
 		Enabled:        &v.Enabled,
 		State:          &v.State,
 		NextRunAt:      v.NextRunAt,
@@ -6171,6 +8360,12 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 			res.AllowedTools[i] = val
 		}
 	}
+	if v.Groups != nil {
+		res.Groups = make([]string, len(v.Groups))
+		for i, val := range v.Groups {
+			res.Groups[i] = val
+		}
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -6183,10 +8378,49 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 
 	return res
 }
+func decodeGroupTransportToGroup(v *toolhttp.GroupTransport) *Group {
+	res := &Group{
+		Name:          *v.Name,
+		Description:   v.Description,
+		MaxConcurrent: *v.MaxConcurrent,
+		InUse:         *v.InUse,
+		Version:       *v.Version,
+	}
+	res.Jobs = make([]string, len(v.Jobs))
+	for i, val := range v.Jobs {
+		res.Jobs[i] = val
+	}
+	res.Waiting = make([]string, len(v.Waiting))
+	for i, val := range v.Waiting {
+		res.Waiting[i] = val
+	}
+
+	return res
+}
+func encodeGroupToGroupTransport(v *Group) *toolhttp.GroupTransport {
+	res := &toolhttp.GroupTransport{
+		Name:          &v.Name,
+		Description:   v.Description,
+		MaxConcurrent: &v.MaxConcurrent,
+		InUse:         &v.InUse,
+		Version:       &v.Version,
+	}
+	res.Jobs = make([]string, len(v.Jobs))
+	for i, val := range v.Jobs {
+		res.Jobs[i] = val
+	}
+	res.Waiting = make([]string, len(v.Waiting))
+	for i, val := range v.Waiting {
+		res.Waiting[i] = val
+	}
+
+	return res
+}
 func decodeStateCountsTransportToStateCounts(v *toolhttp.StateCountsTransport) *StateCounts {
 	res := &StateCounts{
 		Failing: *v.Failing,
 		Running: *v.Running,
+		Queued:  *v.Queued,
 		OK:      *v.OK,
 		Idle:    *v.Idle,
 		Paused:  *v.Paused,
@@ -6209,6 +8443,7 @@ func encodeStateCountsToStateCountsTransport(v *StateCounts) *toolhttp.StateCoun
 	res := &toolhttp.StateCountsTransport{
 		Failing: &v.Failing,
 		Running: &v.Running,
+		Queued:  &v.Queued,
 		OK:      &v.OK,
 		Idle:    &v.Idle,
 		Paused:  &v.Paused,

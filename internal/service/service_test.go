@@ -34,7 +34,7 @@ func newTestService(t *testing.T, now time.Time) (*Service, *store.Store) {
 	if err := os.Mkdir(jobs, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	s := New(st, catalog.New(jobs, st, log), sched, Options{LogDir: filepath.Join(dir, "logs")})
+	s := New(st, catalog.New(jobs, filepath.Join(dir, "groups"), st, log), sched, Options{LogDir: filepath.Join(dir, "logs")})
 	s.now = func() time.Time { return now }
 	return s, st
 }

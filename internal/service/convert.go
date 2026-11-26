@@ -11,6 +11,7 @@ import (
 // Job states, as in the design.
 const (
 	stateRunning = "running"
+	stateQueued  = "queued"
 	statePaused  = "paused"
 	stateFailing = "failing"
 	stateOK      = "ok"
@@ -36,6 +37,8 @@ func (s *Service) toJob(j *store.Job, last *store.Run, ferrs map[string]store.Fi
 		Model:          optional(j.Model),
 		TimeoutMinutes: j.TimeoutSec / 60,
 		CatchUp:        j.CatchUp,
+		Groups:         j.Groups,
+		Weight:         max(j.Weight, 1),
 		Enabled:        j.Enabled,
 		State:          s.state(j, last),
 		CreatedAt:      formatTime(j.CreatedAt),
@@ -54,6 +57,9 @@ func (s *Service) toJob(j *store.Job, last *store.Run, ferrs map[string]store.Fi
 			}
 		}
 	}
+	if reason, ok := s.sched.Queued(j.ID); ok && reason != "" {
+		res.QueueReason = &reason
+	}
 	if last != nil {
 		res.LastRun = s.toRun(last)
 	}
@@ -67,6 +73,8 @@ func (s *Service) state(j *store.Job, last *store.Run) string {
 	switch {
 	case s.sched.IsRunning(j.ID):
 		return stateRunning
+	case s.isQueued(j.ID):
+		return stateQueued
 	case !j.Enabled && last != nil && last.Status != store.StatusSkipped && s.oncePassed(j):
 		// A once job after its time: done when the latest run (on schedule,
 		// or a manual run again) succeeded.
@@ -100,6 +108,10 @@ func (s *Service) toRun(r *store.Run) *genjobs.Run {
 		t := formatTime(*r.FinishedAt)
 		res.FinishedAt = &t
 	}
+	if r.QueuedAt != nil {
+		t := formatTime(*r.QueuedAt)
+		res.QueuedAt = &t
+	}
 	return res
 }
 
@@ -110,6 +122,11 @@ func optional(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+func (s *Service) isQueued(jobID int64) bool {
+	_, ok := s.sched.Queued(jobID)
+	return ok
 }
 
 // oncePassed reports whether a job runs once and its time has passed.

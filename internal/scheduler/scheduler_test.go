@@ -106,7 +106,7 @@ func TestCheckDue(t *testing.T) {
 			s.now = func() time.Time { return now }
 			j := createJob(t, st, "job", "true", tt.catchUp, tt.due)
 
-			s.checkDue(context.Background())
+			s.step(context.Background())
 			waitIdle(t, s, j.ID)
 
 			rs := runs(t, st, j.ID)
@@ -139,7 +139,7 @@ func TestOverlapIsSkipped(t *testing.T) {
 	s.now = func() time.Time { return now }
 	j := createJob(t, st, "slow", "sleep 1", store.CatchUpOnce, now.Add(-time.Second))
 
-	s.checkDue(context.Background()) // starts the run
+	s.step(context.Background()) // starts the run
 	if !s.IsRunning(j.ID) {
 		t.Fatal("job is not running")
 	}
@@ -148,8 +148,8 @@ func TestOverlapIsSkipped(t *testing.T) {
 	if err := st.SetNextRun(context.Background(), j.ID, &again); err != nil {
 		t.Fatal(err)
 	}
-	s.checkDue(context.Background())
-	if _, err := s.RunNow(context.Background(), j); err != ErrAlreadyRunning {
+	s.step(context.Background())
+	if _, err := s.RunNow(context.Background(), j, false); err != ErrAlreadyRunning {
 		t.Errorf("RunNow while running: err = %v, want ErrAlreadyRunning", err)
 	}
 	waitIdle(t, s, j.ID)
@@ -245,7 +245,7 @@ func TestOnce(t *testing.T) {
 			s.now = func() time.Time { return tt.now }
 			j := createJobWithSchedule(t, st, "once", once, tt.command, tt.catchUp, at)
 
-			s.checkDue(context.Background())
+			s.step(context.Background())
 			waitIdle(t, s, j.ID)
 
 			rs := runs(t, st, j.ID)
@@ -261,7 +261,7 @@ func TestOnce(t *testing.T) {
 				t.Errorf("job enabled=%v next=%v, want paused with no next run", got.Enabled, got.NextRunAt)
 			}
 			// It does not run again.
-			s.checkDue(context.Background())
+			s.step(context.Background())
 			waitIdle(t, s, j.ID)
 			if n := len(runs(t, st, j.ID)); n != 1 {
 				t.Errorf("runs = %d after another check, want 1", n)
