@@ -41,6 +41,24 @@ func Load() (*Config, error) {
 	return &Config{Home: home, Addr: addr}, nil
 }
 
+// Lang returns the language of the texts the daemon writes, such as the
+// schedules in words: ja or en. ACRON_LANG sets it; otherwise it follows the
+// locale (LC_ALL, LC_MESSAGES, LANG), and is en for any but Japanese.
+func Lang() string {
+	if v := strings.ToLower(os.Getenv("ACRON_LANG")); v == "ja" || v == "en" {
+		return v
+	}
+	for _, k := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		if v := os.Getenv(k); v != "" {
+			if strings.HasPrefix(strings.ToLower(v), "ja") {
+				return "ja"
+			}
+			return "en"
+		}
+	}
+	return "en"
+}
+
 // DBPath is the SQLite database file.
 func (c *Config) DBPath() string { return filepath.Join(c.Home, "acron.db") }
 

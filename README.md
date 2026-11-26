@@ -6,7 +6,7 @@ Claude Code のセッション内 cron（`CronCreate` / `/loop`）は、セッ�
 
 ```
 acron daemon（localhost で待ち受ける1プロセス）
- ├─ スケジューラ   … cron 式を評価してジョブを実行
+ ├─ スケジューラ   … スケジュールを評価してジョブを実行
  ├─ MCP（HTTP）   … POST /mcp。Claude がジョブを登録・一覧・停止
  ├─ REST API       … /api/...（ダッシュボードと CLI が使う）
  ├─ ダッシュボード … /
@@ -34,12 +34,29 @@ acron ui        # ダッシュボードを開く
 | `prompt` | `claude -p` にプロンプトを標準入力で渡して実行。`allowed_tools` は `--allowedTools` になる（無人実行なので、権限確認に答える人はいない） |
 | `command` | `/bin/sh -c`（Windows は `cmd /C`）でコマンドを実行 |
 
-- `schedule`: 5 フィールドの cron 式（ローカル時刻）か、`@hourly` / `@daily` / `@every 30m` など。`@once 2026-11-27T10:00` は、その時刻（ローカル時刻）に一度だけ実行する
-- `@once` のジョブは、実行したら自動で一時停止し、実行履歴といっしょに残ります。成功なら状態は `done`（完了）、失敗なら `failing`。`acron run`（ダッシュボードの「今すぐ実行」）で何度でもやり直せます。予定し直すときは、`update_job` で時刻を変えてから `resume_job` します。過ぎた時刻の `@once` は登録できません
+- `schedule`: いつ実行するか。種類（`type`）と、その種類の項目で書きます（下の「スケジュール」）
+- `once` のジョブは、実行したら自動で一時停止し、実行履歴といっしょに残ります。成功なら状態は `done`（完了）、失敗なら `failing`。`acron run`（ダッシュボードの「今すぐ実行」）で何度でもやり直せます。予定し直すときは、`update_job` で時刻を変えてから `resume_job` します。過ぎた時刻の `once` は登録できません
 - `catch_up`: スリープ中やデーモン停止中に過ぎた予定を、復帰時に 1 回だけ実行する（`once`、既定）か、スキップする（`skip`）か
 - 前回の実行が終わっていないときは、次の予定をスキップして記録します
 - `timeout_minutes`（既定 30 分）を過ぎた実行は、子プロセスごと止めます
 - 実行履歴とログは、ジョブごとに直近 100 件を残します
+
+## スケジュール
+
+| type | 項目 | 例 | 意味 |
+|---|---|---|---|
+| `every` | `interval` | `{type: every, interval: 30m}` | 30 分ごと。1 日を割り切れる間隔は、0:00 からの倍数の時刻（30m なら :00 と :30）。割り切れない間隔は、前回の予定からその間隔ごと |
+| `daily` | `at` | `{type: daily, at: ["09:00", "18:00"]}` | 毎日 9:00 と 18:00 |
+| `weekdays` | `at` | `{type: weekdays, at: "09:00"}` | 平日（月〜金）9:00 |
+| `weekly` | `days`, `at` | `{type: weekly, days: [mon, thu], at: "09:00"}` | 毎週月・木 9:00 |
+| `monthly` | `day`, `at` | `{type: monthly, day: 1, at: "10:00"}` | 毎月 1 日 10:00。その日がない月は飛ばす |
+| `once` | `at` | `{type: once, at: 2026-11-27T10:00}` | その時刻に一度だけ |
+| `cron` | `expr` | `{type: cron, expr: "0 9 1-7 * 1"}` | cron 式（5 フィールド、または `@every 45m` など）。ほかの種類で書けないとき |
+
+- 時刻はデーモンのローカル時刻です。`timezone: Asia/Tokyo` のように IANA のタイムゾーンを指定することもできます
+- API と MCP の結果には、スケジュールを言葉にした `schedule_text`（「平日 9:00」）と、次の 3 回の予定 `next_runs` が付きます。言葉の言語は `ACRON_LANG`（`ja` / `en`）か、ロケール（`LANG` など）で決まります
+- ジョブファイルでは、文字列でも書けます。cron 式（`"0 9 * * 1-5"`、`@daily` など）と短い書き方（`every 30m`、`daily 09:00,18:00`、`weekdays 09:00`、`mon,thu 09:00`、`monthly 1 10:00`、`once 2026-11-27 10:00`）です。文字列のスケジュールは書き換えません。cron 式でも、種類で同じ意味に書けるもの（`0 9 * * 1-5` は `weekdays`）は、`schedule_text` で言葉になります
+- API や MCP でスケジュールを変えると、ファイルには種類と項目の形で書きます
 
 ## ジョブファイル
 
@@ -50,7 +67,9 @@ acron ui        # ダッシュボードを開く
 id: 12                    # acron が付ける。変えない（名前を変えても実行履歴を引き継ぐため）
 description: 平日の朝にレポートを書く
 kind: prompt              # prompt / command
-schedule: "0 9 * * 1-5"
+schedule:
+  type: weekdays
+  at: "09:00"
 catch_up: once            # 省略時 once
 timeout: 30m              # 省略時 30m。1m〜24h の分単位
 workdir: /Users/me/src/project

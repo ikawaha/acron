@@ -110,9 +110,19 @@ const rel = s => {
 const dur = s => s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor(s % 3600 / 60)}m`;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const stateLabel = { running: "実行中", paused: "停止中", failing: "失敗", ok: "正常", idle: "未実行", done: "完了" };
-// An @once job whose time has passed cannot be resumed until it gets a new time.
-const isOnce = j => j.schedule.startsWith("@once ");
-const oncePassed = j => isOnce(j) && new Date(j.schedule.slice(6)) <= new Date();
+// A job with a once schedule whose time has passed cannot be resumed until it gets a new time.
+const isOnce = j => j.schedule.type === "once";
+const oncePassed = j => isOnce(j) && !j.schedule.timezone && new Date(j.schedule.at[0]) <= new Date();
+// The schedule as its type and fields, as a job file writes them.
+const scheduleFields = s => [
+  `type: ${s.type}`,
+  s.interval && `interval: ${s.interval}`,
+  s.days && `days: [${s.days.join(", ")}]`,
+  s.day && `day: ${s.day}`,
+  s.at && `at: [${s.at.join(", ")}]`,
+  s.expr && `expr: "${s.expr}"`,
+  s.timezone && `timezone: ${s.timezone}`,
+].filter(Boolean).join(", ");
 const statusLabel = { pending: "開始待ち", running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断" };
 const triggerLabel = { schedule: "定期", catchup: "取りこぼし", manual: "手動" };
 
@@ -204,7 +214,7 @@ function render() {
     <tr data-name="${esc(j.name)}" class="${j.name === selected ? "selected" : ""} ${j.state === "done" ? "done-row" : ""}">
       <td><span class="state s-${j.state}"><span class="dot"></span>${stateLabel[j.state]}</span></td>
       <td><div class="name">${esc(j.name)}</div>${j.description ? `<div class="desc">${esc(j.description)}</div>` : ""}</td>
-      <td class="hide-sm"><code class="nowrap">${esc(j.schedule)}</code><div class="desc">${isOnce(j) ? "1回だけ · " : ""}${j.kind === "prompt" ? "claude" : "command"}</div></td>
+      <td class="hide-sm"><span class="nowrap">${esc(j.schedule_text)}</span><div class="desc">${isOnce(j) ? "1回だけ · " : ""}${j.kind === "prompt" ? "claude" : "command"}</div></td>
       <td class="nowrap">${j.next_run_at ? `${fmtTime(j.next_run_at)}<div class="desc">${rel(j.next_run_at)}</div>` : '<span class="muted">—</span>'}</td>
       <td>${j.last_run ? `<span class="st-${j.last_run.status}">${statusLabel[j.last_run.status]}</span><div class="desc">${fmtTime(j.last_run.started_at)} · ${dur(j.last_run.duration_sec)}</div>` : '<span class="muted">—</span>'}</td>
     </tr>`).join("");
@@ -273,8 +283,8 @@ function renderDetail() {
       <button data-act="delete" class="danger">削除</button>
     </div>
     <dl>
-      <dt>スケジュール</dt><dd><code>${esc(j.schedule)}</code>${oncePassed(j) ? '<div class="desc">1回だけのジョブです。予定の時刻を過ぎました。「今すぐ実行」でやり直せます</div>' : ""}</dd>
-      <dt>次回</dt><dd>${j.next_run_at ? `${fmtTime(j.next_run_at)}（${rel(j.next_run_at)}）` : "—"}</dd>
+      <dt>スケジュール</dt><dd>${esc(j.schedule_text)}<div class="desc mono">${j.schedule_source ? `ファイルの記述: ${esc(j.schedule_source)}` : esc(scheduleFields(j.schedule))}</div>${oncePassed(j) ? '<div class="desc">1回だけのジョブです。予定の時刻を過ぎました。「今すぐ実行」でやり直せます</div>' : ""}</dd>
+      <dt>次回</dt><dd>${j.next_run_at ? `${fmtTime(j.next_run_at)}（${rel(j.next_run_at)}）` : "—"}${(j.next_runs || []).length > 1 ? `<div class="desc">その後: ${j.next_runs.slice(1).map(fmtTime).join("、")}</div>` : ""}</dd>
       <dt>作業ディレクトリ</dt><dd class="mono">${esc(j.workdir)}</dd>
       ${j.kind === "prompt" ? `<dt>allowedTools</dt><dd class="mono">${esc((j.allowed_tools || []).join(", ") || "—")}</dd>` : ""}
       <dt>タイムアウト</dt><dd>${j.timeout_minutes}分</dd>

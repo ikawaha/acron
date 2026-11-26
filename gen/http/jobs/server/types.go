@@ -19,13 +19,11 @@ type CreateRequestBody struct {
 	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
 	// What the job does, shown in the dashboard
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule *string `form:"schedule,omitempty" json:"schedule,omitempty" xml:"schedule,omitempty"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *ScheduleRequestBody `form:"schedule,omitempty" json:"schedule,omitempty" xml:"schedule,omitempty"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
 	Kind *string `form:"kind,omitempty" json:"kind,omitempty" xml:"kind,omitempty"`
@@ -59,13 +57,11 @@ type CreateRequestBody struct {
 type UpdateRequestBody struct {
 	// What the job does
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule *string `form:"schedule,omitempty" json:"schedule,omitempty" xml:"schedule,omitempty"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *ScheduleRequestBody `form:"schedule,omitempty" json:"schedule,omitempty" xml:"schedule,omitempty"`
 	// Prompt for kind=prompt. It runs unattended in a new session, so make it
 	// self-contained: say what to do, where, and where to write the result
 	Prompt *string `form:"prompt,omitempty" json:"prompt,omitempty" xml:"prompt,omitempty"`
@@ -119,13 +115,11 @@ type CreateResponseBody struct {
 	Name string `form:"name" json:"name" xml:"name"`
 	// What the job does, shown in the dashboard
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule string `form:"schedule" json:"schedule" xml:"schedule"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *ScheduleResponseBody `form:"schedule" json:"schedule" xml:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
 	Kind string `form:"kind" json:"kind" xml:"kind"`
@@ -145,6 +139,13 @@ type CreateResponseBody struct {
 	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `form:"schedule_source,omitempty" json:"schedule_source,omitempty" xml:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `form:"next_runs,omitempty" json:"next_runs,omitempty" xml:"next_runs,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes int `form:"timeout_minutes" json:"timeout_minutes" xml:"timeout_minutes"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -153,8 +154,8 @@ type CreateResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-	// @once job whose last run succeeded)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+	// with a once schedule whose last run succeeded)
 	State string `form:"state" json:"state" xml:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -176,13 +177,11 @@ type UpdateResponseBody struct {
 	Name string `form:"name" json:"name" xml:"name"`
 	// What the job does, shown in the dashboard
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule string `form:"schedule" json:"schedule" xml:"schedule"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *ScheduleResponseBody `form:"schedule" json:"schedule" xml:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
 	Kind string `form:"kind" json:"kind" xml:"kind"`
@@ -202,6 +201,13 @@ type UpdateResponseBody struct {
 	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `form:"schedule_source,omitempty" json:"schedule_source,omitempty" xml:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `form:"next_runs,omitempty" json:"next_runs,omitempty" xml:"next_runs,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes int `form:"timeout_minutes" json:"timeout_minutes" xml:"timeout_minutes"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -210,8 +216,8 @@ type UpdateResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-	// @once job whose last run succeeded)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+	// with a once schedule whose last run succeeded)
 	State string `form:"state" json:"state" xml:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -233,13 +239,11 @@ type PauseResponseBody struct {
 	Name string `form:"name" json:"name" xml:"name"`
 	// What the job does, shown in the dashboard
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule string `form:"schedule" json:"schedule" xml:"schedule"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *ScheduleResponseBody `form:"schedule" json:"schedule" xml:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
 	Kind string `form:"kind" json:"kind" xml:"kind"`
@@ -259,6 +263,13 @@ type PauseResponseBody struct {
 	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `form:"schedule_source,omitempty" json:"schedule_source,omitempty" xml:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `form:"next_runs,omitempty" json:"next_runs,omitempty" xml:"next_runs,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes int `form:"timeout_minutes" json:"timeout_minutes" xml:"timeout_minutes"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -267,8 +278,8 @@ type PauseResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-	// @once job whose last run succeeded)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+	// with a once schedule whose last run succeeded)
 	State string `form:"state" json:"state" xml:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -290,13 +301,11 @@ type ResumeResponseBody struct {
 	Name string `form:"name" json:"name" xml:"name"`
 	// What the job does, shown in the dashboard
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule string `form:"schedule" json:"schedule" xml:"schedule"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *ScheduleResponseBody `form:"schedule" json:"schedule" xml:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
 	Kind string `form:"kind" json:"kind" xml:"kind"`
@@ -316,6 +325,13 @@ type ResumeResponseBody struct {
 	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `form:"schedule_source,omitempty" json:"schedule_source,omitempty" xml:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `form:"next_runs,omitempty" json:"next_runs,omitempty" xml:"next_runs,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes int `form:"timeout_minutes" json:"timeout_minutes" xml:"timeout_minutes"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -324,8 +340,8 @@ type ResumeResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-	// @once job whose last run succeeded)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+	// with a once schedule whose last run succeeded)
 	State string `form:"state" json:"state" xml:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -655,13 +671,11 @@ type JobResponseBody struct {
 	Name string `form:"name" json:"name" xml:"name"`
 	// What the job does, shown in the dashboard
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule string `form:"schedule" json:"schedule" xml:"schedule"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *ScheduleResponseBody `form:"schedule" json:"schedule" xml:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
 	Kind string `form:"kind" json:"kind" xml:"kind"`
@@ -681,6 +695,13 @@ type JobResponseBody struct {
 	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `form:"schedule_source,omitempty" json:"schedule_source,omitempty" xml:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `form:"next_runs,omitempty" json:"next_runs,omitempty" xml:"next_runs,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes int `form:"timeout_minutes" json:"timeout_minutes" xml:"timeout_minutes"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -689,8 +710,8 @@ type JobResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-	// @once job whose last run succeeded)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+	// with a once schedule whose last run succeeded)
 	State string `form:"state" json:"state" xml:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -703,6 +724,32 @@ type JobResponseBody struct {
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
+}
+
+// ScheduleResponseBody is used to define fields on response body types.
+type ScheduleResponseBody struct {
+	// every: every interval; daily: every day at the times; weekdays: Monday to
+	// Friday at the times; weekly: on the days at the times; monthly: on the day
+	// of the month at the times; once: one time; cron: a cron expression, for what
+	// the others cannot say
+	Type string `form:"type" json:"type" xml:"type"`
+	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
+	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
+	// another runs that long after the previous run
+	Interval *string `form:"interval,omitempty" json:"interval,omitempty" xml:"interval,omitempty"`
+	// daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and
+	// time as YYYY-MM-DDTHH:MM
+	At []string `form:"at,omitempty" json:"at,omitempty" xml:"at,omitempty"`
+	// weekly: days of the week
+	Days []string `form:"days,omitempty" json:"days,omitempty" xml:"days,omitempty"`
+	// monthly: day of the month; months without that day are skipped
+	Day *int `form:"day,omitempty" json:"day,omitempty" xml:"day,omitempty"`
+	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
+	// such as @every 45m
+	Expr *string `form:"expr,omitempty" json:"expr,omitempty" xml:"expr,omitempty"`
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
+	// this machine
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
 }
 
 // RunResponseBody is used to define fields on response body types.
@@ -741,7 +788,7 @@ type StateCountsResponseBody struct {
 	Idle int `form:"idle" json:"idle" xml:"idle"`
 	// Paused jobs
 	Paused int `form:"paused" json:"paused" xml:"paused"`
-	// @once jobs whose last run succeeded
+	// Jobs with a once schedule whose last run succeeded
 	Done int `form:"done" json:"done" xml:"done"`
 }
 
@@ -755,6 +802,32 @@ type FileErrorResponseBody struct {
 	Error string `form:"error" json:"error" xml:"error"`
 	// When the error was found
 	At string `form:"at" json:"at" xml:"at"`
+}
+
+// ScheduleRequestBody is used to define fields on request body types.
+type ScheduleRequestBody struct {
+	// every: every interval; daily: every day at the times; weekdays: Monday to
+	// Friday at the times; weekly: on the days at the times; monthly: on the day
+	// of the month at the times; once: one time; cron: a cron expression, for what
+	// the others cannot say
+	Type *string `form:"type,omitempty" json:"type,omitempty" xml:"type,omitempty"`
+	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
+	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
+	// another runs that long after the previous run
+	Interval *string `form:"interval,omitempty" json:"interval,omitempty" xml:"interval,omitempty"`
+	// daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and
+	// time as YYYY-MM-DDTHH:MM
+	At []string `form:"at,omitempty" json:"at,omitempty" xml:"at,omitempty"`
+	// weekly: days of the week
+	Days []string `form:"days,omitempty" json:"days,omitempty" xml:"days,omitempty"`
+	// monthly: day of the month; months without that day are skipped
+	Day *int `form:"day,omitempty" json:"day,omitempty" xml:"day,omitempty"`
+	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
+	// such as @every 45m
+	Expr *string `form:"expr,omitempty" json:"expr,omitempty" xml:"expr,omitempty"`
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
+	// this machine
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
 }
 
 // NewListResponseBody builds the HTTP response body from the result of the
@@ -819,13 +892,14 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 	body := &CreateResponseBody{
 		Name:           res.Name,
 		Description:    res.Description,
-		Schedule:       res.Schedule,
 		Kind:           res.Kind,
 		Prompt:         res.Prompt,
 		Command:        res.Command,
 		Workdir:        res.Workdir,
 		PermissionMode: res.PermissionMode,
 		Model:          res.Model,
+		ScheduleText:   res.ScheduleText,
+		ScheduleSource: res.ScheduleSource,
 		TimeoutMinutes: res.TimeoutMinutes,
 		CatchUp:        res.CatchUp,
 		Enabled:        res.Enabled,
@@ -835,10 +909,19 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 		UpdatedAt:      res.UpdatedAt,
 		FileError:      res.FileError,
 	}
+	if res.Schedule != nil {
+		body.Schedule = marshalJobsScheduleToScheduleResponseBody(res.Schedule)
+	}
 	if res.AllowedTools != nil {
 		body.AllowedTools = make([]string, len(res.AllowedTools))
 		for i, val := range res.AllowedTools {
 			body.AllowedTools[i] = val
+		}
+	}
+	if res.NextRuns != nil {
+		body.NextRuns = make([]string, len(res.NextRuns))
+		for i, val := range res.NextRuns {
+			body.NextRuns[i] = val
 		}
 	}
 	if res.LastRun != nil {
@@ -853,13 +936,14 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 	body := &UpdateResponseBody{
 		Name:           res.Name,
 		Description:    res.Description,
-		Schedule:       res.Schedule,
 		Kind:           res.Kind,
 		Prompt:         res.Prompt,
 		Command:        res.Command,
 		Workdir:        res.Workdir,
 		PermissionMode: res.PermissionMode,
 		Model:          res.Model,
+		ScheduleText:   res.ScheduleText,
+		ScheduleSource: res.ScheduleSource,
 		TimeoutMinutes: res.TimeoutMinutes,
 		CatchUp:        res.CatchUp,
 		Enabled:        res.Enabled,
@@ -869,10 +953,19 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 		UpdatedAt:      res.UpdatedAt,
 		FileError:      res.FileError,
 	}
+	if res.Schedule != nil {
+		body.Schedule = marshalJobsScheduleToScheduleResponseBody(res.Schedule)
+	}
 	if res.AllowedTools != nil {
 		body.AllowedTools = make([]string, len(res.AllowedTools))
 		for i, val := range res.AllowedTools {
 			body.AllowedTools[i] = val
+		}
+	}
+	if res.NextRuns != nil {
+		body.NextRuns = make([]string, len(res.NextRuns))
+		for i, val := range res.NextRuns {
+			body.NextRuns[i] = val
 		}
 	}
 	if res.LastRun != nil {
@@ -887,13 +980,14 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 	body := &PauseResponseBody{
 		Name:           res.Name,
 		Description:    res.Description,
-		Schedule:       res.Schedule,
 		Kind:           res.Kind,
 		Prompt:         res.Prompt,
 		Command:        res.Command,
 		Workdir:        res.Workdir,
 		PermissionMode: res.PermissionMode,
 		Model:          res.Model,
+		ScheduleText:   res.ScheduleText,
+		ScheduleSource: res.ScheduleSource,
 		TimeoutMinutes: res.TimeoutMinutes,
 		CatchUp:        res.CatchUp,
 		Enabled:        res.Enabled,
@@ -903,10 +997,19 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 		UpdatedAt:      res.UpdatedAt,
 		FileError:      res.FileError,
 	}
+	if res.Schedule != nil {
+		body.Schedule = marshalJobsScheduleToScheduleResponseBody(res.Schedule)
+	}
 	if res.AllowedTools != nil {
 		body.AllowedTools = make([]string, len(res.AllowedTools))
 		for i, val := range res.AllowedTools {
 			body.AllowedTools[i] = val
+		}
+	}
+	if res.NextRuns != nil {
+		body.NextRuns = make([]string, len(res.NextRuns))
+		for i, val := range res.NextRuns {
+			body.NextRuns[i] = val
 		}
 	}
 	if res.LastRun != nil {
@@ -921,13 +1024,14 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 	body := &ResumeResponseBody{
 		Name:           res.Name,
 		Description:    res.Description,
-		Schedule:       res.Schedule,
 		Kind:           res.Kind,
 		Prompt:         res.Prompt,
 		Command:        res.Command,
 		Workdir:        res.Workdir,
 		PermissionMode: res.PermissionMode,
 		Model:          res.Model,
+		ScheduleText:   res.ScheduleText,
+		ScheduleSource: res.ScheduleSource,
 		TimeoutMinutes: res.TimeoutMinutes,
 		CatchUp:        res.CatchUp,
 		Enabled:        res.Enabled,
@@ -937,10 +1041,19 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 		UpdatedAt:      res.UpdatedAt,
 		FileError:      res.FileError,
 	}
+	if res.Schedule != nil {
+		body.Schedule = marshalJobsScheduleToScheduleResponseBody(res.Schedule)
+	}
 	if res.AllowedTools != nil {
 		body.AllowedTools = make([]string, len(res.AllowedTools))
 		for i, val := range res.AllowedTools {
 			body.AllowedTools[i] = val
+		}
+	}
+	if res.NextRuns != nil {
+		body.NextRuns = make([]string, len(res.NextRuns))
+		for i, val := range res.NextRuns {
+			body.NextRuns[i] = val
 		}
 	}
 	if res.LastRun != nil {
@@ -1216,7 +1329,6 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 	v := &jobs.JobSpec{
 		Name:           *body.Name,
 		Description:    body.Description,
-		Schedule:       *body.Schedule,
 		Kind:           *body.Kind,
 		Prompt:         body.Prompt,
 		Command:        body.Command,
@@ -1233,6 +1345,7 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 	if body.Paused != nil {
 		v.Paused = *body.Paused
 	}
+	v.Schedule = unmarshalScheduleRequestBodyToJobsSchedule(body.Schedule)
 	if body.AllowedTools != nil {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
 		for i, val := range body.AllowedTools {
@@ -1256,7 +1369,6 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload {
 	v := &jobs.UpdatePayload{
 		Description:    body.Description,
-		Schedule:       body.Schedule,
 		Prompt:         body.Prompt,
 		Command:        body.Command,
 		Workdir:        body.Workdir,
@@ -1264,6 +1376,9 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		Model:          body.Model,
 		TimeoutMinutes: body.TimeoutMinutes,
 		CatchUp:        body.CatchUp,
+	}
+	if body.Schedule != nil {
+		v.Schedule = unmarshalScheduleRequestBodyToJobsSchedule(body.Schedule)
 	}
 	if body.AllowedTools != nil {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
@@ -1343,6 +1458,11 @@ func ValidateCreateRequestBody(body *CreateRequestBody) (err error) {
 	if body.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if body.Schedule != nil {
+		if err2 := validateScheduleRequestBody(body.Schedule, "body.schedule"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.Kind != nil {
 		if !(*body.Kind == "prompt" || *body.Kind == "command") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
@@ -1366,6 +1486,11 @@ func ValidateCreateRequestBody(body *CreateRequestBody) (err error) {
 
 // ValidateUpdateRequestBody runs the validations defined on UpdateRequestBody
 func ValidateUpdateRequestBody(body *UpdateRequestBody) (err error) {
+	if body.Schedule != nil {
+		if err2 := validateScheduleRequestBody(body.Schedule, "body.schedule"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.TimeoutMinutes != nil {
 		if *body.TimeoutMinutes < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.timeout_minutes", *body.TimeoutMinutes, 1, true))
@@ -1377,6 +1502,65 @@ func ValidateUpdateRequestBody(body *UpdateRequestBody) (err error) {
 	if body.CatchUp != nil {
 		if !(*body.CatchUp == "once" || *body.CatchUp == "skip") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *body.CatchUp, []any{"once", "skip"}))
+		}
+	}
+	return
+}
+
+// ValidateScheduleRequestBody runs the validations defined on Schedule
+func ValidateScheduleRequestBody(body *ScheduleRequestBody) (err error) {
+	if body.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if body.Type != nil {
+		if !(*body.Type == "every" || *body.Type == "daily" || *body.Type == "weekdays" || *body.Type == "weekly" || *body.Type == "monthly" || *body.Type == "once" || *body.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+	}
+	if body.Interval != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *body.Interval, "^([0-9]+h)?([0-9]+m)?$"))
+	}
+	for _, e := range body.Days {
+		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+		}
+	}
+	if body.Day != nil {
+		if *body.Day < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *body.Day, 1, true))
+		}
+		if *body.Day > 31 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *body.Day, 31, false))
+		}
+	}
+	return
+}
+
+// validateScheduleRequestBody checks Schedule and reports errors using the
+// path supplied by its caller
+func validateScheduleRequestBody(body *ScheduleRequestBody, path string) (err error) {
+	if body.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", path))
+	}
+	if body.Type != nil {
+		if !(*body.Type == "every" || *body.Type == "daily" || *body.Type == "weekdays" || *body.Type == "weekly" || *body.Type == "monthly" || *body.Type == "once" || *body.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".type", *body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+	}
+	if body.Interval != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern(path+".interval", *body.Interval, "^([0-9]+h)?([0-9]+m)?$"))
+	}
+	for _, e := range body.Days {
+		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+		}
+	}
+	if body.Day != nil {
+		if *body.Day < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError(path+".day", *body.Day, 1, true))
+		}
+		if *body.Day > 31 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError(path+".day", *body.Day, 31, false))
 		}
 	}
 	return

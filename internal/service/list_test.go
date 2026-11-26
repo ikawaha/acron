@@ -8,6 +8,7 @@ import (
 	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
+	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/store"
 )
 
@@ -17,9 +18,9 @@ func fixture(t *testing.T) *Service {
 	now := time.Date(2026, 11, 26, 12, 0, 0, 0, time.Local)
 	s, st := newTestService(t, now)
 	ctx := context.Background()
-	add := func(name, schedule string, paused bool, runs ...string) {
+	add := func(name, expr string, paused bool, runs ...string) {
 		t.Helper()
-		spec := onceSpec(t, schedule)
+		spec := onceSpec(t, expr)
 		spec.Name, spec.Paused = name, paused
 		if _, err := s.Create(ctx, spec); err != nil {
 			t.Fatal(err)
@@ -48,7 +49,7 @@ func fixture(t *testing.T) *Service {
 	if err != nil {
 		t.Fatal(err)
 	}
-	j.Schedule = "@once 2026-11-26T11:00"
+	j.Schedule = schedule.MustParse("@once 2026-11-26T11:00")
 	if err := st.IndexJob(ctx, j, f.File); err != nil {
 		t.Fatal(err)
 	}

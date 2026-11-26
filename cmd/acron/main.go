@@ -70,7 +70,7 @@ func usage() {
 	for _, n := range names {
 		fmt.Fprintf(os.Stderr, "  %-10s %s\n", n, commands[n].usage)
 	}
-	fmt.Fprintln(os.Stderr, "\nenvironment:\n  ACRON_HOME    data directory (default ~/.acron)\n  ACRON_ADDR    daemon address (default "+config.DefaultAddr+")\n  ACRON_CLAUDE  claude CLI used by prompt jobs (default: claude on PATH)")
+	fmt.Fprintln(os.Stderr, "\nenvironment:\n  ACRON_HOME    data directory (default ~/.acron)\n  ACRON_ADDR    daemon address (default "+config.DefaultAddr+")\n  ACRON_CLAUDE  claude CLI used by prompt jobs (default: claude on PATH)\n  ACRON_LANG    language of the schedules in words: ja or en (default: from the locale)")
 }
 
 func version() string {

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	goahttp "goa.design/goa/v3/http"
+	"golang.org/x/text/width"
 
 	genjobsclient "github.com/ikawaha/acron/gen/http/jobs/client"
 	genjobs "github.com/ikawaha/acron/gen/jobs"
@@ -136,8 +137,7 @@ func printJobs(jobs []*genjobs.Job) {
 		fmt.Println("no jobs")
 		return
 	}
-	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(w, "STATE\tNAME\tSCHEDULE\tNEXT\tLAST")
+	rows := [][]string{{"STATE", "NAME", "SCHEDULE", "NEXT", "LAST"}}
 	for _, j := range jobs {
 		next := "-"
 		if j.NextRunAt != nil {
@@ -147,9 +147,71 @@ func printJobs(jobs []*genjobs.Job) {
 		if j.LastRun != nil {
 			last = j.LastRun.Status + " " + shortTime(j.LastRun.StartedAt)
 		}
-		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", j.State, j.Name, j.Schedule, next, last)
+		rows = append(rows, []string{j.State, j.Name, j.ScheduleText, next, last})
 	}
-	w.Flush()
+	printTable(rows)
+}
+
+// printTable prints rows in aligned columns. Unlike tabwriter, it counts
+// the wide characters of Japanese (the schedules in words) as two columns.
+func printTable(rows [][]string) {
+	var widths []int
+	for _, r := range rows {
+		for i, c := range r {
+			if i == len(widths) {
+				widths = append(widths, 0)
+			}
+			widths[i] = max(widths[i], displayWidth(c))
+		}
+	}
+	for _, r := range rows {
+		var b strings.Builder
+		for i, c := range r {
+			b.WriteString(c)
+			if i < len(r)-1 {
+				b.WriteString(strings.Repeat(" ", widths[i]-displayWidth(c)+2))
+			}
+		}
+		fmt.Println(b.String())
+	}
+}
+
+func displayWidth(s string) int {
+	n := 0
+	for _, r := range s {
+		switch width.LookupRune(r).Kind() {
+		case width.EastAsianWide, width.EastAsianFullwidth:
+			n += 2
+		default:
+			n++
+		}
+	}
+	return n
+}
+
+// scheduleFields writes a schedule as its type and fields, as in a job file:
+// type: weekly, days: [mon, thu], at: [09:00].
+func scheduleFields(s *genjobs.Schedule) string {
+	f := []string{"type: " + s.Type}
+	if s.Interval != nil {
+		f = append(f, "interval: "+*s.Interval)
+	}
+	if len(s.Days) > 0 {
+		f = append(f, "days: ["+strings.Join(s.Days, ", ")+"]")
+	}
+	if s.Day != nil {
+		f = append(f, fmt.Sprintf("day: %d", *s.Day))
+	}
+	if len(s.At) > 0 {
+		f = append(f, "at: ["+strings.Join(s.At, ", ")+"]")
+	}
+	if s.Expr != nil {
+		f = append(f, fmt.Sprintf("expr: %q", *s.Expr))
+	}
+	if s.Timezone != nil {
+		f = append(f, "timezone: "+*s.Timezone)
+	}
+	return strings.Join(f, ", ")
 }
 
 func cmdShow(cfg *config.Config, args []string) error {
@@ -175,9 +237,18 @@ func cmdShow(cfg *config.Config, args []string) error {
 	if j.FileError != nil {
 		fmt.Fprintf(w, "file_error\t%s (runs with its last good definition)\n", *j.FileError)
 	}
-	fmt.Fprintf(w, "schedule\t%s\n", j.Schedule)
-	if j.NextRunAt != nil {
-		fmt.Fprintf(w, "next\t%s\n", shortTime(*j.NextRunAt))
+	fmt.Fprintf(w, "schedule\t%s\n", j.ScheduleText)
+	if j.ScheduleSource != nil {
+		fmt.Fprintf(w, "\tthe file writes %q\n", *j.ScheduleSource)
+	} else {
+		fmt.Fprintf(w, "\t%s\n", scheduleFields(j.Schedule))
+	}
+	for i, t := range j.NextRuns {
+		label := ""
+		if i == 0 {
+			label = "next"
+		}
+		fmt.Fprintf(w, "%s\t%s\n", label, shortTime(t))
 	}
 	fmt.Fprintf(w, "kind\t%s\n", j.Kind)
 	fmt.Fprintf(w, "workdir\t%s\n", j.Workdir)

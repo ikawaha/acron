@@ -428,8 +428,53 @@ var createJobPayloadFields = []tools.FieldMetadata{
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule")},
+		JSONType:    "object",
+		Description: "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("interval")},
+		JSONType:    "string",
+		Description: "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("at")},
+		JSONType:    "array",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("at"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("days")},
+		JSONType:    "array",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("days"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("day")},
+		JSONType:    "integer",
+		Description: "monthly: day of the month; months without that day are skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("expr")},
+		JSONType:    "string",
+		Description: "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -503,8 +548,53 @@ var createJobResultFields = []tools.FieldMetadata{
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule")},
+		JSONType:    "object",
+		Description: "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("interval")},
+		JSONType:    "string",
+		Description: "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("at")},
+		JSONType:    "array",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("at"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("days")},
+		JSONType:    "array",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("days"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("day")},
+		JSONType:    "integer",
+		Description: "monthly: day of the month; months without that day are skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("expr")},
+		JSONType:    "string",
+		Description: "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -547,6 +637,26 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: claude --model; omit for the default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
+		JSONType:    "string",
+		Description: "The schedule in words, such as 'weekdays at 9:00'",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_source")},
+		JSONType:    "string",
+		Description: "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("next_runs")},
+		JSONType:    "array",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("next_runs"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("timeout_minutes")},
 		JSONType:    "integer",
 		Description: "Stop the run after this many minutes",
@@ -564,7 +674,7 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("next_run_at")},
@@ -678,8 +788,53 @@ var getJobResultFields = []tools.FieldMetadata{
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule")},
+		JSONType:    "object",
+		Description: "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("interval")},
+		JSONType:    "string",
+		Description: "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("at")},
+		JSONType:    "array",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("at"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("days")},
+		JSONType:    "array",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("days"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("day")},
+		JSONType:    "integer",
+		Description: "monthly: day of the month; months without that day are skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("expr")},
+		JSONType:    "string",
+		Description: "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("kind")},
@@ -722,6 +877,26 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: claude --model; omit for the default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule_text")},
+		JSONType:    "string",
+		Description: "The schedule in words, such as 'weekdays at 9:00'",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule_source")},
+		JSONType:    "string",
+		Description: "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("next_runs")},
+		JSONType:    "array",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("next_runs"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("timeout_minutes")},
 		JSONType:    "integer",
 		Description: "Stop the run after this many minutes",
@@ -739,7 +914,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("next_run_at")},
@@ -1003,8 +1178,53 @@ var listJobsResultFields = []tools.FieldMetadata{
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule")},
+		JSONType:    "object",
+		Description: "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("interval")},
+		JSONType:    "string",
+		Description: "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("at")},
+		JSONType:    "array",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("at"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("days")},
+		JSONType:    "array",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("days"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("day")},
+		JSONType:    "integer",
+		Description: "monthly: day of the month; months without that day are skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("expr")},
+		JSONType:    "string",
+		Description: "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("kind")},
@@ -1047,6 +1267,26 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: claude --model; omit for the default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule_text")},
+		JSONType:    "string",
+		Description: "The schedule in words, such as 'weekdays at 9:00'",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule_source")},
+		JSONType:    "string",
+		Description: "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("next_runs")},
+		JSONType:    "array",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("next_runs"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("timeout_minutes")},
 		JSONType:    "integer",
 		Description: "Stop the run after this many minutes",
@@ -1064,7 +1304,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("next_run_at")},
@@ -1169,7 +1409,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("done")},
 		JSONType:    "integer",
-		Description: "@once jobs whose last run succeeded",
+		Description: "Jobs with a once schedule whose last run succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("file_errors")},
@@ -1228,8 +1468,53 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule")},
+		JSONType:    "object",
+		Description: "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("interval")},
+		JSONType:    "string",
+		Description: "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("at")},
+		JSONType:    "array",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("at"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("days")},
+		JSONType:    "array",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("days"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("day")},
+		JSONType:    "integer",
+		Description: "monthly: day of the month; months without that day are skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("expr")},
+		JSONType:    "string",
+		Description: "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -1272,6 +1557,26 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: claude --model; omit for the default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
+		JSONType:    "string",
+		Description: "The schedule in words, such as 'weekdays at 9:00'",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_source")},
+		JSONType:    "string",
+		Description: "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("next_runs")},
+		JSONType:    "array",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("next_runs"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("timeout_minutes")},
 		JSONType:    "integer",
 		Description: "Stop the run after this many minutes",
@@ -1289,7 +1594,7 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("next_run_at")},
@@ -1383,8 +1688,53 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule")},
+		JSONType:    "object",
+		Description: "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("interval")},
+		JSONType:    "string",
+		Description: "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("at")},
+		JSONType:    "array",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("at"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("days")},
+		JSONType:    "array",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("days"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("day")},
+		JSONType:    "integer",
+		Description: "monthly: day of the month; months without that day are skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("expr")},
+		JSONType:    "string",
+		Description: "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -1427,6 +1777,26 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: claude --model; omit for the default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
+		JSONType:    "string",
+		Description: "The schedule in words, such as 'weekdays at 9:00'",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_source")},
+		JSONType:    "string",
+		Description: "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("next_runs")},
+		JSONType:    "array",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("next_runs"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("timeout_minutes")},
 		JSONType:    "integer",
 		Description: "Stop the run after this many minutes",
@@ -1444,7 +1814,7 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("next_run_at")},
@@ -1583,8 +1953,53 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule")},
+		JSONType:    "object",
+		Description: "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("interval")},
+		JSONType:    "string",
+		Description: "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("at")},
+		JSONType:    "array",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("at"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("days")},
+		JSONType:    "array",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("days"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("day")},
+		JSONType:    "integer",
+		Description: "monthly: day of the month; months without that day are skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("expr")},
+		JSONType:    "string",
+		Description: "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("prompt")},
@@ -1648,8 +2063,53 @@ var updateJobResultFields = []tools.FieldMetadata{
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule")},
+		JSONType:    "object",
+		Description: "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("interval")},
+		JSONType:    "string",
+		Description: "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("at")},
+		JSONType:    "array",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("at"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("days")},
+		JSONType:    "array",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("days"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("day")},
+		JSONType:    "integer",
+		Description: "monthly: day of the month; months without that day are skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("expr")},
+		JSONType:    "string",
+		Description: "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -1692,6 +2152,26 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Description: "kind=prompt: claude --model; omit for the default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
+		JSONType:    "string",
+		Description: "The schedule in words, such as 'weekdays at 9:00'",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_source")},
+		JSONType:    "string",
+		Description: "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("next_runs")},
+		JSONType:    "array",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("next_runs"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("timeout_minutes")},
 		JSONType:    "integer",
 		Description: "Stop the run after this many minutes",
@@ -1709,7 +2189,7 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("next_run_at")},
@@ -2725,7 +3205,6 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 	out = &toolhttp.CreateJobPayloadTransport{
 		Name:           &in.Name,
 		Description:    in.Description,
-		Schedule:       &in.Schedule,
 		Kind:           &in.Kind,
 		Prompt:         in.Prompt,
 		Command:        in.Command,
@@ -2736,6 +3215,7 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 		CatchUp:        &in.CatchUp,
 		Paused:         &in.Paused,
 	}
+	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
@@ -2768,7 +3248,6 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 	out = &CreateJobPayload{
 		Name:           *in.Name,
 		Description:    in.Description,
-		Schedule:       *in.Schedule,
 		Kind:           *in.Kind,
 		Prompt:         in.Prompt,
 		Command:        in.Command,
@@ -2785,6 +3264,7 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 	if in.Paused != nil {
 		out.Paused = *in.Paused
 	}
+	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
@@ -2814,13 +3294,14 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 	out = &toolhttp.CreateJobResultTransport{
 		Name:           &in.Name,
 		Description:    in.Description,
-		Schedule:       &in.Schedule,
 		Kind:           &in.Kind,
 		Prompt:         in.Prompt,
 		Command:        in.Command,
 		Workdir:        &in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		ScheduleText:   &in.ScheduleText,
+		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
 		Enabled:        &in.Enabled,
@@ -2830,10 +3311,17 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		UpdatedAt:      &in.UpdatedAt,
 		FileError:      in.FileError,
 	}
+	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.NextRuns != nil {
+		out.NextRuns = make([]string, len(in.NextRuns))
+		for i, val := range in.NextRuns {
+			out.NextRuns[i] = val
 		}
 	}
 	if in.LastRun != nil {
@@ -2865,13 +3353,14 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 	out = &CreateJobResult{
 		Name:           *in.Name,
 		Description:    in.Description,
-		Schedule:       *in.Schedule,
 		Kind:           *in.Kind,
 		Prompt:         in.Prompt,
 		Command:        in.Command,
 		Workdir:        *in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		ScheduleText:   *in.ScheduleText,
+		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
 		CatchUp:        *in.CatchUp,
 		Enabled:        *in.Enabled,
@@ -2881,10 +3370,17 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		UpdatedAt:      *in.UpdatedAt,
 		FileError:      in.FileError,
 	}
+	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.NextRuns != nil {
+		out.NextRuns = make([]string, len(in.NextRuns))
+		for i, val := range in.NextRuns {
+			out.NextRuns[i] = val
 		}
 	}
 	if in.LastRun != nil {
@@ -3326,13 +3822,14 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 	out = &toolhttp.PauseJobResultTransport{
 		Name:           &in.Name,
 		Description:    in.Description,
-		Schedule:       &in.Schedule,
 		Kind:           &in.Kind,
 		Prompt:         in.Prompt,
 		Command:        in.Command,
 		Workdir:        &in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		ScheduleText:   &in.ScheduleText,
+		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
 		Enabled:        &in.Enabled,
@@ -3342,10 +3839,17 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		UpdatedAt:      &in.UpdatedAt,
 		FileError:      in.FileError,
 	}
+	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.NextRuns != nil {
+		out.NextRuns = make([]string, len(in.NextRuns))
+		for i, val := range in.NextRuns {
+			out.NextRuns[i] = val
 		}
 	}
 	if in.LastRun != nil {
@@ -3377,13 +3881,14 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 	out = &PauseJobResult{
 		Name:           *in.Name,
 		Description:    in.Description,
-		Schedule:       *in.Schedule,
 		Kind:           *in.Kind,
 		Prompt:         in.Prompt,
 		Command:        in.Command,
 		Workdir:        *in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		ScheduleText:   *in.ScheduleText,
+		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
 		CatchUp:        *in.CatchUp,
 		Enabled:        *in.Enabled,
@@ -3393,10 +3898,17 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		UpdatedAt:      *in.UpdatedAt,
 		FileError:      in.FileError,
 	}
+	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.NextRuns != nil {
+		out.NextRuns = make([]string, len(in.NextRuns))
+		for i, val := range in.NextRuns {
+			out.NextRuns[i] = val
 		}
 	}
 	if in.LastRun != nil {
@@ -3456,13 +3968,14 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 	out = &toolhttp.ResumeJobResultTransport{
 		Name:           &in.Name,
 		Description:    in.Description,
-		Schedule:       &in.Schedule,
 		Kind:           &in.Kind,
 		Prompt:         in.Prompt,
 		Command:        in.Command,
 		Workdir:        &in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		ScheduleText:   &in.ScheduleText,
+		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
 		Enabled:        &in.Enabled,
@@ -3472,10 +3985,17 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		UpdatedAt:      &in.UpdatedAt,
 		FileError:      in.FileError,
 	}
+	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.NextRuns != nil {
+		out.NextRuns = make([]string, len(in.NextRuns))
+		for i, val := range in.NextRuns {
+			out.NextRuns[i] = val
 		}
 	}
 	if in.LastRun != nil {
@@ -3507,13 +4027,14 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 	out = &ResumeJobResult{
 		Name:           *in.Name,
 		Description:    in.Description,
-		Schedule:       *in.Schedule,
 		Kind:           *in.Kind,
 		Prompt:         in.Prompt,
 		Command:        in.Command,
 		Workdir:        *in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		ScheduleText:   *in.ScheduleText,
+		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
 		CatchUp:        *in.CatchUp,
 		Enabled:        *in.Enabled,
@@ -3523,10 +4044,17 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		UpdatedAt:      *in.UpdatedAt,
 		FileError:      in.FileError,
 	}
+	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.NextRuns != nil {
+		out.NextRuns = make([]string, len(in.NextRuns))
+		for i, val := range in.NextRuns {
+			out.NextRuns[i] = val
 		}
 	}
 	if in.LastRun != nil {
@@ -3640,7 +4168,6 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 	out = &toolhttp.UpdateJobPayloadTransport{
 		Name:           &in.Name,
 		Description:    in.Description,
-		Schedule:       in.Schedule,
 		Prompt:         in.Prompt,
 		Command:        in.Command,
 		Workdir:        in.Workdir,
@@ -3648,6 +4175,9 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		Model:          in.Model,
 		TimeoutMinutes: in.TimeoutMinutes,
 		CatchUp:        in.CatchUp,
+	}
+	if in.Schedule != nil {
+		out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
 	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
@@ -3681,7 +4211,6 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 	out = &UpdateJobPayload{
 		Name:           *in.Name,
 		Description:    in.Description,
-		Schedule:       in.Schedule,
 		Prompt:         in.Prompt,
 		Command:        in.Command,
 		Workdir:        in.Workdir,
@@ -3689,6 +4218,9 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		Model:          in.Model,
 		TimeoutMinutes: in.TimeoutMinutes,
 		CatchUp:        in.CatchUp,
+	}
+	if in.Schedule != nil {
+		out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
 	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
@@ -3710,13 +4242,14 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 	out = &toolhttp.UpdateJobResultTransport{
 		Name:           &in.Name,
 		Description:    in.Description,
-		Schedule:       &in.Schedule,
 		Kind:           &in.Kind,
 		Prompt:         in.Prompt,
 		Command:        in.Command,
 		Workdir:        &in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		ScheduleText:   &in.ScheduleText,
+		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
 		Enabled:        &in.Enabled,
@@ -3726,10 +4259,17 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		UpdatedAt:      &in.UpdatedAt,
 		FileError:      in.FileError,
 	}
+	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.NextRuns != nil {
+		out.NextRuns = make([]string, len(in.NextRuns))
+		for i, val := range in.NextRuns {
+			out.NextRuns[i] = val
 		}
 	}
 	if in.LastRun != nil {
@@ -3761,13 +4301,14 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 	out = &UpdateJobResult{
 		Name:           *in.Name,
 		Description:    in.Description,
-		Schedule:       *in.Schedule,
 		Kind:           *in.Kind,
 		Prompt:         in.Prompt,
 		Command:        in.Command,
 		Workdir:        *in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		ScheduleText:   *in.ScheduleText,
+		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
 		CatchUp:        *in.CatchUp,
 		Enabled:        *in.Enabled,
@@ -3777,10 +4318,17 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		UpdatedAt:      *in.UpdatedAt,
 		FileError:      in.FileError,
 	}
+	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.NextRuns != nil {
+		out.NextRuns = make([]string, len(in.NextRuns))
+		for i, val := range in.NextRuns {
+			out.NextRuns[i] = val
 		}
 	}
 	if in.LastRun != nil {
@@ -4231,7 +4779,7 @@ func validateListJobsResultStateCountsTransportJSONValue(path string, value any,
 		case "done":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "@once jobs whose last run succeeded",
+				typed[key], "Jobs with a once schedule whose last run succeeded",
 			); err != nil {
 				return err
 			}
@@ -4496,6 +5044,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "next_runs":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The next run times on schedule, up to 3; absent while paused",
+			); err != nil {
+				return err
+			}
 		case "permission_mode":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -4511,16 +5066,30 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				return err
 			}
 		case "schedule":
+			if err := validateListJobsResultScheduleTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+			); err != nil {
+				return err
+			}
+		case "schedule_source":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+				typed[key], "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields",
+			); err != nil {
+				return err
+			}
+		case "schedule_text":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The schedule in words, such as 'weekdays at 9:00'",
 			); err != nil {
 				return err
 			}
 		case "state":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)",
+				typed[key], "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
 			); err != nil {
 				return err
 			}
@@ -4559,9 +5128,12 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"model",
 				"name",
 				"next_run_at",
+				"next_runs",
 				"permission_mode",
 				"prompt",
 				"schedule",
+				"schedule_source",
+				"schedule_text",
 				"state",
 				"timeout_minutes",
 				"updated_at",
@@ -4695,6 +5267,90 @@ func validateInt64JSONValue(path string, value any, description string) error {
 	}
 	if _, err := strconv.ParseInt(typed.String(), 10, 64); err != nil {
 		return invalidGeneratedFieldTypeError(field, "integer", "number", description)
+	}
+	return nil
+}
+
+// validateListJobsResultScheduleTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsResultScheduleTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "at":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+			); err != nil {
+				return err
+			}
+		case "day":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "monthly: day of the month; months without that day are skipped",
+			); err != nil {
+				return err
+			}
+		case "days":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "weekly: days of the week",
+			); err != nil {
+				return err
+			}
+		case "expr":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m",
+			); err != nil {
+				return err
+			}
+		case "interval":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run",
+			); err != nil {
+				return err
+			}
+		case "timezone":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
+			); err != nil {
+				return err
+			}
+		case "type":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"at",
+				"day",
+				"days",
+				"expr",
+				"interval",
+				"timezone",
+				"type",
+			})
+		}
 	}
 	return nil
 }
@@ -4902,9 +5558,9 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				return err
 			}
 		case "schedule":
-			if err := validateStringJSONValue(
+			if err := validateListJobsResultScheduleTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+				typed[key], "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
 			); err != nil {
 				return err
 			}
@@ -5020,9 +5676,9 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				return err
 			}
 		case "schedule":
-			if err := validateStringJSONValue(
+			if err := validateListJobsResultScheduleTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+				typed[key], "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
 			); err != nil {
 				return err
 			}
@@ -5310,6 +5966,52 @@ func unknownJSONFieldError(path, field string, allowed []string) error {
 }
 
 // Helper transform functions
+func decodeScheduleTransportToSchedule(v *toolhttp.ScheduleTransport) *Schedule {
+	res := &Schedule{
+		Type:     *v.Type,
+		Interval: v.Interval,
+		Day:      v.Day,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
+	}
+
+	return res
+}
+func encodeScheduleToScheduleTransport(v *Schedule) *toolhttp.ScheduleTransport {
+	res := &toolhttp.ScheduleTransport{
+		Type:     &v.Type,
+		Interval: v.Interval,
+		Day:      v.Day,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
+	}
+
+	return res
+}
 func decodeRunTransportToRun(v *toolhttp.RunTransport) *Run {
 	res := &Run{
 		ID:          *v.ID,
@@ -5342,13 +6044,14 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 	res := &Job{
 		Name:           *v.Name,
 		Description:    v.Description,
-		Schedule:       *v.Schedule,
 		Kind:           *v.Kind,
 		Prompt:         v.Prompt,
 		Command:        v.Command,
 		Workdir:        *v.Workdir,
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
+		ScheduleText:   *v.ScheduleText,
+		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: *v.TimeoutMinutes,
 		CatchUp:        *v.CatchUp,
 		Enabled:        *v.Enabled,
@@ -5358,10 +6061,17 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		UpdatedAt:      *v.UpdatedAt,
 		FileError:      v.FileError,
 	}
+	res.Schedule = decodeScheduleTransportToSchedule(v.Schedule)
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
 		for i, val := range v.AllowedTools {
 			res.AllowedTools[i] = val
+		}
+	}
+	if v.NextRuns != nil {
+		res.NextRuns = make([]string, len(v.NextRuns))
+		for i, val := range v.NextRuns {
+			res.NextRuns[i] = val
 		}
 	}
 	if v.LastRun != nil {
@@ -5374,13 +6084,14 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 	res := &toolhttp.JobTransport{
 		Name:           &v.Name,
 		Description:    v.Description,
-		Schedule:       &v.Schedule,
 		Kind:           &v.Kind,
 		Prompt:         v.Prompt,
 		Command:        v.Command,
 		Workdir:        &v.Workdir,
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
+		ScheduleText:   &v.ScheduleText,
+		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: &v.TimeoutMinutes,
 		CatchUp:        &v.CatchUp,
 		Enabled:        &v.Enabled,
@@ -5390,10 +6101,17 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		UpdatedAt:      &v.UpdatedAt,
 		FileError:      v.FileError,
 	}
+	res.Schedule = encodeScheduleToScheduleTransport(v.Schedule)
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
 		for i, val := range v.AllowedTools {
 			res.AllowedTools[i] = val
+		}
+	}
+	if v.NextRuns != nil {
+		res.NextRuns = make([]string, len(v.NextRuns))
+		for i, val := range v.NextRuns {
+			res.NextRuns[i] = val
 		}
 	}
 	if v.LastRun != nil {

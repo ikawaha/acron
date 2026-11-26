@@ -58,19 +58,75 @@ func ValidateCreatePayloadIntTransport(value CreatePayloadIntTransport) (err err
 	return err
 }
 
+// CreatePayloadScheduleTransport stores JSON fields until they have been validated.
+type CreatePayloadScheduleTransport struct {
+	// every: every interval; daily: every day at the times; weekdays: Monday to
+	// Friday at the times; weekly: on the days at the times; monthly: on the day
+	// of the month at the times; once: one time; cron: a cron expression, for what
+	// the others cannot say
+	Type *string `json:"type"`
+	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
+	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
+	// another runs that long after the previous run
+	Interval *string `json:"interval,omitempty"`
+	// daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and
+	// time as YYYY-MM-DDTHH:MM
+	At []string `json:"at,omitempty"`
+	// weekly: days of the week
+	Days []string `json:"days,omitempty"`
+	// monthly: day of the month; months without that day are skipped
+	Day *CreatePayloadIntTransport `json:"day,omitempty"`
+	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
+	// such as @every 45m
+	Expr *string `json:"expr,omitempty"`
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
+	// this machine
+	Timezone *string `json:"timezone,omitempty"`
+}
+
+// ValidateCreatePayloadScheduleTransport checks decoded JSON before it becomes a service value.
+func ValidateCreatePayloadScheduleTransport(value *CreatePayloadScheduleTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if value.Type != nil {
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+	}
+	if value.Interval != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *value.Interval, "^([0-9]+h)?([0-9]+m)?$"))
+	}
+	for _, e := range value.Days {
+		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+		}
+	}
+	if value.Day != nil {
+		if int(*value.Day) < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", int(*value.Day), 1, true))
+		}
+		if int(*value.Day) > 31 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", int(*value.Day), 31, false))
+		}
+	}
+	return err
+}
+
 // CreatePayloadTransport stores JSON fields until they have been validated.
 type CreatePayloadTransport struct {
 	// Unique job name
 	Name *string `json:"name"`
 	// What the job does, shown in the dashboard
 	Description *string `json:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule *string `json:"schedule"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *CreatePayloadScheduleTransport `json:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
 	Kind *string `json:"kind"`
@@ -118,6 +174,11 @@ func ValidateCreatePayloadTransport(value *CreatePayloadTransport) (err error) {
 	}
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if value.Schedule != nil {
+		if err2 := ValidateCreatePayloadScheduleTransport(value.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	if value.Kind != nil {
 		if !(*value.Kind == "prompt" || *value.Kind == "command") {
@@ -203,19 +264,75 @@ func ValidateCreateResultRunTransport(value *CreateResultRunTransport) (err erro
 	return err
 }
 
+// CreateResultScheduleTransport stores JSON fields until they have been validated.
+type CreateResultScheduleTransport struct {
+	// every: every interval; daily: every day at the times; weekdays: Monday to
+	// Friday at the times; weekly: on the days at the times; monthly: on the day
+	// of the month at the times; once: one time; cron: a cron expression, for what
+	// the others cannot say
+	Type *string `json:"type"`
+	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
+	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
+	// another runs that long after the previous run
+	Interval *string `json:"interval,omitempty"`
+	// daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and
+	// time as YYYY-MM-DDTHH:MM
+	At []string `json:"at,omitempty"`
+	// weekly: days of the week
+	Days []string `json:"days,omitempty"`
+	// monthly: day of the month; months without that day are skipped
+	Day *int `json:"day,omitempty"`
+	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
+	// such as @every 45m
+	Expr *string `json:"expr,omitempty"`
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
+	// this machine
+	Timezone *string `json:"timezone,omitempty"`
+}
+
+// ValidateCreateResultScheduleTransport checks decoded JSON before it becomes a service value.
+func ValidateCreateResultScheduleTransport(value *CreateResultScheduleTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if value.Type != nil {
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+	}
+	if value.Interval != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *value.Interval, "^([0-9]+h)?([0-9]+m)?$"))
+	}
+	for _, e := range value.Days {
+		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+		}
+	}
+	if value.Day != nil {
+		if *value.Day < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 1, true))
+		}
+		if *value.Day > 31 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
+	}
+	return err
+}
+
 // CreateResultTransport stores JSON fields until they have been validated.
 type CreateResultTransport struct {
 	// Unique job name
 	Name *string `json:"name"`
 	// What the job does, shown in the dashboard
 	Description *string `json:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule *string `json:"schedule"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *CreateResultScheduleTransport `json:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
 	Kind *string `json:"kind"`
@@ -235,6 +352,13 @@ type CreateResultTransport struct {
 	PermissionMode *string `json:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `json:"model,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText *string `json:"schedule_text"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `json:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `json:"next_runs,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `json:"timeout_minutes"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -243,8 +367,8 @@ type CreateResultTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-	// @once job whose last run succeeded)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+	// with a once schedule whose last run succeeded)
 	State *string `json:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
@@ -276,6 +400,9 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 	if value.Workdir == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
 	}
+	if value.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
 	if value.TimeoutMinutes == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
 	}
@@ -297,10 +424,18 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if value.Schedule != nil {
+		if err2 := ValidateCreateResultScheduleTransport(value.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.Kind != nil {
 		if !(*value.Kind == "prompt" || *value.Kind == "command") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"prompt", "command"}))
 		}
+	}
+	for _, e := range value.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
 	if value.CatchUp != nil {
 		if !(*value.CatchUp == "once" || *value.CatchUp == "skip") {
@@ -405,13 +540,11 @@ type GetResultJobTransport struct {
 	Name *string `json:"name"`
 	// What the job does, shown in the dashboard
 	Description *string `json:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule *string `json:"schedule"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *GetResultScheduleTransport `json:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
 	Kind *string `json:"kind"`
@@ -431,6 +564,13 @@ type GetResultJobTransport struct {
 	PermissionMode *string `json:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `json:"model,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText *string `json:"schedule_text"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `json:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `json:"next_runs,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `json:"timeout_minutes"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -439,8 +579,8 @@ type GetResultJobTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-	// @once job whose last run succeeded)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+	// with a once schedule whose last run succeeded)
 	State *string `json:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
@@ -472,6 +612,9 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 	if value.Workdir == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
 	}
+	if value.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
 	if value.TimeoutMinutes == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
 	}
@@ -493,10 +636,18 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if value.Schedule != nil {
+		if err2 := ValidateGetResultScheduleTransport(value.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.Kind != nil {
 		if !(*value.Kind == "prompt" || *value.Kind == "command") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"prompt", "command"}))
 		}
+	}
+	for _, e := range value.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
 	if value.CatchUp != nil {
 		if !(*value.CatchUp == "once" || *value.CatchUp == "skip") {
@@ -584,6 +735,64 @@ func ValidateGetResultRunTransport(value *GetResultRunTransport) (err error) {
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// GetResultScheduleTransport stores JSON fields until they have been validated.
+type GetResultScheduleTransport struct {
+	// every: every interval; daily: every day at the times; weekdays: Monday to
+	// Friday at the times; weekly: on the days at the times; monthly: on the day
+	// of the month at the times; once: one time; cron: a cron expression, for what
+	// the others cannot say
+	Type *string `json:"type"`
+	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
+	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
+	// another runs that long after the previous run
+	Interval *string `json:"interval,omitempty"`
+	// daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and
+	// time as YYYY-MM-DDTHH:MM
+	At []string `json:"at,omitempty"`
+	// weekly: days of the week
+	Days []string `json:"days,omitempty"`
+	// monthly: day of the month; months without that day are skipped
+	Day *int `json:"day,omitempty"`
+	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
+	// such as @every 45m
+	Expr *string `json:"expr,omitempty"`
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
+	// this machine
+	Timezone *string `json:"timezone,omitempty"`
+}
+
+// ValidateGetResultScheduleTransport checks decoded JSON before it becomes a service value.
+func ValidateGetResultScheduleTransport(value *GetResultScheduleTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if value.Type != nil {
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+	}
+	if value.Interval != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *value.Interval, "^([0-9]+h)?([0-9]+m)?$"))
+	}
+	for _, e := range value.Days {
+		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+		}
+	}
+	if value.Day != nil {
+		if *value.Day < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 1, true))
+		}
+		if *value.Day > 31 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
 	}
 	return err
 }
@@ -738,13 +947,11 @@ type ListResultJobTransport struct {
 	Name *string `json:"name"`
 	// What the job does, shown in the dashboard
 	Description *string `json:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule *string `json:"schedule"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *ListResultScheduleTransport `json:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
 	Kind *string `json:"kind"`
@@ -764,6 +971,13 @@ type ListResultJobTransport struct {
 	PermissionMode *string `json:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `json:"model,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText *string `json:"schedule_text"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `json:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `json:"next_runs,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `json:"timeout_minutes"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -772,8 +986,8 @@ type ListResultJobTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-	// @once job whose last run succeeded)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+	// with a once schedule whose last run succeeded)
 	State *string `json:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
@@ -805,6 +1019,9 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 	if value.Workdir == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
 	}
+	if value.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
 	if value.TimeoutMinutes == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
 	}
@@ -826,10 +1043,18 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if value.Schedule != nil {
+		if err2 := ValidateListResultScheduleTransport(value.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.Kind != nil {
 		if !(*value.Kind == "prompt" || *value.Kind == "command") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"prompt", "command"}))
 		}
+	}
+	for _, e := range value.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
 	if value.CatchUp != nil {
 		if !(*value.CatchUp == "once" || *value.CatchUp == "skip") {
@@ -921,6 +1146,64 @@ func ValidateListResultRunTransport(value *ListResultRunTransport) (err error) {
 	return err
 }
 
+// ListResultScheduleTransport stores JSON fields until they have been validated.
+type ListResultScheduleTransport struct {
+	// every: every interval; daily: every day at the times; weekdays: Monday to
+	// Friday at the times; weekly: on the days at the times; monthly: on the day
+	// of the month at the times; once: one time; cron: a cron expression, for what
+	// the others cannot say
+	Type *string `json:"type"`
+	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
+	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
+	// another runs that long after the previous run
+	Interval *string `json:"interval,omitempty"`
+	// daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and
+	// time as YYYY-MM-DDTHH:MM
+	At []string `json:"at,omitempty"`
+	// weekly: days of the week
+	Days []string `json:"days,omitempty"`
+	// monthly: day of the month; months without that day are skipped
+	Day *int `json:"day,omitempty"`
+	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
+	// such as @every 45m
+	Expr *string `json:"expr,omitempty"`
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
+	// this machine
+	Timezone *string `json:"timezone,omitempty"`
+}
+
+// ValidateListResultScheduleTransport checks decoded JSON before it becomes a service value.
+func ValidateListResultScheduleTransport(value *ListResultScheduleTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if value.Type != nil {
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+	}
+	if value.Interval != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *value.Interval, "^([0-9]+h)?([0-9]+m)?$"))
+	}
+	for _, e := range value.Days {
+		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+		}
+	}
+	if value.Day != nil {
+		if *value.Day < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 1, true))
+		}
+		if *value.Day > 31 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
+	}
+	return err
+}
+
 // ListResultStateCountsTransport stores JSON fields until they have been validated.
 type ListResultStateCountsTransport struct {
 	// Jobs whose last run did not succeed
@@ -933,7 +1216,7 @@ type ListResultStateCountsTransport struct {
 	Idle *int `json:"idle"`
 	// Paused jobs
 	Paused *int `json:"paused"`
-	// @once jobs whose last run succeeded
+	// Jobs with a once schedule whose last run succeeded
 	Done *int `json:"done"`
 }
 
@@ -1269,19 +1552,75 @@ func ValidatePauseResultRunTransport(value *PauseResultRunTransport) (err error)
 	return err
 }
 
+// PauseResultScheduleTransport stores JSON fields until they have been validated.
+type PauseResultScheduleTransport struct {
+	// every: every interval; daily: every day at the times; weekdays: Monday to
+	// Friday at the times; weekly: on the days at the times; monthly: on the day
+	// of the month at the times; once: one time; cron: a cron expression, for what
+	// the others cannot say
+	Type *string `json:"type"`
+	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
+	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
+	// another runs that long after the previous run
+	Interval *string `json:"interval,omitempty"`
+	// daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and
+	// time as YYYY-MM-DDTHH:MM
+	At []string `json:"at,omitempty"`
+	// weekly: days of the week
+	Days []string `json:"days,omitempty"`
+	// monthly: day of the month; months without that day are skipped
+	Day *int `json:"day,omitempty"`
+	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
+	// such as @every 45m
+	Expr *string `json:"expr,omitempty"`
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
+	// this machine
+	Timezone *string `json:"timezone,omitempty"`
+}
+
+// ValidatePauseResultScheduleTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseResultScheduleTransport(value *PauseResultScheduleTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if value.Type != nil {
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+	}
+	if value.Interval != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *value.Interval, "^([0-9]+h)?([0-9]+m)?$"))
+	}
+	for _, e := range value.Days {
+		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+		}
+	}
+	if value.Day != nil {
+		if *value.Day < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 1, true))
+		}
+		if *value.Day > 31 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
+	}
+	return err
+}
+
 // PauseResultTransport stores JSON fields until they have been validated.
 type PauseResultTransport struct {
 	// Unique job name
 	Name *string `json:"name"`
 	// What the job does, shown in the dashboard
 	Description *string `json:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule *string `json:"schedule"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *PauseResultScheduleTransport `json:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
 	Kind *string `json:"kind"`
@@ -1301,6 +1640,13 @@ type PauseResultTransport struct {
 	PermissionMode *string `json:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `json:"model,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText *string `json:"schedule_text"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `json:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `json:"next_runs,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `json:"timeout_minutes"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -1309,8 +1655,8 @@ type PauseResultTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-	// @once job whose last run succeeded)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+	// with a once schedule whose last run succeeded)
 	State *string `json:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
@@ -1342,6 +1688,9 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 	if value.Workdir == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
 	}
+	if value.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
 	if value.TimeoutMinutes == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
 	}
@@ -1363,10 +1712,18 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if value.Schedule != nil {
+		if err2 := ValidatePauseResultScheduleTransport(value.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.Kind != nil {
 		if !(*value.Kind == "prompt" || *value.Kind == "command") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"prompt", "command"}))
 		}
+	}
+	for _, e := range value.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
 	if value.CatchUp != nil {
 		if !(*value.CatchUp == "once" || *value.CatchUp == "skip") {
@@ -1478,19 +1835,75 @@ func ValidateResumeResultRunTransport(value *ResumeResultRunTransport) (err erro
 	return err
 }
 
+// ResumeResultScheduleTransport stores JSON fields until they have been validated.
+type ResumeResultScheduleTransport struct {
+	// every: every interval; daily: every day at the times; weekdays: Monday to
+	// Friday at the times; weekly: on the days at the times; monthly: on the day
+	// of the month at the times; once: one time; cron: a cron expression, for what
+	// the others cannot say
+	Type *string `json:"type"`
+	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
+	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
+	// another runs that long after the previous run
+	Interval *string `json:"interval,omitempty"`
+	// daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and
+	// time as YYYY-MM-DDTHH:MM
+	At []string `json:"at,omitempty"`
+	// weekly: days of the week
+	Days []string `json:"days,omitempty"`
+	// monthly: day of the month; months without that day are skipped
+	Day *int `json:"day,omitempty"`
+	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
+	// such as @every 45m
+	Expr *string `json:"expr,omitempty"`
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
+	// this machine
+	Timezone *string `json:"timezone,omitempty"`
+}
+
+// ValidateResumeResultScheduleTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeResultScheduleTransport(value *ResumeResultScheduleTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if value.Type != nil {
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+	}
+	if value.Interval != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *value.Interval, "^([0-9]+h)?([0-9]+m)?$"))
+	}
+	for _, e := range value.Days {
+		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+		}
+	}
+	if value.Day != nil {
+		if *value.Day < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 1, true))
+		}
+		if *value.Day > 31 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
+	}
+	return err
+}
+
 // ResumeResultTransport stores JSON fields until they have been validated.
 type ResumeResultTransport struct {
 	// Unique job name
 	Name *string `json:"name"`
 	// What the job does, shown in the dashboard
 	Description *string `json:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule *string `json:"schedule"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *ResumeResultScheduleTransport `json:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
 	Kind *string `json:"kind"`
@@ -1510,6 +1923,13 @@ type ResumeResultTransport struct {
 	PermissionMode *string `json:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `json:"model,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText *string `json:"schedule_text"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `json:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `json:"next_runs,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `json:"timeout_minutes"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -1518,8 +1938,8 @@ type ResumeResultTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-	// @once job whose last run succeeded)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+	// with a once schedule whose last run succeeded)
 	State *string `json:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
@@ -1551,6 +1971,9 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 	if value.Workdir == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
 	}
+	if value.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
 	if value.TimeoutMinutes == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
 	}
@@ -1572,10 +1995,18 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if value.Schedule != nil {
+		if err2 := ValidateResumeResultScheduleTransport(value.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.Kind != nil {
 		if !(*value.Kind == "prompt" || *value.Kind == "command") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"prompt", "command"}))
 		}
+	}
+	for _, e := range value.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
 	if value.CatchUp != nil {
 		if !(*value.CatchUp == "once" || *value.CatchUp == "skip") {
@@ -1707,19 +2138,75 @@ func ValidateUpdatePayloadIntTransport(value UpdatePayloadIntTransport) (err err
 	return err
 }
 
+// UpdatePayloadScheduleTransport stores JSON fields until they have been validated.
+type UpdatePayloadScheduleTransport struct {
+	// every: every interval; daily: every day at the times; weekdays: Monday to
+	// Friday at the times; weekly: on the days at the times; monthly: on the day
+	// of the month at the times; once: one time; cron: a cron expression, for what
+	// the others cannot say
+	Type *string `json:"type"`
+	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
+	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
+	// another runs that long after the previous run
+	Interval *string `json:"interval,omitempty"`
+	// daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and
+	// time as YYYY-MM-DDTHH:MM
+	At []string `json:"at,omitempty"`
+	// weekly: days of the week
+	Days []string `json:"days,omitempty"`
+	// monthly: day of the month; months without that day are skipped
+	Day *UpdatePayloadIntTransport `json:"day,omitempty"`
+	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
+	// such as @every 45m
+	Expr *string `json:"expr,omitempty"`
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
+	// this machine
+	Timezone *string `json:"timezone,omitempty"`
+}
+
+// ValidateUpdatePayloadScheduleTransport checks decoded JSON before it becomes a service value.
+func ValidateUpdatePayloadScheduleTransport(value *UpdatePayloadScheduleTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if value.Type != nil {
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+	}
+	if value.Interval != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *value.Interval, "^([0-9]+h)?([0-9]+m)?$"))
+	}
+	for _, e := range value.Days {
+		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+		}
+	}
+	if value.Day != nil {
+		if int(*value.Day) < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", int(*value.Day), 1, true))
+		}
+		if int(*value.Day) > 31 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", int(*value.Day), 31, false))
+		}
+	}
+	return err
+}
+
 // UpdatePayloadTransport stores JSON fields until they have been validated.
 type UpdatePayloadTransport struct {
 	// Job name
 	Name *string `json:"name"`
 	// What the job does
 	Description *string `json:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule *string `json:"schedule,omitempty"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *UpdatePayloadScheduleTransport `json:"schedule,omitempty"`
 	// Prompt for kind=prompt. It runs unattended in a new session, so make it
 	// self-contained: say what to do, where, and where to write the result
 	Prompt *string `json:"prompt,omitempty"`
@@ -1754,6 +2241,11 @@ func ValidateUpdatePayloadTransport(value *UpdatePayloadTransport) (err error) {
 	}
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if value.Schedule != nil {
+		if err2 := ValidateUpdatePayloadScheduleTransport(value.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	if value.TimeoutMinutes != nil {
 		if int(*value.TimeoutMinutes) < 1 {
@@ -1834,19 +2326,75 @@ func ValidateUpdateResultRunTransport(value *UpdateResultRunTransport) (err erro
 	return err
 }
 
+// UpdateResultScheduleTransport stores JSON fields until they have been validated.
+type UpdateResultScheduleTransport struct {
+	// every: every interval; daily: every day at the times; weekdays: Monday to
+	// Friday at the times; weekly: on the days at the times; monthly: on the day
+	// of the month at the times; once: one time; cron: a cron expression, for what
+	// the others cannot say
+	Type *string `json:"type"`
+	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
+	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
+	// another runs that long after the previous run
+	Interval *string `json:"interval,omitempty"`
+	// daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and
+	// time as YYYY-MM-DDTHH:MM
+	At []string `json:"at,omitempty"`
+	// weekly: days of the week
+	Days []string `json:"days,omitempty"`
+	// monthly: day of the month; months without that day are skipped
+	Day *int `json:"day,omitempty"`
+	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
+	// such as @every 45m
+	Expr *string `json:"expr,omitempty"`
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
+	// this machine
+	Timezone *string `json:"timezone,omitempty"`
+}
+
+// ValidateUpdateResultScheduleTransport checks decoded JSON before it becomes a service value.
+func ValidateUpdateResultScheduleTransport(value *UpdateResultScheduleTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if value.Type != nil {
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+	}
+	if value.Interval != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *value.Interval, "^([0-9]+h)?([0-9]+m)?$"))
+	}
+	for _, e := range value.Days {
+		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+		}
+	}
+	if value.Day != nil {
+		if *value.Day < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 1, true))
+		}
+		if *value.Day > 31 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
+	}
+	return err
+}
+
 // UpdateResultTransport stores JSON fields until they have been validated.
 type UpdateResultTransport struct {
 	// Unique job name
 	Name *string `json:"name"`
 	// What the job does, shown in the dashboard
 	Description *string `json:"description,omitempty"`
-	// Cron expression in local time: 5 fields (minute hour day-of-month month
-	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-	// runs once at that local time: the job is then paused and kept with its runs,
-	// so it can be run again with run_job, or given a new time with update_job and
-	// then resume_job
-	Schedule *string `json:"schedule"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *UpdateResultScheduleTransport `json:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
 	Kind *string `json:"kind"`
@@ -1866,6 +2414,13 @@ type UpdateResultTransport struct {
 	PermissionMode *string `json:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `json:"model,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText *string `json:"schedule_text"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `json:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `json:"next_runs,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `json:"timeout_minutes"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -1874,8 +2429,8 @@ type UpdateResultTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-	// @once job whose last run succeeded)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+	// with a once schedule whose last run succeeded)
 	State *string `json:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
@@ -1907,6 +2462,9 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	if value.Workdir == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
 	}
+	if value.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
 	if value.TimeoutMinutes == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
 	}
@@ -1928,10 +2486,18 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if value.Schedule != nil {
+		if err2 := ValidateUpdateResultScheduleTransport(value.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.Kind != nil {
 		if !(*value.Kind == "prompt" || *value.Kind == "command") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"prompt", "command"}))
 		}
+	}
+	for _, e := range value.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
 	if value.CatchUp != nil {
 		if !(*value.CatchUp == "once" || *value.CatchUp == "skip") {
@@ -2006,7 +2572,6 @@ func DecodeCreatePayload(data []byte) (out *jobs.JobSpec, err error) {
 		out = &jobs.JobSpec{
 			Name:           *body.Name,
 			Description:    body.Description,
-			Schedule:       *body.Schedule,
 			Kind:           *body.Kind,
 			Prompt:         body.Prompt,
 			Command:        body.Command,
@@ -2023,6 +2588,7 @@ func DecodeCreatePayload(data []byte) (out *jobs.JobSpec, err error) {
 		if body.Paused != nil {
 			out.Paused = *body.Paused
 		}
+		out.Schedule = decodeCreatePayloadScheduleTransportToSchedule(body.Schedule)
 		if body.AllowedTools != nil {
 			out.AllowedTools = make([]string, len(body.AllowedTools))
 			for i, val := range body.AllowedTools {
@@ -2049,13 +2615,14 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 		body = &CreateResultTransport{
 			Name:           &in.Name,
 			Description:    in.Description,
-			Schedule:       &in.Schedule,
 			Kind:           &in.Kind,
 			Prompt:         in.Prompt,
 			Command:        in.Command,
 			Workdir:        &in.Workdir,
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
+			ScheduleText:   &in.ScheduleText,
+			ScheduleSource: in.ScheduleSource,
 			TimeoutMinutes: &in.TimeoutMinutes,
 			CatchUp:        &in.CatchUp,
 			Enabled:        &in.Enabled,
@@ -2065,10 +2632,17 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			UpdatedAt:      &in.UpdatedAt,
 			FileError:      in.FileError,
 		}
+		body.Schedule = encodeScheduleToCreateResultScheduleTransport(in.Schedule)
 		if in.AllowedTools != nil {
 			body.AllowedTools = make([]string, len(in.AllowedTools))
 			for i, val := range in.AllowedTools {
 				body.AllowedTools[i] = val
+			}
+		}
+		if in.NextRuns != nil {
+			body.NextRuns = make([]string, len(in.NextRuns))
+			for i, val := range in.NextRuns {
+				body.NextRuns[i] = val
 			}
 		}
 		if in.LastRun != nil {
@@ -2338,13 +2912,14 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 		body = &PauseResultTransport{
 			Name:           &in.Name,
 			Description:    in.Description,
-			Schedule:       &in.Schedule,
 			Kind:           &in.Kind,
 			Prompt:         in.Prompt,
 			Command:        in.Command,
 			Workdir:        &in.Workdir,
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
+			ScheduleText:   &in.ScheduleText,
+			ScheduleSource: in.ScheduleSource,
 			TimeoutMinutes: &in.TimeoutMinutes,
 			CatchUp:        &in.CatchUp,
 			Enabled:        &in.Enabled,
@@ -2354,10 +2929,17 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 			UpdatedAt:      &in.UpdatedAt,
 			FileError:      in.FileError,
 		}
+		body.Schedule = encodeScheduleToPauseResultScheduleTransport(in.Schedule)
 		if in.AllowedTools != nil {
 			body.AllowedTools = make([]string, len(in.AllowedTools))
 			for i, val := range in.AllowedTools {
 				body.AllowedTools[i] = val
+			}
+		}
+		if in.NextRuns != nil {
+			body.NextRuns = make([]string, len(in.NextRuns))
+			for i, val := range in.NextRuns {
+				body.NextRuns[i] = val
 			}
 		}
 		if in.LastRun != nil {
@@ -2406,13 +2988,14 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 		body = &ResumeResultTransport{
 			Name:           &in.Name,
 			Description:    in.Description,
-			Schedule:       &in.Schedule,
 			Kind:           &in.Kind,
 			Prompt:         in.Prompt,
 			Command:        in.Command,
 			Workdir:        &in.Workdir,
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
+			ScheduleText:   &in.ScheduleText,
+			ScheduleSource: in.ScheduleSource,
 			TimeoutMinutes: &in.TimeoutMinutes,
 			CatchUp:        &in.CatchUp,
 			Enabled:        &in.Enabled,
@@ -2422,10 +3005,17 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 			UpdatedAt:      &in.UpdatedAt,
 			FileError:      in.FileError,
 		}
+		body.Schedule = encodeScheduleToResumeResultScheduleTransport(in.Schedule)
 		if in.AllowedTools != nil {
 			body.AllowedTools = make([]string, len(in.AllowedTools))
 			for i, val := range in.AllowedTools {
 				body.AllowedTools[i] = val
+			}
+		}
+		if in.NextRuns != nil {
+			body.NextRuns = make([]string, len(in.NextRuns))
+			for i, val := range in.NextRuns {
+				body.NextRuns[i] = val
 			}
 		}
 		if in.LastRun != nil {
@@ -2513,7 +3103,6 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 		out = &jobs.UpdatePayload{
 			Name:           *body.Name,
 			Description:    body.Description,
-			Schedule:       body.Schedule,
 			Prompt:         body.Prompt,
 			Command:        body.Command,
 			Workdir:        body.Workdir,
@@ -2524,6 +3113,9 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 		if body.TimeoutMinutes != nil {
 			timeoutMinutes := int(*body.TimeoutMinutes)
 			out.TimeoutMinutes = &timeoutMinutes
+		}
+		if body.Schedule != nil {
+			out.Schedule = decodeUpdatePayloadScheduleTransportToSchedule(body.Schedule)
 		}
 		if body.AllowedTools != nil {
 			out.AllowedTools = make([]string, len(body.AllowedTools))
@@ -2542,13 +3134,14 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 		body = &UpdateResultTransport{
 			Name:           &in.Name,
 			Description:    in.Description,
-			Schedule:       &in.Schedule,
 			Kind:           &in.Kind,
 			Prompt:         in.Prompt,
 			Command:        in.Command,
 			Workdir:        &in.Workdir,
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
+			ScheduleText:   &in.ScheduleText,
+			ScheduleSource: in.ScheduleSource,
 			TimeoutMinutes: &in.TimeoutMinutes,
 			CatchUp:        &in.CatchUp,
 			Enabled:        &in.Enabled,
@@ -2558,10 +3151,17 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 			UpdatedAt:      &in.UpdatedAt,
 			FileError:      in.FileError,
 		}
+		body.Schedule = encodeScheduleToUpdateResultScheduleTransport(in.Schedule)
 		if in.AllowedTools != nil {
 			body.AllowedTools = make([]string, len(in.AllowedTools))
 			for i, val := range in.AllowedTools {
 				body.AllowedTools[i] = val
+			}
+		}
+		if in.NextRuns != nil {
+			body.NextRuns = make([]string, len(in.NextRuns))
+			for i, val := range in.NextRuns {
+				body.NextRuns[i] = val
 			}
 		}
 		if in.LastRun != nil {
@@ -2576,6 +3176,60 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 		return nil, fmt.Errorf("encode UpdateResult JSON: %w", err)
 	}
 	return data, nil
+}
+
+func decodeCreatePayloadScheduleTransportToSchedule(v *CreatePayloadScheduleTransport) *jobs.Schedule {
+	res := &jobs.Schedule{
+		Type:     *v.Type,
+		Interval: v.Interval,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.Day != nil {
+		day := int(*v.Day)
+		res.Day = &day
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
+	}
+
+	return res
+}
+
+func decodeUpdatePayloadScheduleTransportToSchedule(v *UpdatePayloadScheduleTransport) *jobs.Schedule {
+	res := &jobs.Schedule{
+		Type:     *v.Type,
+		Interval: v.Interval,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.Day != nil {
+		day := int(*v.Day)
+		res.Day = &day
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
+	}
+
+	return res
 }
 
 func encodeFileErrorToListResultFileErrorTransport(v *jobs.FileError) *ListResultFileErrorTransport {
@@ -2593,13 +3247,14 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 	res := &GetResultJobTransport{
 		Name:           &v.Name,
 		Description:    v.Description,
-		Schedule:       &v.Schedule,
 		Kind:           &v.Kind,
 		Prompt:         v.Prompt,
 		Command:        v.Command,
 		Workdir:        &v.Workdir,
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
+		ScheduleText:   &v.ScheduleText,
+		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: &v.TimeoutMinutes,
 		CatchUp:        &v.CatchUp,
 		Enabled:        &v.Enabled,
@@ -2609,10 +3264,17 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 		UpdatedAt:      &v.UpdatedAt,
 		FileError:      v.FileError,
 	}
+	res.Schedule = encodeScheduleToGetResultScheduleTransport(v.Schedule)
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
 		for i, val := range v.AllowedTools {
 			res.AllowedTools[i] = val
+		}
+	}
+	if v.NextRuns != nil {
+		res.NextRuns = make([]string, len(v.NextRuns))
+		for i, val := range v.NextRuns {
+			res.NextRuns[i] = val
 		}
 	}
 	if v.LastRun != nil {
@@ -2626,13 +3288,14 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 	res := &ListResultJobTransport{
 		Name:           &v.Name,
 		Description:    v.Description,
-		Schedule:       &v.Schedule,
 		Kind:           &v.Kind,
 		Prompt:         v.Prompt,
 		Command:        v.Command,
 		Workdir:        &v.Workdir,
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
+		ScheduleText:   &v.ScheduleText,
+		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: &v.TimeoutMinutes,
 		CatchUp:        &v.CatchUp,
 		Enabled:        &v.Enabled,
@@ -2642,10 +3305,17 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		UpdatedAt:      &v.UpdatedAt,
 		FileError:      v.FileError,
 	}
+	res.Schedule = encodeScheduleToListResultScheduleTransport(v.Schedule)
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
 		for i, val := range v.AllowedTools {
 			res.AllowedTools[i] = val
+		}
+	}
+	if v.NextRuns != nil {
+		res.NextRuns = make([]string, len(v.NextRuns))
+		for i, val := range v.NextRuns {
+			res.NextRuns[i] = val
 		}
 	}
 	if v.LastRun != nil {
@@ -2770,6 +3440,150 @@ func encodeRunToUpdateResultRunTransport(v *jobs.Run) *UpdateResultRunTransport 
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeScheduleToCreateResultScheduleTransport(v *jobs.Schedule) *CreateResultScheduleTransport {
+	res := &CreateResultScheduleTransport{
+		Type:     &v.Type,
+		Interval: v.Interval,
+		Day:      v.Day,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeScheduleToGetResultScheduleTransport(v *jobs.Schedule) *GetResultScheduleTransport {
+	res := &GetResultScheduleTransport{
+		Type:     &v.Type,
+		Interval: v.Interval,
+		Day:      v.Day,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeScheduleToListResultScheduleTransport(v *jobs.Schedule) *ListResultScheduleTransport {
+	res := &ListResultScheduleTransport{
+		Type:     &v.Type,
+		Interval: v.Interval,
+		Day:      v.Day,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeScheduleToPauseResultScheduleTransport(v *jobs.Schedule) *PauseResultScheduleTransport {
+	res := &PauseResultScheduleTransport{
+		Type:     &v.Type,
+		Interval: v.Interval,
+		Day:      v.Day,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeScheduleToResumeResultScheduleTransport(v *jobs.Schedule) *ResumeResultScheduleTransport {
+	res := &ResumeResultScheduleTransport{
+		Type:     &v.Type,
+		Interval: v.Interval,
+		Day:      v.Day,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeScheduleToUpdateResultScheduleTransport(v *jobs.Schedule) *UpdateResultScheduleTransport {
+	res := &UpdateResultScheduleTransport{
+		Type:     &v.Type,
+		Interval: v.Interval,
+		Day:      v.Day,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
 	}
 
 	return res

@@ -155,9 +155,17 @@ func BuildCreatePayload(jobsCreateBody *string) (*jobs.JobSpec, error) {
 		}
 		err = json.Unmarshal([]byte(*jobsCreateBody), &body)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"kind\": \"command\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"schedule\": \"0 9 * * 1-5\",\n      \"timeout_minutes\": 2,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"kind\": \"command\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"timeout_minutes\": 2,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
+		}
+		if body.Schedule == nil {
+			err = goa.MergeErrors(err, goa.MissingFieldError("schedule", "body"))
 		}
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		if body.Schedule != nil {
+			if err2 := validateScheduleRequestBody(body.Schedule, "body.schedule"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
 		if !(body.Kind == "prompt" || body.Kind == "command") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", body.Kind, []any{"prompt", "command"}))
 		}
@@ -177,7 +185,6 @@ func BuildCreatePayload(jobsCreateBody *string) (*jobs.JobSpec, error) {
 	v := &jobs.JobSpec{
 		Name:           body.Name,
 		Description:    body.Description,
-		Schedule:       body.Schedule,
 		Kind:           body.Kind,
 		Prompt:         body.Prompt,
 		Command:        body.Command,
@@ -187,6 +194,9 @@ func BuildCreatePayload(jobsCreateBody *string) (*jobs.JobSpec, error) {
 		TimeoutMinutes: body.TimeoutMinutes,
 		CatchUp:        body.CatchUp,
 		Paused:         body.Paused,
+	}
+	if body.Schedule != nil {
+		v.Schedule = marshalScheduleRequestBodyToJobsSchedule(body.Schedule)
 	}
 	if body.AllowedTools != nil {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
@@ -227,7 +237,12 @@ func BuildUpdatePayload(jobsUpdateBody *string, jobsUpdateName *string) (*jobs.U
 		}
 		err = json.Unmarshal([]byte(*jobsUpdateBody), &body)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": \"Et et tenetur similique ipsam vero.\",\n      \"timeout_minutes\": 1121,\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }'")
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"timeout_minutes\": 1121,\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }'")
+		}
+		if body.Schedule != nil {
+			if err2 := validateScheduleRequestBody(body.Schedule, "body.schedule"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
 		}
 		if body.TimeoutMinutes != nil {
 			if *body.TimeoutMinutes < 1 {
@@ -259,7 +274,6 @@ func BuildUpdatePayload(jobsUpdateBody *string, jobsUpdateName *string) (*jobs.U
 	}
 	v := &jobs.UpdatePayload{
 		Description:    body.Description,
-		Schedule:       body.Schedule,
 		Prompt:         body.Prompt,
 		Command:        body.Command,
 		Workdir:        body.Workdir,
@@ -267,6 +281,9 @@ func BuildUpdatePayload(jobsUpdateBody *string, jobsUpdateName *string) (*jobs.U
 		Model:          body.Model,
 		TimeoutMinutes: body.TimeoutMinutes,
 		CatchUp:        body.CatchUp,
+	}
+	if body.Schedule != nil {
+		v.Schedule = marshalScheduleRequestBodyToJobsSchedule(body.Schedule)
 	}
 	if body.AllowedTools != nil {
 		v.AllowedTools = make([]string, len(body.AllowedTools))

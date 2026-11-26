@@ -33,8 +33,9 @@ func newService(cfg *config.Config, p service.Interface) (service.Service, error
 		env["HOME"] = h
 	}
 	// CLAUDE_CONFIG_DIR picks the Claude Code configuration (account,
-	// settings, MCP servers) that prompt jobs run with.
-	for _, k := range []string{"ACRON_CLAUDE", "CLAUDE_CONFIG_DIR"} {
+	// settings, MCP servers) that prompt jobs run with. ACRON_LANG and the
+	// locale pick the language of the texts the daemon writes.
+	for _, k := range []string{"ACRON_CLAUDE", "CLAUDE_CONFIG_DIR", "ACRON_LANG", "LC_ALL", "LC_MESSAGES", "LANG"} {
 		if v := os.Getenv(k); v != "" {
 			env[k] = v
 		}

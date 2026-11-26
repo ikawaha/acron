@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/store"
 )
 
@@ -123,7 +124,7 @@ func TestDecode(t *testing.T) {
 
 func TestEncode(t *testing.T) {
 	j := &store.Job{
-		ID: 7, Name: "a", Kind: store.KindPrompt, Schedule: "0 9 * * *", Workdir: "/tmp", Prompt: "line 1\nline 2\n",
+		ID: 7, Name: "a", Kind: store.KindPrompt, Schedule: schedule.MustParse("0 9 * * *"), ScheduleSource: "0 9 * * *", Workdir: "/tmp", Prompt: "line 1\nline 2\n",
 		AllowedTools: []string{"Read"}, TimeoutSec: 5400, CatchUp: store.CatchUpSkip,
 	}
 	b, err := encode(j, nil)
@@ -145,7 +146,7 @@ func TestEncode(t *testing.T) {
 
 	t.Run("keeps comments and order", func(t *testing.T) {
 		old := "# my job\nschedule: \"0 9 * * *\" # every morning\nkind: prompt\nid: 7\nworkdir: /tmp\nprompt: hi\nmodel: opus\n"
-		j := &store.Job{ID: 7, Name: "a", Kind: store.KindPrompt, Schedule: "0 10 * * *", Workdir: "/tmp", Prompt: "hi",
+		j := &store.Job{ID: 7, Name: "a", Kind: store.KindPrompt, Schedule: schedule.MustParse("0 10 * * *"), ScheduleSource: "0 10 * * *", Workdir: "/tmp", Prompt: "hi",
 			TimeoutSec: 1800, CatchUp: store.CatchUpOnce}
 		b, err := encode(j, []byte(old))
 		if err != nil {
@@ -164,6 +165,108 @@ func TestEncode(t *testing.T) {
 			t.Errorf("the order changed:\n%s", s)
 		}
 	})
+}
+
+func TestScheduleInFile(t *testing.T) {
+	head := "kind: command\nworkdir: /tmp\ncommand: true\n"
+	t.Run("mapping", func(t *testing.T) {
+		j, err := decode("a", []byte(head+"schedule:\n  type: weekly\n  days: [thu, Monday]\n  at: 9:00\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := schedule.Spec{Type: schedule.Weekly, Days: []string{"mon", "thu"}, At: []string{"09:00"}}
+		if !j.Schedule.Equal(want) || j.ScheduleSource != "" {
+			t.Errorf("schedule = %+v, source %q", j.Schedule, j.ScheduleSource)
+		}
+	})
+	t.Run("string", func(t *testing.T) {
+		j, err := decode("a", []byte(head+"schedule: 0 9 * * 1-5\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if j.Schedule.Type != schedule.Weekdays || j.ScheduleSource != "0 9 * * 1-5" {
+			t.Errorf("schedule = %+v, source %q", j.Schedule, j.ScheduleSource)
+		}
+	})
+	for _, tc := range []struct{ name, schedule, want string }{
+		{"missing", "", "needs a schedule"},
+		{"unknown field", "\n  type: daily\n  at: 09:00\n  hour: 9", "hour"},
+		{"field of another type", "\n  type: daily\n  at: 09:00\n  days: mon", "days"},
+		{"bad string", " every morning", "every morning"},
+		{"list", " [daily]", "a mapping with a type"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			content := head
+			if tc.schedule != "" {
+				content += "schedule:" + tc.schedule + "\n"
+			}
+			_, err := decode("a", []byte(content))
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("err = %v, want one about %q", err, tc.want)
+			}
+		})
+	}
+
+	j := &store.Job{ID: 7, Name: "a", Kind: store.KindCommand, Command: "true", Workdir: "/tmp", TimeoutSec: 1800,
+		CatchUp: store.CatchUpOnce}
+	t.Run("a string stays", func(t *testing.T) {
+		old := head + "schedule: 0 9 * * 1-5 # weekday mornings\n"
+		j.Schedule, j.ScheduleSource = schedule.MustParse("0 9 * * 1-5"), "0 9 * * 1-5"
+		b, err := encode(j, []byte(old))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(b), "schedule: 0 9 * * 1-5 # weekday mornings\n") {
+			t.Errorf("the schedule changed:\n%s", b)
+		}
+	})
+	t.Run("a mapping written another way stays", func(t *testing.T) {
+		old := head + "schedule: # mornings\n  type: weekly\n  days: [thu, mon]\n  at: 9:00\n"
+		j.Schedule, j.ScheduleSource = schedule.MustParse("mon,thu 09:00"), ""
+		b, err := encode(j, []byte(old))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(b), "days: [thu, mon]\n") || !strings.Contains(string(b), "at: 9:00\n") {
+			t.Errorf("the schedule was rewritten:\n%s", b)
+		}
+	})
+	t.Run("a new schedule is a mapping", func(t *testing.T) {
+		old := head + "schedule: 0 9 * * 1-5\n"
+		j.Schedule, j.ScheduleSource = schedule.MustParse("daily 09:00,18:00"), ""
+		b, err := encode(j, []byte(old))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(b), "schedule:\n  type: daily\n  at: [\"09:00\", \"18:00\"]\n") {
+			t.Errorf("schedule not written as a mapping:\n%s", b)
+		}
+		got, err := decode("a", b)
+		if err != nil || !got.Schedule.Equal(j.Schedule) {
+			t.Errorf("round trip = %+v, %v", got, err)
+		}
+	})
+}
+
+// A schedule written another way, with the same meaning, keeps the next run.
+func TestSyncSameScheduleAnotherWay(t *testing.T) {
+	c, st := newTestCatalog(t)
+	put(t, c, "weather", spec(t, "0 13 * * *"))
+	mustSync(t, c)
+	j := job(t, st, "weather")
+	moved := now.Add(5 * time.Minute)
+	if err := st.SetJobState(context.Background(), j.ID, true, &moved); err != nil {
+		t.Fatal(err)
+	}
+	put(t, c, "weather", strings.Replace(read(t, c, "weather"), `"0 13 * * *"`, "{type: daily, at: \"13:00\"}", 1))
+	mustSync(t, c)
+	got := job(t, st, "weather")
+	if got.ScheduleSource != "" || got.Schedule.Type != schedule.Daily {
+		t.Errorf("schedule = %+v, source %q", got.Schedule, got.ScheduleSource)
+	}
+	if got.NextRunAt == nil || !got.NextRunAt.Equal(moved) {
+		t.Errorf("next run = %v, want it kept at %v", got.NextRunAt, moved)
+	}
 }
 
 func TestSyncNewFile(t *testing.T) {
@@ -226,7 +329,7 @@ func TestSyncChange(t *testing.T) {
 	}
 	put(t, c, "weather", strings.Replace(read(t, c, "weather"), "0 15 * * *", "0 16 * * *", 1))
 	mustSync(t, c)
-	if got := job(t, st, "weather"); got.Enabled || got.NextRunAt != nil || got.Schedule != "0 16 * * *" {
+	if got := job(t, st, "weather"); got.Enabled || got.NextRunAt != nil || got.ScheduleSource != "0 16 * * *" {
 		t.Errorf("paused job after a new schedule: %+v", got)
 	}
 }
@@ -240,8 +343,8 @@ func TestSyncInvalid(t *testing.T) {
 	// A broken file: the job keeps its last good definition.
 	put(t, c, "weather", strings.Replace(good, "0 13 * * *", "every morning", 1))
 	mustSync(t, c)
-	if got := job(t, st, "weather"); got.Schedule != "0 13 * * *" {
-		t.Errorf("schedule = %q, want the last good one", got.Schedule)
+	if got := job(t, st, "weather"); got.ScheduleSource != "0 13 * * *" {
+		t.Errorf("schedule = %q, want the last good one", got.ScheduleSource)
 	}
 	if e := fileError(t, st, "weather"); !strings.Contains(e, "every morning") {
 		t.Errorf("file error = %q", e)
@@ -250,8 +353,8 @@ func TestSyncInvalid(t *testing.T) {
 	// Fixed: the error goes away.
 	put(t, c, "weather", strings.Replace(good, "0 13 * * *", "0 14 * * *", 1))
 	mustSync(t, c)
-	if got := job(t, st, "weather"); got.Schedule != "0 14 * * *" {
-		t.Errorf("schedule = %q after the fix", got.Schedule)
+	if got := job(t, st, "weather"); got.ScheduleSource != "0 14 * * *" {
+		t.Errorf("schedule = %q after the fix", got.ScheduleSource)
 	}
 	if e := fileError(t, st, "weather"); e != "" {
 		t.Errorf("file error = %q after the fix", e)
@@ -343,7 +446,7 @@ func TestWrites(t *testing.T) {
 	c, st := newTestCatalog(t)
 	ctx := context.Background()
 	next := now.Add(time.Hour)
-	j := &store.Job{Name: "weather", Kind: store.KindCommand, Schedule: "0 13 * * *", Command: "true",
+	j := &store.Job{Name: "weather", Kind: store.KindCommand, Schedule: schedule.MustParse("0 13 * * *"), Command: "true",
 		Workdir: t.TempDir(), TimeoutSec: 1800, CatchUp: store.CatchUpOnce, Enabled: true, NextRunAt: &next}
 	if err := c.Create(ctx, j); err != nil {
 		t.Fatal(err)

@@ -23,11 +23,42 @@ var Run = Type("Run", func() {
 	Attribute("error", String, "Why the run failed or was skipped")
 })
 
+// Schedule is when a job runs. It is a flat object with a type rather than a
+// union, which models fill in more reliably; the service checks the fields
+// of each type.
+var Schedule = Type("Schedule", func() {
+	RequiredAttribute("type", String, "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say", func() {
+		Enum("every", "daily", "weekdays", "weekly", "monthly", "once", "cron")
+		Example("weekdays")
+	})
+	Attribute("interval", String, "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run", func() {
+		Pattern(`^([0-9]+h)?([0-9]+m)?$`)
+		Example("30m")
+	})
+	Attribute("at", ArrayOf(String), "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM", func() {
+		Example([]string{"09:00", "18:00"})
+	})
+	Attribute("days", ArrayOf(String, func() { Enum("mon", "tue", "wed", "thu", "fri", "sat", "sun") }), "weekly: days of the week", func() {
+		Example([]string{"mon", "thu"})
+	})
+	Attribute("day", Int, "monthly: day of the month; months without that day are skipped", func() {
+		Minimum(1)
+		Maximum(31)
+		Example(1)
+	})
+	Attribute("expr", String, "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m", func() {
+		Example("0 9 1-7 * 1")
+	})
+	Attribute("timezone", String, "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine", func() {
+		Example("Asia/Tokyo")
+	})
+})
+
 // JobTrait is the definition of a job, shared by Job and JobSpec.
 var JobTrait = func() {
 	RequiredAttribute("name", String, "Unique job name", jobNameDSL)
 	Attribute("description", String, "What the job does, shown in the dashboard")
-	RequiredAttribute("schedule", String, scheduleDesc, func() { Example("0 9 * * 1-5") })
+	RequiredAttribute("schedule", Schedule, scheduleDesc)
 	RequiredAttribute("kind", String, kindDesc, kindDSL)
 	Attribute("prompt", String, promptDesc)
 	Attribute("command", String, commandDesc)
@@ -42,10 +73,17 @@ var JobTrait = func() {
 // Job is a job as shown to clients.
 var Job = Type("Job", func() {
 	JobTrait()
+	RequiredAttribute("schedule_text", String, "The schedule in words, such as 'weekdays at 9:00'", func() {
+		Example("weekdays at 9:00")
+	})
+	Attribute("schedule_source", String, "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields", func() {
+		Example("0 9 * * 1-5")
+	})
+	Attribute("next_runs", ArrayOf(String, timeDSL), "The next run times on schedule, up to 3; absent while paused")
 	RequiredAttribute("timeout_minutes", Int, timeoutDesc)
 	RequiredAttribute("catch_up", String, catchUpDesc, catchUpDSL)
 	RequiredAttribute("enabled", Boolean, "Whether the job runs on schedule; false while paused")
-	RequiredAttribute("state", String, "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)", stateDSL)
+	RequiredAttribute("state", String, "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)", stateDSL)
 	Attribute("next_run_at", String, "When the job runs next; absent while paused", timeDSL)
 	Attribute("last_run", Run, "The latest run; absent when the job never ran")
 	RequiredAttribute("created_at", String, "When the job was created", timeDSL)
@@ -88,7 +126,7 @@ var StateCounts = Type("StateCounts", func() {
 	RequiredAttribute("ok", Int, "Jobs whose last run succeeded")
 	RequiredAttribute("idle", Int, "Jobs that never ran")
 	RequiredAttribute("paused", Int, "Paused jobs")
-	RequiredAttribute("done", Int, "@once jobs whose last run succeeded")
+	RequiredAttribute("done", Int, "Jobs with a once schedule whose last run succeeded")
 })
 
 var JobDetail = Type("JobDetail", func() {
@@ -116,10 +154,10 @@ var Status = Type("Status", func() {
 // mcpInstructions is what the MCP server tells clients, which may add it to the
 // system prompt of the model. It says when to use acron rather than the
 // scheduling built into the client, and does not repeat the tool descriptions.
-const mcpInstructions = `acron is the user's persistent job scheduler. Jobs run shell commands or claude prompts (claude -p) on a cron schedule from a daemon on this machine; they keep running after this session ends and do not expire.
+const mcpInstructions = `acron is the user's persistent job scheduler. Jobs run shell commands or claude prompts (claude -p) on a schedule from a daemon on this machine; they keep running after this session ends and do not expire.
 When the user asks for a recurring or scheduled task, create it with create_job instead of the scheduling built into the client (such as CronCreate or /loop), which is lost when the session ends, unless the user asks for something that lasts only for this session.
-For a task to do once at a later time ("check this tomorrow at 10"), create a job with the schedule @once <time>; it stays with its runs after it ran.
-A prompt job runs unattended in a new session: write a self-contained prompt, list the tools it needs in allowed_tools, and say where it should leave its result. Before creating a job, check list_jobs for one that already does the same.
+For a task to do once at a later time ("check this tomorrow at 10"), create a job with a schedule of type once; it stays with its runs after it ran.
+A prompt job runs unattended in a new session: write a self-contained prompt, list the tools it needs in allowed_tools, and say where it should leave its result. Before creating a job, check list_jobs for one that already does the same. After creating a job or changing its schedule, tell the user the schedule_text and next_runs of the result, so that they can check the times.
 Each job is also kept as a YAML file in ~/.acron/jobs, which the user may edit; change jobs with these tools, not by writing those files, so that the user approves each change.`
 
 var nameDSL = func() {
@@ -204,7 +242,7 @@ var _ = Service("jobs", func() {
 		Description("Create a job.")
 		Payload(JobSpec)
 		Result(Job)
-		Error("bad_request", ErrorResult, "The schedule is invalid or an @once time has passed, the workdir is not an absolute path to a directory, or the prompt or command for the kind is missing")
+		Error("bad_request", ErrorResult, "The schedule is invalid or the time of a once schedule has passed, the workdir is not an absolute path to a directory, or the prompt or command for the kind is missing")
 		Error("conflict", ErrorResult, "A job with the name exists")
 		HTTP(func() {
 			POST("/api/jobs")
@@ -212,7 +250,7 @@ var _ = Service("jobs", func() {
 			Response("bad_request", StatusBadRequest)
 			Response("conflict", StatusConflict)
 		})
-		Tool("create_job", "Create a job that runs a shell command or a claude prompt on a cron schedule, persistently: it keeps running after this session ends and does not expire", func() {
+		Tool("create_job", "Create a job that runs a shell command or a claude prompt on a schedule, persistently: it keeps running after this session ends and does not expire", func() {
 			DestructiveHint(false)
 			OpenWorldHint(true)
 		})
@@ -223,7 +261,7 @@ var _ = Service("jobs", func() {
 		Payload(func() {
 			nameDSL()
 			Attribute("description", String, "What the job does")
-			Attribute("schedule", String, scheduleDesc)
+			Attribute("schedule", Schedule, scheduleDesc)
 			Attribute("prompt", String, promptDesc)
 			Attribute("command", String, commandDesc)
 			Attribute("workdir", String, workdirDesc)
@@ -235,7 +273,7 @@ var _ = Service("jobs", func() {
 		})
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")
-		Error("bad_request", ErrorResult, "The schedule is invalid or an @once time has passed, or the workdir is not an absolute path to a directory")
+		Error("bad_request", ErrorResult, "The schedule is invalid or the time of a once schedule has passed, or the workdir is not an absolute path to a directory")
 		HTTP(func() {
 			PATCH("/api/jobs/{name}")
 			Response("not_found", StatusNotFound)
@@ -284,13 +322,13 @@ var _ = Service("jobs", func() {
 		Payload(nameDSL)
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")
-		Error("bad_request", ErrorResult, "The job runs @once and its time has passed; give it a new time with update first")
+		Error("bad_request", ErrorResult, "The job has a once schedule whose time has passed; give it a new time with update first")
 		HTTP(func() {
 			POST("/api/jobs/{name}/resume")
 			Response("not_found", StatusNotFound)
 			Response("bad_request", StatusBadRequest)
 		})
-		Tool("resume_job", "Run a paused job on schedule again, from its next scheduled time; runs missed while it was paused are not made up. An @once job whose time has passed needs a new time from update_job first", func() {
+		Tool("resume_job", "Run a paused job on schedule again, from its next scheduled time; runs missed while it was paused are not made up. A job with a once schedule whose time has passed needs a new time from update_job first", func() {
 			DestructiveHint(false)
 			IdempotentHint(true)
 			OpenWorldHint(true)

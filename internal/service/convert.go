@@ -4,7 +4,7 @@ import (
 	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
-	"github.com/ikawaha/acron/internal/scheduler"
+	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/store"
 )
 
@@ -24,7 +24,9 @@ func (s *Service) toJob(j *store.Job, last *store.Run, ferrs map[string]store.Fi
 	res := &genjobs.Job{
 		Name:           j.Name,
 		Description:    optional(j.Description),
-		Schedule:       j.Schedule,
+		Schedule:       toSchedule(j.Schedule),
+		ScheduleText:   schedule.Text(j.Schedule, s.lang),
+		ScheduleSource: optional(j.ScheduleSource),
 		Kind:           j.Kind,
 		Prompt:         optional(j.Prompt),
 		Command:        optional(j.Command),
@@ -42,6 +44,14 @@ func (s *Service) toJob(j *store.Job, last *store.Run, ferrs map[string]store.Fi
 	if j.Enabled && j.NextRunAt != nil {
 		t := formatTime(*j.NextRunAt)
 		res.NextRunAt = &t
+		res.NextRuns = []string{t}
+		// The next run may be late (catch-up) or moved by hand; the ones
+		// after it follow the schedule.
+		if more, err := schedule.NextN(j.Schedule, *j.NextRunAt, 2); err == nil {
+			for _, m := range more {
+				res.NextRuns = append(res.NextRuns, formatTime(m))
+			}
+		}
 	}
 	if last != nil {
 		res.LastRun = s.toRun(last)
@@ -103,9 +113,42 @@ func optional(s string) *string {
 
 // oncePassed reports whether a job runs once and its time has passed.
 func (s *Service) oncePassed(j *store.Job) bool {
-	if !scheduler.IsOnce(j.Schedule) {
+	if !j.Schedule.IsOnce() {
 		return false
 	}
-	next, err := scheduler.NextAfter(j.Schedule, s.now())
+	next, err := schedule.Next(j.Schedule, s.now())
 	return err == nil && next == nil
+}
+
+// toSchedule describes a schedule to clients.
+func toSchedule(sp schedule.Spec) *genjobs.Schedule {
+	res := &genjobs.Schedule{
+		Type:     sp.Type,
+		Interval: optional(sp.Interval),
+		At:       sp.At,
+		Days:     sp.Days,
+		Expr:     optional(sp.Expr),
+		Timezone: optional(sp.Timezone),
+	}
+	if sp.Day != 0 {
+		res.Day = &sp.Day
+	}
+	return res
+}
+
+// fromSchedule reads a schedule from a client. It is normalized when the job
+// is validated.
+func fromSchedule(p *genjobs.Schedule) schedule.Spec {
+	sp := schedule.Spec{
+		Type:     p.Type,
+		Interval: deref(p.Interval),
+		At:       p.At,
+		Days:     p.Days,
+		Expr:     deref(p.Expr),
+		Timezone: deref(p.Timezone),
+	}
+	if p.Day != nil {
+		sp.Day = *p.Day
+	}
+	return sp
 }

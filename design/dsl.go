@@ -24,7 +24,7 @@ var timeDSL = func() {
 
 // Descriptions of job attributes, shared by the payloads and the results.
 const (
-	scheduleDesc       = "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
+	scheduleDesc       = "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
 	kindDesc           = "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
 	promptDesc         = "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
 	commandDesc        = "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"

@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/store"
 )
 
@@ -107,7 +108,7 @@ func (s *Scheduler) initNextRuns(ctx context.Context) error {
 		if !j.Enabled || j.NextRunAt != nil {
 			continue
 		}
-		next, err := NextAfter(j.Schedule, now)
+		next, err := schedule.Next(j.Schedule, now)
 		if err != nil {
 			s.log.Error("invalid schedule", "job", j.Name, "err", err)
 			continue
@@ -139,7 +140,7 @@ func (s *Scheduler) checkDue(ctx context.Context) {
 
 // dispatch handles a due job: it starts it, or records why it was skipped, and advances its next run.
 func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) {
-	next, err := NextAfter(j.Schedule, now)
+	next, err := schedule.Next(j.Schedule, now)
 	if err != nil {
 		s.log.Error("invalid schedule; pausing job", "job", j.Name, "err", err)
 		j.Enabled = false

@@ -11,7 +11,11 @@ import (
 //	0: jobs held the definitions and the state; runs referred to jobs.
 //	1: the definitions moved to YAML files; jobs is their index, job_state
 //	   holds the state and runs refer to it.
-const schemaVersion = 1
+//	2: jobs.schedule holds the JSON of the normalized schedule, and
+//	   schedule_source the string the file gave, if any. The rows of version
+//	   1 hold the string in schedule; they are read as such until indexed
+//	   again.
+const schemaVersion = 2
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -43,6 +47,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 	name            TEXT NOT NULL UNIQUE,
 	description     TEXT NOT NULL DEFAULT '',
 	schedule        TEXT NOT NULL,
+	schedule_source TEXT NOT NULL DEFAULT '',
 	kind            TEXT NOT NULL,
 	prompt          TEXT NOT NULL DEFAULT '',
 	command         TEXT NOT NULL DEFAULT '',
@@ -78,6 +83,11 @@ func (s *Store) migrate() error {
 		return nil
 	case version > schemaVersion:
 		return fmt.Errorf("the database is of a newer acron (schema %d, this one knows %d)", version, schemaVersion)
+	}
+	if version == 1 {
+		_, err := s.db.Exec(`ALTER TABLE jobs ADD COLUMN schedule_source TEXT NOT NULL DEFAULT '';` +
+			fmt.Sprintf(`PRAGMA user_version = %d;`, schemaVersion))
+		return err
 	}
 	legacy, err := s.hasTable("jobs")
 	if err != nil {
@@ -174,7 +184,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 	if err != nil || !ok {
 		return nil, err
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, l.kind, l.prompt, l.command,
+	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
 		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up,
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)

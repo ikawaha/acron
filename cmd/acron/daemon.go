@@ -114,7 +114,8 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	runner := &scheduler.Runner{LogDir: cfg.LogDir(), ClaudeBin: os.Getenv("ACRON_CLAUDE"), Log: logger}
 	sched := scheduler.New(st, runner, logger)
 	cat.OnChange(sched.Wake)
-	svc := jobsvc.New(st, cat, sched, jobsvc.Options{Home: cfg.Home, LogDir: cfg.LogDir(), Version: version()})
+	svc := jobsvc.New(st, cat, sched, jobsvc.Options{Home: cfg.Home, LogDir: cfg.LogDir(), Version: version(),
+		Lang: config.Lang()})
 
 	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
