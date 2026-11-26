@@ -74,6 +74,19 @@
   .runs td, .runs th { padding: 6px 8px; font-size: 13px; }
   .runs tr.selected { background: color-mix(in srgb, var(--run) 12%, transparent); }
   .error { color: var(--fail); }
+  .edit { display: grid; gap: 12px; margin: 12px 0; }
+  .edit label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+  .edit input[type=text], .edit input[type=number], .edit input[type=datetime-local], .edit select, .edit textarea {
+    font: inherit; font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 8px; width: 100%; min-width: 0; }
+  .edit textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; min-height: 120px; resize: vertical; }
+  .edit fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0; display: grid; gap: 10px; min-width: 0; }
+  .edit legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
+  .edit .row { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .edit .days { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--text); }
+  .edit .days label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text); }
+  .preview { font-size: 13px; }
+  button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
   .login { max-width: 520px; margin: 80px auto; padding: 0 24px; }
   @media (max-width: 700px) { .hide-sm { display: none; } header, main { padding-left: 16px; padding-right: 16px; } .file-errors { margin-left: 16px; margin-right: 16px; } }
 </style>
@@ -84,6 +97,8 @@
 const $app = document.getElementById("app");
 let jobs = [], selected = null, detail = null, logRun = null, logText = null, lastError = null;
 let showDone = false;
+// The job being edited: its form is kept while the list refreshes.
+let editing = null;
 // The server sorts and pages the list; the dashboard only asks.
 const pageSize = 50;
 let sort = { key: "state", desc: null }, page = 0, total = 0, counts = {}, fileErrors = [];
@@ -138,6 +153,8 @@ async function api(path, opts = {}) {
 }
 
 async function refresh() {
+  // Rendering would replace the form being filled in.
+  if (editing) return;
   try {
     const q = new URLSearchParams({ sort: sort.key, limit: pageSize, offset: page * pageSize });
     if (sort.desc !== null) q.set("order", sort.desc ? "desc" : "asc");
@@ -170,6 +187,8 @@ async function loadDetail(resetLog) {
 }
 
 async function select(name) {
+  if (editing && !confirm("編集中の内容を破棄します。")) return;
+  editing = null;
   selected = name; logRun = null;
   await loadDetail(true); render();
   // On a narrow screen the detail comes below the list.
@@ -178,6 +197,7 @@ async function select(name) {
 async function showLog(id) { logRun = id; await loadDetail(false); render(); }
 
 async function act(action) {
+  if (action === "edit") return startEdit();
   const n = encodeURIComponent(selected);
   try {
     if (action === "delete") {
@@ -244,6 +264,7 @@ function render() {
   $app.querySelectorAll("tbody tr[data-name]").forEach(tr => tr.onclick = () => select(tr.dataset.name));
   $app.querySelectorAll("tr[data-run]").forEach(tr => tr.onclick = e => { e.stopPropagation(); showLog(Number(tr.dataset.run)); });
   $app.querySelectorAll("button[data-act]").forEach(b => b.onclick = () => act(b.dataset.act));
+  if (editing) bindEdit();
   const sd = document.getElementById("show-done");
   if (sd) sd.onchange = () => {
     showDone = sd.checked; page = 0;
@@ -266,6 +287,7 @@ function render() {
 }
 
 function renderDetail() {
+  if (editing) return renderEdit();
   const j = detail.job;
   const runs = detail.runs.map(r => `
     <tr data-run="${r.id}" class="${r.id === logRun ? "selected" : ""}" style="cursor:pointer">
@@ -280,6 +302,7 @@ function renderDetail() {
       <button data-act="run">今すぐ実行</button>
       ${j.state === "running" ? '<button data-act="cancel">実行を止める</button>' : ""}
       ${j.enabled ? '<button data-act="pause">一時停止</button>' : oncePassed(j) ? "" : '<button data-act="resume">再開</button>'}
+      <button data-act="edit">編集</button>
       <button data-act="delete" class="danger">削除</button>
     </div>
     <dl>
@@ -296,6 +319,149 @@ function renderDetail() {
     ${detail.runs.length ? `<table class="runs"><tbody>${runs}</tbody></table>` : '<div class="muted">まだ実行されていません</div>'}
     ${logRun !== null ? `<h3>出力 #${logRun}</h3><pre>${esc(logText)}</pre>` : ""}
   </section>`;
+}
+
+// ---- Editing a job ----
+
+const dayNames = [["mon", "月"], ["tue", "火"], ["wed", "水"], ["thu", "木"], ["fri", "金"], ["sat", "土"], ["sun", "日"]];
+const scheduleTypes = [["every", "一定の間隔"], ["daily", "毎日"], ["weekdays", "平日（月〜金）"], ["weekly", "毎週（曜日を指定）"],
+  ["monthly", "毎月（日を指定）"], ["once", "1回だけ"], ["cron", "cron 式"]];
+// The fields of each type of schedule, as data-for lists.
+const fieldsOf = { every: ["interval"], daily: ["at"], weekdays: ["at"], weekly: ["days", "at"], monthly: ["day", "at"], once: ["once"], cron: ["expr"] };
+
+function startEdit() {
+  editing = { name: selected, version: detail.job.version, error: null, saving: false, preview: null };
+  render();
+}
+
+function renderEdit() {
+  const j = detail.job, s = j.schedule, e = editing;
+  const field = (name, html) => `<div data-for="${name}">${html}</div>`;
+  const opt = (v, label, cur) => `<option value="${v}" ${v === cur ? "selected" : ""}>${label}</option>`;
+  return `<section class="panel detail">
+    <h2>${esc(j.name)} を編集</h2>
+    <div class="desc">保存するとジョブファイル（${esc(j.name)}.yaml）に書きます。コメントと項目の順は残ります。</div>
+    <form class="edit" id="edit-form" autocomplete="off">
+      <label>説明<input type="text" name="description" value="${esc(j.description)}"></label>
+      <fieldset>
+        <legend>スケジュール</legend>
+        ${j.schedule_source ? `<div class="desc">ファイルでは <code>${esc(j.schedule_source)}</code> と書かれています。スケジュールを変えると、種類と項目の形で書き直します。</div>` : ""}
+        <div class="row">
+          <label>種類<select name="type">${scheduleTypes.map(([v, l]) => opt(v, l, s.type)).join("")}</select></label>
+          ${field("interval", `<label>間隔（30m、2h、1h30m）<input type="text" name="interval" value="${esc(s.interval)}" placeholder="30m"></label>`)}
+          ${field("day", `<label>日（1〜31）<input type="number" name="day" min="1" max="31" value="${esc(s.day)}"></label>`)}
+          ${field("at", `<label>時刻（カンマ区切り）<input type="text" name="at" value="${esc(s.type === "once" ? "" : (s.at || []).join(", "))}" placeholder="09:00, 18:00"></label>`)}
+          ${field("once", `<label>日時<input type="datetime-local" name="once" value="${esc(s.type === "once" ? s.at[0] : "")}"></label>`)}
+          ${field("expr", `<label>cron 式<input type="text" name="expr" class="mono" value="${esc(s.expr)}" placeholder="0 9 * * 1-5"></label>`)}
+        </div>
+        ${field("days", `<div class="days">${dayNames.map(([v, l]) => `<label><input type="checkbox" name="days" value="${v}" ${(s.days || []).includes(v) ? "checked" : ""}>${l}</label>`).join("")}</div>`)}
+        <label>タイムゾーン（省略するとこのマシンのローカル時刻）<input type="text" name="timezone" value="${esc(s.timezone)}" placeholder="Asia/Tokyo"></label>
+        <div class="preview" id="preview"></div>
+      </fieldset>
+      <label>${j.kind === "prompt" ? "プロンプト" : "コマンド"}<textarea name="body">${esc(j.kind === "prompt" ? j.prompt : j.command)}</textarea></label>
+      <label>作業ディレクトリ<input type="text" name="workdir" class="mono" value="${esc(j.workdir)}"></label>
+      ${j.kind === "prompt" ? `
+      <label>allowedTools（1行に1つ）<textarea name="allowed_tools" style="min-height:70px">${esc((j.allowed_tools || []).join("\n"))}</textarea></label>
+      <div class="row">
+        <label>モデル（省略で既定）<input type="text" name="model" value="${esc(j.model)}"></label>
+        <label>permission mode（省略で既定）<input type="text" name="permission_mode" value="${esc(j.permission_mode)}"></label>
+      </div>` : ""}
+      <div class="row">
+        <label>タイムアウト（分）<input type="number" name="timeout_minutes" min="1" max="1440" value="${j.timeout_minutes}"></label>
+        <label>取りこぼし<select name="catch_up">${opt("once", "復帰時に1回実行", j.catch_up)}${opt("skip", "スキップ", j.catch_up)}</select></label>
+      </div>
+      ${e.error ? `<div class="error" role="alert">${esc(e.error)}</div>` : ""}
+      <div class="actions">
+        <button type="submit" class="primary" ${e.saving ? "disabled" : ""}>保存</button>
+        <button type="button" id="edit-cancel">キャンセル</button>
+      </div>
+      <div class="desc">編集中は一覧の自動更新を止めています。</div>
+    </form>
+  </section>`;
+}
+
+// scheduleFromForm reads the schedule fields of the selected type.
+function scheduleFromForm(f) {
+  const type = f.elements.type.value, s = { type };
+  const tz = f.elements.timezone.value.trim();
+  if (tz) s.timezone = tz;
+  const list = v => v.split(/[,\s]+/).map(x => x.trim()).filter(Boolean);
+  switch (type) {
+    case "every": s.interval = f.elements.interval.value.trim(); break;
+    case "once": s.at = f.elements.once.value ? [f.elements.once.value] : []; break;
+    case "cron": s.expr = f.elements.expr.value.trim(); break;
+    default:
+      s.at = list(f.elements.at.value);
+      if (type === "weekly") s.days = [...f.querySelectorAll("input[name=days]:checked")].map(c => c.value);
+      if (type === "monthly") s.day = Number(f.elements.day.value) || 0;
+  }
+  return s;
+}
+
+function showFields(f) {
+  const want = fieldsOf[f.elements.type.value];
+  f.querySelectorAll("[data-for]").forEach(el => el.style.display = want.includes(el.dataset.for) ? "" : "none");
+}
+
+let previewTimer = null, previewSeq = 0;
+function schedulePreview(f) {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(async () => {
+    const seq = ++previewSeq, out = document.getElementById("preview");
+    if (!out) return;
+    try {
+      const p = await api("/api/schedule/preview", { method: "POST", body: JSON.stringify(scheduleFromForm(f)) });
+      if (seq !== previewSeq) return;
+      out.innerHTML = `<b>${esc(p.schedule_text)}</b><div class="desc">次の予定: ${p.next_runs.length ? p.next_runs.map(fmtTime).join("、") : "なし（時刻を過ぎています）"}</div>`;
+    } catch (e) {
+      if (seq !== previewSeq) return;
+      out.innerHTML = `<span class="error">${esc(e.message)}</span>`;
+    }
+  }, 250);
+}
+
+function bindEdit() {
+  const f = document.getElementById("edit-form");
+  if (!f) return;
+  showFields(f);
+  schedulePreview(f);
+  f.elements.type.onchange = () => { showFields(f); schedulePreview(f); };
+  f.querySelector("fieldset").oninput = () => schedulePreview(f);
+  document.getElementById("edit-cancel").onclick = () => { editing = null; refresh(); };
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const j = detail.job;
+    const body = {
+      version: editing.version,
+      description: f.elements.description.value,
+      schedule: scheduleFromForm(f),
+      workdir: f.elements.workdir.value.trim(),
+      timeout_minutes: Number(f.elements.timeout_minutes.value),
+      catch_up: f.elements.catch_up.value,
+    };
+    body[j.kind === "prompt" ? "prompt" : "command"] = f.elements.body.value;
+    if (j.kind === "prompt") {
+      body.allowed_tools = f.elements.allowed_tools.value.split("\n").map(x => x.trim()).filter(Boolean);
+      body.model = f.elements.model.value.trim();
+      body.permission_mode = f.elements.permission_mode.value.trim();
+    }
+    editing.saving = true; editing.error = null;
+    f.querySelector("button[type=submit]").disabled = true;
+    try {
+      await api(`/api/jobs/${encodeURIComponent(editing.name)}`, { method: "PATCH", body: JSON.stringify(body) });
+      editing = null;
+      await refresh();
+    } catch (e) {
+      editing.saving = false;
+      editing.error = e.status === 409
+        ? "ジョブがほかで変更されました（ジョブファイルの編集など）。キャンセルして最新の内容を確かめてから、もう一度編集してください。"
+        : "保存できませんでした: " + e.message;
+      // Keep what was typed: show the error without rendering the form again.
+      const box = f.querySelector(".error") || f.insertBefore(document.createElement("div"), f.querySelector(".actions"));
+      box.className = "error"; box.setAttribute("role", "alert"); box.textContent = editing.error;
+      f.querySelector("button[type=submit]").disabled = false;
+    }
+  };
 }
 
 refresh();

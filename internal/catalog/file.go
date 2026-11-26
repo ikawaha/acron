@@ -175,6 +175,15 @@ func merge(dst, src *yaml.Node) {
 		seen[k.Value] = true
 		if !sameValue(v, nv) && !(k.Value == "schedule" && sameSchedule(v, nv)) {
 			nv.HeadComment, nv.LineComment, nv.FootComment = v.HeadComment, v.LineComment, v.FootComment
+			if nv.Kind != yaml.ScalarNode && nv.Style&yaml.FlowStyle == 0 && nv.LineComment != "" {
+				// A value on its own lines, such as a schedule that becomes a
+				// mapping, would carry the comment to the line after it: the
+				// comment stays on the line of the key.
+				if k.LineComment == "" {
+					k.LineComment = nv.LineComment
+				}
+				nv.LineComment = ""
+			}
 			if v.Kind == yaml.ScalarNode && nv.Kind == yaml.ScalarNode && nv.Tag == "!!str" {
 				nv.Style = v.Style // the quotes the user chose
 			}

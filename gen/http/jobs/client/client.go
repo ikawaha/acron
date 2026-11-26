@@ -47,6 +47,10 @@ type Client struct {
 	// Log Doer is the HTTP client used to make requests to the log endpoint.
 	LogDoer goahttp.Doer
 
+	// PreviewSchedule Doer is the HTTP client used to make requests to the
+	// preview_schedule endpoint.
+	PreviewScheduleDoer goahttp.Doer
+
 	// Status Doer is the HTTP client used to make requests to the status endpoint.
 	StatusDoer goahttp.Doer
 
@@ -80,6 +84,7 @@ func NewClient(
 		RunDoer:             doer,
 		CancelDoer:          doer,
 		LogDoer:             doer,
+		PreviewScheduleDoer: doer,
 		StatusDoer:          doer,
 		RestoreResponseBody: restoreBody,
 		scheme:              scheme,
@@ -299,6 +304,30 @@ func (c *Client) Log() goa.Endpoint {
 		resp, err := c.LogDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("jobs", "log", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// PreviewSchedule returns an endpoint that makes HTTP requests to the jobs
+// service preview_schedule server.
+func (c *Client) PreviewSchedule() goa.Endpoint {
+	var (
+		encodeRequest  = EncodePreviewScheduleRequest(c.encoder)
+		decodeResponse = DecodePreviewScheduleResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildPreviewScheduleRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.PreviewScheduleDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "preview_schedule", err)
 		}
 		return decodeResponse(resp)
 	}

@@ -36,6 +36,9 @@ var (
 	// ErrChanged is returned by Update when the file changed on disk since
 	// it was indexed: the change from the API would overwrite it.
 	ErrChanged = errors.New("the job file changed on disk")
+	// ErrStale is returned by Update when the job is not of the version the
+	// caller read: it changed since.
+	ErrStale = errors.New("the job changed since it was read")
 )
 
 const (
@@ -504,13 +507,17 @@ func (c *Catalog) Create(ctx context.Context, j *store.Job) error {
 // Update writes the definition of a validated job to its file and the index.
 // It does not change the state; the caller saves that with SetJobState. It
 // returns ErrChanged when the file changed on disk since it was indexed, and
-// reads the file again.
-func (c *Catalog) Update(ctx context.Context, j *store.Job) error {
+// reads the file again. Given the version (FileHash) the caller read, it
+// returns ErrStale when the job changed since.
+func (c *Catalog) Update(ctx context.Context, j *store.Job, version string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	ix, err := c.store.IndexedFileOf(ctx, j.ID)
 	if err != nil {
 		return err
+	}
+	if version != "" && version != ix.Hash {
+		return ErrStale
 	}
 	old, err := os.ReadFile(c.Path(j.Name))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {

@@ -185,7 +185,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up,
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

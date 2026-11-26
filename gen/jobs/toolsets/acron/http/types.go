@@ -116,6 +116,10 @@ type (
 		CreatedAt *string `json:"created_at"`
 		// When the definition of the job last changed
 		UpdatedAt *string `json:"updated_at"`
+		// Version of the definition of the job; it changes whenever the definition
+		// changes, also by an edit of its file. Give it to update to make sure the
+		// change is based on what was read
+		Version *string `json:"version"`
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
@@ -276,6 +280,10 @@ type (
 		CreatedAt *string `json:"created_at"`
 		// When the definition of the job last changed
 		UpdatedAt *string `json:"updated_at"`
+		// Version of the definition of the job; it changes whenever the definition
+		// changes, also by an edit of its file. Give it to update to make sure the
+		// change is based on what was read
+		Version *string `json:"version"`
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
@@ -347,6 +355,10 @@ type (
 		CreatedAt *string `json:"created_at"`
 		// When the definition of the job last changed
 		UpdatedAt *string `json:"updated_at"`
+		// Version of the definition of the job; it changes whenever the definition
+		// changes, also by an edit of its file. Give it to update to make sure the
+		// change is based on what was read
+		Version *string `json:"version"`
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
@@ -392,6 +404,10 @@ type (
 	UpdateJobPayloadTransport struct {
 		// Job name
 		Name *string `json:"name"`
+		// The version of the job that the change is based on, from get_job; with it,
+		// the update fails with conflict when the job changed since it was read (e.g.
+		// its file was edited)
+		Version *string `json:"version,omitempty"`
 		// What the job does
 		Description *string `json:"description,omitempty"`
 		// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
@@ -481,6 +497,10 @@ type (
 		CreatedAt *string `json:"created_at"`
 		// When the definition of the job last changed
 		UpdatedAt *string `json:"updated_at"`
+		// Version of the definition of the job; it changes whenever the definition
+		// changes, also by an edit of its file. Give it to update to make sure the
+		// change is based on what was read
+		Version *string `json:"version"`
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
@@ -558,6 +578,10 @@ type (
 		CreatedAt *string `json:"created_at"`
 		// When the definition of the job last changed
 		UpdatedAt *string `json:"updated_at"`
+		// Version of the definition of the job; it changes whenever the definition
+		// changes, also by an edit of its file. Give it to update to make sure the
+		// change is based on what was read
+		Version *string `json:"version"`
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`

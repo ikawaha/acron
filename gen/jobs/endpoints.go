@@ -15,33 +15,35 @@ import (
 
 // Endpoints wraps the "jobs" service endpoints.
 type Endpoints struct {
-	List   goa.Endpoint
-	Get    goa.Endpoint
-	Create goa.Endpoint
-	Update goa.Endpoint
-	Delete goa.Endpoint
-	Pause  goa.Endpoint
-	Resume goa.Endpoint
-	Run    goa.Endpoint
-	Cancel goa.Endpoint
-	Log    goa.Endpoint
-	Status goa.Endpoint
+	List            goa.Endpoint
+	Get             goa.Endpoint
+	Create          goa.Endpoint
+	Update          goa.Endpoint
+	Delete          goa.Endpoint
+	Pause           goa.Endpoint
+	Resume          goa.Endpoint
+	Run             goa.Endpoint
+	Cancel          goa.Endpoint
+	Log             goa.Endpoint
+	PreviewSchedule goa.Endpoint
+	Status          goa.Endpoint
 }
 
 // NewEndpoints wraps the methods of the "jobs" service with endpoints.
 func NewEndpoints(s Service) *Endpoints {
 	return &Endpoints{
-		List:   NewListEndpoint(s),
-		Get:    NewGetEndpoint(s),
-		Create: NewCreateEndpoint(s),
-		Update: NewUpdateEndpoint(s),
-		Delete: NewDeleteEndpoint(s),
-		Pause:  NewPauseEndpoint(s),
-		Resume: NewResumeEndpoint(s),
-		Run:    NewRunEndpoint(s),
-		Cancel: NewCancelEndpoint(s),
-		Log:    NewLogEndpoint(s),
-		Status: NewStatusEndpoint(s),
+		List:            NewListEndpoint(s),
+		Get:             NewGetEndpoint(s),
+		Create:          NewCreateEndpoint(s),
+		Update:          NewUpdateEndpoint(s),
+		Delete:          NewDeleteEndpoint(s),
+		Pause:           NewPauseEndpoint(s),
+		Resume:          NewResumeEndpoint(s),
+		Run:             NewRunEndpoint(s),
+		Cancel:          NewCancelEndpoint(s),
+		Log:             NewLogEndpoint(s),
+		PreviewSchedule: NewPreviewScheduleEndpoint(s),
+		Status:          NewStatusEndpoint(s),
 	}
 }
 
@@ -57,6 +59,7 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.Run = m(e.Run)
 	e.Cancel = m(e.Cancel)
 	e.Log = m(e.Log)
+	e.PreviewSchedule = m(e.PreviewSchedule)
 	e.Status = m(e.Status)
 }
 
@@ -147,6 +150,15 @@ func NewLogEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
 		p := req.(*LogPayload)
 		return s.Log(ctx, p)
+	}
+}
+
+// NewPreviewScheduleEndpoint returns an endpoint function that calls the
+// method "preview_schedule" of service "jobs".
+func NewPreviewScheduleEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*Schedule)
+		return s.PreviewSchedule(ctx, p)
 	}
 }
 

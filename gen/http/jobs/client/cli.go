@@ -237,7 +237,7 @@ func BuildUpdatePayload(jobsUpdateBody *string, jobsUpdateName *string) (*jobs.U
 		}
 		err = json.Unmarshal([]byte(*jobsUpdateBody), &body)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"timeout_minutes\": 1121,\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }'")
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"timeout_minutes\": 1121,\n      \"version\": \"Explicabo quasi.\",\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }'")
 		}
 		if body.Schedule != nil {
 			if err2 := validateScheduleRequestBody(body.Schedule, "body.schedule"); err2 != nil {
@@ -273,6 +273,7 @@ func BuildUpdatePayload(jobsUpdateBody *string, jobsUpdateName *string) (*jobs.U
 		}
 	}
 	v := &jobs.UpdatePayload{
+		Version:        body.Version,
 		Description:    body.Description,
 		Prompt:         body.Prompt,
 		Command:        body.Command,
@@ -447,6 +448,65 @@ func BuildLogPayload(jobsLogName *string, jobsLogRun *string, jobsLogTail string
 	v.Name = name
 	v.Run = run
 	v.Tail = tail
+
+	return v, nil
+}
+
+// BuildPreviewSchedulePayload builds the payload for the jobs preview_schedule
+// endpoint from CLI flags.
+func BuildPreviewSchedulePayload(jobsPreviewScheduleBody *string) (*jobs.Schedule, error) {
+	var err error
+	var body PreviewScheduleRequestBody
+	{
+		if jobsPreviewScheduleBody == nil {
+			return nil, fmt.Errorf("missing required flag --body")
+		}
+		err = json.Unmarshal([]byte(*jobsPreviewScheduleBody), &body)
+		if err != nil {
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"at\": [\n         \"09:00\",\n         \"18:00\"\n      ],\n      \"day\": 1,\n      \"days\": [\n         \"mon\",\n         \"thu\"\n      ],\n      \"expr\": \"0 9 1-7 * 1\",\n      \"interval\": \"30m\",\n      \"timezone\": \"Asia/Tokyo\",\n      \"type\": \"weekdays\"\n   }'")
+		}
+		if !(body.Type == "every" || body.Type == "daily" || body.Type == "weekdays" || body.Type == "weekly" || body.Type == "monthly" || body.Type == "once" || body.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+		if body.Interval != nil {
+			err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *body.Interval, "^([0-9]+h)?([0-9]+m)?$"))
+		}
+		for _, e := range body.Days {
+			if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+			}
+		}
+		if body.Day != nil {
+			if *body.Day < 1 {
+				err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *body.Day, 1, true))
+			}
+			if *body.Day > 31 {
+				err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *body.Day, 31, false))
+			}
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	v := &jobs.Schedule{
+		Type:     body.Type,
+		Interval: body.Interval,
+		Day:      body.Day,
+		Expr:     body.Expr,
+		Timezone: body.Timezone,
+	}
+	if body.At != nil {
+		v.At = make([]string, len(body.At))
+		for i, val := range body.At {
+			v.At[i] = val
+		}
+	}
+	if body.Days != nil {
+		v.Days = make([]string, len(body.Days))
+		for i, val := range body.Days {
+			v.Days[i] = val
+		}
+	}
 
 	return v, nil
 }

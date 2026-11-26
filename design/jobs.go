@@ -54,6 +54,13 @@ var Schedule = Type("Schedule", func() {
 	})
 })
 
+// SchedulePreview is a schedule checked without saving it.
+var SchedulePreview = Type("SchedulePreview", func() {
+	RequiredAttribute("schedule", Schedule, "The schedule in canonical form")
+	RequiredAttribute("schedule_text", String, "The schedule in words")
+	RequiredAttribute("next_runs", ArrayOf(String, timeDSL), "The next run times from now, up to 3; empty for a once schedule whose time has passed")
+})
+
 // JobTrait is the definition of a job, shared by Job and JobSpec.
 var JobTrait = func() {
 	RequiredAttribute("name", String, "Unique job name", jobNameDSL)
@@ -88,6 +95,7 @@ var Job = Type("Job", func() {
 	Attribute("last_run", Run, "The latest run; absent when the job never ran")
 	RequiredAttribute("created_at", String, "When the job was created", timeDSL)
 	RequiredAttribute("updated_at", String, "When the definition of the job last changed", timeDSL)
+	RequiredAttribute("version", String, versionDesc)
 	Attribute("file_error", String, "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed")
 })
 
@@ -260,6 +268,7 @@ var _ = Service("jobs", func() {
 		Description("Change some fields of a job; the fields left out stay as they are.")
 		Payload(func() {
 			nameDSL()
+			Attribute("version", String, "The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)")
 			Attribute("description", String, "What the job does")
 			Attribute("schedule", Schedule, scheduleDesc)
 			Attribute("prompt", String, promptDesc)
@@ -274,10 +283,12 @@ var _ = Service("jobs", func() {
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")
 		Error("bad_request", ErrorResult, "The schedule is invalid or the time of a once schedule has passed, or the workdir is not an absolute path to a directory")
+		Error("conflict", ErrorResult, "The job changed since the given version was read, or its file changed on disk and was not read yet; get the job and try again")
 		HTTP(func() {
 			PATCH("/api/jobs/{name}")
 			Response("not_found", StatusNotFound)
 			Response("bad_request", StatusBadRequest)
+			Response("conflict", StatusConflict)
 		})
 		Tool("update_job", "Change some fields of a job, such as its schedule or prompt; the fields left out stay as they are", func() {
 			DestructiveHint(true)
@@ -392,6 +403,17 @@ var _ = Service("jobs", func() {
 		Tool("get_log", "Get the output (stdout and stderr) of a run of a job, the latest one unless run is given; long output is cut to its tail", func() {
 			ReadOnlyHint(true)
 			OpenWorldHint(false)
+		})
+	})
+
+	Method("preview_schedule", func() {
+		Description("Check a schedule without saving it, and tell it in words with its next run times. The dashboard uses it while a schedule is edited.")
+		Payload(Schedule)
+		Result(SchedulePreview)
+		Error("bad_request", ErrorResult, "The schedule is invalid")
+		HTTP(func() {
+			POST("/api/schedule/preview")
+			Response("bad_request", StatusBadRequest)
 		})
 	})
 

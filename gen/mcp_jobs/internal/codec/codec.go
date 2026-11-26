@@ -378,6 +378,10 @@ type CreateResultTransport struct {
 	CreatedAt *string `json:"created_at"`
 	// When the definition of the job last changed
 	UpdatedAt *string `json:"updated_at"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version *string `json:"version"`
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
@@ -420,6 +424,9 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 	}
 	if value.UpdatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", "body"))
+	}
+	if value.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
 	}
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
@@ -590,6 +597,10 @@ type GetResultJobTransport struct {
 	CreatedAt *string `json:"created_at"`
 	// When the definition of the job last changed
 	UpdatedAt *string `json:"updated_at"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version *string `json:"version"`
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
@@ -632,6 +643,9 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 	}
 	if value.UpdatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", "body"))
+	}
+	if value.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
 	}
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
@@ -997,6 +1011,10 @@ type ListResultJobTransport struct {
 	CreatedAt *string `json:"created_at"`
 	// When the definition of the job last changed
 	UpdatedAt *string `json:"updated_at"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version *string `json:"version"`
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
@@ -1039,6 +1057,9 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 	}
 	if value.UpdatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", "body"))
+	}
+	if value.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
 	}
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
@@ -1666,6 +1687,10 @@ type PauseResultTransport struct {
 	CreatedAt *string `json:"created_at"`
 	// When the definition of the job last changed
 	UpdatedAt *string `json:"updated_at"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version *string `json:"version"`
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
@@ -1708,6 +1733,9 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 	}
 	if value.UpdatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", "body"))
+	}
+	if value.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
 	}
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
@@ -1949,6 +1977,10 @@ type ResumeResultTransport struct {
 	CreatedAt *string `json:"created_at"`
 	// When the definition of the job last changed
 	UpdatedAt *string `json:"updated_at"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version *string `json:"version"`
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
@@ -1991,6 +2023,9 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 	}
 	if value.UpdatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", "body"))
+	}
+	if value.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
 	}
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
@@ -2200,6 +2235,10 @@ func ValidateUpdatePayloadScheduleTransport(value *UpdatePayloadScheduleTranspor
 type UpdatePayloadTransport struct {
 	// Job name
 	Name *string `json:"name"`
+	// The version of the job that the change is based on, from get_job; with it,
+	// the update fails with conflict when the job changed since it was read (e.g.
+	// its file was edited)
+	Version *string `json:"version,omitempty"`
 	// What the job does
 	Description *string `json:"description,omitempty"`
 	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
@@ -2440,6 +2479,10 @@ type UpdateResultTransport struct {
 	CreatedAt *string `json:"created_at"`
 	// When the definition of the job last changed
 	UpdatedAt *string `json:"updated_at"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version *string `json:"version"`
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `json:"file_error,omitempty"`
@@ -2482,6 +2525,9 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	}
 	if value.UpdatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", "body"))
+	}
+	if value.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
 	}
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
@@ -2630,6 +2676,7 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			NextRunAt:      in.NextRunAt,
 			CreatedAt:      &in.CreatedAt,
 			UpdatedAt:      &in.UpdatedAt,
+			Version:        &in.Version,
 			FileError:      in.FileError,
 		}
 		body.Schedule = encodeScheduleToCreateResultScheduleTransport(in.Schedule)
@@ -2927,6 +2974,7 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 			NextRunAt:      in.NextRunAt,
 			CreatedAt:      &in.CreatedAt,
 			UpdatedAt:      &in.UpdatedAt,
+			Version:        &in.Version,
 			FileError:      in.FileError,
 		}
 		body.Schedule = encodeScheduleToPauseResultScheduleTransport(in.Schedule)
@@ -3003,6 +3051,7 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 			NextRunAt:      in.NextRunAt,
 			CreatedAt:      &in.CreatedAt,
 			UpdatedAt:      &in.UpdatedAt,
+			Version:        &in.Version,
 			FileError:      in.FileError,
 		}
 		body.Schedule = encodeScheduleToResumeResultScheduleTransport(in.Schedule)
@@ -3102,6 +3151,7 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 	{
 		out = &jobs.UpdatePayload{
 			Name:           *body.Name,
+			Version:        body.Version,
 			Description:    body.Description,
 			Prompt:         body.Prompt,
 			Command:        body.Command,
@@ -3149,6 +3199,7 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 			NextRunAt:      in.NextRunAt,
 			CreatedAt:      &in.CreatedAt,
 			UpdatedAt:      &in.UpdatedAt,
+			Version:        &in.Version,
 			FileError:      in.FileError,
 		}
 		body.Schedule = encodeScheduleToUpdateResultScheduleTransport(in.Schedule)
@@ -3262,6 +3313,7 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 		NextRunAt:      v.NextRunAt,
 		CreatedAt:      &v.CreatedAt,
 		UpdatedAt:      &v.UpdatedAt,
+		Version:        &v.Version,
 		FileError:      v.FileError,
 	}
 	res.Schedule = encodeScheduleToGetResultScheduleTransport(v.Schedule)
@@ -3303,6 +3355,7 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		NextRunAt:      v.NextRunAt,
 		CreatedAt:      &v.CreatedAt,
 		UpdatedAt:      &v.UpdatedAt,
+		Version:        &v.Version,
 		FileError:      v.FileError,
 	}
 	res.Schedule = encodeScheduleToListResultScheduleTransport(v.Schedule)

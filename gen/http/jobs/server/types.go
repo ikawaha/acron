@@ -55,6 +55,10 @@ type CreateRequestBody struct {
 // UpdateRequestBody is the type of the "jobs" service "update" endpoint HTTP
 // request body.
 type UpdateRequestBody struct {
+	// The version of the job that the change is based on, from get_job; with it,
+	// the update fails with conflict when the job changed since it was read (e.g.
+	// its file was edited)
+	Version *string `form:"version,omitempty" json:"version,omitempty" xml:"version,omitempty"`
 	// What the job does
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
@@ -84,6 +88,33 @@ type UpdateRequestBody struct {
 	// What to do with runs missed while the machine slept or the daemon was down:
 	// once runs once on recovery, skip skips them
 	CatchUp *string `form:"catch_up,omitempty" json:"catch_up,omitempty" xml:"catch_up,omitempty"`
+}
+
+// PreviewScheduleRequestBody is the type of the "jobs" service
+// "preview_schedule" endpoint HTTP request body.
+type PreviewScheduleRequestBody struct {
+	// every: every interval; daily: every day at the times; weekdays: Monday to
+	// Friday at the times; weekly: on the days at the times; monthly: on the day
+	// of the month at the times; once: one time; cron: a cron expression, for what
+	// the others cannot say
+	Type *string `form:"type,omitempty" json:"type,omitempty" xml:"type,omitempty"`
+	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
+	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
+	// another runs that long after the previous run
+	Interval *string `form:"interval,omitempty" json:"interval,omitempty" xml:"interval,omitempty"`
+	// daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and
+	// time as YYYY-MM-DDTHH:MM
+	At []string `form:"at,omitempty" json:"at,omitempty" xml:"at,omitempty"`
+	// weekly: days of the week
+	Days []string `form:"days,omitempty" json:"days,omitempty" xml:"days,omitempty"`
+	// monthly: day of the month; months without that day are skipped
+	Day *int `form:"day,omitempty" json:"day,omitempty" xml:"day,omitempty"`
+	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
+	// such as @every 45m
+	Expr *string `form:"expr,omitempty" json:"expr,omitempty" xml:"expr,omitempty"`
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
+	// this machine
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
 }
 
 // ListResponseBody is the type of the "jobs" service "list" endpoint HTTP
@@ -165,6 +196,10 @@ type CreateResponseBody struct {
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
 	// When the definition of the job last changed
 	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version string `form:"version" json:"version" xml:"version"`
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
@@ -227,6 +262,10 @@ type UpdateResponseBody struct {
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
 	// When the definition of the job last changed
 	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version string `form:"version" json:"version" xml:"version"`
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
@@ -289,6 +328,10 @@ type PauseResponseBody struct {
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
 	// When the definition of the job last changed
 	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version string `form:"version" json:"version" xml:"version"`
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
@@ -351,6 +394,10 @@ type ResumeResponseBody struct {
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
 	// When the definition of the job last changed
 	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version string `form:"version" json:"version" xml:"version"`
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
@@ -392,6 +439,18 @@ type LogResponseBody struct {
 	Output string `form:"output" json:"output" xml:"output"`
 	// Whether only the tail of the output is included
 	Truncated bool `form:"truncated" json:"truncated" xml:"truncated"`
+}
+
+// PreviewScheduleResponseBody is the type of the "jobs" service
+// "preview_schedule" endpoint HTTP response body.
+type PreviewScheduleResponseBody struct {
+	// The schedule in canonical form
+	Schedule *ScheduleResponseBody `form:"schedule" json:"schedule" xml:"schedule"`
+	// The schedule in words
+	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
+	// The next run times from now, up to 3; empty for a once schedule whose time
+	// has passed
+	NextRuns []string `form:"next_runs" json:"next_runs" xml:"next_runs"`
 }
 
 // StatusResponseBody is the type of the "jobs" service "status" endpoint HTTP
@@ -488,6 +547,24 @@ type UpdateNotFoundResponseBody struct {
 // UpdateBadRequestResponseBody is the type of the "jobs" service "update"
 // endpoint HTTP response body for the "bad_request" error.
 type UpdateBadRequestResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// UpdateConflictResponseBody is the type of the "jobs" service "update"
+// endpoint HTTP response body for the "conflict" error.
+type UpdateConflictResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -665,6 +742,24 @@ type LogNotFoundResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// PreviewScheduleBadRequestResponseBody is the type of the "jobs" service
+// "preview_schedule" endpoint HTTP response body for the "bad_request" error.
+type PreviewScheduleBadRequestResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // JobResponseBody is used to define fields on response body types.
 type JobResponseBody struct {
 	// Unique job name
@@ -721,6 +816,10 @@ type JobResponseBody struct {
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
 	// When the definition of the job last changed
 	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version string `form:"version" json:"version" xml:"version"`
 	// Why the job file, as it is now, cannot be used; the job runs with its last
 	// good definition until the file is fixed
 	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
@@ -907,6 +1006,7 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 		NextRunAt:      res.NextRunAt,
 		CreatedAt:      res.CreatedAt,
 		UpdatedAt:      res.UpdatedAt,
+		Version:        res.Version,
 		FileError:      res.FileError,
 	}
 	if res.Schedule != nil {
@@ -951,6 +1051,7 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 		NextRunAt:      res.NextRunAt,
 		CreatedAt:      res.CreatedAt,
 		UpdatedAt:      res.UpdatedAt,
+		Version:        res.Version,
 		FileError:      res.FileError,
 	}
 	if res.Schedule != nil {
@@ -995,6 +1096,7 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 		NextRunAt:      res.NextRunAt,
 		CreatedAt:      res.CreatedAt,
 		UpdatedAt:      res.UpdatedAt,
+		Version:        res.Version,
 		FileError:      res.FileError,
 	}
 	if res.Schedule != nil {
@@ -1039,6 +1141,7 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 		NextRunAt:      res.NextRunAt,
 		CreatedAt:      res.CreatedAt,
 		UpdatedAt:      res.UpdatedAt,
+		Version:        res.Version,
 		FileError:      res.FileError,
 	}
 	if res.Schedule != nil {
@@ -1088,6 +1191,26 @@ func NewLogResponseBody(res *jobs.RunLog) *LogResponseBody {
 	}
 	if res.Run != nil {
 		body.Run = marshalJobsRunToRunResponseBody(res.Run)
+	}
+	return body
+}
+
+// NewPreviewScheduleResponseBody builds the HTTP response body from the result
+// of the "preview_schedule" endpoint of the "jobs" service.
+func NewPreviewScheduleResponseBody(res *jobs.SchedulePreview) *PreviewScheduleResponseBody {
+	body := &PreviewScheduleResponseBody{
+		ScheduleText: res.ScheduleText,
+	}
+	if res.Schedule != nil {
+		body.Schedule = marshalJobsScheduleToScheduleResponseBody(res.Schedule)
+	}
+	if res.NextRuns != nil {
+		body.NextRuns = make([]string, len(res.NextRuns))
+		for i, val := range res.NextRuns {
+			body.NextRuns[i] = val
+		}
+	} else {
+		body.NextRuns = []string{}
 	}
 	return body
 }
@@ -1167,6 +1290,20 @@ func NewUpdateNotFoundResponseBody(res *goa.ServiceError) *UpdateNotFoundRespons
 // result of the "update" endpoint of the "jobs" service.
 func NewUpdateBadRequestResponseBody(res *goa.ServiceError) *UpdateBadRequestResponseBody {
 	body := &UpdateBadRequestResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewUpdateConflictResponseBody builds the HTTP response body from the result
+// of the "update" endpoint of the "jobs" service.
+func NewUpdateConflictResponseBody(res *goa.ServiceError) *UpdateConflictResponseBody {
+	body := &UpdateConflictResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,
@@ -1303,6 +1440,20 @@ func NewLogNotFoundResponseBody(res *goa.ServiceError) *LogNotFoundResponseBody 
 	return body
 }
 
+// NewPreviewScheduleBadRequestResponseBody builds the HTTP response body from
+// the result of the "preview_schedule" endpoint of the "jobs" service.
+func NewPreviewScheduleBadRequestResponseBody(res *goa.ServiceError) *PreviewScheduleBadRequestResponseBody {
+	body := &PreviewScheduleBadRequestResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewListPayload builds a jobs service list endpoint payload.
 func NewListPayload(sort string, order *string, state []string, limit *int, offset int) *jobs.ListPayload {
 	v := &jobs.ListPayload{}
@@ -1368,6 +1519,7 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 // NewUpdatePayload builds a jobs service update endpoint payload.
 func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload {
 	v := &jobs.UpdatePayload{
+		Version:        body.Version,
 		Description:    body.Description,
 		Prompt:         body.Prompt,
 		Command:        body.Command,
@@ -1441,6 +1593,32 @@ func NewLogPayload(name string, run *int64, tail int) *jobs.LogPayload {
 	return v
 }
 
+// NewPreviewScheduleSchedule builds a jobs service preview_schedule endpoint
+// payload.
+func NewPreviewScheduleSchedule(body *PreviewScheduleRequestBody) *jobs.Schedule {
+	v := &jobs.Schedule{
+		Type:     *body.Type,
+		Interval: body.Interval,
+		Day:      body.Day,
+		Expr:     body.Expr,
+		Timezone: body.Timezone,
+	}
+	if body.At != nil {
+		v.At = make([]string, len(body.At))
+		for i, val := range body.At {
+			v.At[i] = val
+		}
+	}
+	if body.Days != nil {
+		v.Days = make([]string, len(body.Days))
+		for i, val := range body.Days {
+			v.Days[i] = val
+		}
+	}
+
+	return v
+}
+
 // ValidateCreateRequestBody runs the validations defined on CreateRequestBody
 func ValidateCreateRequestBody(body *CreateRequestBody) (err error) {
 	if body.Name == nil {
@@ -1502,6 +1680,36 @@ func ValidateUpdateRequestBody(body *UpdateRequestBody) (err error) {
 	if body.CatchUp != nil {
 		if !(*body.CatchUp == "once" || *body.CatchUp == "skip") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *body.CatchUp, []any{"once", "skip"}))
+		}
+	}
+	return
+}
+
+// ValidatePreviewScheduleRequestBody runs the validations defined on
+// PreviewScheduleRequestBody
+func ValidatePreviewScheduleRequestBody(body *PreviewScheduleRequestBody) (err error) {
+	if body.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if body.Type != nil {
+		if !(*body.Type == "every" || *body.Type == "daily" || *body.Type == "weekdays" || *body.Type == "weekly" || *body.Type == "monthly" || *body.Type == "once" || *body.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+	}
+	if body.Interval != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *body.Interval, "^([0-9]+h)?([0-9]+m)?$"))
+	}
+	for _, e := range body.Days {
+		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+		}
+	}
+	if body.Day != nil {
+		if *body.Day < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *body.Day, 1, true))
+		}
+		if *body.Day > 31 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *body.Day, 31, false))
 		}
 	}
 	return

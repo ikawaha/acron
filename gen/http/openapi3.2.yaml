@@ -158,6 +158,7 @@ paths:
                                       state: failing
                                       timeout_minutes: 4687513089098801883
                                       updated_at: "2026-11-26T09:00:00+09:00"
+                                      version: Voluptas quia.
                                       workdir: /Users/me/src/project
                                     - allowed_tools:
                                         - Read
@@ -203,6 +204,7 @@ paths:
                                       state: failing
                                       timeout_minutes: 4687513089098801883
                                       updated_at: "2026-11-26T09:00:00+09:00"
+                                      version: Voluptas quia.
                                       workdir: /Users/me/src/project
                                 total: 256239016215447187
         post:
@@ -298,6 +300,7 @@ paths:
                                 state: done
                                 timeout_minutes: 3766395050926085459
                                 updated_at: "2026-11-26T09:00:00+09:00"
+                                version: Qui sequi voluptatem est.
                                 workdir: /Users/me/src/project
                 "400":
                     description: 'bad_request: The schedule is invalid or the time of a once schedule has passed, the workdir is not an absolute path to a directory, or the prompt or command for the kind is missing'
@@ -442,6 +445,7 @@ paths:
                                     state: failing
                                     timeout_minutes: 4687513089098801883
                                     updated_at: "2026-11-26T09:00:00+09:00"
+                                    version: Voluptas quia.
                                     workdir: /Users/me/src/project
                                 runs:
                                     - duration_sec: 4982586781940124647
@@ -538,6 +542,7 @@ paths:
                                 timezone: Asia/Tokyo
                                 type: weekdays
                             timeout_minutes: 1121
+                            version: Explicabo quasi.
                             workdir: Molestias repudiandae dolorem rerum dolorum suscipit.
             responses:
                 "200":
@@ -591,6 +596,7 @@ paths:
                                 state: failing
                                 timeout_minutes: 1469383393682410142
                                 updated_at: "2026-11-26T09:00:00+09:00"
+                                version: Quasi hic eos architecto nemo quia quia.
                                 workdir: /Users/me/src/project
                 "400":
                     description: 'bad_request: The schedule is invalid or the time of a once schedule has passed, or the workdir is not an absolute path to a directory'
@@ -616,6 +622,19 @@ paths:
                                 id: 123abc
                                 message: parameter 'p' must be an integer
                                 name: not_found
+                                temporary: false
+                                timeout: false
+                "409":
+                    description: 'conflict: The job changed since the given version was read, or its file changed on disk and was not read yet; get the job and try again'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: conflict
                                 temporary: false
                                 timeout: false
     /api/jobs/{name}/cancel:
@@ -810,6 +829,7 @@ paths:
                                 state: idle
                                 timeout_minutes: 6252624061256766772
                                 updated_at: "2026-11-26T09:00:00+09:00"
+                                version: Incidunt et ut veniam ut.
                                 workdir: /Users/me/src/project
                 "404":
                     description: 'not_found: No job has the name'
@@ -896,6 +916,7 @@ paths:
                                 state: paused
                                 timeout_minutes: 9108436618021337743
                                 updated_at: "2026-11-26T09:00:00+09:00"
+                                version: Consequatur quae culpa doloribus aut aperiam corrupti.
                                 workdir: /Users/me/src/project
                 "400":
                     description: 'bad_request: The job has a once schedule whose time has passed; give it a new time with update first'
@@ -981,6 +1002,69 @@ paths:
                                 id: 123abc
                                 message: parameter 'p' must be an integer
                                 name: conflict
+                                temporary: false
+                                timeout: false
+    /api/schedule/preview:
+        post:
+            tags:
+                - jobs
+            summary: preview_schedule jobs
+            description: Check a schedule without saving it, and tell it in words with its next run times. The dashboard uses it while a schedule is edited.
+            operationId: jobs#preview_schedule
+            requestBody:
+                description: Request body for preview_schedule.
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/Schedule'
+                        example:
+                            at:
+                                - "09:00"
+                                - "18:00"
+                            day: 1
+                            days:
+                                - mon
+                                - thu
+                            expr: 0 9 1-7 * 1
+                            interval: 30m
+                            timezone: Asia/Tokyo
+                            type: weekdays
+            responses:
+                "200":
+                    description: OK response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SchedulePreview'
+                            example:
+                                next_runs:
+                                    - "2026-11-26T09:00:00+09:00"
+                                    - "2026-11-26T09:00:00+09:00"
+                                schedule:
+                                    at:
+                                        - "09:00"
+                                        - "18:00"
+                                    day: 1
+                                    days:
+                                        - mon
+                                        - thu
+                                    expr: 0 9 1-7 * 1
+                                    interval: 30m
+                                    timezone: Asia/Tokyo
+                                    type: weekdays
+                                schedule_text: Nemo et numquam vitae consequatur.
+                "400":
+                    description: 'bad_request: The schedule is invalid'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: bad_request
                                 temporary: false
                                 timeout: false
     /api/status:
@@ -1191,6 +1275,10 @@ components:
                     description: When the definition of the job last changed
                     example: "2026-11-26T09:00:00+09:00"
                     format: date-time
+                version:
+                    type: string
+                    description: Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read
+                    example: Voluptas quia.
                 workdir:
                     type: string
                     description: Absolute path of the working directory
@@ -1240,6 +1328,7 @@ components:
                 state: failing
                 timeout_minutes: 4687513089098801883
                 updated_at: "2026-11-26T09:00:00+09:00"
+                version: Voluptas quia.
                 workdir: /Users/me/src/project
             required:
                 - name
@@ -1253,6 +1342,7 @@ components:
                 - state
                 - created_at
                 - updated_at
+                - version
         JobDetail:
             type: object
             properties:
@@ -1342,6 +1432,7 @@ components:
                     state: failing
                     timeout_minutes: 4687513089098801883
                     updated_at: "2026-11-26T09:00:00+09:00"
+                    version: Voluptas quia.
                     workdir: /Users/me/src/project
                 runs:
                     - duration_sec: 4982586781940124647
@@ -1448,6 +1539,7 @@ components:
                           state: failing
                           timeout_minutes: 4687513089098801883
                           updated_at: "2026-11-26T09:00:00+09:00"
+                          version: Voluptas quia.
                           workdir: /Users/me/src/project
                         - allowed_tools:
                             - Read
@@ -1493,6 +1585,7 @@ components:
                           state: failing
                           timeout_minutes: 4687513089098801883
                           updated_at: "2026-11-26T09:00:00+09:00"
+                          version: Voluptas quia.
                           workdir: /Users/me/src/project
                 total:
                     type: integer
@@ -1561,6 +1654,7 @@ components:
                       state: failing
                       timeout_minutes: 4687513089098801883
                       updated_at: "2026-11-26T09:00:00+09:00"
+                      version: Voluptas quia.
                       workdir: /Users/me/src/project
                     - allowed_tools:
                         - Read
@@ -1606,6 +1700,7 @@ components:
                       state: failing
                       timeout_minutes: 4687513089098801883
                       updated_at: "2026-11-26T09:00:00+09:00"
+                      version: Voluptas quia.
                       workdir: /Users/me/src/project
                 total: 256239016215447187
             required:
@@ -1880,6 +1975,7 @@ components:
                         - monthly
                         - once
                         - cron
+            description: Request body for preview_schedule.
             example:
                 at:
                     - "09:00"
@@ -1894,6 +1990,46 @@ components:
                 type: weekdays
             required:
                 - type
+        SchedulePreview:
+            type: object
+            properties:
+                next_runs:
+                    type: array
+                    items:
+                        type: string
+                        example: "2026-11-26T09:00:00+09:00"
+                        format: date-time
+                    description: The next run times from now, up to 3; empty for a once schedule whose time has passed
+                    example:
+                        - "2026-11-26T09:00:00+09:00"
+                        - "2026-11-26T09:00:00+09:00"
+                schedule:
+                    $ref: '#/components/schemas/Schedule'
+                schedule_text:
+                    type: string
+                    description: The schedule in words
+                    example: Nemo et numquam vitae consequatur.
+            example:
+                next_runs:
+                    - "2026-11-26T09:00:00+09:00"
+                    - "2026-11-26T09:00:00+09:00"
+                schedule:
+                    at:
+                        - "09:00"
+                        - "18:00"
+                    day: 1
+                    days:
+                        - mon
+                        - thu
+                    expr: 0 9 1-7 * 1
+                    interval: 30m
+                    timezone: Asia/Tokyo
+                    type: weekdays
+                schedule_text: Nemo et numquam vitae consequatur.
+            required:
+                - schedule
+                - schedule_text
+                - next_runs
         StateCounts:
             type: object
             properties:
@@ -2043,6 +2179,10 @@ components:
                     format: int64
                     minimum: 1
                     maximum: 1440
+                version:
+                    type: string
+                    description: The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)
+                    example: Explicabo quasi.
                 workdir:
                     type: string
                     description: Absolute path of the working directory
@@ -2073,6 +2213,7 @@ components:
                     timezone: Asia/Tokyo
                     type: weekdays
                 timeout_minutes: 1121
+                version: Explicabo quasi.
                 workdir: Molestias repudiandae dolorem rerum dolorum suscipit.
 tags:
     - name: jobs

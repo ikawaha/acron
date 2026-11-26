@@ -33,6 +33,7 @@ const (
 	permissionModeDesc = "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
 	modelDesc          = "kind=prompt: claude --model; omit for the default"
 	timeoutDesc        = "Stop the run after this many minutes"
+	versionDesc        = "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
 	catchUpDesc        = "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
 )
 

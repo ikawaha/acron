@@ -23,7 +23,7 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"jobs (list|get|create|update|delete|pause|resume|run|cancel|log|status)",
+		"jobs (list|get|create|update|delete|pause|resume|run|cancel|log|preview-schedule|status)",
 	}
 }
 
@@ -102,6 +102,9 @@ func ParseEndpoint(
 		jobsLogRunFlag  = new(cliStringFlag)
 		jobsLogTailFlag = jobsLogFlags.String("tail", "16384", "")
 
+		jobsPreviewScheduleFlags    = flag.NewFlagSet("preview-schedule", flag.ExitOnError)
+		jobsPreviewScheduleBodyFlag = new(cliStringFlag)
+
 		jobsStatusFlags = flag.NewFlagSet("status", flag.ExitOnError)
 	)
 	jobsListFlags.Var(jobsListOrderFlag, "order", "")
@@ -118,6 +121,7 @@ func ParseEndpoint(
 	jobsCancelFlags.Var(jobsCancelNameFlag, "name", "Job name")
 	jobsLogFlags.Var(jobsLogNameFlag, "name", "Job name")
 	jobsLogFlags.Var(jobsLogRunFlag, "run", "")
+	jobsPreviewScheduleFlags.Var(jobsPreviewScheduleBodyFlag, "body", "")
 
 	jobsFlags.Usage = jobsUsage
 	jobsListFlags.Usage = jobsListUsage
@@ -130,6 +134,7 @@ func ParseEndpoint(
 	jobsRunFlags.Usage = jobsRunUsage
 	jobsCancelFlags.Usage = jobsCancelUsage
 	jobsLogFlags.Usage = jobsLogUsage
+	jobsPreviewScheduleFlags.Usage = jobsPreviewScheduleUsage
 	jobsStatusFlags.Usage = jobsStatusUsage
 
 	if err := flag.CommandLine.Parse(os.Args[1:]); err != nil {
@@ -196,6 +201,9 @@ func ParseEndpoint(
 			case "log":
 				epf = jobsLogFlags
 
+			case "preview-schedule":
+				epf = jobsPreviewScheduleFlags
+
 			case "status":
 				epf = jobsStatusFlags
 
@@ -254,6 +262,9 @@ func ParseEndpoint(
 			case "log":
 				endpoint = c.Log()
 				data, err = jobsc.BuildLogPayload(jobsLogNameFlag.value, jobsLogRunFlag.value, *jobsLogTailFlag)
+			case "preview-schedule":
+				endpoint = c.PreviewSchedule()
+				data, err = jobsc.BuildPreviewSchedulePayload(jobsPreviewScheduleBodyFlag.value)
 			case "status":
 				endpoint = c.Status()
 			}
@@ -281,6 +292,7 @@ func jobsUsage() {
 	fmt.Fprintln(os.Stderr, `    run: Start a job now, whether or not it is paused. It returns when the run has started, not when it ends.`)
 	fmt.Fprintln(os.Stderr, `    cancel: Stop the running run of a job.`)
 	fmt.Fprintln(os.Stderr, `    log: Get the output of a run of a job.`)
+	fmt.Fprintln(os.Stderr, `    preview-schedule: Check a schedule without saving it, and tell it in words with its next run times. The dashboard uses it while a schedule is edited.`)
 	fmt.Fprintln(os.Stderr, `    status: Tell the version of the daemon and count the jobs by state.`)
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Additional help:")
@@ -367,7 +379,7 @@ func jobsUpdateUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs update --body '{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"timeout_minutes\": 1121,\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }' --name \"daily-report\"")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs update --body '{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"timeout_minutes\": 1121,\n      \"version\": \"Explicabo quasi.\",\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }' --name \"daily-report\"")
 }
 
 func jobsDeleteUsage() {
@@ -480,6 +492,24 @@ func jobsLogUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs log --name \"daily-report\" --run 5356969229107920752 --tail 927784")
+}
+
+func jobsPreviewScheduleUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs preview-schedule", os.Args[0])
+	fmt.Fprint(os.Stderr, " -body JSON")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Check a schedule without saving it, and tell it in words with its next run times. The dashboard uses it while a schedule is edited.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -body JSON: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs preview-schedule --body '{\n      \"at\": [\n         \"09:00\",\n         \"18:00\"\n      ],\n      \"day\": 1,\n      \"days\": [\n         \"mon\",\n         \"thu\"\n      ],\n      \"expr\": \"0 9 1-7 * 1\",\n      \"interval\": \"30m\",\n      \"timezone\": \"Asia/Tokyo\",\n      \"type\": \"weekdays\"\n   }'")
 }
 
 func jobsStatusUsage() {
