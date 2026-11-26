@@ -1958,7 +1958,6 @@ components:
                     type: string
                     description: 'every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run'
                     example: 30m
-                    pattern: ^([0-9]+h)?([0-9]+m)?$
                 timezone:
                     type: string
                     description: IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine

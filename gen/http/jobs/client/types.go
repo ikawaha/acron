@@ -2584,9 +2584,6 @@ func ValidateScheduleResponseBody(body *ScheduleResponseBody) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
 		}
 	}
-	if body.Interval != nil {
-		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *body.Interval, "^([0-9]+h)?([0-9]+m)?$"))
-	}
 	for _, e := range body.Days {
 		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
@@ -2613,9 +2610,6 @@ func validateScheduleResponseBody(body *ScheduleResponseBody, path string) (err 
 		if !(*body.Type == "every" || *body.Type == "daily" || *body.Type == "weekdays" || *body.Type == "weekly" || *body.Type == "monthly" || *body.Type == "once" || *body.Type == "cron") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".type", *body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
 		}
-	}
-	if body.Interval != nil {
-		err = goa.MergeErrors(err, goa.ValidatePattern(path+".interval", *body.Interval, "^([0-9]+h)?([0-9]+m)?$"))
 	}
 	for _, e := range body.Days {
 		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
@@ -2799,9 +2793,6 @@ func ValidateScheduleRequestBody(body *ScheduleRequestBody) (err error) {
 	if !(body.Type == "every" || body.Type == "daily" || body.Type == "weekdays" || body.Type == "weekly" || body.Type == "monthly" || body.Type == "once" || body.Type == "cron") {
 		err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
 	}
-	if body.Interval != nil {
-		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *body.Interval, "^([0-9]+h)?([0-9]+m)?$"))
-	}
 	for _, e := range body.Days {
 		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
@@ -2823,9 +2814,6 @@ func ValidateScheduleRequestBody(body *ScheduleRequestBody) (err error) {
 func validateScheduleRequestBody(body *ScheduleRequestBody, path string) (err error) {
 	if !(body.Type == "every" || body.Type == "daily" || body.Type == "weekdays" || body.Type == "weekly" || body.Type == "monthly" || body.Type == "once" || body.Type == "cron") {
 		err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".type", body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
-	}
-	if body.Interval != nil {
-		err = goa.MergeErrors(err, goa.ValidatePattern(path+".interval", *body.Interval, "^([0-9]+h)?([0-9]+m)?$"))
 	}
 	for _, e := range body.Days {
 		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
