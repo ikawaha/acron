@@ -633,6 +633,7 @@ func (c *Client) BuildResumeRequest(ctx context.Context, v any) (*http.Request, 
 // restored after having been read.
 // DecodeResumeResponse may return the following errors:
 //   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
 //   - error: internal error
 func DecodeResumeResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
 	return func(resp *http.Response) (result any, decodeErr error) {
@@ -684,6 +685,20 @@ func DecodeResumeResponse(decoder func(*http.Response) goahttp.Decoder, restoreB
 				return nil, goahttp.ErrValidationError("jobs", "resume", err)
 			}
 			return nil, NewResumeNotFound(&body)
+		case http.StatusBadRequest:
+			var (
+				body ResumeBadRequestResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "resume", err)
+			}
+			err = ValidateResumeBadRequestResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "resume", err)
+			}
+			return nil, NewResumeBadRequest(&body)
 		default:
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {

@@ -298,14 +298,19 @@ func (s *Store) CreateRun(ctx context.Context, r *Run) error {
 // CreateRunAndAdvance inserts a run and moves the next run time of its job
 // to next, in one transaction. The scheduler uses it so that a scheduled
 // time is never consumed without a run recorded for it: if either fails,
-// neither happens and the time stays due.
+// neither happens and the time stays due. A nil next means the schedule has
+// no more runs (once): the job is paused, and kept with its runs.
 func (s *Store) CreateRunAndAdvance(ctx context.Context, r *Run, next *time.Time) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `UPDATE jobs SET next_run_at=? WHERE id=?`, toNull(next), r.JobID); err != nil {
+	q := `UPDATE jobs SET next_run_at=? WHERE id=?`
+	if next == nil {
+		q = `UPDATE jobs SET next_run_at=?, enabled=0 WHERE id=?`
+	}
+	if _, err := tx.ExecContext(ctx, q, toNull(next), r.JobID); err != nil {
 		return err
 	}
 	if err := s.insertRun(ctx, tx, r); err != nil {

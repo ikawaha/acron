@@ -26,8 +26,13 @@ func newTestScheduler(t *testing.T) (*Scheduler, *store.Store) {
 
 func createJob(t *testing.T, st *store.Store, name, command, catchUp string, next time.Time) *store.Job {
 	t.Helper()
+	return createJobWithSchedule(t, st, name, "*/5 * * * *", command, catchUp, next)
+}
+
+func createJobWithSchedule(t *testing.T, st *store.Store, name, schedule, command, catchUp string, next time.Time) *store.Job {
+	t.Helper()
 	j := &store.Job{
-		Name: name, Schedule: "*/5 * * * *", Kind: store.KindCommand, Command: command, Workdir: t.TempDir(),
+		Name: name, Schedule: schedule, Kind: store.KindCommand, Command: command, Workdir: t.TempDir(),
 		TimeoutSec: 60, CatchUp: catchUp, Enabled: true, NextRunAt: &next,
 	}
 	if err := st.CreateJob(context.Background(), j); err != nil {
@@ -198,5 +203,68 @@ func TestAbortRunningOnStart(t *testing.T) {
 	got, _ := st.GetRun(context.Background(), stale.ID)
 	if got.Status != store.StatusAborted {
 		t.Errorf("status = %s, want aborted", got.Status)
+	}
+}
+
+func TestOnce(t *testing.T) {
+	skipOnWindows(t)
+	at := time.Date(2026, 11, 27, 10, 0, 0, 0, time.Local)
+	const schedule = "@once 2026-11-27T10:00"
+	tests := []struct {
+		name        string
+		now         time.Time
+		catchUp     string
+		command     string
+		wantTrigger string
+		wantStatus  string
+	}{
+		{"on time", at.Add(10 * time.Second), store.CatchUpOnce, "true", store.TriggerSchedule, store.StatusSuccess},
+		{"fails", at.Add(10 * time.Second), store.CatchUpOnce, "exit 1", store.TriggerSchedule, store.StatusFailed},
+		{"missed, catch up once", at.Add(3 * time.Hour), store.CatchUpOnce, "true", store.TriggerCatchUp, store.StatusSuccess},
+		{"missed, skip", at.Add(3 * time.Hour), store.CatchUpSkip, "true", store.TriggerCatchUp, store.StatusSkipped},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, st := newTestScheduler(t)
+			s.now = func() time.Time { return tt.now }
+			j := createJobWithSchedule(t, st, "once", schedule, tt.command, tt.catchUp, at)
+
+			s.checkDue(context.Background())
+			waitIdle(t, s, j.ID)
+
+			rs := runs(t, st, j.ID)
+			if len(rs) != 1 || rs[0].Trigger != tt.wantTrigger || rs[0].Status != tt.wantStatus {
+				t.Fatalf("runs = %+v, want one %s/%s", rs, tt.wantTrigger, tt.wantStatus)
+			}
+			// The job is paused and kept, whatever the result.
+			got, err := st.GetJob(context.Background(), j.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Enabled || got.NextRunAt != nil {
+				t.Errorf("job enabled=%v next=%v, want paused with no next run", got.Enabled, got.NextRunAt)
+			}
+			// It does not run again.
+			s.checkDue(context.Background())
+			waitIdle(t, s, j.ID)
+			if n := len(runs(t, st, j.ID)); n != 1 {
+				t.Errorf("runs = %d after another check, want 1", n)
+			}
+		})
+	}
+}
+
+func TestInitNextRunsSkipsPassedOnce(t *testing.T) {
+	s, st := newTestScheduler(t)
+	j := createJobWithSchedule(t, st, "once", "@once 2026-11-27T10:00", "true", store.CatchUpOnce, time.Now())
+	if err := st.SetNextRun(context.Background(), j.ID, nil); err != nil {
+		t.Fatal(err)
+	}
+	s.now = func() time.Time { return time.Date(2026, 11, 28, 0, 0, 0, 0, time.Local) }
+	if err := s.initNextRuns(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := st.GetJob(context.Background(), j.ID); got.NextRunAt != nil {
+		t.Errorf("next run = %v, want none", got.NextRunAt)
 	}
 }

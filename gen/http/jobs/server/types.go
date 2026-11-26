@@ -21,7 +21,10 @@ type CreateRequestBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule *string `form:"schedule,omitempty" json:"schedule,omitempty" xml:"schedule,omitempty"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -58,7 +61,10 @@ type UpdateRequestBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule *string `form:"schedule,omitempty" json:"schedule,omitempty" xml:"schedule,omitempty"`
 	// Prompt for kind=prompt. It runs unattended in a new session, so make it
 	// self-contained: say what to do, where, and where to write the result
@@ -109,7 +115,10 @@ type CreateResponseBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule string `form:"schedule" json:"schedule" xml:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -138,7 +147,8 @@ type CreateResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded) or idle (never ran)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
+	// @once job whose last run succeeded)
 	State string `form:"state" json:"state" xml:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -159,7 +169,10 @@ type UpdateResponseBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule string `form:"schedule" json:"schedule" xml:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -188,7 +201,8 @@ type UpdateResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded) or idle (never ran)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
+	// @once job whose last run succeeded)
 	State string `form:"state" json:"state" xml:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -209,7 +223,10 @@ type PauseResponseBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule string `form:"schedule" json:"schedule" xml:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -238,7 +255,8 @@ type PauseResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded) or idle (never ran)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
+	// @once job whose last run succeeded)
 	State string `form:"state" json:"state" xml:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -259,7 +277,10 @@ type ResumeResponseBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule string `form:"schedule" json:"schedule" xml:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -288,7 +309,8 @@ type ResumeResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded) or idle (never ran)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
+	// @once job whose last run succeeded)
 	State string `form:"state" json:"state" xml:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -501,6 +523,24 @@ type ResumeNotFoundResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// ResumeBadRequestResponseBody is the type of the "jobs" service "resume"
+// endpoint HTTP response body for the "bad_request" error.
+type ResumeBadRequestResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // RunNotFoundResponseBody is the type of the "jobs" service "run" endpoint
 // HTTP response body for the "not_found" error.
 type RunNotFoundResponseBody struct {
@@ -599,7 +639,10 @@ type JobResponseBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule string `form:"schedule" json:"schedule" xml:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -628,7 +671,8 @@ type JobResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded) or idle (never ran)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
+	// @once job whose last run succeeded)
 	State string `form:"state" json:"state" xml:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -984,6 +1028,20 @@ func NewPauseNotFoundResponseBody(res *goa.ServiceError) *PauseNotFoundResponseB
 // of the "resume" endpoint of the "jobs" service.
 func NewResumeNotFoundResponseBody(res *goa.ServiceError) *ResumeNotFoundResponseBody {
 	body := &ResumeNotFoundResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewResumeBadRequestResponseBody builds the HTTP response body from the
+// result of the "resume" endpoint of the "jobs" service.
+func NewResumeBadRequestResponseBody(res *goa.ServiceError) *ResumeBadRequestResponseBody {
+	body := &ResumeBadRequestResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,

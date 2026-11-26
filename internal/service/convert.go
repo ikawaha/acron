@@ -4,6 +4,7 @@ import (
 	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
+	"github.com/ikawaha/acron/internal/scheduler"
 	"github.com/ikawaha/acron/internal/store"
 )
 
@@ -14,6 +15,7 @@ const (
 	stateFailing = "failing"
 	stateOK      = "ok"
 	stateIdle    = "idle"
+	stateDone    = "done"
 )
 
 func (s *Service) toJob(j *store.Job, last *store.Run) *genjobs.Job {
@@ -49,6 +51,13 @@ func (s *Service) state(j *store.Job, last *store.Run) string {
 	switch {
 	case s.sched.IsRunning(j.ID):
 		return stateRunning
+	case !j.Enabled && last != nil && last.Status != store.StatusSkipped && s.oncePassed(j):
+		// A once job after its time: done when the latest run (on schedule,
+		// or a manual run again) succeeded.
+		if last.Status == store.StatusSuccess {
+			return stateDone
+		}
+		return stateFailing
 	case !j.Enabled:
 		return statePaused
 	case last == nil:
@@ -85,4 +94,13 @@ func optional(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+// oncePassed reports whether a job runs once and its time has passed.
+func (s *Service) oncePassed(j *store.Job) bool {
+	if !scheduler.IsOnce(j.Schedule) {
+		return false
+	}
+	next, err := scheduler.NextAfter(j.Schedule, s.now())
+	return err == nil && next == nil
 }

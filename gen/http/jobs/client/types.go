@@ -21,7 +21,10 @@ type CreateRequestBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule string `form:"schedule" json:"schedule" xml:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -58,7 +61,10 @@ type UpdateRequestBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule *string `form:"schedule,omitempty" json:"schedule,omitempty" xml:"schedule,omitempty"`
 	// Prompt for kind=prompt. It runs unattended in a new session, so make it
 	// self-contained: say what to do, where, and where to write the result
@@ -109,7 +115,10 @@ type CreateResponseBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule *string `form:"schedule,omitempty" json:"schedule,omitempty" xml:"schedule,omitempty"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -138,7 +147,8 @@ type CreateResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded) or idle (never ran)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
+	// @once job whose last run succeeded)
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -159,7 +169,10 @@ type UpdateResponseBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule *string `form:"schedule,omitempty" json:"schedule,omitempty" xml:"schedule,omitempty"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -188,7 +201,8 @@ type UpdateResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded) or idle (never ran)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
+	// @once job whose last run succeeded)
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -209,7 +223,10 @@ type PauseResponseBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule *string `form:"schedule,omitempty" json:"schedule,omitempty" xml:"schedule,omitempty"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -238,7 +255,8 @@ type PauseResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded) or idle (never ran)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
+	// @once job whose last run succeeded)
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -259,7 +277,10 @@ type ResumeResponseBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule *string `form:"schedule,omitempty" json:"schedule,omitempty" xml:"schedule,omitempty"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -288,7 +309,8 @@ type ResumeResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded) or idle (never ran)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
+	// @once job whose last run succeeded)
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -501,6 +523,24 @@ type ResumeNotFoundResponseBody struct {
 	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
 }
 
+// ResumeBadRequestResponseBody is the type of the "jobs" service "resume"
+// endpoint HTTP response body for the "bad_request" error.
+type ResumeBadRequestResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
 // RunNotFoundResponseBody is the type of the "jobs" service "run" endpoint
 // HTTP response body for the "not_found" error.
 type RunNotFoundResponseBody struct {
@@ -599,7 +639,10 @@ type JobResponseBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule *string `form:"schedule,omitempty" json:"schedule,omitempty" xml:"schedule,omitempty"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -628,7 +671,8 @@ type JobResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded) or idle (never ran)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
+	// @once job whose last run succeeded)
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -1012,6 +1056,20 @@ func NewResumeNotFound(body *ResumeNotFoundResponseBody) *goa.ServiceError {
 	return v
 }
 
+// NewResumeBadRequest builds a jobs service resume endpoint bad_request error.
+func NewResumeBadRequest(body *ResumeBadRequestResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
 // NewRunRunAccepted builds a "jobs" service "run" endpoint result from a HTTP
 // "Accepted" response.
 func NewRunRunAccepted(body *RunResponseBody2) *jobs.Run {
@@ -1212,8 +1270,8 @@ func ValidateCreateResponseBody(body *CreateResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle"}))
+		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -1279,8 +1337,8 @@ func ValidateUpdateResponseBody(body *UpdateResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle"}))
+		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -1346,8 +1404,8 @@ func ValidatePauseResponseBody(body *PauseResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle"}))
+		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -1413,8 +1471,8 @@ func ValidateResumeResponseBody(body *ResumeResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle"}))
+		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -1716,6 +1774,30 @@ func ValidateResumeNotFoundResponseBody(body *ResumeNotFoundResponseBody) (err e
 	return
 }
 
+// ValidateResumeBadRequestResponseBody runs the validations defined on
+// ResumeBadRequestResponseBody
+func ValidateResumeBadRequestResponseBody(body *ResumeBadRequestResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
 // ValidateRunNotFoundResponseBody runs the validations defined on
 // RunNotFoundResponseBody
 func ValidateRunNotFoundResponseBody(body *RunNotFoundResponseBody) (err error) {
@@ -1882,8 +1964,8 @@ func ValidateJobResponseBody(body *JobResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle"}))
+		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -1950,8 +2032,8 @@ func validateJobResponseBody(body *JobResponseBody, path string) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".state", *body.State, []any{"running", "paused", "failing", "ok", "idle"}))
+		if !(*body.State == "running" || *body.State == "paused" || *body.State == "failing" || *body.State == "ok" || *body.State == "idle" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".state", *body.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {

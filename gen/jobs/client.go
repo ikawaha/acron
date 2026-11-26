@@ -70,7 +70,7 @@ func (c *Client) Get(ctx context.Context, p *GetPayload) (res *JobDetail, err er
 
 // Create calls the "create" endpoint of the "jobs" service.
 // Create may return the following errors:
-//   - "bad_request" (type *goa.ServiceError): The schedule is invalid, the workdir is not an absolute path to a directory, or the prompt or command for the kind is missing
+//   - "bad_request" (type *goa.ServiceError): The schedule is invalid or an @once time has passed, the workdir is not an absolute path to a directory, or the prompt or command for the kind is missing
 //   - "conflict" (type *goa.ServiceError): A job with the name exists
 //   - error: internal error
 func (c *Client) Create(ctx context.Context, p *JobSpec) (res *Job, err error) {
@@ -85,7 +85,7 @@ func (c *Client) Create(ctx context.Context, p *JobSpec) (res *Job, err error) {
 // Update calls the "update" endpoint of the "jobs" service.
 // Update may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
-//   - "bad_request" (type *goa.ServiceError): The schedule is invalid, or the workdir is not an absolute path to a directory
+//   - "bad_request" (type *goa.ServiceError): The schedule is invalid or an @once time has passed, or the workdir is not an absolute path to a directory
 //   - error: internal error
 func (c *Client) Update(ctx context.Context, p *UpdatePayload) (res *Job, err error) {
 	var ires any
@@ -121,6 +121,7 @@ func (c *Client) Pause(ctx context.Context, p *PausePayload) (res *Job, err erro
 // Resume calls the "resume" endpoint of the "jobs" service.
 // Resume may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
+//   - "bad_request" (type *goa.ServiceError): The job runs @once and its time has passed; give it a new time with update first
 //   - error: internal error
 func (c *Client) Resume(ctx context.Context, p *ResumePayload) (res *Job, err error) {
 	var ires any

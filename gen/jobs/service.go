@@ -93,7 +93,10 @@ type Job struct {
 	Description *string
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule string
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -122,7 +125,8 @@ type Job struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded) or idle (never ran)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
+	// @once job whose last run succeeded)
 	State string
 	// When the job runs next; absent while paused
 	NextRunAt *string
@@ -156,7 +160,10 @@ type JobSpec struct {
 	Description *string
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule string
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -276,7 +283,10 @@ type UpdatePayload struct {
 	Description *string
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule *string
 	// Prompt for kind=prompt. It runs unattended in a new session, so make it
 	// self-contained: say what to do, where, and where to write the result
@@ -443,7 +453,10 @@ type jsonJobSpecTransport struct {
 	Description *string `json:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule *string `json:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -522,7 +535,10 @@ type jsonJobTransport struct {
 	Description *string `json:"description,omitempty"`
 	// Cron expression in local time: 5 fields (minute hour day-of-month month
 	// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-	// (@hourly, @daily, @weekly, @monthly, @every 30m)
+	// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
+	// runs once at that local time: the job is then paused and kept with its runs,
+	// so it can be run again with run_job, or given a new time with update_job and
+	// then resume_job
 	Schedule *string `json:"schedule"`
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 	// command
@@ -551,7 +567,8 @@ type jsonJobTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded) or idle (never ran)
+	// not succeed), ok (the last run succeeded), idle (never ran) or done (an
+	// @once job whose last run succeeded)
 	State *string `json:"state"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
@@ -612,8 +629,8 @@ func validatejsonJobTransport(value *jsonJobTransport) (err error) {
 		}
 	}
 	if value.State != nil {
-		if !(*value.State == "running" || *value.State == "paused" || *value.State == "failing" || *value.State == "ok" || *value.State == "idle") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"running", "paused", "failing", "ok", "idle"}))
+		if !(*value.State == "running" || *value.State == "paused" || *value.State == "failing" || *value.State == "ok" || *value.State == "idle" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
 		}
 	}
 	if value.NextRunAt != nil {
@@ -815,8 +832,8 @@ func validateJobOriginal(value *Job) (err error) {
 	if !(value.CatchUp == "once" || value.CatchUp == "skip") {
 		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.catch_up", value.CatchUp, []any{"once", "skip"}))
 	}
-	if !(value.State == "running" || value.State == "paused" || value.State == "failing" || value.State == "ok" || value.State == "idle") {
-		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.state", value.State, []any{"running", "paused", "failing", "ok", "idle"}))
+	if !(value.State == "running" || value.State == "paused" || value.State == "failing" || value.State == "ok" || value.State == "idle" || value.State == "done") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.state", value.State, []any{"running", "paused", "failing", "ok", "idle", "done"}))
 	}
 	if value.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("value.next_run_at", *value.NextRunAt, goa.FormatDateTime))
@@ -2043,14 +2060,14 @@ func validateJobJSONValue(path string, value any, description string) error {
 		case "schedule":
 			if err := validateJobJSONValue3(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m)",
+				typed[key], "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
 			); err != nil {
 				return err
 			}
 		case "state":
 			if err := validateJobJSONValue3(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded) or idle (never ran)",
+				typed[key], "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)",
 			); err != nil {
 				return err
 			}
@@ -2508,7 +2525,7 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 		case "schedule":
 			if err := validateJobJSONValue3(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m)",
+				typed[key], "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
 			); err != nil {
 				return err
 			}

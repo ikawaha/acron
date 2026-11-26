@@ -112,7 +112,10 @@ func (s *Scheduler) initNextRuns(ctx context.Context) error {
 			s.log.Error("invalid schedule", "job", j.Name, "err", err)
 			continue
 		}
-		if err := s.store.SetNextRun(ctx, j.ID, &next); err != nil {
+		if next == nil {
+			continue // a once schedule whose time has passed
+		}
+		if err := s.store.SetNextRun(ctx, j.ID, next); err != nil {
 			return err
 		}
 	}
@@ -148,18 +151,19 @@ func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) {
 	}
 	// The next run time moves forward in the same transaction that records
 	// this run (or its skip). If recording fails, the time stays due and the
-	// next check tries again.
+	// next check tries again. A schedule with no more runs (once) is paused
+	// in the same way, and the job stays with its runs.
 	trigger := store.TriggerSchedule
 	if late := now.Sub(*j.NextRunAt); late > grace {
 		if j.CatchUp == store.CatchUpSkip {
-			s.recordSkipped(ctx, j, store.TriggerCatchUp, &next,
+			s.recordSkipped(ctx, j, store.TriggerCatchUp, &advance{next},
 				fmt.Sprintf("missed the run due at %s (catch_up=skip)", j.NextRunAt.Format(time.RFC3339)))
 			return
 		}
 		trigger = store.TriggerCatchUp
 	}
-	if _, err := s.startRun(ctx, j, trigger, &next); errors.Is(err, ErrAlreadyRunning) {
-		s.recordSkipped(ctx, j, trigger, &next, "previous run is still running")
+	if _, err := s.startRun(ctx, j, trigger, &advance{next}); errors.Is(err, ErrAlreadyRunning) {
+		s.recordSkipped(ctx, j, trigger, &advance{next}, "previous run is still running")
 	} else if err != nil {
 		s.log.Error("start job", "job", j.Name, "err", err)
 	}
@@ -170,9 +174,13 @@ func (s *Scheduler) RunNow(ctx context.Context, j *store.Job) (*store.Run, error
 	return s.startRun(ctx, j, store.TriggerManual, nil)
 }
 
-// startRun records a pending run and starts it. A scheduled run passes the
-// next run time of the job, which is saved together with the run.
-func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string, next *time.Time) (*store.Run, error) {
+// advance is the move of a job to its next run time, saved together with a
+// scheduled run. A nil next means the schedule has no more runs.
+type advance struct{ next *time.Time }
+
+// startRun records a pending run and starts it. A scheduled run passes adv,
+// a manual run nil.
+func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string, adv *advance) (*store.Run, error) {
 	s.mu.Lock()
 	if _, ok := s.running[j.ID]; ok {
 		s.mu.Unlock()
@@ -184,7 +192,7 @@ func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string, 
 	s.mu.Unlock()
 
 	run := &store.Run{JobID: j.ID, Trigger: trigger, Status: store.StatusPending, StartedAt: time.Unix(s.now().Unix(), 0)}
-	if err := s.createRun(ctx, run, next); err != nil {
+	if err := s.createRun(ctx, run, adv); err != nil {
 		s.release(j.ID)
 		return nil, err
 	}
@@ -217,17 +225,17 @@ func (s *Scheduler) release(jobID int64) {
 	}
 }
 
-func (s *Scheduler) createRun(ctx context.Context, r *store.Run, next *time.Time) error {
-	if next == nil {
+func (s *Scheduler) createRun(ctx context.Context, r *store.Run, adv *advance) error {
+	if adv == nil {
 		return s.store.CreateRun(ctx, r)
 	}
-	return s.store.CreateRunAndAdvance(ctx, r, next)
+	return s.store.CreateRunAndAdvance(ctx, r, adv.next)
 }
 
-func (s *Scheduler) recordSkipped(ctx context.Context, j *store.Job, trigger string, next *time.Time, reason string) {
+func (s *Scheduler) recordSkipped(ctx context.Context, j *store.Job, trigger string, adv *advance, reason string) {
 	now := time.Unix(s.now().Unix(), 0)
 	r := &store.Run{JobID: j.ID, Trigger: trigger, Status: store.StatusSkipped, StartedAt: now, FinishedAt: &now, Error: reason}
-	if err := s.createRun(ctx, r, next); err != nil {
+	if err := s.createRun(ctx, r, adv); err != nil {
 		s.log.Error("record skipped run", "job", j.Name, "err", err)
 		return
 	}

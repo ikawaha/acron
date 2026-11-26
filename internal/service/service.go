@@ -113,6 +113,9 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 	if err := validate(j); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
 	}
+	if err := s.checkOnce(j); err != nil {
+		return nil, genjobs.MakeBadRequest(err)
+	}
 	if err := s.schedule(j); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
 	}
@@ -148,6 +151,9 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 		return nil, genjobs.MakeBadRequest(err)
 	}
 	if scheduleChanged {
+		if err := s.checkOnce(j); err != nil {
+			return nil, genjobs.MakeBadRequest(err)
+		}
 		if err := s.schedule(j); err != nil {
 			return nil, genjobs.MakeBadRequest(err)
 		}
@@ -197,7 +203,7 @@ func (s *Service) Resume(ctx context.Context, p *genjobs.ResumePayload) (*genjob
 	if !j.Enabled {
 		j.Enabled = true
 		if err := s.schedule(j); err != nil {
-			return nil, err
+			return nil, genjobs.MakeBadRequest(err)
 		}
 		if err := s.store.UpdateJob(ctx, j); err != nil {
 			return nil, err
@@ -311,7 +317,23 @@ func (s *Service) schedule(j *store.Job) error {
 	if err != nil {
 		return err
 	}
-	j.NextRunAt = &next
+	if next == nil {
+		return fmt.Errorf("the time of %q has passed; set a new time with update_job, then resume the job", j.Schedule)
+	}
+	j.NextRunAt = next
+	return nil
+}
+
+// checkOnce rejects a once schedule whose time has passed, even for a paused job.
+func (s *Service) checkOnce(j *store.Job) error {
+	if !scheduler.IsOnce(j.Schedule) {
+		return nil
+	}
+	if next, err := scheduler.NextAfter(j.Schedule, s.now()); err != nil {
+		return err
+	} else if next == nil {
+		return fmt.Errorf("the time of %q has passed", j.Schedule)
+	}
 	return nil
 }
 
@@ -327,11 +349,13 @@ func (s *Service) withLastRun(ctx context.Context, j *store.Job) (*genjobs.Job, 
 	return s.toJob(j, last), nil
 }
 
-// validate checks a job before it is saved.
+// validate checks a job before it is saved, and puts its schedule in the canonical form.
 func validate(j *store.Job) error {
-	if _, err := scheduler.ParseSchedule(j.Schedule); err != nil {
+	expr, err := scheduler.NormalizeSchedule(j.Schedule)
+	if err != nil {
 		return err
 	}
+	j.Schedule = expr
 	if !filepath.IsAbs(j.Workdir) {
 		return fmt.Errorf("workdir %q is not an absolute path", j.Workdir)
 	}

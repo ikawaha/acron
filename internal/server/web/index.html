@@ -42,6 +42,9 @@
   .s-ok .dot { background: var(--ok); } .s-failing .dot { background: var(--fail); }
   .s-running .dot { background: var(--run); animation: pulse 1.2s infinite; }
   .s-paused .dot { background: var(--pause); } .s-idle .dot { background: var(--idle); }
+  .s-done .dot { background: transparent; border: 2px solid var(--ok); width: 5px; height: 5px; }
+  tr.done-row { opacity: .7; }
+  .toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .st-success { color: var(--ok); } .st-failed, .st-timeout, .st-aborted { color: var(--fail); }
   .st-running, .st-pending { color: var(--run); } .st-skipped { color: var(--muted); }
   @keyframes pulse { 50% { opacity: .35; } }
@@ -72,6 +75,8 @@
 <script>
 const $app = document.getElementById("app");
 let jobs = [], selected = null, detail = null, logRun = null, logText = null, lastError = null;
+let showDone = false;
+try { showDone = localStorage.getItem("acron.showDone") === "1"; } catch {}
 
 const fmtTime = s => {
   if (!s) return "—";
@@ -88,7 +93,10 @@ const rel = s => {
 };
 const dur = s => s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor(s % 3600 / 60)}m`;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const stateLabel = { running: "実行中", paused: "停止中", failing: "失敗", ok: "正常", idle: "未実行" };
+const stateLabel = { running: "実行中", paused: "停止中", failing: "失敗", ok: "正常", idle: "未実行", done: "完了" };
+// An @once job whose time has passed cannot be resumed until it gets a new time.
+const isOnce = j => j.schedule.startsWith("@once ");
+const oncePassed = j => isOnce(j) && new Date(j.schedule.slice(6)) <= new Date();
 const statusLabel = { pending: "開始待ち", running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断" };
 const triggerLabel = { schedule: "定期", catchup: "取りこぼし", manual: "手動" };
 
@@ -157,16 +165,18 @@ function renderLogin() {
 
 function render() {
   const count = st => jobs.filter(j => j.state === st).length;
-  const rows = jobs.map(j => `
-    <tr data-name="${esc(j.name)}" class="${j.name === selected ? "selected" : ""}">
+  const shown = jobs.filter(j => showDone || j.state !== "done" || j.name === selected);
+  const rows = shown.map(j => `
+    <tr data-name="${esc(j.name)}" class="${j.name === selected ? "selected" : ""} ${j.state === "done" ? "done-row" : ""}">
       <td><span class="state s-${j.state}"><span class="dot"></span>${stateLabel[j.state]}</span></td>
       <td><div class="name">${esc(j.name)}</div>${j.description ? `<div class="desc">${esc(j.description)}</div>` : ""}</td>
-      <td class="hide-sm"><code>${esc(j.schedule)}</code><div class="desc">${j.kind === "prompt" ? "claude" : "command"}</div></td>
+      <td class="hide-sm"><code>${esc(j.schedule)}</code><div class="desc">${isOnce(j) ? "1回だけ · " : ""}${j.kind === "prompt" ? "claude" : "command"}</div></td>
       <td>${j.next_run_at ? `${fmtTime(j.next_run_at)}<div class="desc">${rel(j.next_run_at)}</div>` : '<span class="muted">—</span>'}</td>
       <td>${j.last_run ? `<span class="st-${j.last_run.status}">${statusLabel[j.last_run.status]}</span><div class="desc">${fmtTime(j.last_run.started_at)} · ${dur(j.last_run.duration_sec)}</div>` : '<span class="muted">—</span>'}</td>
     </tr>`).join("");
 
-  const list = jobs.length ? `<table><thead><tr><th>状態</th><th>ジョブ</th><th class="hide-sm">スケジュール</th><th>次回</th><th>前回</th></tr></thead><tbody>${rows}</tbody></table>`
+  const list = shown.length ? `<table><thead><tr><th>状態</th><th>ジョブ</th><th class="hide-sm">スケジュール</th><th>次回</th><th>前回</th></tr></thead><tbody>${rows}</tbody></table>`
+    : jobs.length ? `<div class="empty">完了したジョブだけです。上の「完了を表示」で表示できます。</div>`
     : `<div class="empty">ジョブはまだありません。<br>Claude に定期タスクを頼むと、ここに表示されます。</div>`;
 
   $app.innerHTML = `
@@ -175,6 +185,7 @@ function render() {
       <div class="counts">
         <span>ジョブ <b>${jobs.length}</b></span><span>実行中 <b>${count("running")}</b></span>
         <span>失敗 <b>${count("failing")}</b></span><span>停止中 <b>${count("paused")}</b></span>
+        ${count("done") ? `<label class="toggle"><input type="checkbox" id="show-done" ${showDone ? "checked" : ""}>完了 <b>${count("done")}</b> を表示</label>` : ""}
       </div>
       <div class="updated">${lastError ? `<span class="error">更新失敗: ${esc(lastError)}</span>` : "更新 " + new Date().toLocaleTimeString("ja-JP")}</div>
     </header>
@@ -185,6 +196,12 @@ function render() {
   $app.querySelectorAll("tbody tr[data-name]").forEach(tr => tr.onclick = () => select(tr.dataset.name));
   $app.querySelectorAll("tr[data-run]").forEach(tr => tr.onclick = e => { e.stopPropagation(); showLog(Number(tr.dataset.run)); });
   $app.querySelectorAll("button[data-act]").forEach(b => b.onclick = () => act(b.dataset.act));
+  const sd = document.getElementById("show-done");
+  if (sd) sd.onchange = () => {
+    showDone = sd.checked;
+    try { localStorage.setItem("acron.showDone", showDone ? "1" : "0"); } catch {}
+    render();
+  };
 }
 
 function renderDetail() {
@@ -200,11 +217,11 @@ function renderDetail() {
     <div class="actions">
       <button data-act="run">今すぐ実行</button>
       ${j.state === "running" ? '<button data-act="cancel">実行を止める</button>' : ""}
-      ${j.enabled ? '<button data-act="pause">一時停止</button>' : '<button data-act="resume">再開</button>'}
+      ${j.enabled ? '<button data-act="pause">一時停止</button>' : oncePassed(j) ? "" : '<button data-act="resume">再開</button>'}
       <button data-act="delete" class="danger">削除</button>
     </div>
     <dl>
-      <dt>スケジュール</dt><dd><code>${esc(j.schedule)}</code></dd>
+      <dt>スケジュール</dt><dd><code>${esc(j.schedule)}</code>${oncePassed(j) ? '<div class="desc">1回だけのジョブです。予定の時刻を過ぎました。「今すぐ実行」でやり直せます</div>' : ""}</dd>
       <dt>次回</dt><dd>${j.next_run_at ? `${fmtTime(j.next_run_at)}（${rel(j.next_run_at)}）` : "—"}</dd>
       <dt>作業ディレクトリ</dt><dd class="mono">${esc(j.workdir)}</dd>
       ${j.kind === "prompt" ? `<dt>allowedTools</dt><dd class="mono">${esc((j.allowed_tools || []).join(", ") || "—")}</dd>` : ""}

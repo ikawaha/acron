@@ -63,7 +63,7 @@ paths:
                             - created_at
                             - updated_at
                 "400":
-                    description: 'bad_request: The schedule is invalid, the workdir is not an absolute path to a directory, or the prompt or command for the kind is missing'
+                    description: 'bad_request: The schedule is invalid or an @once time has passed, the workdir is not an absolute path to a directory, or the prompt or command for the kind is missing'
                     schema:
                         $ref: '#/definitions/JobsCreateBadRequestResponseBody'
                     examples:
@@ -197,7 +197,7 @@ paths:
                             - created_at
                             - updated_at
                 "400":
-                    description: 'bad_request: The schedule is invalid, or the workdir is not an absolute path to a directory'
+                    description: 'bad_request: The schedule is invalid or an @once time has passed, or the workdir is not an absolute path to a directory'
                     schema:
                         $ref: '#/definitions/JobsUpdateBadRequestResponseBody'
                     examples:
@@ -391,6 +391,18 @@ paths:
                             - state
                             - created_at
                             - updated_at
+                "400":
+                    description: 'bad_request: The job runs @once and its time has passed; give it a new time with update first'
+                    schema:
+                        $ref: '#/definitions/JobsResumeBadRequestResponseBody'
+                    examples:
+                        application/vnd.goa.error:
+                            fault: false
+                            id: 123abc
+                            message: parameter 'p' must be an integer
+                            name: bad_request
+                            temporary: false
+                            timeout: false
                 "404":
                     description: 'not_found: No job has the name'
                     schema:
@@ -549,18 +561,19 @@ definitions:
                 example: Ducimus velit minus omnis.
             schedule:
                 type: string
-                description: 'Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. ''0 9 * * 1-5'' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m)'
+                description: 'Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. ''0 9 * * 1-5'' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). ''@once 2026-11-27T10:00'' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job'
                 example: 0 9 * * 1-5
             state:
                 type: string
-                description: 'Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded) or idle (never ran)'
-                example: failing
+                description: 'Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)'
+                example: running
                 enum:
                     - running
                     - paused
                     - failing
                     - ok
                     - idle
+                    - done
             timeout_minutes:
                 type: integer
                 description: Stop the run after this many minutes
@@ -600,7 +613,7 @@ definitions:
             permission_mode: Expedita est ipsa in ut qui.
             prompt: Ducimus velit minus omnis.
             schedule: 0 9 * * 1-5
-            state: failing
+            state: running
             timeout_minutes: 4687513089098801883
             updated_at: "2026-11-26T09:00:00+09:00"
             workdir: /Users/me/src/project
@@ -685,7 +698,7 @@ definitions:
                 permission_mode: Expedita est ipsa in ut qui.
                 prompt: Ducimus velit minus omnis.
                 schedule: 0 9 * * 1-5
-                state: failing
+                state: running
                 timeout_minutes: 4687513089098801883
                 updated_at: "2026-11-26T09:00:00+09:00"
                 workdir: /Users/me/src/project
@@ -759,7 +772,7 @@ definitions:
                       permission_mode: Expedita est ipsa in ut qui.
                       prompt: Ducimus velit minus omnis.
                       schedule: 0 9 * * 1-5
-                      state: failing
+                      state: running
                       timeout_minutes: 4687513089098801883
                       updated_at: "2026-11-26T09:00:00+09:00"
                       workdir: /Users/me/src/project
@@ -787,7 +800,7 @@ definitions:
                       permission_mode: Expedita est ipsa in ut qui.
                       prompt: Ducimus velit minus omnis.
                       schedule: 0 9 * * 1-5
-                      state: failing
+                      state: running
                       timeout_minutes: 4687513089098801883
                       updated_at: "2026-11-26T09:00:00+09:00"
                       workdir: /Users/me/src/project
@@ -817,7 +830,7 @@ definitions:
                   permission_mode: Expedita est ipsa in ut qui.
                   prompt: Ducimus velit minus omnis.
                   schedule: 0 9 * * 1-5
-                  state: failing
+                  state: running
                   timeout_minutes: 4687513089098801883
                   updated_at: "2026-11-26T09:00:00+09:00"
                   workdir: /Users/me/src/project
@@ -845,7 +858,7 @@ definitions:
                   permission_mode: Expedita est ipsa in ut qui.
                   prompt: Ducimus velit minus omnis.
                   schedule: 0 9 * * 1-5
-                  state: failing
+                  state: running
                   timeout_minutes: 4687513089098801883
                   updated_at: "2026-11-26T09:00:00+09:00"
                   workdir: /Users/me/src/project
@@ -911,7 +924,7 @@ definitions:
                 example: Aperiam eius iusto et tempore.
             schedule:
                 type: string
-                description: 'Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. ''0 9 * * 1-5'' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m)'
+                description: 'Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. ''0 9 * * 1-5'' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). ''@once 2026-11-27T10:00'' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job'
                 example: 0 9 * * 1-5
             timeout_minutes:
                 type: integer
@@ -1290,6 +1303,49 @@ definitions:
             - temporary
             - timeout
             - fault
+    JobsResumeBadRequestResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: false
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: false
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: true
+        description: Error response result type (default view)
+        example:
+            fault: false
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: false
+            timeout: true
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
     JobsResumeNotFoundResponseBody:
         title: 'Mediatype identifier: application/vnd.goa.error; view=default'
         type: object
@@ -1549,7 +1605,7 @@ definitions:
                 example: Distinctio dolor similique laborum ab.
             schedule:
                 type: string
-                description: 'Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. ''0 9 * * 1-5'' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m)'
+                description: 'Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. ''0 9 * * 1-5'' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). ''@once 2026-11-27T10:00'' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job'
                 example: Et et tenetur similique ipsam vero.
             timeout_minutes:
                 type: integer

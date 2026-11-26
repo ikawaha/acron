@@ -45,8 +45,8 @@ var Job = Type("Job", func() {
 	RequiredAttribute("timeout_minutes", Int, timeoutDesc)
 	RequiredAttribute("catch_up", String, catchUpDesc, catchUpDSL)
 	RequiredAttribute("enabled", Boolean, "Whether the job runs on schedule; false while paused")
-	RequiredAttribute("state", String, "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded) or idle (never ran)", func() {
-		Enum("running", "paused", "failing", "ok", "idle")
+	RequiredAttribute("state", String, "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)", func() {
+		Enum("running", "paused", "failing", "ok", "idle", "done")
 	})
 	Attribute("next_run_at", String, "When the job runs next; absent while paused", timeDSL)
 	Attribute("last_run", Run, "The latest run; absent when the job never ran")
@@ -99,6 +99,7 @@ var Status = Type("Status", func() {
 // scheduling built into the client, and does not repeat the tool descriptions.
 const mcpInstructions = `acron is the user's persistent job scheduler. Jobs run shell commands or claude prompts (claude -p) on a cron schedule from a daemon on this machine; they keep running after this session ends and do not expire.
 When the user asks for a recurring or scheduled task, create it with create_job instead of the scheduling built into the client (such as CronCreate or /loop), which is lost when the session ends, unless the user asks for something that lasts only for this session.
+For a task to do once at a later time ("check this tomorrow at 10"), create a job with the schedule @once <time>; it stays with its runs after it ran.
 A prompt job runs unattended in a new session: write a self-contained prompt, list the tools it needs in allowed_tools, and say where it should leave its result. Before creating a job, check list_jobs for one that already does the same.`
 
 var nameDSL = func() {
@@ -160,7 +161,7 @@ var _ = Service("jobs", func() {
 		Description("Create a job.")
 		Payload(JobSpec)
 		Result(Job)
-		Error("bad_request", ErrorResult, "The schedule is invalid, the workdir is not an absolute path to a directory, or the prompt or command for the kind is missing")
+		Error("bad_request", ErrorResult, "The schedule is invalid or an @once time has passed, the workdir is not an absolute path to a directory, or the prompt or command for the kind is missing")
 		Error("conflict", ErrorResult, "A job with the name exists")
 		HTTP(func() {
 			POST("/api/jobs")
@@ -191,7 +192,7 @@ var _ = Service("jobs", func() {
 		})
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")
-		Error("bad_request", ErrorResult, "The schedule is invalid, or the workdir is not an absolute path to a directory")
+		Error("bad_request", ErrorResult, "The schedule is invalid or an @once time has passed, or the workdir is not an absolute path to a directory")
 		HTTP(func() {
 			PATCH("/api/jobs/{name}")
 			Response("not_found", StatusNotFound)
@@ -240,11 +241,13 @@ var _ = Service("jobs", func() {
 		Payload(nameDSL)
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")
+		Error("bad_request", ErrorResult, "The job runs @once and its time has passed; give it a new time with update first")
 		HTTP(func() {
 			POST("/api/jobs/{name}/resume")
 			Response("not_found", StatusNotFound)
+			Response("bad_request", StatusBadRequest)
 		})
-		Tool("resume_job", "Run a paused job on schedule again, from its next scheduled time; runs missed while it was paused are not made up", func() {
+		Tool("resume_job", "Run a paused job on schedule again, from its next scheduled time; runs missed while it was paused are not made up. An @once job whose time has passed needs a new time from update_job first", func() {
 			DestructiveHint(false)
 			IdempotentHint(true)
 			OpenWorldHint(true)
