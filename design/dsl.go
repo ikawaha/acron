@@ -1,0 +1,46 @@
+package design
+
+import . "goa.design/goa/v3/dsl"
+
+// RequiredAttribute defines an attribute and marks it as required, so that a
+// definition reads attribute by attribute instead of with a separate Required
+// list.
+func RequiredAttribute(name string, args ...any) {
+	Attribute(name, args...)
+	Required(name)
+}
+
+// jobNameDSL is the pattern and an example of a job name.
+var jobNameDSL = func() {
+	Pattern(`^[a-z0-9][a-z0-9_-]{0,63}$`)
+	Example("daily-report")
+}
+
+// timeDSL is the format and an example of a time.
+var timeDSL = func() {
+	Format(FormatDateTime)
+	Example("2026-11-26T09:00:00+09:00")
+}
+
+// Descriptions of job attributes, shared by the payloads and the results.
+const (
+	scheduleDesc       = "Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m)"
+	kindDesc           = "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
+	promptDesc         = "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
+	commandDesc        = "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
+	workdirDesc        = "Absolute path of the working directory"
+	allowedToolsDesc   = "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	permissionModeDesc = "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
+	modelDesc          = "kind=prompt: claude --model; omit for the default"
+	timeoutDesc        = "Stop the run after this many minutes"
+	catchUpDesc        = "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
+)
+
+var kindDSL = func() { Enum("prompt", "command") }
+
+var catchUpDSL = func() { Enum("once", "skip") }
+
+var timeoutDSL = func() {
+	Minimum(1)
+	Maximum(1440)
+}

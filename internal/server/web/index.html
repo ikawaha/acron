@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>acron</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e4e4df;
+    --ok: #2f8f5b; --fail: #c8442f; --run: #2f6fc8; --pause: #9a9a92; --idle: #b9b9b0; --accent: #1d1d1b;
+    --code-bg: #f1f1ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --panel: #1f1f1d; --text: #ecece8; --muted: #9c9c95; --line: #33332f;
+      --ok: #4fbf82; --fail: #ec6a55; --run: #5c9bf0; --pause: #7d7d76; --idle: #5a5a54; --accent: #ecece8;
+      --code-bg: #141413;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 20px 24px 8px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .02em; }
+  .counts { display: flex; gap: 14px; color: var(--muted); font-size: 13px; flex-wrap: wrap; }
+  .counts b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .updated { margin-left: auto; color: var(--muted); font-size: 12px; }
+  main { padding: 8px 24px 32px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1100px) { main.has-detail { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover, tbody tr.selected { background: color-mix(in srgb, var(--text) 5%, transparent); }
+  tbody tr:last-child td { border-bottom: 0; }
+  .name { font-weight: 600; }
+  .desc { color: var(--muted); font-size: 12px; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .state { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--idle); flex: none; }
+  .s-ok .dot { background: var(--ok); } .s-failing .dot { background: var(--fail); }
+  .s-running .dot { background: var(--run); animation: pulse 1.2s infinite; }
+  .s-paused .dot { background: var(--pause); } .s-idle .dot { background: var(--idle); }
+  .st-success { color: var(--ok); } .st-failed, .st-timeout, .st-aborted { color: var(--fail); }
+  .st-running { color: var(--run); } .st-skipped { color: var(--muted); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .muted { color: var(--muted); }
+  .empty { padding: 40px 24px; text-align: center; color: var(--muted); }
+  .detail { padding: 16px 18px; }
+  .detail h2 { margin: 0 0 4px; font-size: 17px; }
+  .actions { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+  button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+  button:hover { border-color: var(--muted); }
+  button.danger { color: var(--fail); }
+  dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 12px 0; }
+  dt { color: var(--muted); font-size: 12px; padding-top: 1px; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+    margin: 6px 0 0; overflow: auto; max-height: 360px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  h3 { font-size: 13px; margin: 18px 0 6px; color: var(--muted); font-weight: 600; }
+  .runs td, .runs th { padding: 6px 8px; font-size: 13px; }
+  .runs tr.selected { background: color-mix(in srgb, var(--run) 12%, transparent); }
+  .error { color: var(--fail); }
+  .login { max-width: 520px; margin: 80px auto; padding: 0 24px; }
+  @media (max-width: 700px) { .hide-sm { display: none; } header, main { padding-left: 16px; padding-right: 16px; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $app = document.getElementById("app");
+let jobs = [], selected = null, detail = null, logRun = null, logText = null, lastError = null;
+
+const fmtTime = s => {
+  if (!s) return "—";
+  const d = new Date(s), now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  const t = d.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+  return sameDay ? t : d.toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" }) + " " + t;
+};
+const rel = s => {
+  if (!s) return "";
+  const diff = (new Date(s) - new Date()) / 1000, a = Math.abs(diff);
+  const v = a < 60 ? `${Math.round(a)}秒` : a < 3600 ? `${Math.round(a / 60)}分` : a < 86400 ? `${Math.round(a / 3600)}時間` : `${Math.round(a / 86400)}日`;
+  return diff >= 0 ? `${v}後` : `${v}前`;
+};
+const dur = s => s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor(s % 3600 / 60)}m`;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const stateLabel = { running: "実行中", paused: "停止中", failing: "失敗", ok: "正常", idle: "未実行" };
+const statusLabel = { running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断" };
+const triggerLabel = { schedule: "定期", catchup: "取りこぼし", manual: "手動" };
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { "X-Acron-Request": "1", "Content-Type": "application/json", ...(opts.headers || {}) } });
+  if (res.status === 401) throw Object.assign(new Error("unauthorized"), { unauthorized: true });
+  if (!res.ok) {
+    let msg = res.statusText;
+    try { const b = await res.json(); msg = b.message || msg; } catch {}
+    throw new Error(msg);
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+async function refresh() {
+  try {
+    jobs = (await api("/api/jobs")).jobs;
+    if (selected) {
+      if (!jobs.some(j => j.name === selected)) { selected = null; detail = null; }
+      else await loadDetail(false);
+    }
+    lastError = null;
+  } catch (e) {
+    if (e.unauthorized) return renderLogin();
+    lastError = e.message;
+  }
+  render();
+}
+
+async function loadDetail(resetLog) {
+  detail = await api(`/api/jobs/${encodeURIComponent(selected)}?runs=30`);
+  if (resetLog || logRun === null) logRun = detail.runs[0]?.id ?? null;
+  if (logRun !== null) {
+    try {
+      const l = await api(`/api/jobs/${encodeURIComponent(selected)}/log?run=${logRun}&tail=65536`);
+      logText = (l.truncated ? "…(先頭を省略)\n" : "") + (l.output || "(出力なし)");
+    } catch (e) { logText = "ログを読めませんでした: " + e.message; }
+  } else logText = null;
+}
+
+async function select(name) {
+  selected = name; logRun = null;
+  await loadDetail(true); render();
+}
+async function showLog(id) { logRun = id; await loadDetail(false); render(); }
+
+async function act(action) {
+  const n = encodeURIComponent(selected);
+  try {
+    if (action === "delete") {
+      if (!confirm(`ジョブ「${selected}」を削除します。実行履歴とログも消えます。`)) return;
+      await api(`/api/jobs/${n}`, { method: "DELETE" });
+      selected = null; detail = null;
+    } else {
+      await api(`/api/jobs/${n}/${action}`, { method: "POST" });
+      if (action === "run") logRun = null;
+    }
+  } catch (e) { alert(e.message); }
+  await refresh();
+}
+
+function renderLogin() {
+  $app.innerHTML = `<div class="login"><h1>acron</h1>
+    <p>ダッシュボードを開くには、ターミナルで次のコマンドを実行してください。</p><pre>acron ui</pre></div>`;
+}
+
+function render() {
+  const count = st => jobs.filter(j => j.state === st).length;
+  const rows = jobs.map(j => `
+    <tr data-name="${esc(j.name)}" class="${j.name === selected ? "selected" : ""}">
+      <td><span class="state s-${j.state}"><span class="dot"></span>${stateLabel[j.state]}</span></td>
+      <td><div class="name">${esc(j.name)}</div>${j.description ? `<div class="desc">${esc(j.description)}</div>` : ""}</td>
+      <td class="hide-sm"><code>${esc(j.schedule)}</code><div class="desc">${j.kind === "prompt" ? "claude" : "command"}</div></td>
+      <td>${j.next_run_at ? `${fmtTime(j.next_run_at)}<div class="desc">${rel(j.next_run_at)}</div>` : '<span class="muted">—</span>'}</td>
+      <td>${j.last_run ? `<span class="st-${j.last_run.status}">${statusLabel[j.last_run.status]}</span><div class="desc">${fmtTime(j.last_run.started_at)} · ${dur(j.last_run.duration_sec)}</div>` : '<span class="muted">—</span>'}</td>
+    </tr>`).join("");
+
+  const list = jobs.length ? `<table><thead><tr><th>状態</th><th>ジョブ</th><th class="hide-sm">スケジュール</th><th>次回</th><th>前回</th></tr></thead><tbody>${rows}</tbody></table>`
+    : `<div class="empty">ジョブはまだありません。<br>Claude に定期タスクを頼むと、ここに表示されます。</div>`;
+
+  $app.innerHTML = `
+    <header>
+      <h1>acron</h1>
+      <div class="counts">
+        <span>ジョブ <b>${jobs.length}</b></span><span>実行中 <b>${count("running")}</b></span>
+        <span>失敗 <b>${count("failing")}</b></span><span>停止中 <b>${count("paused")}</b></span>
+      </div>
+      <div class="updated">${lastError ? `<span class="error">更新失敗: ${esc(lastError)}</span>` : "更新 " + new Date().toLocaleTimeString("ja-JP")}</div>
+    </header>
+    <main class="${detail ? "has-detail" : ""}">
+      <section class="panel">${list}</section>
+      ${detail ? renderDetail() : ""}
+    </main>`;
+  $app.querySelectorAll("tbody tr[data-name]").forEach(tr => tr.onclick = () => select(tr.dataset.name));
+  $app.querySelectorAll("tr[data-run]").forEach(tr => tr.onclick = e => { e.stopPropagation(); showLog(Number(tr.dataset.run)); });
+  $app.querySelectorAll("button[data-act]").forEach(b => b.onclick = () => act(b.dataset.act));
+}
+
+function renderDetail() {
+  const j = detail.job;
+  const runs = detail.runs.map(r => `
+    <tr data-run="${r.id}" class="${r.id === logRun ? "selected" : ""}" style="cursor:pointer">
+      <td class="mono">#${r.id}</td><td>${fmtTime(r.started_at)}</td>
+      <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && r.status !== "success" ? ` (${r.exit_code})` : ""}</td>
+      <td>${dur(r.duration_sec)}</td><td class="muted">${triggerLabel[r.trigger]}</td>
+    </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc error">${esc(r.error)}</td></tr>` : ""}`).join("");
+  return `<section class="panel detail">
+    <h2>${esc(j.name)}</h2>${j.description ? `<div class="muted">${esc(j.description)}</div>` : ""}
+    <div class="actions">
+      <button data-act="run">今すぐ実行</button>
+      ${j.state === "running" ? '<button data-act="cancel">実行を止める</button>' : ""}
+      ${j.enabled ? '<button data-act="pause">一時停止</button>' : '<button data-act="resume">再開</button>'}
+      <button data-act="delete" class="danger">削除</button>
+    </div>
+    <dl>
+      <dt>スケジュール</dt><dd><code>${esc(j.schedule)}</code></dd>
+      <dt>次回</dt><dd>${j.next_run_at ? `${fmtTime(j.next_run_at)}（${rel(j.next_run_at)}）` : "—"}</dd>
+      <dt>作業ディレクトリ</dt><dd class="mono">${esc(j.workdir)}</dd>
+      ${j.kind === "prompt" ? `<dt>allowedTools</dt><dd class="mono">${esc((j.allowed_tools || []).join(", ") || "—")}</dd>` : ""}
+      <dt>タイムアウト</dt><dd>${j.timeout_minutes}分</dd>
+      <dt>取りこぼし</dt><dd>${j.catch_up === "once" ? "復帰時に1回実行" : "スキップ"}</dd>
+    </dl>
+    <h3>${j.kind === "prompt" ? "プロンプト" : "コマンド"}</h3>
+    <pre>${esc(j.kind === "prompt" ? j.prompt : j.command)}</pre>
+    <h3>実行履歴</h3>
+    ${detail.runs.length ? `<table class="runs"><tbody>${runs}</tbody></table>` : '<div class="muted">まだ実行されていません</div>'}
+    ${logRun !== null ? `<h3>出力 #${logRun}</h3><pre>${esc(logText)}</pre>` : ""}
+  </section>`;
+}
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

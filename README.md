@@ -1,0 +1,89 @@
+# acron
+
+AI エージェントのための、永続的な cron ジョブマネージャ（**A**gent **cron**）。
+
+Claude Code のセッション内 cron（`CronCreate` / `/loop`）は、セッションを閉じると消え、繰り返しジョブも 7 日で失効します。acron は常駐デーモンがジョブを実行するので、セッションが閉じても動き続けます。Claude からは MCP で、人はダッシュボードと CLI で、同じジョブを扱えます。
+
+```
+acron daemon（localhost で待ち受ける1プロセス）
+ ├─ スケジューラ   … cron 式を評価してジョブを実行
+ ├─ MCP（HTTP）   … POST /mcp。Claude がジョブを登録・一覧・停止
+ ├─ REST API       … /api/...（ダッシュボードと CLI が使う）
+ ├─ ダッシュボード … /
+ └─ SQLite         … ジョブ定義と実行履歴（~/.acron）
+```
+
+## インストール
+
+```sh
+go install github.com/ikawaha/acron/cmd/acron@latest
+
+acron install   # OS のサービスとして登録（macOS: launchd / Linux: systemd --user / Windows: サービス）
+acron start
+acron mcp -add  # Claude Code に MCP サーバーとして登録（user スコープ）
+acron ui        # ダッシュボードを開く
+```
+
+`acron install` は、実行したシェルの `PATH` をサービスに引き継ぎます。ジョブから `claude` や `git` が見つからないときは、`PATH` を整えてから `acron uninstall && acron install` し直してください。
+
+## ジョブ
+
+| kind | 実行内容 |
+|---|---|
+| `prompt` | `claude -p` にプロンプトを標準入力で渡して実行。`allowed_tools` は `--allowedTools` になる（無人実行なので、権限確認に答える人はいない） |
+| `command` | `/bin/sh -c`（Windows は `cmd /C`）でコマンドを実行 |
+
+- `schedule`: 5 フィールドの cron 式（ローカル時刻）か、`@hourly` / `@daily` / `@every 30m` など
+- `catch_up`: スリープ中やデーモン停止中に過ぎた予定を、復帰時に 1 回だけ実行する（`once`、既定）か、スキップする（`skip`）か
+- 前回の実行が終わっていないときは、次の予定をスキップして記録します
+- `timeout_minutes`（既定 30 分）を過ぎた実行は、子プロセスごと止めます
+- 実行履歴とログは、ジョブごとに直近 100 件を残します
+
+スケジューラはタイマーに頼らず、30 秒ごとに実際の時刻と次回の予定を比べます。スリープ中に Go のタイマーが進まない OS でも、予定を取りこぼしません。
+
+## MCP ツール
+
+`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `run_job` / `cancel_job` / `get_log`
+
+MCP サーバーの instructions で、定期タスクは `CronCreate` ではなく acron で作るよう Claude に伝えています。確実にするなら、Claude Code の `settings.json` で `CronCreate` を禁止します。
+
+```json
+{ "permissions": { "deny": ["CronCreate"] } }
+```
+
+## CLI
+
+```
+acron status            デーモンの状態とジョブの一覧
+acron ls                ジョブの一覧
+acron show <name>       ジョブの定義と直近の実行
+acron logs <name>       直近の実行の出力（-run <id> で指定）
+acron run|pause|resume|cancel|rm <name>
+acron daemon            デーモンをフォアグラウンドで実行
+```
+
+## セキュリティ
+
+- 待ち受けは既定で `127.0.0.1:7319`（`ACRON_ADDR` で変更）
+- すべての API と MCP にトークン（`~/.acron/token`、0600）が必要。`Authorization: Bearer <token>` で送る
+- ダッシュボードは `acron ui` が開く `/login?token=...` で HttpOnly・SameSite=Strict の Cookie を受け取る。Cookie で認証した変更系のリクエストには `X-Acron-Request` ヘッダーが必要
+- `Host` ヘッダーが localhost 以外のリクエストは拒否する（DNS リバインディング対策）
+
+ジョブはユーザーの権限で任意のコマンドを実行できます。Claude Code の権限設定で `create_job` / `update_job` / `run_job` を毎回確認するようにしておくと安心です。
+
+## 環境変数
+
+| 変数 | 既定値 | 内容 |
+|---|---|---|
+| `ACRON_HOME` | `~/.acron` | データディレクトリ（DB、ログ、トークン、`daemon.log`） |
+| `ACRON_ADDR` | `127.0.0.1:7319` | デーモンのアドレス |
+| `ACRON_CLAUDE` | `PATH` 上の `claude` | prompt ジョブが使う claude CLI |
+
+## 開発
+
+設計は `design/`（Goa + Goa-AI）。変更したら生成し直します。`gen/` は手で編集しません。
+
+```sh
+go run goa.design/goa/v3/cmd/goa gen github.com/ikawaha/acron/design
+go test ./...
+```

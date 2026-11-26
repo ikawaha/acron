@@ -1,0 +1,81 @@
+// Command acron is a persistent cron job manager for AI agents.
+//
+// The daemon runs jobs on schedule and serves the REST API, the MCP endpoint
+// (/mcp) and the dashboard; the other subcommands talk to it.
+package main
+
+import (
+	"fmt"
+	"os"
+	"runtime/debug"
+	"sort"
+
+	"github.com/ikawaha/acron/internal/config"
+)
+
+type command struct {
+	usage string
+	run   func(*config.Config, []string) error
+}
+
+var commands = map[string]command{
+	"daemon":    {"run the daemon in the foreground", cmdDaemon},
+	"install":   {"register the daemon with the OS service manager (launchd / systemd --user / Windows)", cmdService("install")},
+	"uninstall": {"unregister the daemon from the OS service manager", cmdService("uninstall")},
+	"start":     {"start the registered daemon", cmdService("start")},
+	"stop":      {"stop the registered daemon", cmdService("stop")},
+	"restart":   {"restart the registered daemon", cmdService("restart")},
+	"ls":        {"list jobs", cmdList},
+	"status":    {"show the daemon status and list jobs", cmdStatus},
+	"show":      {"show a job and its latest runs: show <name>", cmdShow},
+	"logs":      {"print the output of a run: logs <name> [-run <id>]", cmdLogs},
+	"run":       {"run a job now: run <name>", cmdAction("run")},
+	"pause":     {"stop running a job on schedule: pause <name>", cmdAction("pause")},
+	"resume":    {"run a paused job on schedule again: resume <name>", cmdAction("resume")},
+	"cancel":    {"stop the running run of a job: cancel <name>", cmdAction("cancel")},
+	"rm":        {"delete a job with its runs and logs: rm <name>", cmdAction("rm")},
+	"ui":        {"open the dashboard in the browser", cmdUI},
+	"mcp":       {"print the command that registers acron with Claude Code; -add runs it", cmdMCP},
+	"version":   {"print the version", func(*config.Config, []string) error { fmt.Println(version()); return nil }},
+}
+
+func main() {
+	if len(os.Args) < 2 || os.Args[1] == "-h" || os.Args[1] == "--help" || os.Args[1] == "help" {
+		usage()
+		return
+	}
+	cmd, ok := commands[os.Args[1]]
+	if !ok {
+		fmt.Fprintf(os.Stderr, "acron: unknown command %q\n\n", os.Args[1])
+		usage()
+		os.Exit(2)
+	}
+	cfg, err := config.Load()
+	if err == nil {
+		err = cmd.run(cfg, os.Args[2:])
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "acron:", err)
+		os.Exit(1)
+	}
+}
+
+func usage() {
+	fmt.Fprintln(os.Stderr, "usage: acron <command> [arguments]\n\ncommands:")
+	names := make([]string, 0, len(commands))
+	for n := range commands {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		fmt.Fprintf(os.Stderr, "  %-10s %s\n", n, commands[n].usage)
+	}
+	fmt.Fprintln(os.Stderr, "\nenvironment:\n  ACRON_HOME    data directory (default ~/.acron)\n  ACRON_ADDR    daemon address (default "+config.DefaultAddr+")\n  ACRON_CLAUDE  claude CLI used by prompt jobs (default: claude on PATH)")
+}
+
+func version() string {
+	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+		return bi.Main.Version
+	}
+	return "devel"
+}

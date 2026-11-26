@@ -1,0 +1,321 @@
+package design
+
+import (
+	. "goa.design/goa-ai/dsl"
+	. "goa.design/goa/v3/dsl"
+
+	"github.com/ikawaha/goaaiplugins/mcpinstructions"
+)
+
+// Run is one execution of a job.
+var Run = Type("Run", func() {
+	RequiredAttribute("id", Int64, "Run ID")
+	RequiredAttribute("trigger", String, "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual", func() {
+		Enum("schedule", "catchup", "manual")
+	})
+	RequiredAttribute("status", String, "running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped while it was running)", func() {
+		Enum("running", "success", "failed", "timeout", "skipped", "aborted")
+	})
+	RequiredAttribute("started_at", String, "When the run started", timeDSL)
+	Attribute("finished_at", String, "When the run finished; absent while it is running", timeDSL)
+	RequiredAttribute("duration_sec", Int64, "How long the run took, or has taken so far, in seconds")
+	Attribute("exit_code", Int, "Exit code of the process; absent when it did not run")
+	Attribute("error", String, "Why the run failed or was skipped")
+})
+
+// JobTrait is the definition of a job, shared by Job and JobSpec.
+var JobTrait = func() {
+	RequiredAttribute("name", String, "Unique job name", jobNameDSL)
+	Attribute("description", String, "What the job does, shown in the dashboard")
+	RequiredAttribute("schedule", String, scheduleDesc, func() { Example("0 9 * * 1-5") })
+	RequiredAttribute("kind", String, kindDesc, kindDSL)
+	Attribute("prompt", String, promptDesc)
+	Attribute("command", String, commandDesc)
+	RequiredAttribute("workdir", String, workdirDesc, func() { Example("/Users/me/src/project") })
+	Attribute("allowed_tools", ArrayOf(String), allowedToolsDesc, func() {
+		Example([]string{"Read", "Bash(git log:*)"})
+	})
+	Attribute("permission_mode", String, permissionModeDesc)
+	Attribute("model", String, modelDesc)
+}
+
+// Job is a job as shown to clients.
+var Job = Type("Job", func() {
+	JobTrait()
+	RequiredAttribute("timeout_minutes", Int, timeoutDesc)
+	RequiredAttribute("catch_up", String, catchUpDesc, catchUpDSL)
+	RequiredAttribute("enabled", Boolean, "Whether the job runs on schedule; false while paused")
+	RequiredAttribute("state", String, "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded) or idle (never ran)", func() {
+		Enum("running", "paused", "failing", "ok", "idle")
+	})
+	Attribute("next_run_at", String, "When the job runs next; absent while paused", timeDSL)
+	Attribute("last_run", Run, "The latest run; absent when the job never ran")
+	RequiredAttribute("created_at", String, "When the job was created", timeDSL)
+	RequiredAttribute("updated_at", String, "When the job was last changed", timeDSL)
+})
+
+// JobSpec is a job to create.
+var JobSpec = Type("JobSpec", func() {
+	JobTrait()
+	Attribute("timeout_minutes", Int, timeoutDesc, func() {
+		timeoutDSL()
+		Default(30)
+	})
+	Attribute("catch_up", String, catchUpDesc, func() {
+		catchUpDSL()
+		Default("once")
+	})
+	Attribute("paused", Boolean, "Create the job paused", func() { Default(false) })
+})
+
+var JobList = Type("JobList", func() {
+	RequiredAttribute("jobs", ArrayOf(Job), "Jobs, by name")
+})
+
+var JobDetail = Type("JobDetail", func() {
+	RequiredAttribute("job", Job, "The job")
+	RequiredAttribute("runs", ArrayOf(Run), "Latest runs, newest first")
+})
+
+var RunLog = Type("RunLog", func() {
+	RequiredAttribute("job", String, "Job name", jobNameDSL)
+	RequiredAttribute("run", Run, "The run")
+	RequiredAttribute("output", String, "Output of the run (stdout and stderr together)")
+	RequiredAttribute("truncated", Boolean, "Whether only the tail of the output is included")
+})
+
+var Status = Type("Status", func() {
+	RequiredAttribute("version", String, "Version of the daemon")
+	RequiredAttribute("started_at", String, "When the daemon started", timeDSL)
+	RequiredAttribute("home", String, "Data directory")
+	RequiredAttribute("jobs", Int, "Number of jobs")
+	RequiredAttribute("running", Int, "Number of jobs running now")
+	RequiredAttribute("failing", Int, "Number of jobs whose last run did not succeed")
+	RequiredAttribute("paused", Int, "Number of paused jobs")
+})
+
+// mcpInstructions is what the MCP server tells clients, which may add it to the
+// system prompt of the model. It says when to use acron rather than the
+// scheduling built into the client, and does not repeat the tool descriptions.
+const mcpInstructions = `acron is the user's persistent job scheduler. Jobs run shell commands or claude prompts (claude -p) on a cron schedule from a daemon on this machine; they keep running after this session ends and do not expire.
+When the user asks for a recurring or scheduled task, create it with create_job instead of the scheduling built into the client (such as CronCreate or /loop), which is lost when the session ends, unless the user asks for something that lasts only for this session.
+A prompt job runs unattended in a new session: write a self-contained prompt, list the tools it needs in allowed_tools, and say where it should leave its result. Before creating a job, check list_jobs for one that already does the same.`
+
+var nameDSL = func() {
+	RequiredAttribute("name", String, "Job name", jobNameDSL)
+}
+
+var _ = Service("jobs", func() {
+	Description("Scheduled jobs: define them, follow their runs and read their output.")
+
+	// Every tool declares its hints, since MCP takes a tool without them as one
+	// that may destroy data and reach outside. Tools that make jobs run
+	// (create_job, update_job, resume_job, run_job) say OpenWorldHint(true):
+	// a job runs any command the user's account can.
+	MCP("acron", "0.1.0", func() {
+		mcpinstructions.Instructions(mcpInstructions)
+	})
+	JSONRPC(func() { POST("/mcp") })
+
+	// Each method declares the errors it returns, with their HTTP statuses, so
+	// that the API description and the MCP tools list only those. An error a
+	// method returns without declaring it becomes a 500.
+
+	Method("list", func() {
+		Description("List jobs with their state, next run and latest run.")
+		Result(JobList)
+		HTTP(func() {
+			GET("/api/jobs")
+		})
+		Tool("list_jobs", "List the scheduled jobs with their state (running, paused, failing, ok, idle), next run and latest run. Use it to see what runs, and to find jobs that fail or stopped", func() {
+			ReadOnlyHint(true)
+			OpenWorldHint(false)
+		})
+	})
+
+	Method("get", func() {
+		Description("Get a job with its latest runs.")
+		Payload(func() {
+			nameDSL()
+			Attribute("runs", Int, "Number of latest runs to include", func() {
+				Default(20)
+				Minimum(1)
+				Maximum(100)
+			})
+		})
+		Result(JobDetail)
+		Error("not_found", ErrorResult, "No job has the name")
+		HTTP(func() {
+			GET("/api/jobs/{name}")
+			Param("runs")
+			Response("not_found", StatusNotFound)
+		})
+		Tool("get_job", "Get a job's definition and its latest runs, with their status, exit code and error", func() {
+			ReadOnlyHint(true)
+			OpenWorldHint(false)
+		})
+	})
+
+	Method("create", func() {
+		Description("Create a job.")
+		Payload(JobSpec)
+		Result(Job)
+		Error("bad_request", ErrorResult, "The schedule is invalid, the workdir is not an absolute path to a directory, or the prompt or command for the kind is missing")
+		Error("conflict", ErrorResult, "A job with the name exists")
+		HTTP(func() {
+			POST("/api/jobs")
+			Response(StatusCreated)
+			Response("bad_request", StatusBadRequest)
+			Response("conflict", StatusConflict)
+		})
+		Tool("create_job", "Create a job that runs a shell command or a claude prompt on a cron schedule, persistently: it keeps running after this session ends and does not expire", func() {
+			DestructiveHint(false)
+			OpenWorldHint(true)
+		})
+	})
+
+	Method("update", func() {
+		Description("Change some fields of a job; the fields left out stay as they are.")
+		Payload(func() {
+			nameDSL()
+			Attribute("description", String, "What the job does")
+			Attribute("schedule", String, scheduleDesc)
+			Attribute("prompt", String, promptDesc)
+			Attribute("command", String, commandDesc)
+			Attribute("workdir", String, workdirDesc)
+			Attribute("allowed_tools", ArrayOf(String), allowedToolsDesc+". Replaces the list; an empty list clears it")
+			Attribute("permission_mode", String, permissionModeDesc+"; empty to clear")
+			Attribute("model", String, modelDesc+"; empty to clear")
+			Attribute("timeout_minutes", Int, timeoutDesc, timeoutDSL)
+			Attribute("catch_up", String, catchUpDesc, catchUpDSL)
+		})
+		Result(Job)
+		Error("not_found", ErrorResult, "No job has the name")
+		Error("bad_request", ErrorResult, "The schedule is invalid, or the workdir is not an absolute path to a directory")
+		HTTP(func() {
+			PATCH("/api/jobs/{name}")
+			Response("not_found", StatusNotFound)
+			Response("bad_request", StatusBadRequest)
+		})
+		Tool("update_job", "Change some fields of a job, such as its schedule or prompt; the fields left out stay as they are", func() {
+			DestructiveHint(true)
+			IdempotentHint(true)
+			OpenWorldHint(true)
+		})
+	})
+
+	Method("delete", func() {
+		Description("Delete a job with its runs and logs. A running run is stopped.")
+		Payload(nameDSL)
+		Error("not_found", ErrorResult, "No job has the name")
+		HTTP(func() {
+			DELETE("/api/jobs/{name}")
+			Response(StatusNoContent)
+			Response("not_found", StatusNotFound)
+		})
+		Tool("delete_job", "Delete a job with its run history and logs; a running run is stopped. To stop a job for a while, use pause_job instead", func() {
+			DestructiveHint(true)
+			OpenWorldHint(false)
+		})
+	})
+
+	Method("pause", func() {
+		Description("Stop running a job on schedule. A running run goes on.")
+		Payload(nameDSL)
+		Result(Job)
+		Error("not_found", ErrorResult, "No job has the name")
+		HTTP(func() {
+			POST("/api/jobs/{name}/pause")
+			Response("not_found", StatusNotFound)
+		})
+		Tool("pause_job", "Stop running a job on schedule, keeping its definition and history; resume_job starts it again", func() {
+			DestructiveHint(false)
+			IdempotentHint(true)
+			OpenWorldHint(false)
+		})
+	})
+
+	Method("resume", func() {
+		Description("Run a paused job on schedule again, from the next scheduled time on; the runs missed while paused are not made up.")
+		Payload(nameDSL)
+		Result(Job)
+		Error("not_found", ErrorResult, "No job has the name")
+		HTTP(func() {
+			POST("/api/jobs/{name}/resume")
+			Response("not_found", StatusNotFound)
+		})
+		Tool("resume_job", "Run a paused job on schedule again, from its next scheduled time; runs missed while it was paused are not made up", func() {
+			DestructiveHint(false)
+			IdempotentHint(true)
+			OpenWorldHint(true)
+		})
+	})
+
+	Method("run", func() {
+		Description("Start a job now, whether or not it is paused. It returns when the run has started, not when it ends.")
+		Payload(nameDSL)
+		Result(Run)
+		Error("not_found", ErrorResult, "No job has the name")
+		Error("conflict", ErrorResult, "The job is running")
+		HTTP(func() {
+			POST("/api/jobs/{name}/run")
+			Response(StatusAccepted)
+			Response("not_found", StatusNotFound)
+			Response("conflict", StatusConflict)
+		})
+		Tool("run_job", "Start a job now, e.g. to test it after creating it. It returns when the run starts; follow it with get_job and read the output with get_log", func() {
+			DestructiveHint(false)
+			OpenWorldHint(true)
+		})
+	})
+
+	Method("cancel", func() {
+		Description("Stop the running run of a job.")
+		Payload(nameDSL)
+		Error("not_found", ErrorResult, "No job has the name")
+		Error("conflict", ErrorResult, "The job is not running")
+		HTTP(func() {
+			POST("/api/jobs/{name}/cancel")
+			Response(StatusNoContent)
+			Response("not_found", StatusNotFound)
+			Response("conflict", StatusConflict)
+		})
+		Tool("cancel_job", "Stop the running run of a job; its schedule is kept", func() {
+			DestructiveHint(true)
+			OpenWorldHint(false)
+		})
+	})
+
+	Method("log", func() {
+		Description("Get the output of a run of a job.")
+		Payload(func() {
+			nameDSL()
+			Attribute("run", Int64, "Run ID; omit for the latest run")
+			Attribute("tail", Int, "Maximum number of bytes of output, from the end", func() {
+				Default(16384)
+				Minimum(1)
+				Maximum(1048576)
+			})
+		})
+		Result(RunLog)
+		Error("not_found", ErrorResult, "No job has the name, the run is not one of the job's, or the job never ran")
+		HTTP(func() {
+			GET("/api/jobs/{name}/log")
+			Param("run")
+			Param("tail")
+			Response("not_found", StatusNotFound)
+		})
+		Tool("get_log", "Get the output (stdout and stderr) of a run of a job, the latest one unless run is given; long output is cut to its tail", func() {
+			ReadOnlyHint(true)
+			OpenWorldHint(false)
+		})
+	})
+
+	Method("status", func() {
+		Description("Tell the version of the daemon and count the jobs by state.")
+		Result(Status)
+		HTTP(func() {
+			GET("/api/status")
+		})
+	})
+})

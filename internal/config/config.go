@@ -1,0 +1,96 @@
+// Package config resolves acron's data directory, listen address and access token.
+package config
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// DefaultAddr is the address the daemon listens on unless ACRON_ADDR says otherwise.
+const DefaultAddr = "127.0.0.1:7319"
+
+// Config holds the paths and settings shared by the daemon and the CLI.
+type Config struct {
+	Home string // data directory
+	Addr string // listen address of the daemon
+}
+
+// Load resolves the configuration from the environment.
+//
+//	ACRON_HOME  data directory (default: ~/.acron)
+//	ACRON_ADDR  listen address (default: 127.0.0.1:7319)
+func Load() (*Config, error) {
+	home := os.Getenv("ACRON_HOME")
+	if home == "" {
+		h, err := os.UserHomeDir()
+		if err != nil {
+			return nil, fmt.Errorf("resolve home directory: %w", err)
+		}
+		home = filepath.Join(h, ".acron")
+	}
+	addr := os.Getenv("ACRON_ADDR")
+	if addr == "" {
+		addr = DefaultAddr
+	}
+	return &Config{Home: home, Addr: addr}, nil
+}
+
+// DBPath is the SQLite database file.
+func (c *Config) DBPath() string { return filepath.Join(c.Home, "acron.db") }
+
+// LogDir is the directory holding the output of each run.
+func (c *Config) LogDir() string { return filepath.Join(c.Home, "logs") }
+
+// TokenPath is the file holding the access token.
+func (c *Config) TokenPath() string { return filepath.Join(c.Home, "token") }
+
+// BaseURL is the URL of the daemon.
+func (c *Config) BaseURL() string { return "http://" + c.Addr }
+
+// EnsureDirs creates the data directories.
+func (c *Config) EnsureDirs() error {
+	for _, d := range []string{c.Home, c.LogDir()} {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Token reads the access token.
+func (c *Config) Token() (string, error) {
+	b, err := os.ReadFile(c.TokenPath())
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(b)), nil
+}
+
+// EnsureToken reads the access token, creating one when there is none yet.
+func (c *Config) EnsureToken() (string, error) {
+	t, err := c.Token()
+	if err == nil && t != "" {
+		return t, nil
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return "", err
+	}
+	if err := c.EnsureDirs(); err != nil {
+		return "", err
+	}
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	t = hex.EncodeToString(b)
+	if err := os.WriteFile(c.TokenPath(), []byte(t+"\n"), 0o600); err != nil {
+		return "", err
+	}
+	return t, nil
+}

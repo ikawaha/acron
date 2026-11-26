@@ -1,0 +1,4 @@
+/acron
+/acron.exe
+# goa gen が作る Goa-AI の手引き。acron のものではないのでコミットしない
+/AGENTS_QUICKSTART.md

@@ -1,0 +1,296 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"runtime"
+	"strings"
+	"text/tabwriter"
+	"time"
+
+	goahttp "goa.design/goa/v3/http"
+
+	genjobsclient "github.com/ikawaha/acron/gen/http/jobs/client"
+	genjobs "github.com/ikawaha/acron/gen/jobs"
+	"github.com/ikawaha/acron/internal/config"
+)
+
+// bearer adds the token to each request.
+type bearer struct {
+	token string
+	doer  goahttp.Doer
+}
+
+func (b bearer) Do(r *http.Request) (*http.Response, error) {
+	r.Header.Set("Authorization", "Bearer "+b.token)
+	return b.doer.Do(r)
+}
+
+// newClient returns a client of the daemon, using the generated HTTP client.
+func newClient(cfg *config.Config) (*genjobs.Client, error) {
+	token, err := cfg.Token()
+	if err != nil {
+		return nil, fmt.Errorf("read token (has the daemon run yet? start it with `acron start` or `acron daemon`): %w", err)
+	}
+	doer := bearer{token: token, doer: &http.Client{Timeout: 30 * time.Second}}
+	c := genjobsclient.NewClient("http", cfg.Addr, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
+	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.Run(),
+		c.Cancel(), c.Log(), c.Status()), nil
+}
+
+// explain turns connection errors into a hint to start the daemon.
+func explain(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return fmt.Errorf("cannot reach the daemon (start it with `acron start` or `acron daemon`): %w", err)
+	}
+	return err
+}
+
+func cmdList(cfg *config.Config, _ []string) error {
+	c, err := newClient(cfg)
+	if err != nil {
+		return err
+	}
+	res, err := c.List(context.Background())
+	if err != nil {
+		return explain(err)
+	}
+	printJobs(res.Jobs)
+	return nil
+}
+
+func cmdStatus(cfg *config.Config, _ []string) error {
+	c, err := newClient(cfg)
+	if err != nil {
+		return err
+	}
+	st, err := c.Status(context.Background())
+	if err != nil {
+		return explain(err)
+	}
+	fmt.Printf("acron %s at %s (since %s, data %s)\n", st.Version, cfg.BaseURL(), shortTime(st.StartedAt), st.Home)
+	fmt.Printf("jobs %d, running %d, failing %d, paused %d\n\n", st.Jobs, st.Running, st.Failing, st.Paused)
+	res, err := c.List(context.Background())
+	if err != nil {
+		return explain(err)
+	}
+	printJobs(res.Jobs)
+	return nil
+}
+
+func printJobs(jobs []*genjobs.Job) {
+	if len(jobs) == 0 {
+		fmt.Println("no jobs")
+		return
+	}
+	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(w, "STATE\tNAME\tSCHEDULE\tNEXT\tLAST")
+	for _, j := range jobs {
+		next := "-"
+		if j.NextRunAt != nil {
+			next = shortTime(*j.NextRunAt)
+		}
+		last := "-"
+		if j.LastRun != nil {
+			last = j.LastRun.Status + " " + shortTime(j.LastRun.StartedAt)
+		}
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", j.State, j.Name, j.Schedule, next, last)
+	}
+	w.Flush()
+}
+
+func cmdShow(cfg *config.Config, args []string) error {
+	name, err := oneName(args)
+	if err != nil {
+		return err
+	}
+	c, err := newClient(cfg)
+	if err != nil {
+		return err
+	}
+	d, err := c.Get(context.Background(), &genjobs.GetPayload{Name: name, Runs: 10})
+	if err != nil {
+		return explain(err)
+	}
+	j := d.Job
+	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	fmt.Fprintf(w, "name\t%s\n", j.Name)
+	if j.Description != nil {
+		fmt.Fprintf(w, "description\t%s\n", *j.Description)
+	}
+	fmt.Fprintf(w, "state\t%s\n", j.State)
+	fmt.Fprintf(w, "schedule\t%s\n", j.Schedule)
+	if j.NextRunAt != nil {
+		fmt.Fprintf(w, "next\t%s\n", shortTime(*j.NextRunAt))
+	}
+	fmt.Fprintf(w, "kind\t%s\n", j.Kind)
+	fmt.Fprintf(w, "workdir\t%s\n", j.Workdir)
+	if len(j.AllowedTools) > 0 {
+		fmt.Fprintf(w, "allowed_tools\t%s\n", strings.Join(j.AllowedTools, ", "))
+	}
+	fmt.Fprintf(w, "timeout\t%dm\n", j.TimeoutMinutes)
+	fmt.Fprintf(w, "catch_up\t%s\n", j.CatchUp)
+	w.Flush()
+	if j.Prompt != nil {
+		fmt.Printf("\nprompt:\n%s\n", indent(*j.Prompt))
+	}
+	if j.Command != nil {
+		fmt.Printf("\ncommand:\n%s\n", indent(*j.Command))
+	}
+	if len(d.Runs) > 0 {
+		fmt.Println("\nruns:")
+		w = tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+		for _, r := range d.Runs {
+			code := ""
+			if r.ExitCode != nil {
+				code = fmt.Sprintf("exit %d", *r.ExitCode)
+			}
+			msg := ""
+			if r.Error != nil {
+				msg = *r.Error
+			}
+			fmt.Fprintf(w, "  #%d\t%s\t%s\t%ds\t%s\t%s\t%s\n", r.ID, shortTime(r.StartedAt), r.Status, r.DurationSec, r.Trigger, code, msg)
+		}
+		w.Flush()
+	}
+	return nil
+}
+
+func cmdLogs(cfg *config.Config, args []string) error {
+	fs := flag.NewFlagSet("logs", flag.ContinueOnError)
+	run := fs.Int64("run", 0, "run ID (default: the latest run)")
+	if len(args) == 0 {
+		return errors.New("usage: acron logs <name> [-run <id>]")
+	}
+	name := args[0]
+	if err := fs.Parse(args[1:]); err != nil {
+		return err
+	}
+	c, err := newClient(cfg)
+	if err != nil {
+		return err
+	}
+	p := &genjobs.LogPayload{Name: name, Tail: 1 << 20}
+	if *run != 0 {
+		p.Run = run
+	}
+	l, err := c.Log(context.Background(), p)
+	if err != nil {
+		return explain(err)
+	}
+	fmt.Fprintf(os.Stderr, "# %s run #%d %s %s\n", l.Job, l.Run.ID, l.Run.Status, shortTime(l.Run.StartedAt))
+	fmt.Print(l.Output)
+	return nil
+}
+
+func cmdAction(action string) func(*config.Config, []string) error {
+	return func(cfg *config.Config, args []string) error {
+		name, err := oneName(args)
+		if err != nil {
+			return err
+		}
+		c, err := newClient(cfg)
+		if err != nil {
+			return err
+		}
+		ctx := context.Background()
+		switch action {
+		case "run":
+			r, err := c.Run(ctx, &genjobs.RunPayload{Name: name})
+			if err != nil {
+				return explain(err)
+			}
+			fmt.Printf("started run #%d of %s; see `acron logs %s`\n", r.ID, name, name)
+			return nil
+		case "pause":
+			_, err = c.Pause(ctx, &genjobs.PausePayload{Name: name})
+		case "resume":
+			_, err = c.Resume(ctx, &genjobs.ResumePayload{Name: name})
+		case "cancel":
+			err = c.Cancel(ctx, &genjobs.CancelPayload{Name: name})
+		case "rm":
+			err = c.Delete(ctx, &genjobs.DeletePayload{Name: name})
+		}
+		if err != nil {
+			return explain(err)
+		}
+		fmt.Printf("%s: %s\n", action, name)
+		return nil
+	}
+}
+
+func cmdUI(cfg *config.Config, _ []string) error {
+	token, err := cfg.Token()
+	if err != nil {
+		return fmt.Errorf("read token (has the daemon run yet?): %w", err)
+	}
+	u := cfg.BaseURL() + "/login?token=" + url.QueryEscape(token)
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		cmd = exec.Command("open", u)
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", u)
+	default:
+		cmd = exec.Command("xdg-open", u)
+	}
+	if err := cmd.Run(); err != nil {
+		fmt.Println("open this URL in a browser:", u)
+		return nil
+	}
+	fmt.Println("opened the dashboard:", cfg.BaseURL())
+	return nil
+}
+
+func cmdMCP(cfg *config.Config, args []string) error {
+	fs := flag.NewFlagSet("mcp", flag.ContinueOnError)
+	add := fs.Bool("add", false, "run the command instead of printing it")
+	scope := fs.String("scope", "user", "scope of the registration: user, project or local")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	token, err := cfg.EnsureToken()
+	if err != nil {
+		return err
+	}
+	claudeArgs := []string{"mcp", "add", "--transport", "http", "--scope", *scope, "acron", cfg.BaseURL() + "/mcp",
+		"--header", "Authorization: Bearer " + token}
+	if !*add {
+		fmt.Printf("claude mcp add --transport http --scope %s acron %s/mcp --header \"Authorization: Bearer $(cat %s)\"\n",
+			*scope, cfg.BaseURL(), cfg.TokenPath())
+		return nil
+	}
+	cmd := exec.Command("claude", claudeArgs...)
+	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	return cmd.Run()
+}
+
+func oneName(args []string) (string, error) {
+	if len(args) != 1 {
+		return "", errors.New("give one job name")
+	}
+	return args[0], nil
+}
+
+func shortTime(s string) string {
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return s
+	}
+	t = t.Local()
+	if y, m, d := time.Now().Date(); t.Year() == y && t.Month() == m && t.Day() == d {
+		return t.Format("15:04")
+	}
+	return t.Format("01-02 15:04")
+}
+
+func indent(s string) string {
+	return "  " + strings.ReplaceAll(strings.TrimRight(s, "\n"), "\n", "\n  ")
+}
