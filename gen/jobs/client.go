@@ -207,6 +207,7 @@ func (c *Client) GetGroup(ctx context.Context, p *GetGroupPayload) (res *Group, 
 
 // CreateGroup calls the "create_group" endpoint of the "jobs" service.
 // CreateGroup may return the following errors:
+//   - "bad_request" (type *goa.ServiceError): A duration is malformed or out of range
 //   - "conflict" (type *goa.ServiceError): A group with the name exists
 //   - error: internal error
 func (c *Client) CreateGroup(ctx context.Context, p *CreateGroupPayload) (res *Group, err error) {
@@ -221,6 +222,7 @@ func (c *Client) CreateGroup(ctx context.Context, p *CreateGroupPayload) (res *G
 // UpdateGroup calls the "update_group" endpoint of the "jobs" service.
 // UpdateGroup may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No group has the name
+//   - "bad_request" (type *goa.ServiceError): A duration is malformed or out of range
 //   - "conflict" (type *goa.ServiceError): The group changed since the given version was read, or its file changed on disk and was not read yet
 //   - error: internal error
 func (c *Client) UpdateGroup(ctx context.Context, p *UpdateGroupPayload) (res *Group, err error) {

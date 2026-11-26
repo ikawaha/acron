@@ -324,6 +324,12 @@ func cmdShow(cfg *config.Config, args []string) error {
 	if j.QueueReason != nil {
 		fmt.Fprintf(w, "waiting\t%s\n", *j.QueueReason)
 	}
+	if j.QueueDeadline != nil {
+		fmt.Fprintf(w, "\tskipped if not started by %s (max_wait)\n", shortTime(*j.QueueDeadline))
+	}
+	if j.MaxWait != nil {
+		fmt.Fprintf(w, "max_wait\t%s\n", *j.MaxWait)
+	}
 	if len(j.Groups) > 0 {
 		fmt.Fprintf(w, "groups\t%s (weight %d)\n", strings.Join(j.Groups, ", "), j.Weight)
 	}
@@ -448,13 +454,25 @@ func cmdGroups(cfg *config.Config, _ []string) error {
 		fmt.Println("no groups")
 		return nil
 	}
-	rows := [][]string{{"GROUP", "SLOTS", "JOBS", "WAITING"}}
+	rows := [][]string{{"GROUP", "SLOTS", "RULES", "NEXT START", "JOBS", "WAITING"}}
 	for _, g := range res.Groups {
 		waiting := "-"
 		if len(g.Waiting) > 0 {
 			waiting = strings.Join(g.Waiting, ", ")
 		}
-		rows = append(rows, []string{g.Name, fmt.Sprintf("%d/%d", g.InUse, g.MaxConcurrent), strings.Join(g.Jobs, ", "), waiting})
+		rules := []string{g.Queue}
+		if g.MinGap != nil {
+			rules = append(rules, "min_gap "+*g.MinGap)
+		}
+		if g.Cooldown != nil {
+			rules = append(rules, "cooldown "+*g.Cooldown)
+		}
+		next := "-"
+		if g.NextStartAt != nil {
+			next = shortTime(*g.NextStartAt)
+		}
+		rows = append(rows, []string{g.Name, fmt.Sprintf("%d/%d", g.InUse, g.MaxConcurrent), strings.Join(rules, ", "), next,
+			strings.Join(g.Jobs, ", "), waiting})
 	}
 	printTable(rows)
 	if len(res.Undefined) > 0 {

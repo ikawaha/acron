@@ -50,6 +50,10 @@ type CreateRequestBody struct {
 	// characters of any script, without spaces or commas. They do not change how
 	// the job runs
 	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit
+	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `form:"timeout_minutes,omitempty" json:"timeout_minutes,omitempty" xml:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -107,6 +111,10 @@ type UpdateRequestBody struct {
 	// characters of any script, without spaces or commas. They do not change how
 	// the job runs. Replaces the list; an empty list clears it
 	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit; empty to clear
+	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
 }
 
 // CreateGroupRequestBody is the type of the "jobs" service "create_group"
@@ -119,6 +127,19 @@ type CreateGroupRequestBody struct {
 	// Number of slots of the group: the runs of its jobs that run at a time take
 	// at most this many
 	MaxConcurrent *int `form:"max_concurrent,omitempty" json:"max_concurrent,omitempty" xml:"max_concurrent,omitempty"`
+	// At least this long from a start of a run of the group to the next start,
+	// such as 30s or 2m; omit for none
+	MinGap *string `form:"min_gap,omitempty" json:"min_gap,omitempty" xml:"min_gap,omitempty"`
+	// At least this long from the end of a run of the group to the next start,
+	// such as 1m; omit for none
+	Cooldown *string `form:"cooldown,omitempty" json:"cooldown,omitempty" xml:"cooldown,omitempty"`
+	// strict: a run waiting for the group keeps the later runs of the group
+	// waiting; backfill: later runs take free slots meanwhile, until the waiting
+	// one waited starve_after (or half its max_wait)
+	Queue *string `form:"queue,omitempty" json:"queue,omitempty" xml:"queue,omitempty"`
+	// backfill: a run that waited this long is no longer overtaken, such as 30m;
+	// 30m by default
+	StarveAfter *string `form:"starve_after,omitempty" json:"starve_after,omitempty" xml:"starve_after,omitempty"`
 }
 
 // UpdateGroupRequestBody is the type of the "jobs" service "update_group"
@@ -132,6 +153,18 @@ type UpdateGroupRequestBody struct {
 	// Number of slots of the group: the runs of its jobs that run at a time take
 	// at most this many
 	MaxConcurrent *int `form:"max_concurrent,omitempty" json:"max_concurrent,omitempty" xml:"max_concurrent,omitempty"`
+	// At least this long from a start of a run of the group to the next start,
+	// such as 30s or 2m; omit for none; empty or 0s to clear
+	MinGap *string `form:"min_gap,omitempty" json:"min_gap,omitempty" xml:"min_gap,omitempty"`
+	// At least this long from the end of a run of the group to the next start,
+	// such as 1m; omit for none; empty or 0s to clear
+	Cooldown *string `form:"cooldown,omitempty" json:"cooldown,omitempty" xml:"cooldown,omitempty"`
+	// strict: a run waiting for the group keeps the later runs of the group
+	// waiting; backfill: later runs take free slots meanwhile, until the waiting
+	// one waited starve_after (or half its max_wait)
+	Queue *string `form:"queue,omitempty" json:"queue,omitempty" xml:"queue,omitempty"`
+	// backfill: a run that waited this long is no longer overtaken, such as 30m
+	StarveAfter *string `form:"starve_after,omitempty" json:"starve_after,omitempty" xml:"starve_after,omitempty"`
 }
 
 // PreviewScheduleRequestBody is the type of the "jobs" service
@@ -223,6 +256,10 @@ type CreateResponseBody struct {
 	// characters of any script, without spaces or commas. They do not change how
 	// the job runs
 	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit
+	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -239,6 +276,8 @@ type CreateResponseBody struct {
 	Weight int `form:"weight" json:"weight" xml:"weight"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
+	// When its queued run is skipped for waiting longer than max_wait
+	QueueDeadline *string `form:"queue_deadline,omitempty" json:"queue_deadline,omitempty" xml:"queue_deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -301,6 +340,10 @@ type UpdateResponseBody struct {
 	// characters of any script, without spaces or commas. They do not change how
 	// the job runs
 	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit
+	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -317,6 +360,8 @@ type UpdateResponseBody struct {
 	Weight int `form:"weight" json:"weight" xml:"weight"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
+	// When its queued run is skipped for waiting longer than max_wait
+	QueueDeadline *string `form:"queue_deadline,omitempty" json:"queue_deadline,omitempty" xml:"queue_deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -379,6 +424,10 @@ type PauseResponseBody struct {
 	// characters of any script, without spaces or commas. They do not change how
 	// the job runs
 	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit
+	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -395,6 +444,8 @@ type PauseResponseBody struct {
 	Weight int `form:"weight" json:"weight" xml:"weight"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
+	// When its queued run is skipped for waiting longer than max_wait
+	QueueDeadline *string `form:"queue_deadline,omitempty" json:"queue_deadline,omitempty" xml:"queue_deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -457,6 +508,10 @@ type ResumeResponseBody struct {
 	// characters of any script, without spaces or commas. They do not change how
 	// the job runs
 	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit
+	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -473,6 +528,8 @@ type ResumeResponseBody struct {
 	Weight int `form:"weight" json:"weight" xml:"weight"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
+	// When its queued run is skipped for waiting longer than max_wait
+	QueueDeadline *string `form:"queue_deadline,omitempty" json:"queue_deadline,omitempty" xml:"queue_deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -558,8 +615,27 @@ type GetGroupResponseBody struct {
 	// Number of slots of the group: the runs of its jobs that run at a time take
 	// at most this many
 	MaxConcurrent int `form:"max_concurrent" json:"max_concurrent" xml:"max_concurrent"`
+	// At least this long from a start of a run of the group to the next start,
+	// such as 30s or 2m; omit for none
+	MinGap *string `form:"min_gap,omitempty" json:"min_gap,omitempty" xml:"min_gap,omitempty"`
+	// At least this long from the end of a run of the group to the next start,
+	// such as 1m; omit for none
+	Cooldown *string `form:"cooldown,omitempty" json:"cooldown,omitempty" xml:"cooldown,omitempty"`
+	// strict: a run waiting for the group keeps the later runs of the group
+	// waiting; backfill: later runs take free slots meanwhile, until the waiting
+	// one waited starve_after (or half its max_wait)
+	Queue string `form:"queue" json:"queue" xml:"queue"`
+	// backfill: a run that waited this long is no longer overtaken, such as 30m
+	StarveAfter string `form:"starve_after" json:"starve_after" xml:"starve_after"`
 	// Slots taken by the runs running now
 	InUse int `form:"in_use" json:"in_use" xml:"in_use"`
+	// When a run of the group last started
+	LastStartAt *string `form:"last_start_at,omitempty" json:"last_start_at,omitempty" xml:"last_start_at,omitempty"`
+	// When a run of the group last ended
+	LastEndAt *string `form:"last_end_at,omitempty" json:"last_end_at,omitempty" xml:"last_end_at,omitempty"`
+	// When min_gap and cooldown let the next run start; absent when they do not
+	// hold one back
+	NextStartAt *string `form:"next_start_at,omitempty" json:"next_start_at,omitempty" xml:"next_start_at,omitempty"`
 	// Names of the jobs in the group
 	Jobs []string `form:"jobs" json:"jobs" xml:"jobs"`
 	// Names of the jobs whose run waits in the queue, in the order they wait
@@ -578,8 +654,27 @@ type CreateGroupResponseBody struct {
 	// Number of slots of the group: the runs of its jobs that run at a time take
 	// at most this many
 	MaxConcurrent int `form:"max_concurrent" json:"max_concurrent" xml:"max_concurrent"`
+	// At least this long from a start of a run of the group to the next start,
+	// such as 30s or 2m; omit for none
+	MinGap *string `form:"min_gap,omitempty" json:"min_gap,omitempty" xml:"min_gap,omitempty"`
+	// At least this long from the end of a run of the group to the next start,
+	// such as 1m; omit for none
+	Cooldown *string `form:"cooldown,omitempty" json:"cooldown,omitempty" xml:"cooldown,omitempty"`
+	// strict: a run waiting for the group keeps the later runs of the group
+	// waiting; backfill: later runs take free slots meanwhile, until the waiting
+	// one waited starve_after (or half its max_wait)
+	Queue string `form:"queue" json:"queue" xml:"queue"`
+	// backfill: a run that waited this long is no longer overtaken, such as 30m
+	StarveAfter string `form:"starve_after" json:"starve_after" xml:"starve_after"`
 	// Slots taken by the runs running now
 	InUse int `form:"in_use" json:"in_use" xml:"in_use"`
+	// When a run of the group last started
+	LastStartAt *string `form:"last_start_at,omitempty" json:"last_start_at,omitempty" xml:"last_start_at,omitempty"`
+	// When a run of the group last ended
+	LastEndAt *string `form:"last_end_at,omitempty" json:"last_end_at,omitempty" xml:"last_end_at,omitempty"`
+	// When min_gap and cooldown let the next run start; absent when they do not
+	// hold one back
+	NextStartAt *string `form:"next_start_at,omitempty" json:"next_start_at,omitempty" xml:"next_start_at,omitempty"`
 	// Names of the jobs in the group
 	Jobs []string `form:"jobs" json:"jobs" xml:"jobs"`
 	// Names of the jobs whose run waits in the queue, in the order they wait
@@ -598,8 +693,27 @@ type UpdateGroupResponseBody struct {
 	// Number of slots of the group: the runs of its jobs that run at a time take
 	// at most this many
 	MaxConcurrent int `form:"max_concurrent" json:"max_concurrent" xml:"max_concurrent"`
+	// At least this long from a start of a run of the group to the next start,
+	// such as 30s or 2m; omit for none
+	MinGap *string `form:"min_gap,omitempty" json:"min_gap,omitempty" xml:"min_gap,omitempty"`
+	// At least this long from the end of a run of the group to the next start,
+	// such as 1m; omit for none
+	Cooldown *string `form:"cooldown,omitempty" json:"cooldown,omitempty" xml:"cooldown,omitempty"`
+	// strict: a run waiting for the group keeps the later runs of the group
+	// waiting; backfill: later runs take free slots meanwhile, until the waiting
+	// one waited starve_after (or half its max_wait)
+	Queue string `form:"queue" json:"queue" xml:"queue"`
+	// backfill: a run that waited this long is no longer overtaken, such as 30m
+	StarveAfter string `form:"starve_after" json:"starve_after" xml:"starve_after"`
 	// Slots taken by the runs running now
 	InUse int `form:"in_use" json:"in_use" xml:"in_use"`
+	// When a run of the group last started
+	LastStartAt *string `form:"last_start_at,omitempty" json:"last_start_at,omitempty" xml:"last_start_at,omitempty"`
+	// When a run of the group last ended
+	LastEndAt *string `form:"last_end_at,omitempty" json:"last_end_at,omitempty" xml:"last_end_at,omitempty"`
+	// When min_gap and cooldown let the next run start; absent when they do not
+	// hold one back
+	NextStartAt *string `form:"next_start_at,omitempty" json:"next_start_at,omitempty" xml:"next_start_at,omitempty"`
 	// Names of the jobs in the group
 	Jobs []string `form:"jobs" json:"jobs" xml:"jobs"`
 	// Names of the jobs whose run waits in the queue, in the order they wait
@@ -927,6 +1041,24 @@ type GetGroupNotFoundResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// CreateGroupBadRequestResponseBody is the type of the "jobs" service
+// "create_group" endpoint HTTP response body for the "bad_request" error.
+type CreateGroupBadRequestResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // CreateGroupConflictResponseBody is the type of the "jobs" service
 // "create_group" endpoint HTTP response body for the "conflict" error.
 type CreateGroupConflictResponseBody struct {
@@ -948,6 +1080,24 @@ type CreateGroupConflictResponseBody struct {
 // UpdateGroupNotFoundResponseBody is the type of the "jobs" service
 // "update_group" endpoint HTTP response body for the "not_found" error.
 type UpdateGroupNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// UpdateGroupBadRequestResponseBody is the type of the "jobs" service
+// "update_group" endpoint HTTP response body for the "bad_request" error.
+type UpdateGroupBadRequestResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -1072,6 +1222,10 @@ type JobResponseBody struct {
 	// characters of any script, without spaces or commas. They do not change how
 	// the job runs
 	Tags []string `form:"tags,omitempty" json:"tags,omitempty" xml:"tags,omitempty"`
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit
+	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1088,6 +1242,8 @@ type JobResponseBody struct {
 	Weight int `form:"weight" json:"weight" xml:"weight"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
+	// When its queued run is skipped for waiting longer than max_wait
+	QueueDeadline *string `form:"queue_deadline,omitempty" json:"queue_deadline,omitempty" xml:"queue_deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -1212,8 +1368,27 @@ type GroupResponseBody struct {
 	// Number of slots of the group: the runs of its jobs that run at a time take
 	// at most this many
 	MaxConcurrent int `form:"max_concurrent" json:"max_concurrent" xml:"max_concurrent"`
+	// At least this long from a start of a run of the group to the next start,
+	// such as 30s or 2m; omit for none
+	MinGap *string `form:"min_gap,omitempty" json:"min_gap,omitempty" xml:"min_gap,omitempty"`
+	// At least this long from the end of a run of the group to the next start,
+	// such as 1m; omit for none
+	Cooldown *string `form:"cooldown,omitempty" json:"cooldown,omitempty" xml:"cooldown,omitempty"`
+	// strict: a run waiting for the group keeps the later runs of the group
+	// waiting; backfill: later runs take free slots meanwhile, until the waiting
+	// one waited starve_after (or half its max_wait)
+	Queue string `form:"queue" json:"queue" xml:"queue"`
+	// backfill: a run that waited this long is no longer overtaken, such as 30m
+	StarveAfter string `form:"starve_after" json:"starve_after" xml:"starve_after"`
 	// Slots taken by the runs running now
 	InUse int `form:"in_use" json:"in_use" xml:"in_use"`
+	// When a run of the group last started
+	LastStartAt *string `form:"last_start_at,omitempty" json:"last_start_at,omitempty" xml:"last_start_at,omitempty"`
+	// When a run of the group last ended
+	LastEndAt *string `form:"last_end_at,omitempty" json:"last_end_at,omitempty" xml:"last_end_at,omitempty"`
+	// When min_gap and cooldown let the next run start; absent when they do not
+	// hold one back
+	NextStartAt *string `form:"next_start_at,omitempty" json:"next_start_at,omitempty" xml:"next_start_at,omitempty"`
 	// Names of the jobs in the group
 	Jobs []string `form:"jobs" json:"jobs" xml:"jobs"`
 	// Names of the jobs whose run waits in the queue, in the order they wait
@@ -1328,12 +1503,14 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 		Workdir:        res.Workdir,
 		PermissionMode: res.PermissionMode,
 		Model:          res.Model,
+		MaxWait:        res.MaxWait,
 		ScheduleText:   res.ScheduleText,
 		ScheduleSource: res.ScheduleSource,
 		TimeoutMinutes: res.TimeoutMinutes,
 		CatchUp:        res.CatchUp,
 		Weight:         res.Weight,
 		QueueReason:    res.QueueReason,
+		QueueDeadline:  res.QueueDeadline,
 		Enabled:        res.Enabled,
 		State:          res.State,
 		NextRunAt:      res.NextRunAt,
@@ -1387,12 +1564,14 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 		Workdir:        res.Workdir,
 		PermissionMode: res.PermissionMode,
 		Model:          res.Model,
+		MaxWait:        res.MaxWait,
 		ScheduleText:   res.ScheduleText,
 		ScheduleSource: res.ScheduleSource,
 		TimeoutMinutes: res.TimeoutMinutes,
 		CatchUp:        res.CatchUp,
 		Weight:         res.Weight,
 		QueueReason:    res.QueueReason,
+		QueueDeadline:  res.QueueDeadline,
 		Enabled:        res.Enabled,
 		State:          res.State,
 		NextRunAt:      res.NextRunAt,
@@ -1446,12 +1625,14 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 		Workdir:        res.Workdir,
 		PermissionMode: res.PermissionMode,
 		Model:          res.Model,
+		MaxWait:        res.MaxWait,
 		ScheduleText:   res.ScheduleText,
 		ScheduleSource: res.ScheduleSource,
 		TimeoutMinutes: res.TimeoutMinutes,
 		CatchUp:        res.CatchUp,
 		Weight:         res.Weight,
 		QueueReason:    res.QueueReason,
+		QueueDeadline:  res.QueueDeadline,
 		Enabled:        res.Enabled,
 		State:          res.State,
 		NextRunAt:      res.NextRunAt,
@@ -1505,12 +1686,14 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 		Workdir:        res.Workdir,
 		PermissionMode: res.PermissionMode,
 		Model:          res.Model,
+		MaxWait:        res.MaxWait,
 		ScheduleText:   res.ScheduleText,
 		ScheduleSource: res.ScheduleSource,
 		TimeoutMinutes: res.TimeoutMinutes,
 		CatchUp:        res.CatchUp,
 		Weight:         res.Weight,
 		QueueReason:    res.QueueReason,
+		QueueDeadline:  res.QueueDeadline,
 		Enabled:        res.Enabled,
 		State:          res.State,
 		NextRunAt:      res.NextRunAt,
@@ -1617,7 +1800,14 @@ func NewGetGroupResponseBody(res *jobs.Group) *GetGroupResponseBody {
 		Name:          res.Name,
 		Description:   res.Description,
 		MaxConcurrent: res.MaxConcurrent,
+		MinGap:        res.MinGap,
+		Cooldown:      res.Cooldown,
+		Queue:         res.Queue,
+		StarveAfter:   res.StarveAfter,
 		InUse:         res.InUse,
+		LastStartAt:   res.LastStartAt,
+		LastEndAt:     res.LastEndAt,
+		NextStartAt:   res.NextStartAt,
 		Version:       res.Version,
 	}
 	if res.Jobs != nil {
@@ -1646,7 +1836,14 @@ func NewCreateGroupResponseBody(res *jobs.Group) *CreateGroupResponseBody {
 		Name:          res.Name,
 		Description:   res.Description,
 		MaxConcurrent: res.MaxConcurrent,
+		MinGap:        res.MinGap,
+		Cooldown:      res.Cooldown,
+		Queue:         res.Queue,
+		StarveAfter:   res.StarveAfter,
 		InUse:         res.InUse,
+		LastStartAt:   res.LastStartAt,
+		LastEndAt:     res.LastEndAt,
+		NextStartAt:   res.NextStartAt,
 		Version:       res.Version,
 	}
 	if res.Jobs != nil {
@@ -1675,7 +1872,14 @@ func NewUpdateGroupResponseBody(res *jobs.Group) *UpdateGroupResponseBody {
 		Name:          res.Name,
 		Description:   res.Description,
 		MaxConcurrent: res.MaxConcurrent,
+		MinGap:        res.MinGap,
+		Cooldown:      res.Cooldown,
+		Queue:         res.Queue,
+		StarveAfter:   res.StarveAfter,
 		InUse:         res.InUse,
+		LastStartAt:   res.LastStartAt,
+		LastEndAt:     res.LastEndAt,
+		NextStartAt:   res.NextStartAt,
 		Version:       res.Version,
 	}
 	if res.Jobs != nil {
@@ -1956,6 +2160,20 @@ func NewGetGroupNotFoundResponseBody(res *goa.ServiceError) *GetGroupNotFoundRes
 	return body
 }
 
+// NewCreateGroupBadRequestResponseBody builds the HTTP response body from the
+// result of the "create_group" endpoint of the "jobs" service.
+func NewCreateGroupBadRequestResponseBody(res *goa.ServiceError) *CreateGroupBadRequestResponseBody {
+	body := &CreateGroupBadRequestResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewCreateGroupConflictResponseBody builds the HTTP response body from the
 // result of the "create_group" endpoint of the "jobs" service.
 func NewCreateGroupConflictResponseBody(res *goa.ServiceError) *CreateGroupConflictResponseBody {
@@ -1974,6 +2192,20 @@ func NewCreateGroupConflictResponseBody(res *goa.ServiceError) *CreateGroupConfl
 // result of the "update_group" endpoint of the "jobs" service.
 func NewUpdateGroupNotFoundResponseBody(res *goa.ServiceError) *UpdateGroupNotFoundResponseBody {
 	body := &UpdateGroupNotFoundResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewUpdateGroupBadRequestResponseBody builds the HTTP response body from the
+// result of the "update_group" endpoint of the "jobs" service.
+func NewUpdateGroupBadRequestResponseBody(res *goa.ServiceError) *UpdateGroupBadRequestResponseBody {
+	body := &UpdateGroupBadRequestResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,
@@ -2074,6 +2306,7 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 		Workdir:        *body.Workdir,
 		PermissionMode: body.PermissionMode,
 		Model:          body.Model,
+		MaxWait:        body.MaxWait,
 	}
 	if body.TimeoutMinutes != nil {
 		v.TimeoutMinutes = *body.TimeoutMinutes
@@ -2135,6 +2368,7 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		TimeoutMinutes: body.TimeoutMinutes,
 		CatchUp:        body.CatchUp,
 		Weight:         body.Weight,
+		MaxWait:        body.MaxWait,
 	}
 	if body.Schedule != nil {
 		v.Schedule = unmarshalScheduleRequestBodyToJobsSchedule(body.Schedule)
@@ -2226,12 +2460,21 @@ func NewCreateGroupPayload(body *CreateGroupRequestBody) *jobs.CreateGroupPayloa
 	v := &jobs.CreateGroupPayload{
 		Name:        *body.Name,
 		Description: body.Description,
+		MinGap:      body.MinGap,
+		Cooldown:    body.Cooldown,
+		StarveAfter: body.StarveAfter,
 	}
 	if body.MaxConcurrent != nil {
 		v.MaxConcurrent = *body.MaxConcurrent
 	}
+	if body.Queue != nil {
+		v.Queue = *body.Queue
+	}
 	if body.MaxConcurrent == nil {
 		v.MaxConcurrent = 1
+	}
+	if body.Queue == nil {
+		v.Queue = "strict"
 	}
 
 	return v
@@ -2243,6 +2486,10 @@ func NewUpdateGroupPayload(body *UpdateGroupRequestBody, name string) *jobs.Upda
 		Version:       body.Version,
 		Description:   body.Description,
 		MaxConcurrent: body.MaxConcurrent,
+		MinGap:        body.MinGap,
+		Cooldown:      body.Cooldown,
+		Queue:         body.Queue,
+		StarveAfter:   body.StarveAfter,
 	}
 	v.Name = name
 
@@ -2379,6 +2626,11 @@ func ValidateCreateGroupRequestBody(body *CreateGroupRequestBody) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_concurrent", *body.MaxConcurrent, 1, true))
 		}
 	}
+	if body.Queue != nil {
+		if !(*body.Queue == "strict" || *body.Queue == "backfill") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.queue", *body.Queue, []any{"strict", "backfill"}))
+		}
+	}
 	return
 }
 
@@ -2388,6 +2640,11 @@ func ValidateUpdateGroupRequestBody(body *UpdateGroupRequestBody) (err error) {
 	if body.MaxConcurrent != nil {
 		if *body.MaxConcurrent < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_concurrent", *body.MaxConcurrent, 1, true))
+		}
+	}
+	if body.Queue != nil {
+		if !(*body.Queue == "strict" || *body.Queue == "backfill") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.queue", *body.Queue, []any{"strict", "backfill"}))
 		}
 	}
 	return

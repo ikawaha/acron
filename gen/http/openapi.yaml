@@ -52,10 +52,24 @@ paths:
                         required:
                             - name
                             - max_concurrent
+                            - queue
+                            - starve_after
                             - in_use
                             - jobs
                             - waiting
                             - version
+                "400":
+                    description: 'bad_request: A duration is malformed or out of range'
+                    schema:
+                        $ref: '#/definitions/JobsCreateGroupBadRequestResponseBody'
+                    examples:
+                        application/vnd.goa.error:
+                            fault: false
+                            id: 123abc
+                            message: parameter 'p' must be an integer
+                            name: bad_request
+                            temporary: false
+                            timeout: false
                 "409":
                     description: 'conflict: A group with the name exists'
                     schema:
@@ -92,6 +106,8 @@ paths:
                         required:
                             - name
                             - max_concurrent
+                            - queue
+                            - starve_after
                             - in_use
                             - jobs
                             - waiting
@@ -178,10 +194,24 @@ paths:
                         required:
                             - name
                             - max_concurrent
+                            - queue
+                            - starve_after
                             - in_use
                             - jobs
                             - waiting
                             - version
+                "400":
+                    description: 'bad_request: A duration is malformed or out of range'
+                    schema:
+                        $ref: '#/definitions/JobsUpdateGroupBadRequestResponseBody'
+                    examples:
+                        application/vnd.goa.error:
+                            fault: false
+                            id: 123abc
+                            message: parameter 'p' must be an integer
+                            name: bad_request
+                            temporary: false
+                            timeout: false
                 "404":
                     description: 'not_found: No group has the name'
                     schema:
@@ -856,6 +886,10 @@ definitions:
         title: Group
         type: object
         properties:
+            cooldown:
+                type: string
+                description: At least this long from the end of a run of the group to the next start, such as 1m; omit for none
+                example: Sit sit minima.
             description:
                 type: string
                 description: What the jobs of the group share, such as a server
@@ -874,16 +908,46 @@ definitions:
                 example:
                     - Reiciendis voluptas nemo.
                     - Tempora dignissimos doloremque itaque.
+            last_end_at:
+                type: string
+                description: When a run of the group last ended
+                example: "2026-11-26T09:00:00+09:00"
+                format: date-time
+            last_start_at:
+                type: string
+                description: When a run of the group last started
+                example: "2026-11-26T09:00:00+09:00"
+                format: date-time
             max_concurrent:
                 type: integer
                 description: 'Number of slots of the group: the runs of its jobs that run at a time take at most this many'
                 example: 4887660103807481350
                 format: int64
+            min_gap:
+                type: string
+                description: At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none
+                example: Eius architecto.
             name:
                 type: string
                 description: Group name
                 example: example-api
                 pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+            next_start_at:
+                type: string
+                description: When min_gap and cooldown let the next run start; absent when they do not hold one back
+                example: "2026-11-26T09:00:00+09:00"
+                format: date-time
+            queue:
+                type: string
+                description: 'strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)'
+                example: backfill
+                enum:
+                    - strict
+                    - backfill
+            starve_after:
+                type: string
+                description: 'backfill: a run that waited this long is no longer overtaken, such as 30m'
+                example: Magni repellendus voluptatem est quo.
             version:
                 type: string
                 description: Version of the definition of the group; it changes whenever its file changes
@@ -899,13 +963,20 @@ definitions:
                     - Aut repudiandae unde omnis tenetur.
                     - Similique dolorem sint blanditiis dolorum temporibus.
         example:
+            cooldown: Sit sit minima.
             description: Consectetur qui et et nisi voluptas.
             in_use: 3376696754938275303
             jobs:
                 - Reiciendis voluptas nemo.
                 - Tempora dignissimos doloremque itaque.
+            last_end_at: "2026-11-26T09:00:00+09:00"
+            last_start_at: "2026-11-26T09:00:00+09:00"
             max_concurrent: 4887660103807481350
+            min_gap: Eius architecto.
             name: example-api
+            next_start_at: "2026-11-26T09:00:00+09:00"
+            queue: backfill
+            starve_after: Magni repellendus voluptatem est quo.
             version: Et ea repudiandae quisquam excepturi.
             waiting:
                 - Molestiae possimus placeat rerum ea quaerat.
@@ -914,6 +985,8 @@ definitions:
         required:
             - name
             - max_concurrent
+            - queue
+            - starve_after
             - in_use
             - jobs
             - waiting
@@ -928,25 +1001,39 @@ definitions:
                     $ref: '#/definitions/Group'
                 description: Groups, by name
                 example:
-                    - description: Consectetur qui et et nisi voluptas.
+                    - cooldown: Sit sit minima.
+                      description: Consectetur qui et et nisi voluptas.
                       in_use: 3376696754938275303
                       jobs:
                         - Reiciendis voluptas nemo.
                         - Tempora dignissimos doloremque itaque.
+                      last_end_at: "2026-11-26T09:00:00+09:00"
+                      last_start_at: "2026-11-26T09:00:00+09:00"
                       max_concurrent: 4887660103807481350
+                      min_gap: Eius architecto.
                       name: example-api
+                      next_start_at: "2026-11-26T09:00:00+09:00"
+                      queue: backfill
+                      starve_after: Magni repellendus voluptatem est quo.
                       version: Et ea repudiandae quisquam excepturi.
                       waiting:
                         - Molestiae possimus placeat rerum ea quaerat.
                         - Aut repudiandae unde omnis tenetur.
                         - Similique dolorem sint blanditiis dolorum temporibus.
-                    - description: Consectetur qui et et nisi voluptas.
+                    - cooldown: Sit sit minima.
+                      description: Consectetur qui et et nisi voluptas.
                       in_use: 3376696754938275303
                       jobs:
                         - Reiciendis voluptas nemo.
                         - Tempora dignissimos doloremque itaque.
+                      last_end_at: "2026-11-26T09:00:00+09:00"
+                      last_start_at: "2026-11-26T09:00:00+09:00"
                       max_concurrent: 4887660103807481350
+                      min_gap: Eius architecto.
                       name: example-api
+                      next_start_at: "2026-11-26T09:00:00+09:00"
+                      queue: backfill
+                      starve_after: Magni repellendus voluptatem est quo.
                       version: Et ea repudiandae quisquam excepturi.
                       waiting:
                         - Molestiae possimus placeat rerum ea quaerat.
@@ -964,25 +1051,39 @@ definitions:
                     - Et in quia voluptatem dolores.
         example:
             groups:
-                - description: Consectetur qui et et nisi voluptas.
+                - cooldown: Sit sit minima.
+                  description: Consectetur qui et et nisi voluptas.
                   in_use: 3376696754938275303
                   jobs:
                     - Reiciendis voluptas nemo.
                     - Tempora dignissimos doloremque itaque.
+                  last_end_at: "2026-11-26T09:00:00+09:00"
+                  last_start_at: "2026-11-26T09:00:00+09:00"
                   max_concurrent: 4887660103807481350
+                  min_gap: Eius architecto.
                   name: example-api
+                  next_start_at: "2026-11-26T09:00:00+09:00"
+                  queue: backfill
+                  starve_after: Magni repellendus voluptatem est quo.
                   version: Et ea repudiandae quisquam excepturi.
                   waiting:
                     - Molestiae possimus placeat rerum ea quaerat.
                     - Aut repudiandae unde omnis tenetur.
                     - Similique dolorem sint blanditiis dolorum temporibus.
-                - description: Consectetur qui et et nisi voluptas.
+                - cooldown: Sit sit minima.
+                  description: Consectetur qui et et nisi voluptas.
                   in_use: 3376696754938275303
                   jobs:
                     - Reiciendis voluptas nemo.
                     - Tempora dignissimos doloremque itaque.
+                  last_end_at: "2026-11-26T09:00:00+09:00"
+                  last_start_at: "2026-11-26T09:00:00+09:00"
                   max_concurrent: 4887660103807481350
+                  min_gap: Eius architecto.
                   name: example-api
+                  next_start_at: "2026-11-26T09:00:00+09:00"
+                  queue: backfill
+                  starve_after: Magni repellendus voluptatem est quo.
                   version: Et ea repudiandae quisquam excepturi.
                   waiting:
                     - Molestiae possimus placeat rerum ea quaerat.
@@ -1056,6 +1157,10 @@ definitions:
                     - command
             last_run:
                 $ref: '#/definitions/Run'
+            max_wait:
+                type: string
+                description: How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit
+                example: 20m
             model:
                 type: string
                 description: 'kind=prompt: claude --model; omit for the default'
@@ -1088,6 +1193,11 @@ definitions:
                 type: string
                 description: 'Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result'
                 example: Ducimus velit minus omnis.
+            queue_deadline:
+                type: string
+                description: When its queued run is skipped for waiting longer than max_wait
+                example: "2026-11-26T09:00:00+09:00"
+                format: date-time
             queue_reason:
                 type: string
                 description: Why its queued run waits, while one does
@@ -1171,6 +1281,7 @@ definitions:
                 started_at: "2026-11-26T09:00:00+09:00"
                 status: success
                 trigger: schedule
+            max_wait: 20m
             model: Rerum est natus reprehenderit et.
             name: daily-report
             next_run_at: "2026-11-26T09:00:00+09:00"
@@ -1179,6 +1290,7 @@ definitions:
                 - "2026-11-26T09:00:00+09:00"
             permission_mode: Expedita est ipsa in ut qui.
             prompt: Ducimus velit minus omnis.
+            queue_deadline: "2026-11-26T09:00:00+09:00"
             queue_reason: 'group example-api: 1 of 1 slots in use'
             schedule:
                 at:
@@ -1291,6 +1403,7 @@ definitions:
                     started_at: "2026-11-26T09:00:00+09:00"
                     status: success
                     trigger: schedule
+                max_wait: 20m
                 model: Rerum est natus reprehenderit et.
                 name: daily-report
                 next_run_at: "2026-11-26T09:00:00+09:00"
@@ -1299,6 +1412,7 @@ definitions:
                     - "2026-11-26T09:00:00+09:00"
                 permission_mode: Expedita est ipsa in ut qui.
                 prompt: Ducimus velit minus omnis.
+                queue_deadline: "2026-11-26T09:00:00+09:00"
                 queue_reason: 'group example-api: 1 of 1 slots in use'
                 schedule:
                     at:
@@ -1413,6 +1527,7 @@ definitions:
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
                         trigger: schedule
+                      max_wait: 20m
                       model: Rerum est natus reprehenderit et.
                       name: daily-report
                       next_run_at: "2026-11-26T09:00:00+09:00"
@@ -1421,6 +1536,7 @@ definitions:
                         - "2026-11-26T09:00:00+09:00"
                       permission_mode: Expedita est ipsa in ut qui.
                       prompt: Ducimus velit minus omnis.
+                      queue_deadline: "2026-11-26T09:00:00+09:00"
                       queue_reason: 'group example-api: 1 of 1 slots in use'
                       schedule:
                         at:
@@ -1469,6 +1585,7 @@ definitions:
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
                         trigger: schedule
+                      max_wait: 20m
                       model: Rerum est natus reprehenderit et.
                       name: daily-report
                       next_run_at: "2026-11-26T09:00:00+09:00"
@@ -1477,6 +1594,7 @@ definitions:
                         - "2026-11-26T09:00:00+09:00"
                       permission_mode: Expedita est ipsa in ut qui.
                       prompt: Ducimus velit minus omnis.
+                      queue_deadline: "2026-11-26T09:00:00+09:00"
                       queue_reason: 'group example-api: 1 of 1 slots in use'
                       schedule:
                         at:
@@ -1559,6 +1677,7 @@ definitions:
                     started_at: "2026-11-26T09:00:00+09:00"
                     status: success
                     trigger: schedule
+                  max_wait: 20m
                   model: Rerum est natus reprehenderit et.
                   name: daily-report
                   next_run_at: "2026-11-26T09:00:00+09:00"
@@ -1567,6 +1686,7 @@ definitions:
                     - "2026-11-26T09:00:00+09:00"
                   permission_mode: Expedita est ipsa in ut qui.
                   prompt: Ducimus velit minus omnis.
+                  queue_deadline: "2026-11-26T09:00:00+09:00"
                   queue_reason: 'group example-api: 1 of 1 slots in use'
                   schedule:
                     at:
@@ -1615,6 +1735,7 @@ definitions:
                     started_at: "2026-11-26T09:00:00+09:00"
                     status: success
                     trigger: schedule
+                  max_wait: 20m
                   model: Rerum est natus reprehenderit et.
                   name: daily-report
                   next_run_at: "2026-11-26T09:00:00+09:00"
@@ -1623,6 +1744,7 @@ definitions:
                     - "2026-11-26T09:00:00+09:00"
                   permission_mode: Expedita est ipsa in ut qui.
                   prompt: Ducimus velit minus omnis.
+                  queue_deadline: "2026-11-26T09:00:00+09:00"
                   queue_reason: 'group example-api: 1 of 1 slots in use'
                   schedule:
                     at:
@@ -1705,6 +1827,10 @@ definitions:
                 enum:
                     - prompt
                     - command
+            max_wait:
+                type: string
+                description: How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit
+                example: 20m
             model:
                 type: string
                 description: 'kind=prompt: claude --model; omit for the default'
@@ -1769,6 +1895,7 @@ definitions:
                 - example-api
                 - example-api
             kind: command
+            max_wait: 20m
             model: Nam earum aut dolores.
             name: daily-report
             paused: true
@@ -1969,6 +2096,49 @@ definitions:
             - temporary
             - timeout
             - fault
+    JobsCreateGroupBadRequestResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: false
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: false
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: false
+        description: Error response result type (default view)
+        example:
+            fault: false
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: false
+            timeout: false
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
     JobsCreateGroupConflictResponseBody:
         title: 'Mediatype identifier: application/vnd.goa.error; view=default'
         type: object
@@ -2016,6 +2186,10 @@ definitions:
         title: JobsCreateGroupRequestBody
         type: object
         properties:
+            cooldown:
+                type: string
+                description: At least this long from the end of a run of the group to the next start, such as 1m; omit for none
+                example: Impedit saepe aut perspiciatis.
             description:
                 type: string
                 description: What the jobs of the group share, such as a server
@@ -2027,15 +2201,35 @@ definitions:
                 example: 2014270284575165593
                 format: int64
                 minimum: 1
+            min_gap:
+                type: string
+                description: At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none
+                example: Ad voluptatum dolorem iste reprehenderit quas.
             name:
                 type: string
                 description: Group name
                 example: example-api
                 pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+            queue:
+                type: string
+                description: 'strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)'
+                default: strict
+                example: strict
+                enum:
+                    - strict
+                    - backfill
+            starve_after:
+                type: string
+                description: 'backfill: a run that waited this long is no longer overtaken, such as 30m; 30m by default'
+                example: Aliquid qui laborum quos.
         example:
+            cooldown: Impedit saepe aut perspiciatis.
             description: Sunt officiis commodi voluptatem et minus voluptates.
             max_concurrent: 2014270284575165593
+            min_gap: Ad voluptatum dolorem iste reprehenderit quas.
             name: example-api
+            queue: strict
+            starve_after: Aliquid qui laborum quos.
         required:
             - name
     JobsDeleteGroupConflictResponseBody:
@@ -2640,6 +2834,49 @@ definitions:
             - temporary
             - timeout
             - fault
+    JobsUpdateGroupBadRequestResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: false
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: false
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: true
+        description: Error response result type (default view)
+        example:
+            fault: false
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: false
+            timeout: true
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
     JobsUpdateGroupConflictResponseBody:
         title: 'Mediatype identifier: application/vnd.goa.error; view=default'
         type: object
@@ -2730,6 +2967,10 @@ definitions:
         title: JobsUpdateGroupRequestBody
         type: object
         properties:
+            cooldown:
+                type: string
+                description: At least this long from the end of a run of the group to the next start, such as 1m; omit for none; empty or 0s to clear
+                example: Ipsum similique cum dolorem quo quibusdam saepe.
             description:
                 type: string
                 description: What the jobs of the group share
@@ -2740,13 +2981,32 @@ definitions:
                 example: 6315227253525713180
                 format: int64
                 minimum: 1
+            min_gap:
+                type: string
+                description: At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none; empty or 0s to clear
+                example: Eos consequatur unde.
+            queue:
+                type: string
+                description: 'strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)'
+                example: strict
+                enum:
+                    - strict
+                    - backfill
+            starve_after:
+                type: string
+                description: 'backfill: a run that waited this long is no longer overtaken, such as 30m'
+                example: Et fugit iusto possimus molestias vel ab.
             version:
                 type: string
                 description: The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read
                 example: Praesentium totam laborum omnis error perferendis.
         example:
+            cooldown: Ipsum similique cum dolorem quo quibusdam saepe.
             description: Quod enim error.
             max_concurrent: 6315227253525713180
+            min_gap: Eos consequatur unde.
+            queue: strict
+            starve_after: Et fugit iusto possimus molestias vel ab.
             version: Praesentium totam laborum omnis error perferendis.
     JobsUpdateNotFoundResponseBody:
         title: 'Mediatype identifier: application/vnd.goa.error; view=default'
@@ -2832,6 +3092,10 @@ definitions:
                     - example-api
                     - example-api
                     - example-api
+            max_wait:
+                type: string
+                description: How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit; empty to clear
+                example: Eum iste ducimus quas incidunt aut.
             model:
                 type: string
                 description: 'kind=prompt: claude --model; omit for the default; empty to clear'
@@ -2891,6 +3155,7 @@ definitions:
                 - example-api
                 - example-api
                 - example-api
+            max_wait: Eum iste ducimus quas incidunt aut.
             model: Facilis maiores qui et ratione ut deleniti.
             permission_mode: Vero suscipit corrupti.
             prompt: Distinctio dolor similique laborum ab.

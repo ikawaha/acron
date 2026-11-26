@@ -78,6 +78,7 @@ var JobTrait = func() {
 	Attribute("model", String, modelDesc)
 	Attribute("groups", ArrayOf(String, groupNameDSL), groupsDesc)
 	Attribute("tags", ArrayOf(String), tagsDesc, func() { Example([]string{"backup", "example"}) })
+	Attribute("max_wait", String, maxWaitDesc, func() { Example("20m") })
 }
 
 // Job is a job as shown to clients.
@@ -96,6 +97,7 @@ var Job = Type("Job", func() {
 	Attribute("queue_reason", String, "Why its queued run waits, while one does", func() {
 		Example("group example-api: 1 of 1 slots in use")
 	})
+	Attribute("queue_deadline", String, "When its queued run is skipped for waiting longer than max_wait", timeDSL)
 	RequiredAttribute("enabled", Boolean, "Whether the job runs on schedule; false while paused")
 	RequiredAttribute("state", String, "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)", stateDSL)
 	Attribute("next_run_at", String, "When the job runs next; absent while paused", timeDSL)
@@ -160,7 +162,14 @@ var Group = Type("Group", func() {
 	RequiredAttribute("name", String, "Group name", groupNameDSL)
 	Attribute("description", String, "What the jobs of the group share, such as a server")
 	RequiredAttribute("max_concurrent", Int, maxConcurrentDesc)
+	Attribute("min_gap", String, minGapDesc)
+	Attribute("cooldown", String, cooldownDesc)
+	RequiredAttribute("queue", String, queueDesc, func() { Enum("strict", "backfill") })
+	RequiredAttribute("starve_after", String, starveAfterDesc)
 	RequiredAttribute("in_use", Int, "Slots taken by the runs running now")
+	Attribute("last_start_at", String, "When a run of the group last started", timeDSL)
+	Attribute("last_end_at", String, "When a run of the group last ended", timeDSL)
+	Attribute("next_start_at", String, "When min_gap and cooldown let the next run start; absent when they do not hold one back", timeDSL)
 	RequiredAttribute("jobs", ArrayOf(String), "Names of the jobs in the group")
 	RequiredAttribute("waiting", ArrayOf(String), "Names of the jobs whose run waits in the queue, in the order they wait")
 	RequiredAttribute("version", String, "Version of the definition of the group; it changes whenever its file changes")
@@ -321,6 +330,7 @@ var _ = Service("jobs", func() {
 			Attribute("groups", ArrayOf(String, groupNameDSL), groupsDesc+". Replaces the list; an empty list takes the job out of all groups")
 			Attribute("weight", Int, weightDesc, func() { Minimum(1) })
 			Attribute("tags", ArrayOf(String), tagsDesc+". Replaces the list; an empty list clears it")
+			Attribute("max_wait", String, maxWaitDesc+"; empty to clear")
 		})
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")
@@ -488,15 +498,24 @@ var _ = Service("jobs", func() {
 				Minimum(1)
 				Default(1)
 			})
+			Attribute("min_gap", String, minGapDesc)
+			Attribute("cooldown", String, cooldownDesc)
+			Attribute("queue", String, queueDesc, func() {
+				Enum("strict", "backfill")
+				Default("strict")
+			})
+			Attribute("starve_after", String, starveAfterDesc+"; 30m by default")
 		})
 		Result(Group)
+		Error("bad_request", ErrorResult, "A duration is malformed or out of range")
 		Error("conflict", ErrorResult, "A group with the name exists")
 		HTTP(func() {
 			POST("/api/groups")
 			Response(StatusCreated)
+			Response("bad_request", StatusBadRequest)
 			Response("conflict", StatusConflict)
 		})
-		Tool("create_group", "Create a group for jobs that share a resource, such as a server, so that at most max_concurrent slots of their runs run at a time; then put jobs in it with their groups", func() {
+		Tool("create_group", "Create a group for jobs that share a resource, such as a server, so that at most max_concurrent slots of their runs run at a time, and optionally with min_gap between starts and cooldown after ends; then put jobs in it with their groups", func() {
 			DestructiveHint(false)
 			OpenWorldHint(false)
 		})
@@ -509,16 +528,22 @@ var _ = Service("jobs", func() {
 			Attribute("version", String, "The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read")
 			Attribute("description", String, "What the jobs of the group share")
 			Attribute("max_concurrent", Int, maxConcurrentDesc, func() { Minimum(1) })
+			Attribute("min_gap", String, minGapDesc+"; empty or 0s to clear")
+			Attribute("cooldown", String, cooldownDesc+"; empty or 0s to clear")
+			Attribute("queue", String, queueDesc, func() { Enum("strict", "backfill") })
+			Attribute("starve_after", String, starveAfterDesc)
 		})
 		Result(Group)
 		Error("not_found", ErrorResult, "No group has the name")
+		Error("bad_request", ErrorResult, "A duration is malformed or out of range")
 		Error("conflict", ErrorResult, "The group changed since the given version was read, or its file changed on disk and was not read yet")
 		HTTP(func() {
 			PATCH("/api/groups/{name}")
 			Response("not_found", StatusNotFound)
+			Response("bad_request", StatusBadRequest)
 			Response("conflict", StatusConflict)
 		})
-		Tool("update_group", "Change a group of jobs, such as its number of slots", func() {
+		Tool("update_group", "Change a group of jobs, such as its number of slots, min_gap, cooldown or queue rule", func() {
 			DestructiveHint(true)
 			IdempotentHint(true)
 			OpenWorldHint(false)

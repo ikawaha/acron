@@ -4,6 +4,7 @@ import (
 	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
+	"github.com/ikawaha/acron/internal/catalog"
 	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/store"
 )
@@ -58,8 +59,18 @@ func (s *Service) toJob(j *store.Job, last *store.Run, ferrs map[string]store.Fi
 			}
 		}
 	}
-	if reason, ok := s.sched.Queued(j.ID); ok && reason != "" {
-		res.QueueReason = &reason
+	if w, ok := s.sched.Queued(j.ID); ok {
+		if text := w.Text(s.lang); text != "" {
+			res.QueueReason = &text
+		}
+		if !w.Deadline.IsZero() {
+			t := formatTime(w.Deadline)
+			res.QueueDeadline = &t
+		}
+	}
+	if j.MaxWait > 0 {
+		v := catalog.FormatDuration(j.MaxWait)
+		res.MaxWait = &v
 	}
 	if last != nil {
 		res.LastRun = s.toRun(last)

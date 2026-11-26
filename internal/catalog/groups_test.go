@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ikawaha/acron/internal/store"
 )
@@ -184,5 +185,56 @@ func TestJobTags(t *testing.T) {
 	}
 	if !strings.Contains(string(b), "tags: [天気, daily]\n") {
 		t.Errorf("file:\n%s", b)
+	}
+}
+
+func TestGroupTiming(t *testing.T) {
+	ctx := context.Background()
+	c, st := newTestCatalog(t)
+	putGroup(t, c, "api", "max_concurrent: 2\nmin_gap: 30s\ncooldown: 1m30s\nqueue: backfill\nstarve_after: 10m\n")
+	mustSync(t, c)
+	g, err := st.GetGroup(ctx, "api")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.MinGap != 30*time.Second || g.Cooldown != 90*time.Second || g.Queue != store.QueueBackfill || g.StarveAfter != 10*time.Minute {
+		t.Errorf("group = %+v", g)
+	}
+	putGroup(t, c, "plain", "max_concurrent: 1\n")
+	mustSync(t, c)
+	if g, _ := st.GetGroup(ctx, "plain"); g.Queue != store.QueueStrict || g.StarveAfter != store.DefaultStarveAfter {
+		t.Errorf("defaults = %+v", g)
+	}
+	for _, tc := range []struct{ content, want string }{
+		{"max_concurrent: 1\nmin_gap: soon\n", "min_gap"},
+		{"max_concurrent: 1\ncooldown: 25h\n", "cooldown"},
+		{"max_concurrent: 1\nqueue: fifo\n", "queue"},
+		{"max_concurrent: 1\nstarve_after: 10s\n", "starve_after"},
+	} {
+		putGroup(t, c, "bad", tc.content)
+		mustSync(t, c)
+		if e := fileError(t, st, "groups/bad"); !strings.Contains(e, tc.want) {
+			t.Errorf("%q: error = %q, want one about %s", tc.content, e, tc.want)
+		}
+	}
+	// The API writes only what is not the default.
+	b, err := encodeValue(groupFileOf(g), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := string(b); s != "max_concurrent: 2\nmin_gap: 30s\ncooldown: 1m30s\nqueue: backfill\nstarve_after: 10m\n" {
+		t.Errorf("file:\n%s", s)
+	}
+
+	// max_wait of a job.
+	put(t, c, "weather", spec(t, "0 13 * * *")+"max_wait: 20m\n")
+	mustSync(t, c)
+	if j := job(t, st, "weather"); j.MaxWait != 20*time.Minute {
+		t.Errorf("max_wait = %v", j.MaxWait)
+	}
+	put(t, c, "bad-wait", spec(t, "0 13 * * *")+"max_wait: 10s\n")
+	mustSync(t, c)
+	if e := fileError(t, st, "bad-wait"); !strings.Contains(e, "max_wait") {
+		t.Errorf("error = %q", e)
 	}
 }

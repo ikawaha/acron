@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
 	"github.com/ikawaha/acron/internal/catalog"
@@ -51,7 +52,13 @@ func (s *Service) GetGroup(ctx context.Context, p *genjobs.GetGroupPayload) (*ge
 
 // CreateGroup creates a group of jobs.
 func (s *Service) CreateGroup(ctx context.Context, p *genjobs.CreateGroupPayload) (*genjobs.Group, error) {
-	g := &store.Group{Name: p.Name, Description: deref(p.Description), MaxConcurrent: p.MaxConcurrent}
+	g := &store.Group{Name: p.Name, Description: deref(p.Description), MaxConcurrent: p.MaxConcurrent, Queue: p.Queue}
+	if err := setDurations(g, p.MinGap, p.Cooldown, p.StarveAfter); err != nil {
+		return nil, genjobs.MakeBadRequest(err)
+	}
+	if err := catalog.ValidGroup(g); err != nil {
+		return nil, genjobs.MakeBadRequest(err)
+	}
 	if err := s.catalog.CreateGroup(ctx, g); errors.Is(err, catalog.ErrExists) {
 		return nil, genjobs.MakeConflict(fmt.Errorf("a group named %q exists, or a file %s", p.Name, s.catalog.GroupPath(p.Name)))
 	} else if err != nil {
@@ -67,8 +74,15 @@ func (s *Service) UpdateGroup(ctx context.Context, p *genjobs.UpdateGroupPayload
 		return nil, err
 	}
 	set(&g.Description, p.Description)
+	set(&g.Queue, p.Queue)
 	if p.MaxConcurrent != nil {
 		g.MaxConcurrent = *p.MaxConcurrent
+	}
+	if err := setDurations(g, p.MinGap, p.Cooldown, p.StarveAfter); err != nil {
+		return nil, genjobs.MakeBadRequest(err)
+	}
+	if err := catalog.ValidGroup(g); err != nil {
+		return nil, genjobs.MakeBadRequest(err)
 	}
 	switch err := s.catalog.UpdateGroup(ctx, g, deref(p.Version)); {
 	case errors.Is(err, catalog.ErrNoGroup):
@@ -95,6 +109,25 @@ func (s *Service) DeleteGroup(ctx context.Context, p *genjobs.DeleteGroupPayload
 	}
 }
 
+// setDurations sets the durations of a group that are given.
+func setDurations(g *store.Group, minGap, cooldown, starveAfter *string) error {
+	for _, f := range []struct {
+		name string
+		v    *string
+		dst  *time.Duration
+	}{{"min_gap", minGap, &g.MinGap}, {"cooldown", cooldown, &g.Cooldown}, {"starve_after", starveAfter, &g.StarveAfter}} {
+		if f.v == nil {
+			continue
+		}
+		d, err := catalog.ParseDuration(f.name, *f.v)
+		if err != nil {
+			return err
+		}
+		*f.dst = d
+	}
+	return nil
+}
+
 func (s *Service) group(ctx context.Context, name string) (*store.Group, error) {
 	g, err := s.store.GetGroup(ctx, name)
 	if errors.Is(err, store.ErrNotFound) {
@@ -108,6 +141,8 @@ type groupView struct {
 	jobs    map[string][]string // group -> its jobs, by name
 	waiting map[string][]string // group -> the jobs whose run waits, in the order of the queue
 	usage   map[string]int      // group -> slots in use
+	act     map[string]store.GroupActivity
+	now     time.Time
 }
 
 func (s *Service) groupView(ctx context.Context) (*groupView, error) {
@@ -119,7 +154,8 @@ func (s *Service) groupView(ctx context.Context) (*groupView, error) {
 	if err != nil {
 		return nil, err
 	}
-	v := &groupView{jobs: map[string][]string{}, waiting: map[string][]string{}, usage: s.sched.Usage()}
+	v := &groupView{jobs: map[string][]string{}, waiting: map[string][]string{}, usage: s.sched.Usage(),
+		act: s.sched.Activity(), now: s.now()}
 	byID := map[int64]*store.Job{}
 	for _, j := range jobs {
 		byID[j.ID] = j
@@ -138,15 +174,46 @@ func (s *Service) groupView(ctx context.Context) (*groupView, error) {
 }
 
 func (v *groupView) group(g *store.Group) *genjobs.Group {
-	return &genjobs.Group{
+	res := &genjobs.Group{
 		Name:          g.Name,
 		Description:   optional(g.Description),
 		MaxConcurrent: g.MaxConcurrent,
+		Queue:         g.Queue,
+		StarveAfter:   catalog.FormatDuration(g.StarveAfter),
 		InUse:         v.usage[g.Name],
 		Jobs:          nonNilStrings(v.jobs[g.Name]),
 		Waiting:       nonNilStrings(v.waiting[g.Name]),
 		Version:       g.FileHash,
 	}
+	if g.MinGap > 0 {
+		d := catalog.FormatDuration(g.MinGap)
+		res.MinGap = &d
+	}
+	if g.Cooldown > 0 {
+		d := catalog.FormatDuration(g.Cooldown)
+		res.Cooldown = &d
+	}
+	a := v.act[g.Name]
+	if !a.LastStart.IsZero() {
+		t := formatTime(a.LastStart)
+		res.LastStartAt = &t
+	}
+	if !a.LastEnd.IsZero() {
+		t := formatTime(a.LastEnd)
+		res.LastEndAt = &t
+	}
+	var next time.Time
+	if g.MinGap > 0 && !a.LastStart.IsZero() {
+		next = a.LastStart.Add(g.MinGap)
+	}
+	if g.Cooldown > 0 && !a.LastEnd.IsZero() && a.LastEnd.Add(g.Cooldown).After(next) {
+		next = a.LastEnd.Add(g.Cooldown)
+	}
+	if next.After(v.now) {
+		t := formatTime(next)
+		res.NextStartAt = &t
+	}
+	return res
 }
 
 func nonNilStrings(s []string) []string {

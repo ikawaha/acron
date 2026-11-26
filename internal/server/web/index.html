@@ -290,12 +290,18 @@ function groupedRows(list, row) {
   }).join("");
 }
 
+// groupRules tells the rules of a group in a few words.
+function groupRules(g) {
+  return [g.queue === "backfill" ? `追い越しあり（${g.starve_after} 待てば止める）` : "追い越しなし",
+    g.min_gap && `起動の間隔 ${g.min_gap}`, g.cooldown && `終了後 ${g.cooldown}`].filter(Boolean).join(" · ");
+}
+
 function renderGroups() {
   const gs = groups.groups || [], undef = groups.undefined || [];
   if (!gs.length && !undef.length) return "";
   const rows = gs.map(g => `<tr data-group="${esc(g.name)}" title="このグループのジョブだけを表示">
-      <td><div class="name">${esc(g.name)}</div>${g.description ? `<div class="desc">${esc(g.description)}</div>` : ""}</td>
-      <td class="nowrap">${g.in_use} / ${g.max_concurrent}</td>
+      <td><div class="name">${esc(g.name)}</div>${g.description ? `<div class="desc">${esc(g.description)}</div>` : ""}<div class="desc">${esc(groupRules(g))}</div></td>
+      <td class="nowrap">${g.in_use} / ${g.max_concurrent}${g.next_start_at ? `<div class="desc">次の起動 ${fmtTime(g.next_start_at)} 以降</div>` : ""}</td>
       <td>${g.jobs.length ? g.jobs.map(esc).join(", ") : '<span class="muted">—</span>'}</td>
       <td>${g.waiting.length ? `<span class="queue-reason">${g.waiting.map(esc).join(", ")}</span>` : '<span class="muted">—</span>'}</td>
     </tr>`).join("");
@@ -422,7 +428,8 @@ function renderDetail() {
       <dt>次回</dt><dd>${j.next_run_at ? `${fmtTime(j.next_run_at)}（${rel(j.next_run_at)}）` : "—"}${(j.next_runs || []).length > 1 ? `<div class="desc">その後: ${j.next_runs.slice(1).map(fmtTime).join("、")}</div>` : ""}</dd>
       <dt>作業ディレクトリ</dt><dd class="mono">${esc(j.workdir)}</dd>
       ${j.kind === "prompt" ? `<dt>allowedTools</dt><dd class="mono">${esc((j.allowed_tools || []).join(", ") || "—")}</dd>` : ""}
-      ${j.queue_reason ? `<dt>待機中</dt><dd class="queue-reason">${esc(j.queue_reason)}</dd>` : ""}
+      ${j.queue_reason ? `<dt>待機中</dt><dd class="queue-reason">${esc(j.queue_reason)}${j.queue_deadline ? `<div class="desc">${fmtTime(j.queue_deadline)} までに起動しなければスキップ（max_wait）</div>` : ""}</dd>` : ""}
+      ${j.max_wait ? `<dt>待ちの上限</dt><dd>${esc(j.max_wait)}</dd>` : ""}
       ${j.tags?.length ? `<dt>タグ</dt><dd>${tagsOf(j)}</dd>` : ""}
       <dt>グループ</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? `（枠 ${j.weight}）` : ""}` : "—"}</dd>
       <dt>タイムアウト</dt><dd>${j.timeout_minutes}分</dd>
@@ -492,6 +499,7 @@ function renderEdit() {
       <div class="row">
         <label>グループ（カンマ区切り）<input type="text" name="groups" value="${esc((j.groups || []).join(", "))}" placeholder="example-api"></label>
         <label>使う枠の数<input type="number" name="weight" min="1" value="${j.weight || 1}"></label>
+        <label>待ちの上限（20m など。空で上限なし）<input type="text" name="max_wait" value="${esc(j.max_wait)}" placeholder="20m"></label>
       </div>
       ${e.error ? `<div class="error" role="alert">${esc(e.error)}</div>` : ""}
       <div class="actions">
@@ -564,6 +572,7 @@ function bindEdit() {
       groups: f.elements.groups.value.split(/[,\s]+/).map(x => x.trim()).filter(Boolean),
       tags: f.elements.tags.value.split(/[,\s]+/).map(x => x.trim()).filter(Boolean),
       weight: Number(f.elements.weight.value) || 1,
+      max_wait: f.elements.max_wait.value.trim(),
     };
     body[j.kind === "prompt" ? "prompt" : "command"] = f.elements.body.value;
     if (j.kind === "prompt") {

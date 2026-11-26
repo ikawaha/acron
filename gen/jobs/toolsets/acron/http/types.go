@@ -28,6 +28,19 @@ type (
 		// Number of slots of the group: the runs of its jobs that run at a time take
 		// at most this many
 		MaxConcurrent *int `json:"max_concurrent,omitempty"`
+		// At least this long from a start of a run of the group to the next start,
+		// such as 30s or 2m; omit for none
+		MinGap *string `json:"min_gap,omitempty"`
+		// At least this long from the end of a run of the group to the next start,
+		// such as 1m; omit for none
+		Cooldown *string `json:"cooldown,omitempty"`
+		// strict: a run waiting for the group keeps the later runs of the group
+		// waiting; backfill: later runs take free slots meanwhile, until the waiting
+		// one waited starve_after (or half its max_wait)
+		Queue *string `json:"queue,omitempty"`
+		// backfill: a run that waited this long is no longer overtaken, such as 30m;
+		// 30m by default
+		StarveAfter *string `json:"starve_after,omitempty"`
 	}
 	// CreateGroupResultTransport is the internal JSON transport type for CreateGroupResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -41,8 +54,27 @@ type (
 		// Number of slots of the group: the runs of its jobs that run at a time take
 		// at most this many
 		MaxConcurrent *int `json:"max_concurrent"`
+		// At least this long from a start of a run of the group to the next start,
+		// such as 30s or 2m; omit for none
+		MinGap *string `json:"min_gap,omitempty"`
+		// At least this long from the end of a run of the group to the next start,
+		// such as 1m; omit for none
+		Cooldown *string `json:"cooldown,omitempty"`
+		// strict: a run waiting for the group keeps the later runs of the group
+		// waiting; backfill: later runs take free slots meanwhile, until the waiting
+		// one waited starve_after (or half its max_wait)
+		Queue *string `json:"queue"`
+		// backfill: a run that waited this long is no longer overtaken, such as 30m
+		StarveAfter *string `json:"starve_after"`
 		// Slots taken by the runs running now
 		InUse *int `json:"in_use"`
+		// When a run of the group last started
+		LastStartAt *string `json:"last_start_at,omitempty"`
+		// When a run of the group last ended
+		LastEndAt *string `json:"last_end_at,omitempty"`
+		// When min_gap and cooldown let the next run start; absent when they do not
+		// hold one back
+		NextStartAt *string `json:"next_start_at,omitempty"`
 		// Names of the jobs in the group
 		Jobs []string `json:"jobs"`
 		// Names of the jobs whose run waits in the queue, in the order they wait
@@ -90,6 +122,10 @@ type (
 		// characters of any script, without spaces or commas. They do not change how
 		// the job runs
 		Tags []string `json:"tags,omitempty"`
+		// How long a run may wait for the slots of its groups, such as 20m; past it,
+		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+		// for no limit
+		MaxWait *string `json:"max_wait,omitempty"`
 		// Stop the run after this many minutes
 		TimeoutMinutes *int `json:"timeout_minutes,omitempty"`
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -140,6 +176,10 @@ type (
 		// characters of any script, without spaces or commas. They do not change how
 		// the job runs
 		Tags []string `json:"tags,omitempty"`
+		// How long a run may wait for the slots of its groups, such as 20m; past it,
+		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+		// for no limit
+		MaxWait *string `json:"max_wait,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -156,6 +196,8 @@ type (
 		Weight *int `json:"weight"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
+		// When its queued run is skipped for waiting longer than max_wait
+		QueueDeadline *string `json:"queue_deadline,omitempty"`
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -215,8 +257,27 @@ type (
 		// Number of slots of the group: the runs of its jobs that run at a time take
 		// at most this many
 		MaxConcurrent *int `json:"max_concurrent"`
+		// At least this long from a start of a run of the group to the next start,
+		// such as 30s or 2m; omit for none
+		MinGap *string `json:"min_gap,omitempty"`
+		// At least this long from the end of a run of the group to the next start,
+		// such as 1m; omit for none
+		Cooldown *string `json:"cooldown,omitempty"`
+		// strict: a run waiting for the group keeps the later runs of the group
+		// waiting; backfill: later runs take free slots meanwhile, until the waiting
+		// one waited starve_after (or half its max_wait)
+		Queue *string `json:"queue"`
+		// backfill: a run that waited this long is no longer overtaken, such as 30m
+		StarveAfter *string `json:"starve_after"`
 		// Slots taken by the runs running now
 		InUse *int `json:"in_use"`
+		// When a run of the group last started
+		LastStartAt *string `json:"last_start_at,omitempty"`
+		// When a run of the group last ended
+		LastEndAt *string `json:"last_end_at,omitempty"`
+		// When min_gap and cooldown let the next run start; absent when they do not
+		// hold one back
+		NextStartAt *string `json:"next_start_at,omitempty"`
 		// Names of the jobs in the group
 		Jobs []string `json:"jobs"`
 		// Names of the jobs whose run waits in the queue, in the order they wait
@@ -376,6 +437,10 @@ type (
 		// characters of any script, without spaces or commas. They do not change how
 		// the job runs
 		Tags []string `json:"tags,omitempty"`
+		// How long a run may wait for the slots of its groups, such as 20m; past it,
+		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+		// for no limit
+		MaxWait *string `json:"max_wait,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -392,6 +457,8 @@ type (
 		Weight *int `json:"weight"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
+		// When its queued run is skipped for waiting longer than max_wait
+		QueueDeadline *string `json:"queue_deadline,omitempty"`
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -463,6 +530,10 @@ type (
 		// characters of any script, without spaces or commas. They do not change how
 		// the job runs
 		Tags []string `json:"tags,omitempty"`
+		// How long a run may wait for the slots of its groups, such as 20m; past it,
+		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+		// for no limit
+		MaxWait *string `json:"max_wait,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -479,6 +550,8 @@ type (
 		Weight *int `json:"weight"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
+		// When its queued run is skipped for waiting longer than max_wait
+		QueueDeadline *string `json:"queue_deadline,omitempty"`
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -556,6 +629,18 @@ type (
 		// Number of slots of the group: the runs of its jobs that run at a time take
 		// at most this many
 		MaxConcurrent *int `json:"max_concurrent,omitempty"`
+		// At least this long from a start of a run of the group to the next start,
+		// such as 30s or 2m; omit for none; empty or 0s to clear
+		MinGap *string `json:"min_gap,omitempty"`
+		// At least this long from the end of a run of the group to the next start,
+		// such as 1m; omit for none; empty or 0s to clear
+		Cooldown *string `json:"cooldown,omitempty"`
+		// strict: a run waiting for the group keeps the later runs of the group
+		// waiting; backfill: later runs take free slots meanwhile, until the waiting
+		// one waited starve_after (or half its max_wait)
+		Queue *string `json:"queue,omitempty"`
+		// backfill: a run that waited this long is no longer overtaken, such as 30m
+		StarveAfter *string `json:"starve_after,omitempty"`
 	}
 	// UpdateGroupResultTransport is the internal JSON transport type for UpdateGroupResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -569,8 +654,27 @@ type (
 		// Number of slots of the group: the runs of its jobs that run at a time take
 		// at most this many
 		MaxConcurrent *int `json:"max_concurrent"`
+		// At least this long from a start of a run of the group to the next start,
+		// such as 30s or 2m; omit for none
+		MinGap *string `json:"min_gap,omitempty"`
+		// At least this long from the end of a run of the group to the next start,
+		// such as 1m; omit for none
+		Cooldown *string `json:"cooldown,omitempty"`
+		// strict: a run waiting for the group keeps the later runs of the group
+		// waiting; backfill: later runs take free slots meanwhile, until the waiting
+		// one waited starve_after (or half its max_wait)
+		Queue *string `json:"queue"`
+		// backfill: a run that waited this long is no longer overtaken, such as 30m
+		StarveAfter *string `json:"starve_after"`
 		// Slots taken by the runs running now
 		InUse *int `json:"in_use"`
+		// When a run of the group last started
+		LastStartAt *string `json:"last_start_at,omitempty"`
+		// When a run of the group last ended
+		LastEndAt *string `json:"last_end_at,omitempty"`
+		// When min_gap and cooldown let the next run start; absent when they do not
+		// hold one back
+		NextStartAt *string `json:"next_start_at,omitempty"`
 		// Names of the jobs in the group
 		Jobs []string `json:"jobs"`
 		// Names of the jobs whose run waits in the queue, in the order they wait
@@ -628,6 +732,10 @@ type (
 		// characters of any script, without spaces or commas. They do not change how
 		// the job runs. Replaces the list; an empty list clears it
 		Tags []string `json:"tags,omitempty"`
+		// How long a run may wait for the slots of its groups, such as 20m; past it,
+		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+		// for no limit; empty to clear
+		MaxWait *string `json:"max_wait,omitempty"`
 	}
 	// UpdateJobResultTransport is the internal JSON transport type for UpdateJobResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -669,6 +777,10 @@ type (
 		// characters of any script, without spaces or commas. They do not change how
 		// the job runs
 		Tags []string `json:"tags,omitempty"`
+		// How long a run may wait for the slots of its groups, such as 20m; past it,
+		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+		// for no limit
+		MaxWait *string `json:"max_wait,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -685,6 +797,8 @@ type (
 		Weight *int `json:"weight"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
+		// When its queued run is skipped for waiting longer than max_wait
+		QueueDeadline *string `json:"queue_deadline,omitempty"`
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -734,8 +848,27 @@ type (
 		// Number of slots of the group: the runs of its jobs that run at a time take
 		// at most this many
 		MaxConcurrent *int `json:"max_concurrent"`
+		// At least this long from a start of a run of the group to the next start,
+		// such as 30s or 2m; omit for none
+		MinGap *string `json:"min_gap,omitempty"`
+		// At least this long from the end of a run of the group to the next start,
+		// such as 1m; omit for none
+		Cooldown *string `json:"cooldown,omitempty"`
+		// strict: a run waiting for the group keeps the later runs of the group
+		// waiting; backfill: later runs take free slots meanwhile, until the waiting
+		// one waited starve_after (or half its max_wait)
+		Queue *string `json:"queue"`
+		// backfill: a run that waited this long is no longer overtaken, such as 30m
+		StarveAfter *string `json:"starve_after"`
 		// Slots taken by the runs running now
 		InUse *int `json:"in_use"`
+		// When a run of the group last started
+		LastStartAt *string `json:"last_start_at,omitempty"`
+		// When a run of the group last ended
+		LastEndAt *string `json:"last_end_at,omitempty"`
+		// When min_gap and cooldown let the next run start; absent when they do not
+		// hold one back
+		NextStartAt *string `json:"next_start_at,omitempty"`
 		// Names of the jobs in the group
 		Jobs []string `json:"jobs"`
 		// Names of the jobs whose run waits in the queue, in the order they wait
@@ -783,6 +916,10 @@ type (
 		// characters of any script, without spaces or commas. They do not change how
 		// the job runs
 		Tags []string `json:"tags,omitempty"`
+		// How long a run may wait for the slots of its groups, such as 20m; past it,
+		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+		// for no limit
+		MaxWait *string `json:"max_wait,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -799,6 +936,8 @@ type (
 		Weight *int `json:"weight"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
+		// When its queued run is skipped for waiting longer than max_wait
+		QueueDeadline *string `json:"queue_deadline,omitempty"`
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
 		// Summary for the dashboard: running (now), queued (a run waits for slots of

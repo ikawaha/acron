@@ -102,6 +102,10 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		Weight:         p.Weight,
 		Enabled:        !p.Paused,
 	}
+	var err error
+	if j.MaxWait, err = catalog.ParseDuration("max_wait", deref(p.MaxWait)); err != nil {
+		return nil, genjobs.MakeBadRequest(err)
+	}
 	if err := catalog.Validate(j); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
 	}
@@ -158,6 +162,11 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	}
 	if p.Tags != nil {
 		j.Tags = p.Tags
+	}
+	if p.MaxWait != nil {
+		if j.MaxWait, err = catalog.ParseDuration("max_wait", *p.MaxWait); err != nil {
+			return nil, genjobs.MakeBadRequest(err)
+		}
 	}
 	if err := catalog.Validate(j); err != nil {
 		return nil, genjobs.MakeBadRequest(err)

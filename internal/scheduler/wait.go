@@ -1,0 +1,64 @@
+package scheduler
+
+import (
+	"fmt"
+	"time"
+)
+
+// Kinds of Wait: why a queued run does not start.
+const (
+	WaitRunning   = "running"   // the job is running, started by hand with force
+	WaitUndefined = "undefined" // a group of the job is not defined
+	WaitTooHeavy  = "too_heavy" // the job takes more slots than a group has
+	WaitBehind    = "behind"    // an earlier run waits for a group, and is not overtaken
+	WaitSlots     = "slots"     // a group has no free slots
+	WaitMinGap    = "min_gap"   // the min_gap of a group since its last start is not over
+	WaitCooldown  = "cooldown"  // the cooldown of a group since its last end is not over
+)
+
+// Wait tells why a queued run waits. Its Kind is empty while the run is
+// queued but not looked at yet.
+type Wait struct {
+	Kind     string
+	Group    string
+	Used     int       // slots: in use
+	Max      int       // slots, too_heavy: the slots of the group
+	Weight   int       // too_heavy: the slots the job takes
+	Until    time.Time // min_gap, cooldown: when it is over
+	Deadline time.Time // when the run is dropped for waiting longer than max_wait; zero for none
+}
+
+// Text tells the reason in words, in lang ("ja" or "en"; others are taken
+// as "en"). It is empty for a Wait of no Kind.
+func (w Wait) Text(lang string) string {
+	ja := lang == "ja"
+	pick := func(j, e string) string {
+		if ja {
+			return j
+		}
+		return e
+	}
+	until := w.Until.Local().Format("15:04:05")
+	switch w.Kind {
+	case WaitRunning:
+		return pick("ジョブが実行中です", "the job is running")
+	case WaitUndefined:
+		return pick(fmt.Sprintf("グループ %s が定義されていません", w.Group), fmt.Sprintf("group %s is not defined", w.Group))
+	case WaitTooHeavy:
+		return pick(fmt.Sprintf("ジョブは枠を %d 使いますが、グループ %s の枠は %d です", w.Weight, w.Group, w.Max),
+			fmt.Sprintf("the job takes %d slots, but group %s has %d", w.Weight, w.Group, w.Max))
+	case WaitBehind:
+		return pick(fmt.Sprintf("先に待っている実行がグループ %s の枠を待っています", w.Group),
+			fmt.Sprintf("an earlier run waits for group %s", w.Group))
+	case WaitSlots:
+		return pick(fmt.Sprintf("グループ %s: 枠 %d / %d 使用中", w.Group, w.Used, w.Max),
+			fmt.Sprintf("group %s: %d of %d slots in use", w.Group, w.Used, w.Max))
+	case WaitMinGap:
+		return pick(fmt.Sprintf("グループ %s: 起動の間隔（min_gap）が %s まで空いていません", w.Group, until),
+			fmt.Sprintf("group %s: min_gap until %s", w.Group, until))
+	case WaitCooldown:
+		return pick(fmt.Sprintf("グループ %s: 終了後の間隔（cooldown）が %s まで空いていません", w.Group, until),
+			fmt.Sprintf("group %s: cooldown until %s", w.Group, until))
+	}
+	return ""
+}

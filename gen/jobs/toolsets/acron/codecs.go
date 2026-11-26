@@ -620,6 +620,26 @@ var createGroupPayloadFields = []tools.FieldMetadata{
 		JSONType:    "integer",
 		Description: "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("min_gap")},
+		JSONType:    "string",
+		Description: "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("cooldown")},
+		JSONType:    "string",
+		Description: "At least this long from the end of a run of the group to the next start, such as 1m; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue")},
+		JSONType:    "string",
+		Description: "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("starve_after")},
+		JSONType:    "string",
+		Description: "backfill: a run that waited this long is no longer overtaken, such as 30m; 30m by default",
+	},
 }
 var createGroupResultFields = []tools.FieldMetadata{
 	{
@@ -641,9 +661,44 @@ var createGroupResultFields = []tools.FieldMetadata{
 		Description: "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("min_gap")},
+		JSONType:    "string",
+		Description: "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("cooldown")},
+		JSONType:    "string",
+		Description: "At least this long from the end of a run of the group to the next start, such as 1m; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue")},
+		JSONType:    "string",
+		Description: "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("starve_after")},
+		JSONType:    "string",
+		Description: "backfill: a run that waited this long is no longer overtaken, such as 30m",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("in_use")},
 		JSONType:    "integer",
 		Description: "Slots taken by the runs running now",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_start_at")},
+		JSONType:    "string",
+		Description: "When a run of the group last started",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_end_at")},
+		JSONType:    "string",
+		Description: "When a run of the group last ended",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("next_start_at")},
+		JSONType:    "string",
+		Description: "When min_gap and cooldown let the next run start; absent when they do not hold one back",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs")},
@@ -796,6 +851,11 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("max_wait")},
+		JSONType:    "string",
+		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("timeout_minutes")},
 		JSONType:    "integer",
 		Description: "Stop the run after this many minutes",
@@ -941,6 +1001,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("max_wait")},
+		JSONType:    "string",
+		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -979,6 +1044,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
+		JSONType:    "string",
+		Description: "When its queued run is skipped for waiting longer than max_wait",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("enabled")},
@@ -1116,9 +1186,44 @@ var getGroupResultFields = []tools.FieldMetadata{
 		Description: "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("min_gap")},
+		JSONType:    "string",
+		Description: "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("cooldown")},
+		JSONType:    "string",
+		Description: "At least this long from the end of a run of the group to the next start, such as 1m; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue")},
+		JSONType:    "string",
+		Description: "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("starve_after")},
+		JSONType:    "string",
+		Description: "backfill: a run that waited this long is no longer overtaken, such as 30m",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("in_use")},
 		JSONType:    "integer",
 		Description: "Slots taken by the runs running now",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_start_at")},
+		JSONType:    "string",
+		Description: "When a run of the group last started",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_end_at")},
+		JSONType:    "string",
+		Description: "When a run of the group last ended",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("next_start_at")},
+		JSONType:    "string",
+		Description: "When min_gap and cooldown let the next run start; absent when they do not hold one back",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs")},
@@ -1291,6 +1396,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("max_wait")},
+		JSONType:    "string",
+		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -1329,6 +1439,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_deadline")},
+		JSONType:    "string",
+		Description: "When its queued run is skipped for waiting longer than max_wait",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("enabled")},
@@ -1596,9 +1711,44 @@ var listGroupsResultFields = []tools.FieldMetadata{
 		Description: "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("min_gap")},
+		JSONType:    "string",
+		Description: "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("cooldown")},
+		JSONType:    "string",
+		Description: "At least this long from the end of a run of the group to the next start, such as 1m; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("queue")},
+		JSONType:    "string",
+		Description: "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("starve_after")},
+		JSONType:    "string",
+		Description: "backfill: a run that waited this long is no longer overtaken, such as 30m",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("in_use")},
 		JSONType:    "integer",
 		Description: "Slots taken by the runs running now",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("last_start_at")},
+		JSONType:    "string",
+		Description: "When a run of the group last started",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("last_end_at")},
+		JSONType:    "string",
+		Description: "When a run of the group last ended",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("next_start_at")},
+		JSONType:    "string",
+		Description: "When min_gap and cooldown let the next run start; absent when they do not hold one back",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("jobs")},
@@ -1821,6 +1971,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("max_wait")},
+		JSONType:    "string",
+		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -1859,6 +2014,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_deadline")},
+		JSONType:    "string",
+		Description: "When its queued run is skipped for waiting longer than max_wait",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("enabled")},
@@ -2176,6 +2336,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("max_wait")},
+		JSONType:    "string",
+		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -2214,6 +2379,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
+		JSONType:    "string",
+		Description: "When its queued run is skipped for waiting longer than max_wait",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("enabled")},
@@ -2436,6 +2606,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("max_wait")},
+		JSONType:    "string",
+		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -2474,6 +2649,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
+		JSONType:    "string",
+		Description: "When its queued run is skipped for waiting longer than max_wait",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("enabled")},
@@ -2650,6 +2830,26 @@ var updateGroupPayloadFields = []tools.FieldMetadata{
 		JSONType:    "integer",
 		Description: "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("min_gap")},
+		JSONType:    "string",
+		Description: "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none; empty or 0s to clear",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("cooldown")},
+		JSONType:    "string",
+		Description: "At least this long from the end of a run of the group to the next start, such as 1m; omit for none; empty or 0s to clear",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue")},
+		JSONType:    "string",
+		Description: "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("starve_after")},
+		JSONType:    "string",
+		Description: "backfill: a run that waited this long is no longer overtaken, such as 30m",
+	},
 }
 var updateGroupResultFields = []tools.FieldMetadata{
 	{
@@ -2671,9 +2871,44 @@ var updateGroupResultFields = []tools.FieldMetadata{
 		Description: "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("min_gap")},
+		JSONType:    "string",
+		Description: "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("cooldown")},
+		JSONType:    "string",
+		Description: "At least this long from the end of a run of the group to the next start, such as 1m; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue")},
+		JSONType:    "string",
+		Description: "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("starve_after")},
+		JSONType:    "string",
+		Description: "backfill: a run that waited this long is no longer overtaken, such as 30m",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("in_use")},
 		JSONType:    "integer",
 		Description: "Slots taken by the runs running now",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_start_at")},
+		JSONType:    "string",
+		Description: "When a run of the group last started",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_end_at")},
+		JSONType:    "string",
+		Description: "When a run of the group last ended",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("next_start_at")},
+		JSONType:    "string",
+		Description: "When min_gap and cooldown let the next run start; absent when they do not hold one back",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs")},
@@ -2840,6 +3075,11 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		JSONType:    "string",
 		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs. Replaces the list; an empty list clears it",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("max_wait")},
+		JSONType:    "string",
+		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit; empty to clear",
+	},
 }
 var updateJobResultFields = []tools.FieldMetadata{
 	{
@@ -2966,6 +3206,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("max_wait")},
+		JSONType:    "string",
+		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -3004,6 +3249,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
+		JSONType:    "string",
+		Description: "When its queued run is skipped for waiting longer than max_wait",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("enabled")},
@@ -4455,6 +4705,10 @@ func MarshalCreateGroupPayload(v *CreateGroupPayload) ([]byte, error) {
 		Name:          &in.Name,
 		Description:   in.Description,
 		MaxConcurrent: &in.MaxConcurrent,
+		MinGap:        in.MinGap,
+		Cooldown:      in.Cooldown,
+		Queue:         &in.Queue,
+		StarveAfter:   in.StarveAfter,
 	}
 	return json.Marshal(out)
 }
@@ -4482,12 +4736,21 @@ func UnmarshalCreateGroupPayload(data []byte) (*CreateGroupPayload, error) {
 	out = &CreateGroupPayload{
 		Name:        *in.Name,
 		Description: in.Description,
+		MinGap:      in.MinGap,
+		Cooldown:    in.Cooldown,
+		StarveAfter: in.StarveAfter,
 	}
 	if in.MaxConcurrent != nil {
 		out.MaxConcurrent = *in.MaxConcurrent
 	}
+	if in.Queue != nil {
+		out.Queue = *in.Queue
+	}
 	if in.MaxConcurrent == nil {
 		out.MaxConcurrent = 1
+	}
+	if in.Queue == nil {
+		out.Queue = "strict"
 	}
 	return out, nil
 }
@@ -4504,7 +4767,14 @@ func MarshalCreateGroupResult(v *CreateGroupResult) ([]byte, error) {
 		Name:          &in.Name,
 		Description:   in.Description,
 		MaxConcurrent: &in.MaxConcurrent,
+		MinGap:        in.MinGap,
+		Cooldown:      in.Cooldown,
+		Queue:         &in.Queue,
+		StarveAfter:   &in.StarveAfter,
 		InUse:         &in.InUse,
+		LastStartAt:   in.LastStartAt,
+		LastEndAt:     in.LastEndAt,
+		NextStartAt:   in.NextStartAt,
 		Version:       &in.Version,
 	}
 	out.Jobs = make([]string, len(in.Jobs))
@@ -4542,7 +4812,14 @@ func UnmarshalCreateGroupResult(data []byte) (*CreateGroupResult, error) {
 		Name:          *in.Name,
 		Description:   in.Description,
 		MaxConcurrent: *in.MaxConcurrent,
+		MinGap:        in.MinGap,
+		Cooldown:      in.Cooldown,
+		Queue:         *in.Queue,
+		StarveAfter:   *in.StarveAfter,
 		InUse:         *in.InUse,
+		LastStartAt:   in.LastStartAt,
+		LastEndAt:     in.LastEndAt,
+		NextStartAt:   in.NextStartAt,
 		Version:       *in.Version,
 	}
 	out.Jobs = make([]string, len(in.Jobs))
@@ -4573,6 +4850,7 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 		Workdir:        &in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		MaxWait:        in.MaxWait,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
 		Weight:         &in.Weight,
@@ -4629,6 +4907,7 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 		Workdir:        *in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		MaxWait:        in.MaxWait,
 	}
 	if in.TimeoutMinutes != nil {
 		out.TimeoutMinutes = *in.TimeoutMinutes
@@ -4693,12 +4972,14 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		Workdir:        &in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		MaxWait:        in.MaxWait,
 		ScheduleText:   &in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
 		Weight:         &in.Weight,
 		QueueReason:    in.QueueReason,
+		QueueDeadline:  in.QueueDeadline,
 		Enabled:        &in.Enabled,
 		State:          &in.State,
 		NextRunAt:      in.NextRunAt,
@@ -4767,12 +5048,14 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		Workdir:        *in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		MaxWait:        in.MaxWait,
 		ScheduleText:   *in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
 		CatchUp:        *in.CatchUp,
 		Weight:         *in.Weight,
 		QueueReason:    in.QueueReason,
+		QueueDeadline:  in.QueueDeadline,
 		Enabled:        *in.Enabled,
 		State:          *in.State,
 		NextRunAt:      in.NextRunAt,
@@ -4944,7 +5227,14 @@ func MarshalGetGroupResult(v *GetGroupResult) ([]byte, error) {
 		Name:          &in.Name,
 		Description:   in.Description,
 		MaxConcurrent: &in.MaxConcurrent,
+		MinGap:        in.MinGap,
+		Cooldown:      in.Cooldown,
+		Queue:         &in.Queue,
+		StarveAfter:   &in.StarveAfter,
 		InUse:         &in.InUse,
+		LastStartAt:   in.LastStartAt,
+		LastEndAt:     in.LastEndAt,
+		NextStartAt:   in.NextStartAt,
 		Version:       &in.Version,
 	}
 	out.Jobs = make([]string, len(in.Jobs))
@@ -4982,7 +5272,14 @@ func UnmarshalGetGroupResult(data []byte) (*GetGroupResult, error) {
 		Name:          *in.Name,
 		Description:   in.Description,
 		MaxConcurrent: *in.MaxConcurrent,
+		MinGap:        in.MinGap,
+		Cooldown:      in.Cooldown,
+		Queue:         *in.Queue,
+		StarveAfter:   *in.StarveAfter,
 		InUse:         *in.InUse,
+		LastStartAt:   in.LastStartAt,
+		LastEndAt:     in.LastEndAt,
+		NextStartAt:   in.NextStartAt,
 		Version:       *in.Version,
 	}
 	out.Jobs = make([]string, len(in.Jobs))
@@ -5517,12 +5814,14 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		Workdir:        &in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		MaxWait:        in.MaxWait,
 		ScheduleText:   &in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
 		Weight:         &in.Weight,
 		QueueReason:    in.QueueReason,
+		QueueDeadline:  in.QueueDeadline,
 		Enabled:        &in.Enabled,
 		State:          &in.State,
 		NextRunAt:      in.NextRunAt,
@@ -5591,12 +5890,14 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		Workdir:        *in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		MaxWait:        in.MaxWait,
 		ScheduleText:   *in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
 		CatchUp:        *in.CatchUp,
 		Weight:         *in.Weight,
 		QueueReason:    in.QueueReason,
+		QueueDeadline:  in.QueueDeadline,
 		Enabled:        *in.Enabled,
 		State:          *in.State,
 		NextRunAt:      in.NextRunAt,
@@ -5693,12 +5994,14 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		Workdir:        &in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		MaxWait:        in.MaxWait,
 		ScheduleText:   &in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
 		Weight:         &in.Weight,
 		QueueReason:    in.QueueReason,
+		QueueDeadline:  in.QueueDeadline,
 		Enabled:        &in.Enabled,
 		State:          &in.State,
 		NextRunAt:      in.NextRunAt,
@@ -5767,12 +6070,14 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		Workdir:        *in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		MaxWait:        in.MaxWait,
 		ScheduleText:   *in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
 		CatchUp:        *in.CatchUp,
 		Weight:         *in.Weight,
 		QueueReason:    in.QueueReason,
+		QueueDeadline:  in.QueueDeadline,
 		Enabled:        *in.Enabled,
 		State:          *in.State,
 		NextRunAt:      in.NextRunAt,
@@ -5928,6 +6233,10 @@ func MarshalUpdateGroupPayload(v *UpdateGroupPayload) ([]byte, error) {
 		Version:       in.Version,
 		Description:   in.Description,
 		MaxConcurrent: in.MaxConcurrent,
+		MinGap:        in.MinGap,
+		Cooldown:      in.Cooldown,
+		Queue:         in.Queue,
+		StarveAfter:   in.StarveAfter,
 	}
 	return json.Marshal(out)
 }
@@ -5957,6 +6266,10 @@ func UnmarshalUpdateGroupPayload(data []byte) (*UpdateGroupPayload, error) {
 		Version:       in.Version,
 		Description:   in.Description,
 		MaxConcurrent: in.MaxConcurrent,
+		MinGap:        in.MinGap,
+		Cooldown:      in.Cooldown,
+		Queue:         in.Queue,
+		StarveAfter:   in.StarveAfter,
 	}
 	return out, nil
 }
@@ -5973,7 +6286,14 @@ func MarshalUpdateGroupResult(v *UpdateGroupResult) ([]byte, error) {
 		Name:          &in.Name,
 		Description:   in.Description,
 		MaxConcurrent: &in.MaxConcurrent,
+		MinGap:        in.MinGap,
+		Cooldown:      in.Cooldown,
+		Queue:         &in.Queue,
+		StarveAfter:   &in.StarveAfter,
 		InUse:         &in.InUse,
+		LastStartAt:   in.LastStartAt,
+		LastEndAt:     in.LastEndAt,
+		NextStartAt:   in.NextStartAt,
 		Version:       &in.Version,
 	}
 	out.Jobs = make([]string, len(in.Jobs))
@@ -6011,7 +6331,14 @@ func UnmarshalUpdateGroupResult(data []byte) (*UpdateGroupResult, error) {
 		Name:          *in.Name,
 		Description:   in.Description,
 		MaxConcurrent: *in.MaxConcurrent,
+		MinGap:        in.MinGap,
+		Cooldown:      in.Cooldown,
+		Queue:         *in.Queue,
+		StarveAfter:   *in.StarveAfter,
 		InUse:         *in.InUse,
+		LastStartAt:   in.LastStartAt,
+		LastEndAt:     in.LastEndAt,
+		NextStartAt:   in.NextStartAt,
 		Version:       *in.Version,
 	}
 	out.Jobs = make([]string, len(in.Jobs))
@@ -6045,6 +6372,7 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		TimeoutMinutes: in.TimeoutMinutes,
 		CatchUp:        in.CatchUp,
 		Weight:         in.Weight,
+		MaxWait:        in.MaxWait,
 	}
 	if in.Schedule != nil {
 		out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
@@ -6102,6 +6430,7 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		TimeoutMinutes: in.TimeoutMinutes,
 		CatchUp:        in.CatchUp,
 		Weight:         in.Weight,
+		MaxWait:        in.MaxWait,
 	}
 	if in.Schedule != nil {
 		out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
@@ -6144,12 +6473,14 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		Workdir:        &in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		MaxWait:        in.MaxWait,
 		ScheduleText:   &in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
 		Weight:         &in.Weight,
 		QueueReason:    in.QueueReason,
+		QueueDeadline:  in.QueueDeadline,
 		Enabled:        &in.Enabled,
 		State:          &in.State,
 		NextRunAt:      in.NextRunAt,
@@ -6218,12 +6549,14 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		Workdir:        *in.Workdir,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
+		MaxWait:        in.MaxWait,
 		ScheduleText:   *in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
 		CatchUp:        *in.CatchUp,
 		Weight:         *in.Weight,
 		QueueReason:    in.QueueReason,
+		QueueDeadline:  in.QueueDeadline,
 		Enabled:        *in.Enabled,
 		State:          *in.State,
 		NextRunAt:      in.NextRunAt,
@@ -7058,6 +7391,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "max_wait":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+			); err != nil {
+				return err
+			}
 		case "model":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -7097,6 +7437,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result",
+			); err != nil {
+				return err
+			}
+		case "queue_deadline":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When its queued run is skipped for waiting longer than max_wait",
 			); err != nil {
 				return err
 			}
@@ -7189,12 +7536,14 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"groups",
 				"kind",
 				"last_run",
+				"max_wait",
 				"model",
 				"name",
 				"next_run_at",
 				"next_runs",
 				"permission_mode",
 				"prompt",
+				"queue_deadline",
 				"queue_reason",
 				"schedule",
 				"schedule_source",
@@ -7673,6 +8022,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "max_wait":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+			); err != nil {
+				return err
+			}
 		case "model":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -7751,6 +8107,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"description",
 				"groups",
 				"kind",
+				"max_wait",
 				"model",
 				"name",
 				"paused",
@@ -7819,6 +8176,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups",
+			); err != nil {
+				return err
+			}
+		case "max_wait":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit; empty to clear",
 			); err != nil {
 				return err
 			}
@@ -7899,6 +8263,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"command",
 				"description",
 				"groups",
+				"max_wait",
 				"model",
 				"name",
 				"permission_mode",
@@ -8222,6 +8587,13 @@ func validateListGroupsResultGroupTransportJSONValue(path string, value any, des
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "cooldown":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "At least this long from the end of a run of the group to the next start, such as 1m; omit for none",
+			); err != nil {
+				return err
+			}
 		case "description":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -8243,6 +8615,20 @@ func validateListGroupsResultGroupTransportJSONValue(path string, value any, des
 			); err != nil {
 				return err
 			}
+		case "last_end_at":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When a run of the group last ended",
+			); err != nil {
+				return err
+			}
+		case "last_start_at":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When a run of the group last started",
+			); err != nil {
+				return err
+			}
 		case "max_concurrent":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -8250,10 +8636,38 @@ func validateListGroupsResultGroupTransportJSONValue(path string, value any, des
 			); err != nil {
 				return err
 			}
+		case "min_gap":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none",
+			); err != nil {
+				return err
+			}
 		case "name":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Group name",
+			); err != nil {
+				return err
+			}
+		case "next_start_at":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When min_gap and cooldown let the next run start; absent when they do not hold one back",
+			); err != nil {
+				return err
+			}
+		case "queue":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)",
+			); err != nil {
+				return err
+			}
+		case "starve_after":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "backfill: a run that waited this long is no longer overtaken, such as 30m",
 			); err != nil {
 				return err
 			}
@@ -8273,11 +8687,18 @@ func validateListGroupsResultGroupTransportJSONValue(path string, value any, des
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"cooldown",
 				"description",
 				"in_use",
 				"jobs",
+				"last_end_at",
+				"last_start_at",
 				"max_concurrent",
+				"min_gap",
 				"name",
+				"next_start_at",
+				"queue",
+				"starve_after",
 				"version",
 				"waiting",
 			})
@@ -8342,6 +8763,13 @@ func validateCreateGroupPayloadJSONValue(path string, value any, description str
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "cooldown":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "At least this long from the end of a run of the group to the next start, such as 1m; omit for none",
+			); err != nil {
+				return err
+			}
 		case "description":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -8356,6 +8784,13 @@ func validateCreateGroupPayloadJSONValue(path string, value any, description str
 			); err != nil {
 				return err
 			}
+		case "min_gap":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none",
+			); err != nil {
+				return err
+			}
 		case "name":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -8363,11 +8798,29 @@ func validateCreateGroupPayloadJSONValue(path string, value any, description str
 			); err != nil {
 				return err
 			}
+		case "queue":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)",
+			); err != nil {
+				return err
+			}
+		case "starve_after":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "backfill: a run that waited this long is no longer overtaken, such as 30m; 30m by default",
+			); err != nil {
+				return err
+			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"cooldown",
 				"description",
 				"max_concurrent",
+				"min_gap",
 				"name",
+				"queue",
+				"starve_after",
 			})
 		}
 	}
@@ -8394,6 +8847,13 @@ func validateUpdateGroupPayloadJSONValue(path string, value any, description str
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "cooldown":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "At least this long from the end of a run of the group to the next start, such as 1m; omit for none; empty or 0s to clear",
+			); err != nil {
+				return err
+			}
 		case "description":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -8408,10 +8868,31 @@ func validateUpdateGroupPayloadJSONValue(path string, value any, description str
 			); err != nil {
 				return err
 			}
+		case "min_gap":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none; empty or 0s to clear",
+			); err != nil {
+				return err
+			}
 		case "name":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Group name",
+			); err != nil {
+				return err
+			}
+		case "queue":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)",
+			); err != nil {
+				return err
+			}
+		case "starve_after":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "backfill: a run that waited this long is no longer overtaken, such as 30m",
 			); err != nil {
 				return err
 			}
@@ -8424,9 +8905,13 @@ func validateUpdateGroupPayloadJSONValue(path string, value any, description str
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"cooldown",
 				"description",
 				"max_concurrent",
+				"min_gap",
 				"name",
+				"queue",
+				"starve_after",
 				"version",
 			})
 		}
@@ -8623,12 +9108,14 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		Workdir:        *v.Workdir,
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
+		MaxWait:        v.MaxWait,
 		ScheduleText:   *v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: *v.TimeoutMinutes,
 		CatchUp:        *v.CatchUp,
 		Weight:         *v.Weight,
 		QueueReason:    v.QueueReason,
+		QueueDeadline:  v.QueueDeadline,
 		Enabled:        *v.Enabled,
 		State:          *v.State,
 		NextRunAt:      v.NextRunAt,
@@ -8678,12 +9165,14 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		Workdir:        &v.Workdir,
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
+		MaxWait:        v.MaxWait,
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: &v.TimeoutMinutes,
 		CatchUp:        &v.CatchUp,
 		Weight:         &v.Weight,
 		QueueReason:    v.QueueReason,
+		QueueDeadline:  v.QueueDeadline,
 		Enabled:        &v.Enabled,
 		State:          &v.State,
 		NextRunAt:      v.NextRunAt,
@@ -8728,7 +9217,14 @@ func decodeGroupTransportToGroup(v *toolhttp.GroupTransport) *Group {
 		Name:          *v.Name,
 		Description:   v.Description,
 		MaxConcurrent: *v.MaxConcurrent,
+		MinGap:        v.MinGap,
+		Cooldown:      v.Cooldown,
+		Queue:         *v.Queue,
+		StarveAfter:   *v.StarveAfter,
 		InUse:         *v.InUse,
+		LastStartAt:   v.LastStartAt,
+		LastEndAt:     v.LastEndAt,
+		NextStartAt:   v.NextStartAt,
 		Version:       *v.Version,
 	}
 	res.Jobs = make([]string, len(v.Jobs))
@@ -8747,7 +9243,14 @@ func encodeGroupToGroupTransport(v *Group) *toolhttp.GroupTransport {
 		Name:          &v.Name,
 		Description:   v.Description,
 		MaxConcurrent: &v.MaxConcurrent,
+		MinGap:        v.MinGap,
+		Cooldown:      v.Cooldown,
+		Queue:         &v.Queue,
+		StarveAfter:   &v.StarveAfter,
 		InUse:         &v.InUse,
+		LastStartAt:   v.LastStartAt,
+		LastEndAt:     v.LastEndAt,
+		NextStartAt:   v.NextStartAt,
 		Version:       &v.Version,
 	}
 	res.Jobs = make([]string, len(v.Jobs))

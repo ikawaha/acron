@@ -95,6 +95,19 @@ type CreateGroupPayload struct {
 	// Number of slots of the group: the runs of its jobs that run at a time take
 	// at most this many
 	MaxConcurrent int
+	// At least this long from a start of a run of the group to the next start,
+	// such as 30s or 2m; omit for none
+	MinGap *string
+	// At least this long from the end of a run of the group to the next start,
+	// such as 1m; omit for none
+	Cooldown *string
+	// strict: a run waiting for the group keeps the later runs of the group
+	// waiting; backfill: later runs take free slots meanwhile, until the waiting
+	// one waited starve_after (or half its max_wait)
+	Queue string
+	// backfill: a run that waited this long is no longer overtaken, such as 30m;
+	// 30m by default
+	StarveAfter *string
 }
 
 // DeleteGroupPayload is the payload type of the jobs service delete_group
@@ -144,8 +157,27 @@ type Group struct {
 	// Number of slots of the group: the runs of its jobs that run at a time take
 	// at most this many
 	MaxConcurrent int
+	// At least this long from a start of a run of the group to the next start,
+	// such as 30s or 2m; omit for none
+	MinGap *string
+	// At least this long from the end of a run of the group to the next start,
+	// such as 1m; omit for none
+	Cooldown *string
+	// strict: a run waiting for the group keeps the later runs of the group
+	// waiting; backfill: later runs take free slots meanwhile, until the waiting
+	// one waited starve_after (or half its max_wait)
+	Queue string
+	// backfill: a run that waited this long is no longer overtaken, such as 30m
+	StarveAfter string
 	// Slots taken by the runs running now
 	InUse int
+	// When a run of the group last started
+	LastStartAt *string
+	// When a run of the group last ended
+	LastEndAt *string
+	// When min_gap and cooldown let the next run start; absent when they do not
+	// hold one back
+	NextStartAt *string
 	// Names of the jobs in the group
 	Jobs []string
 	// Names of the jobs whose run waits in the queue, in the order they wait
@@ -200,6 +232,10 @@ type Job struct {
 	// characters of any script, without spaces or commas. They do not change how
 	// the job runs
 	Tags []string
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit
+	MaxWait *string
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -216,6 +252,8 @@ type Job struct {
 	Weight int
 	// Why its queued run waits, while one does
 	QueueReason *string
+	// When its queued run is skipped for waiting longer than max_wait
+	QueueDeadline *string
 	// Whether the job runs on schedule; false while paused
 	Enabled bool
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -299,6 +337,10 @@ type JobSpec struct {
 	// characters of any script, without spaces or commas. They do not change how
 	// the job runs
 	Tags []string
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit
+	MaxWait *string
 	// Stop the run after this many minutes
 	TimeoutMinutes int
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -495,6 +537,18 @@ type UpdateGroupPayload struct {
 	// Number of slots of the group: the runs of its jobs that run at a time take
 	// at most this many
 	MaxConcurrent *int
+	// At least this long from a start of a run of the group to the next start,
+	// such as 30s or 2m; omit for none; empty or 0s to clear
+	MinGap *string
+	// At least this long from the end of a run of the group to the next start,
+	// such as 1m; omit for none; empty or 0s to clear
+	Cooldown *string
+	// strict: a run waiting for the group keeps the later runs of the group
+	// waiting; backfill: later runs take free slots meanwhile, until the waiting
+	// one waited starve_after (or half its max_wait)
+	Queue *string
+	// backfill: a run that waited this long is no longer overtaken, such as 30m
+	StarveAfter *string
 }
 
 // UpdatePayload is the payload type of the jobs service update method.
@@ -544,6 +598,10 @@ type UpdatePayload struct {
 	// characters of any script, without spaces or commas. They do not change how
 	// the job runs. Replaces the list; an empty list clears it
 	Tags []string
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit; empty to clear
+	MaxWait *string
 }
 
 // MakeNotFound builds a goa.ServiceError from an error.
@@ -735,8 +793,27 @@ type jsonGroupTransport struct {
 	// Number of slots of the group: the runs of its jobs that run at a time take
 	// at most this many
 	MaxConcurrent *groupIntTransport `json:"max_concurrent"`
+	// At least this long from a start of a run of the group to the next start,
+	// such as 30s or 2m; omit for none
+	MinGap *string `json:"min_gap,omitempty"`
+	// At least this long from the end of a run of the group to the next start,
+	// such as 1m; omit for none
+	Cooldown *string `json:"cooldown,omitempty"`
+	// strict: a run waiting for the group keeps the later runs of the group
+	// waiting; backfill: later runs take free slots meanwhile, until the waiting
+	// one waited starve_after (or half its max_wait)
+	Queue *string `json:"queue"`
+	// backfill: a run that waited this long is no longer overtaken, such as 30m
+	StarveAfter *string `json:"starve_after"`
 	// Slots taken by the runs running now
 	InUse *groupIntTransport `json:"in_use"`
+	// When a run of the group last started
+	LastStartAt *string `json:"last_start_at,omitempty"`
+	// When a run of the group last ended
+	LastEndAt *string `json:"last_end_at,omitempty"`
+	// When min_gap and cooldown let the next run start; absent when they do not
+	// hold one back
+	NextStartAt *string `json:"next_start_at,omitempty"`
 	// Names of the jobs in the group
 	Jobs []string `json:"jobs"`
 	// Names of the jobs whose run waits in the queue, in the order they wait
@@ -756,6 +833,12 @@ func validatejsonGroupTransport(value *jsonGroupTransport) (err error) {
 	if value.MaxConcurrent == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("max_concurrent", "body"))
 	}
+	if value.Queue == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("queue", "body"))
+	}
+	if value.StarveAfter == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("starve_after", "body"))
+	}
 	if value.InUse == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("in_use", "body"))
 	}
@@ -770,6 +853,20 @@ func validatejsonGroupTransport(value *jsonGroupTransport) (err error) {
 	}
 	if value.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if value.Queue != nil {
+		if !(*value.Queue == "strict" || *value.Queue == "backfill") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.queue", *value.Queue, []any{"strict", "backfill"}))
+		}
+	}
+	if value.LastStartAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.last_start_at", *value.LastStartAt, goa.FormatDateTime))
+	}
+	if value.LastEndAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.last_end_at", *value.LastEndAt, goa.FormatDateTime))
+	}
+	if value.NextStartAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_start_at", *value.NextStartAt, goa.FormatDateTime))
 	}
 	return err
 }
@@ -905,6 +1002,10 @@ type jsonJobSpecTransport struct {
 	// characters of any script, without spaces or commas. They do not change how
 	// the job runs
 	Tags []string `json:"tags,omitempty"`
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit
+	MaxWait *string `json:"max_wait,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *jobSpecIntTransport `json:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -1007,6 +1108,10 @@ type jsonJobTransport struct {
 	// characters of any script, without spaces or commas. They do not change how
 	// the job runs
 	Tags []string `json:"tags,omitempty"`
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit
+	MaxWait *string `json:"max_wait,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1023,6 +1128,8 @@ type jsonJobTransport struct {
 	Weight *jobIntTransport `json:"weight"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
+	// When its queued run is skipped for waiting longer than max_wait
+	QueueDeadline *string `json:"queue_deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
@@ -1114,6 +1221,9 @@ func validatejsonJobTransport(value *jsonJobTransport) (err error) {
 		if !(*value.CatchUp == "once" || *value.CatchUp == "skip") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *value.CatchUp, []any{"once", "skip"}))
 		}
+	}
+	if value.QueueDeadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
 		if !(*value.State == "failing" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
@@ -1491,6 +1601,18 @@ func validateGroupOriginal(value *Group) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("waiting", "value"))
 	}
 	err = goa.MergeErrors(err, goa.ValidatePattern("value.name", value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	if !(value.Queue == "strict" || value.Queue == "backfill") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.queue", value.Queue, []any{"strict", "backfill"}))
+	}
+	if value.LastStartAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("value.last_start_at", *value.LastStartAt, goa.FormatDateTime))
+	}
+	if value.LastEndAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("value.last_end_at", *value.LastEndAt, goa.FormatDateTime))
+	}
+	if value.NextStartAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("value.next_start_at", *value.NextStartAt, goa.FormatDateTime))
+	}
 	return err
 }
 
@@ -1534,6 +1656,9 @@ func validateJobOriginal(value *Job) (err error) {
 	}
 	if !(value.CatchUp == "once" || value.CatchUp == "skip") {
 		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.catch_up", value.CatchUp, []any{"once", "skip"}))
+	}
+	if value.QueueDeadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("value.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
 	if !(value.State == "failing" || value.State == "running" || value.State == "queued" || value.State == "ok" || value.State == "idle" || value.State == "paused" || value.State == "done") {
 		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.state", value.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
@@ -1817,6 +1942,13 @@ func EncodeGroup(in *Group) ([]byte, error) {
 		body = &jsonGroupTransport{
 			Name:        &in.Name,
 			Description: in.Description,
+			MinGap:      in.MinGap,
+			Cooldown:    in.Cooldown,
+			Queue:       &in.Queue,
+			StarveAfter: &in.StarveAfter,
+			LastStartAt: in.LastStartAt,
+			LastEndAt:   in.LastEndAt,
+			NextStartAt: in.NextStartAt,
 			Version:     &in.Version,
 		}
 		maxConcurrent := groupIntTransport(in.MaxConcurrent)
@@ -1862,6 +1994,13 @@ func ValidateGroupValue(in *Group) error {
 		body = &jsonGroupTransport{
 			Name:        &in.Name,
 			Description: in.Description,
+			MinGap:      in.MinGap,
+			Cooldown:    in.Cooldown,
+			Queue:       &in.Queue,
+			StarveAfter: &in.StarveAfter,
+			LastStartAt: in.LastStartAt,
+			LastEndAt:   in.LastEndAt,
+			NextStartAt: in.NextStartAt,
 			Version:     &in.Version,
 		}
 		maxConcurrent := groupIntTransport(in.MaxConcurrent)
@@ -1912,7 +2051,14 @@ func DecodeGroup(data []byte) (out *Group, err error) {
 			Name:          *body.Name,
 			Description:   body.Description,
 			MaxConcurrent: int(*body.MaxConcurrent),
+			MinGap:        body.MinGap,
+			Cooldown:      body.Cooldown,
+			Queue:         *body.Queue,
+			StarveAfter:   *body.StarveAfter,
 			InUse:         int(*body.InUse),
+			LastStartAt:   body.LastStartAt,
+			LastEndAt:     body.LastEndAt,
+			NextStartAt:   body.NextStartAt,
 			Version:       *body.Version,
 		}
 		out.Jobs = make([]string, len(body.Jobs))
@@ -2059,10 +2205,12 @@ func EncodeJob(in *Job) ([]byte, error) {
 			Workdir:        &in.Workdir,
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
+			MaxWait:        in.MaxWait,
 			ScheduleText:   &in.ScheduleText,
 			ScheduleSource: in.ScheduleSource,
 			CatchUp:        &in.CatchUp,
 			QueueReason:    in.QueueReason,
+			QueueDeadline:  in.QueueDeadline,
 			Enabled:        &in.Enabled,
 			State:          &in.State,
 			NextRunAt:      in.NextRunAt,
@@ -2140,10 +2288,12 @@ func ValidateJobValue(in *Job) error {
 			Workdir:        &in.Workdir,
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
+			MaxWait:        in.MaxWait,
 			ScheduleText:   &in.ScheduleText,
 			ScheduleSource: in.ScheduleSource,
 			CatchUp:        &in.CatchUp,
 			QueueReason:    in.QueueReason,
+			QueueDeadline:  in.QueueDeadline,
 			Enabled:        &in.Enabled,
 			State:          &in.State,
 			NextRunAt:      in.NextRunAt,
@@ -2225,12 +2375,14 @@ func DecodeJob(data []byte) (out *Job, err error) {
 			Workdir:        *body.Workdir,
 			PermissionMode: body.PermissionMode,
 			Model:          body.Model,
+			MaxWait:        body.MaxWait,
 			ScheduleText:   *body.ScheduleText,
 			ScheduleSource: body.ScheduleSource,
 			TimeoutMinutes: int(*body.TimeoutMinutes),
 			CatchUp:        *body.CatchUp,
 			Weight:         int(*body.Weight),
 			QueueReason:    body.QueueReason,
+			QueueDeadline:  body.QueueDeadline,
 			Enabled:        *body.Enabled,
 			State:          *body.State,
 			NextRunAt:      body.NextRunAt,
@@ -2558,6 +2710,7 @@ func EncodeJobSpec(in *JobSpec) ([]byte, error) {
 			Workdir:        &in.Workdir,
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
+			MaxWait:        in.MaxWait,
 			CatchUp:        &in.CatchUp,
 			Paused:         &in.Paused,
 		}
@@ -2621,6 +2774,7 @@ func ValidateJobSpecValue(in *JobSpec) error {
 			Workdir:        &in.Workdir,
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
+			MaxWait:        in.MaxWait,
 			CatchUp:        &in.CatchUp,
 			Paused:         &in.Paused,
 		}
@@ -2688,6 +2842,7 @@ func DecodeJobSpec(data []byte) (out *JobSpec, err error) {
 			Workdir:        *body.Workdir,
 			PermissionMode: body.PermissionMode,
 			Model:          body.Model,
+			MaxWait:        body.MaxWait,
 		}
 		if body.TimeoutMinutes != nil {
 			out.TimeoutMinutes = int(*body.TimeoutMinutes)
@@ -3500,7 +3655,14 @@ func decodeGroupTransportToGroup(v *jsonGroupTransport) *Group {
 		Name:          *v.Name,
 		Description:   v.Description,
 		MaxConcurrent: int(*v.MaxConcurrent),
+		MinGap:        v.MinGap,
+		Cooldown:      v.Cooldown,
+		Queue:         *v.Queue,
+		StarveAfter:   *v.StarveAfter,
 		InUse:         int(*v.InUse),
+		LastStartAt:   v.LastStartAt,
+		LastEndAt:     v.LastEndAt,
+		NextStartAt:   v.NextStartAt,
 		Version:       *v.Version,
 	}
 	res.Jobs = make([]string, len(v.Jobs))
@@ -3525,12 +3687,14 @@ func decodeJobTransportToJob(v *jsonJobTransport) *Job {
 		Workdir:        *v.Workdir,
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
+		MaxWait:        v.MaxWait,
 		ScheduleText:   *v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: int(*v.TimeoutMinutes),
 		CatchUp:        *v.CatchUp,
 		Weight:         int(*v.Weight),
 		QueueReason:    v.QueueReason,
+		QueueDeadline:  v.QueueDeadline,
 		Enabled:        *v.Enabled,
 		State:          *v.State,
 		NextRunAt:      v.NextRunAt,
@@ -3655,6 +3819,13 @@ func encodeGroupToGroupTransport(v *Group) *jsonGroupTransport {
 	res := &jsonGroupTransport{
 		Name:        &v.Name,
 		Description: v.Description,
+		MinGap:      v.MinGap,
+		Cooldown:    v.Cooldown,
+		Queue:       &v.Queue,
+		StarveAfter: &v.StarveAfter,
+		LastStartAt: v.LastStartAt,
+		LastEndAt:   v.LastEndAt,
+		NextStartAt: v.NextStartAt,
 		Version:     &v.Version,
 	}
 	maxConcurrent := groupIntTransport(v.MaxConcurrent)
@@ -3683,10 +3854,12 @@ func encodeJobToJobTransport(v *Job) *jsonJobTransport {
 		Workdir:        &v.Workdir,
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
+		MaxWait:        v.MaxWait,
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		CatchUp:        &v.CatchUp,
 		QueueReason:    v.QueueReason,
+		QueueDeadline:  v.QueueDeadline,
 		Enabled:        &v.Enabled,
 		State:          &v.State,
 		NextRunAt:      v.NextRunAt,
@@ -3741,10 +3914,12 @@ func encodeJobToJobTransport2(v *Job) *jsonJobTransport {
 		Workdir:        &v.Workdir,
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
+		MaxWait:        v.MaxWait,
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		CatchUp:        &v.CatchUp,
 		QueueReason:    v.QueueReason,
+		QueueDeadline:  v.QueueDeadline,
 		Enabled:        &v.Enabled,
 		State:          &v.State,
 		NextRunAt:      v.NextRunAt,
@@ -4032,6 +4207,13 @@ func validateGroupJSONValue(path string, value any, description string) error {
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "cooldown":
+			if err := validateFileErrorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "At least this long from the end of a run of the group to the next start, such as 1m; omit for none",
+			); err != nil {
+				return err
+			}
 		case "description":
 			if err := validateFileErrorJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -4053,6 +4235,20 @@ func validateGroupJSONValue(path string, value any, description string) error {
 			); err != nil {
 				return err
 			}
+		case "last_end_at":
+			if err := validateFileErrorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When a run of the group last ended",
+			); err != nil {
+				return err
+			}
+		case "last_start_at":
+			if err := validateFileErrorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When a run of the group last started",
+			); err != nil {
+				return err
+			}
 		case "max_concurrent":
 			if err := validateGroupJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -4060,10 +4256,38 @@ func validateGroupJSONValue(path string, value any, description string) error {
 			); err != nil {
 				return err
 			}
+		case "min_gap":
+			if err := validateFileErrorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none",
+			); err != nil {
+				return err
+			}
 		case "name":
 			if err := validateFileErrorJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Group name",
+			); err != nil {
+				return err
+			}
+		case "next_start_at":
+			if err := validateFileErrorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When min_gap and cooldown let the next run start; absent when they do not hold one back",
+			); err != nil {
+				return err
+			}
+		case "queue":
+			if err := validateFileErrorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)",
+			); err != nil {
+				return err
+			}
+		case "starve_after":
+			if err := validateFileErrorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "backfill: a run that waited this long is no longer overtaken, such as 30m",
 			); err != nil {
 				return err
 			}
@@ -4083,11 +4307,18 @@ func validateGroupJSONValue(path string, value any, description string) error {
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"cooldown",
 				"description",
 				"in_use",
 				"jobs",
+				"last_end_at",
+				"last_start_at",
 				"max_concurrent",
+				"min_gap",
 				"name",
+				"next_start_at",
+				"queue",
+				"starve_after",
 				"version",
 				"waiting",
 			})
@@ -4345,6 +4576,13 @@ func validateJobJSONValue(path string, value any, description string) error {
 			); err != nil {
 				return err
 			}
+		case "max_wait":
+			if err := validateFileErrorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+			); err != nil {
+				return err
+			}
 		case "model":
 			if err := validateFileErrorJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -4384,6 +4622,13 @@ func validateJobJSONValue(path string, value any, description string) error {
 			if err := validateFileErrorJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result",
+			); err != nil {
+				return err
+			}
+		case "queue_deadline":
+			if err := validateFileErrorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When its queued run is skipped for waiting longer than max_wait",
 			); err != nil {
 				return err
 			}
@@ -4476,12 +4721,14 @@ func validateJobJSONValue(path string, value any, description string) error {
 				"groups",
 				"kind",
 				"last_run",
+				"max_wait",
 				"model",
 				"name",
 				"next_run_at",
 				"next_runs",
 				"permission_mode",
 				"prompt",
+				"queue_deadline",
 				"queue_reason",
 				"schedule",
 				"schedule_source",
@@ -5269,6 +5516,13 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 			); err != nil {
 				return err
 			}
+		case "max_wait":
+			if err := validateFileErrorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+			); err != nil {
+				return err
+			}
 		case "model":
 			if err := validateFileErrorJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -5347,6 +5601,7 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 				"description",
 				"groups",
 				"kind",
+				"max_wait",
 				"model",
 				"name",
 				"paused",
@@ -5882,6 +6137,37 @@ func checkGroupGroupValue(in *Group, field string, active map[any]bool) error {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "description", false))
 			}
 		}
+		if in.MinGap != nil {
+			if !utf8.ValidString(string(*in.MinGap)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "min_gap", false))
+			}
+		}
+		if in.Cooldown != nil {
+			if !utf8.ValidString(string(*in.Cooldown)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "cooldown", false))
+			}
+		}
+		if !utf8.ValidString(string(in.Queue)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "queue", false))
+		}
+		if !utf8.ValidString(string(in.StarveAfter)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "starve_after", false))
+		}
+		if in.LastStartAt != nil {
+			if !utf8.ValidString(string(*in.LastStartAt)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "last_start_at", false))
+			}
+		}
+		if in.LastEndAt != nil {
+			if !utf8.ValidString(string(*in.LastEndAt)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "last_end_at", false))
+			}
+		}
+		if in.NextStartAt != nil {
+			if !utf8.ValidString(string(*in.NextStartAt)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "next_start_at", false))
+			}
+		}
 		for index1, item1 := range in.Jobs {
 			_ = index1
 			_ = item1
@@ -6025,6 +6311,11 @@ func checkJobJobValue(in *Job, field string, active map[any]bool) error {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "tags", false), strconv.Itoa(index1), true))
 			}
 		}
+		if in.MaxWait != nil {
+			if !utf8.ValidString(string(*in.MaxWait)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "max_wait", false))
+			}
+		}
 		if !utf8.ValidString(string(in.ScheduleText)) {
 			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "schedule_text", false))
 		}
@@ -6046,6 +6337,11 @@ func checkJobJobValue(in *Job, field string, active map[any]bool) error {
 		if in.QueueReason != nil {
 			if !utf8.ValidString(string(*in.QueueReason)) {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "queue_reason", false))
+			}
+		}
+		if in.QueueDeadline != nil {
+			if !utf8.ValidString(string(*in.QueueDeadline)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "queue_deadline", false))
 			}
 		}
 		if !utf8.ValidString(string(in.State)) {
@@ -6363,6 +6659,11 @@ func checkJobSpecJobSpecValue(in *JobSpec, field string, active map[any]bool) er
 			_ = item1
 			if !utf8.ValidString(string(item1)) {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "tags", false), strconv.Itoa(index1), true))
+			}
+		}
+		if in.MaxWait != nil {
+			if !utf8.ValidString(string(*in.MaxWait)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "max_wait", false))
 			}
 		}
 		if !utf8.ValidString(string(in.CatchUp)) {

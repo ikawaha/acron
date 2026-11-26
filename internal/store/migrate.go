@@ -18,7 +18,9 @@ import (
 //	3: groups (the index of the group files), jobs.groups and jobs.weight,
 //	   and runs.queued_at for the runs that wait for their groups.
 //	4: jobs.tags.
-const schemaVersion = 4
+//	5: groups.min_gap_sec, cooldown_sec, queue and starve_after_sec, and
+//	   jobs.max_wait_sec.
+const schemaVersion = 5
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -64,6 +66,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 	groups          TEXT NOT NULL DEFAULT '[]',
 	tags            TEXT NOT NULL DEFAULT '[]',
 	weight          INTEGER NOT NULL DEFAULT 1,
+	max_wait_sec    INTEGER NOT NULL DEFAULT 0,
 	file_path       TEXT NOT NULL,
 	file_hash       TEXT NOT NULL,
 	file_size       INTEGER NOT NULL,
@@ -71,10 +74,14 @@ CREATE TABLE IF NOT EXISTS jobs (
 	updated_at      INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS groups (
-	name           TEXT PRIMARY KEY,
-	description    TEXT NOT NULL DEFAULT '',
-	max_concurrent INTEGER NOT NULL,
-	file_hash      TEXT NOT NULL
+	name             TEXT PRIMARY KEY,
+	description      TEXT NOT NULL DEFAULT '',
+	max_concurrent   INTEGER NOT NULL,
+	min_gap_sec      INTEGER NOT NULL DEFAULT 0,
+	cooldown_sec     INTEGER NOT NULL DEFAULT 0,
+	queue            TEXT NOT NULL DEFAULT 'strict',
+	starve_after_sec INTEGER NOT NULL DEFAULT 1800,
+	file_hash        TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS file_errors (
 	name  TEXT PRIMARY KEY,
@@ -129,6 +136,11 @@ var upgrades = map[int]string{
 			file_hash      TEXT NOT NULL
 		);`,
 	3: `ALTER TABLE jobs ADD COLUMN tags TEXT NOT NULL DEFAULT '[]';`,
+	4: `ALTER TABLE jobs ADD COLUMN max_wait_sec INTEGER NOT NULL DEFAULT 0;
+		ALTER TABLE groups ADD COLUMN min_gap_sec INTEGER NOT NULL DEFAULT 0;
+		ALTER TABLE groups ADD COLUMN cooldown_sec INTEGER NOT NULL DEFAULT 0;
+		ALTER TABLE groups ADD COLUMN queue TEXT NOT NULL DEFAULT 'strict';
+		ALTER TABLE groups ADD COLUMN starve_after_sec INTEGER NOT NULL DEFAULT 1800;`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -216,7 +228,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, '',
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

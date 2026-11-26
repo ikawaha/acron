@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 
@@ -31,6 +32,86 @@ import (
 type groupFile struct {
 	Description   string `yaml:"description,omitempty"`
 	MaxConcurrent int    `yaml:"max_concurrent"`
+	MinGap        string `yaml:"min_gap,omitempty"`
+	Cooldown      string `yaml:"cooldown,omitempty"`
+	Queue         string `yaml:"queue,omitempty"`
+	StarveAfter   string `yaml:"starve_after,omitempty"`
+}
+
+// groupFileOf writes a group as its file does, leaving out the defaults.
+func groupFileOf(g *store.Group) groupFile {
+	f := groupFile{Description: g.Description, MaxConcurrent: g.MaxConcurrent}
+	if g.MinGap > 0 {
+		f.MinGap = FormatDuration(g.MinGap)
+	}
+	if g.Cooldown > 0 {
+		f.Cooldown = FormatDuration(g.Cooldown)
+	}
+	if g.Queue != "" && g.Queue != store.QueueStrict {
+		f.Queue = g.Queue
+	}
+	if g.StarveAfter != 0 && g.StarveAfter != store.DefaultStarveAfter {
+		f.StarveAfter = FormatDuration(g.StarveAfter)
+	}
+	return f
+}
+
+// ValidGroup checks a group and fills in its defaults.
+func ValidGroup(g *store.Group) error {
+	if !ValidName(g.Name) {
+		return fmt.Errorf("group name %q: use a-z, 0-9, _ and -, up to 64 characters, starting with a letter or digit", g.Name)
+	}
+	if g.MaxConcurrent < 1 {
+		return fmt.Errorf("max_concurrent %d: give the number of slots of the group, 1 or more", g.MaxConcurrent)
+	}
+	for name, d := range map[string]time.Duration{"min_gap": g.MinGap, "cooldown": g.Cooldown} {
+		if d < 0 || d > 24*time.Hour || d%time.Second != 0 {
+			return fmt.Errorf("%s %s: give whole seconds up to 24h, such as 30s or 2m", name, d)
+		}
+	}
+	switch g.Queue {
+	case "":
+		g.Queue = store.QueueStrict
+	case store.QueueStrict, store.QueueBackfill:
+	default:
+		return fmt.Errorf("queue %q: use strict (no overtaking) or backfill (later runs take free slots)", g.Queue)
+	}
+	if g.StarveAfter == 0 {
+		g.StarveAfter = store.DefaultStarveAfter
+	}
+	if g.StarveAfter < time.Minute || g.StarveAfter > 24*time.Hour || g.StarveAfter%time.Second != 0 {
+		return fmt.Errorf("starve_after %s: give whole seconds from 1m to 24h", g.StarveAfter)
+	}
+	return nil
+}
+
+// ParseDuration reads a duration of a file or of the API, such as 30s,
+// 1m30s or 2h, naming the field in the error.
+func ParseDuration(field, v string) (time.Duration, error) {
+	if v == "" {
+		return 0, nil
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		return 0, fmt.Errorf("%s %q: write a duration such as 30s, 1m30s or 2h", field, v)
+	}
+	return d, nil
+}
+
+// FormatDuration writes a duration of whole seconds as 30s, 1m30s or 2h.
+func FormatDuration(d time.Duration) string {
+	h, m, s := int(d/time.Hour), int(d%time.Hour/time.Minute), int(d%time.Minute/time.Second)
+	out := ""
+	if h > 0 {
+		out += fmt.Sprintf("%dh", h)
+	}
+	if m > 0 {
+		out += fmt.Sprintf("%dm", m)
+	}
+	if s > 0 || out == "" {
+		out += fmt.Sprintf("%ds", s)
+	}
+	return out
 }
 
 // Errors of the writes of groups.
@@ -69,12 +150,23 @@ func decodeGroup(name string, b []byte) (*store.Group, error) {
 		}
 		return nil, err
 	}
-	if f.MaxConcurrent < 1 {
-		return nil, fmt.Errorf("max_concurrent %d: give the number of slots of the group, 1 or more", f.MaxConcurrent)
+	g := &store.Group{Name: name, Description: f.Description, MaxConcurrent: f.MaxConcurrent, Queue: f.Queue}
+	var err error
+	if g.MinGap, err = ParseDuration("min_gap", f.MinGap); err != nil {
+		return nil, err
+	}
+	if g.Cooldown, err = ParseDuration("cooldown", f.Cooldown); err != nil {
+		return nil, err
+	}
+	if g.StarveAfter, err = ParseDuration("starve_after", f.StarveAfter); err != nil {
+		return nil, err
+	}
+	if err := ValidGroup(g); err != nil {
+		return nil, err
 	}
 	sum := sha256.Sum256(b)
-	return &store.Group{Name: name, Description: f.Description, MaxConcurrent: f.MaxConcurrent,
-		FileHash: hex.EncodeToString(sum[:])}, nil
+	g.FileHash = hex.EncodeToString(sum[:])
+	return g, nil
 }
 
 // syncGroups rebuilds the index of the groups from their files. A file that
@@ -163,7 +255,7 @@ func (c *Catalog) CreateGroup(ctx context.Context, g *store.Group) error {
 	if fileExists(c.GroupPath(g.Name)) {
 		return ErrExists
 	}
-	b, err := encodeValue(groupFile{Description: g.Description, MaxConcurrent: g.MaxConcurrent}, nil)
+	b, err := encodeValue(groupFileOf(g), nil)
 	if err != nil {
 		return err
 	}
@@ -193,7 +285,7 @@ func (c *Catalog) UpdateGroup(ctx context.Context, g *store.Group, version strin
 		}
 		return ErrChanged
 	}
-	b, err := encodeValue(groupFile{Description: g.Description, MaxConcurrent: g.MaxConcurrent}, old)
+	b, err := encodeValue(groupFileOf(g), old)
 	if err != nil {
 		return err
 	}
