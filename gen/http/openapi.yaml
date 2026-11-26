@@ -107,6 +107,7 @@ paths:
                             - schedule
                             - kind
                             - workdir
+                            - schedule_text
                             - timeout_minutes
                             - catch_up
                             - enabled
@@ -114,7 +115,7 @@ paths:
                             - created_at
                             - updated_at
                 "400":
-                    description: 'bad_request: The schedule is invalid or an @once time has passed, the workdir is not an absolute path to a directory, or the prompt or command for the kind is missing'
+                    description: 'bad_request: The schedule is invalid or the time of a once schedule has passed, the workdir is not an absolute path to a directory, or the prompt or command for the kind is missing'
                     schema:
                         $ref: '#/definitions/JobsCreateBadRequestResponseBody'
                     examples:
@@ -241,6 +242,7 @@ paths:
                             - schedule
                             - kind
                             - workdir
+                            - schedule_text
                             - timeout_minutes
                             - catch_up
                             - enabled
@@ -248,7 +250,7 @@ paths:
                             - created_at
                             - updated_at
                 "400":
-                    description: 'bad_request: The schedule is invalid or an @once time has passed, or the workdir is not an absolute path to a directory'
+                    description: 'bad_request: The schedule is invalid or the time of a once schedule has passed, or the workdir is not an absolute path to a directory'
                     schema:
                         $ref: '#/definitions/JobsUpdateBadRequestResponseBody'
                     examples:
@@ -392,6 +394,7 @@ paths:
                             - schedule
                             - kind
                             - workdir
+                            - schedule_text
                             - timeout_minutes
                             - catch_up
                             - enabled
@@ -436,6 +439,7 @@ paths:
                             - schedule
                             - kind
                             - workdir
+                            - schedule_text
                             - timeout_minutes
                             - catch_up
                             - enabled
@@ -443,7 +447,7 @@ paths:
                             - created_at
                             - updated_at
                 "400":
-                    description: 'bad_request: The job runs @once and its time has passed; give it a new time with update first'
+                    description: 'bad_request: The job has a once schedule whose time has passed; give it a new time with update first'
                     schema:
                         $ref: '#/definitions/JobsResumeBadRequestResponseBody'
                     examples:
@@ -637,6 +641,16 @@ definitions:
                 description: When the job runs next; absent while paused
                 example: "2026-11-26T09:00:00+09:00"
                 format: date-time
+            next_runs:
+                type: array
+                items:
+                    type: string
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                description: The next run times on schedule, up to 3; absent while paused
+                example:
+                    - "2026-11-26T09:00:00+09:00"
+                    - "2026-11-26T09:00:00+09:00"
             permission_mode:
                 type: string
                 description: 'kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default'
@@ -646,12 +660,18 @@ definitions:
                 description: 'Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result'
                 example: Ducimus velit minus omnis.
             schedule:
+                $ref: '#/definitions/Schedule'
+            schedule_source:
                 type: string
-                description: 'Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. ''0 9 * * 1-5'' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). ''@once 2026-11-27T10:00'' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job'
+                description: The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields
                 example: 0 9 * * 1-5
+            schedule_text:
+                type: string
+                description: The schedule in words, such as 'weekdays at 9:00'
+                example: weekdays at 9:00
             state:
                 type: string
-                description: 'Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (an @once job whose last run succeeded)'
+                description: 'Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)'
                 example: failing
                 enum:
                     - failing
@@ -697,9 +717,25 @@ definitions:
             model: Rerum est natus reprehenderit et.
             name: daily-report
             next_run_at: "2026-11-26T09:00:00+09:00"
+            next_runs:
+                - "2026-11-26T09:00:00+09:00"
+                - "2026-11-26T09:00:00+09:00"
             permission_mode: Expedita est ipsa in ut qui.
             prompt: Ducimus velit minus omnis.
-            schedule: 0 9 * * 1-5
+            schedule:
+                at:
+                    - "09:00"
+                    - "18:00"
+                day: 1
+                days:
+                    - mon
+                    - thu
+                expr: 0 9 1-7 * 1
+                interval: 30m
+                timezone: Asia/Tokyo
+                type: weekdays
+            schedule_source: 0 9 * * 1-5
+            schedule_text: weekdays at 9:00
             state: failing
             timeout_minutes: 4687513089098801883
             updated_at: "2026-11-26T09:00:00+09:00"
@@ -709,6 +745,7 @@ definitions:
             - schedule
             - kind
             - workdir
+            - schedule_text
             - timeout_minutes
             - catch_up
             - enabled
@@ -783,9 +820,25 @@ definitions:
                 model: Rerum est natus reprehenderit et.
                 name: daily-report
                 next_run_at: "2026-11-26T09:00:00+09:00"
+                next_runs:
+                    - "2026-11-26T09:00:00+09:00"
+                    - "2026-11-26T09:00:00+09:00"
                 permission_mode: Expedita est ipsa in ut qui.
                 prompt: Ducimus velit minus omnis.
-                schedule: 0 9 * * 1-5
+                schedule:
+                    at:
+                        - "09:00"
+                        - "18:00"
+                    day: 1
+                    days:
+                        - mon
+                        - thu
+                    expr: 0 9 1-7 * 1
+                    interval: 30m
+                    timezone: Asia/Tokyo
+                    type: weekdays
+                schedule_source: 0 9 * * 1-5
+                schedule_text: weekdays at 9:00
                 state: failing
                 timeout_minutes: 4687513089098801883
                 updated_at: "2026-11-26T09:00:00+09:00"
@@ -874,9 +927,25 @@ definitions:
                       model: Rerum est natus reprehenderit et.
                       name: daily-report
                       next_run_at: "2026-11-26T09:00:00+09:00"
+                      next_runs:
+                        - "2026-11-26T09:00:00+09:00"
+                        - "2026-11-26T09:00:00+09:00"
                       permission_mode: Expedita est ipsa in ut qui.
                       prompt: Ducimus velit minus omnis.
-                      schedule: 0 9 * * 1-5
+                      schedule:
+                        at:
+                            - "09:00"
+                            - "18:00"
+                        day: 1
+                        days:
+                            - mon
+                            - thu
+                        expr: 0 9 1-7 * 1
+                        interval: 30m
+                        timezone: Asia/Tokyo
+                        type: weekdays
+                      schedule_source: 0 9 * * 1-5
+                      schedule_text: weekdays at 9:00
                       state: failing
                       timeout_minutes: 4687513089098801883
                       updated_at: "2026-11-26T09:00:00+09:00"
@@ -903,9 +972,25 @@ definitions:
                       model: Rerum est natus reprehenderit et.
                       name: daily-report
                       next_run_at: "2026-11-26T09:00:00+09:00"
+                      next_runs:
+                        - "2026-11-26T09:00:00+09:00"
+                        - "2026-11-26T09:00:00+09:00"
                       permission_mode: Expedita est ipsa in ut qui.
                       prompt: Ducimus velit minus omnis.
-                      schedule: 0 9 * * 1-5
+                      schedule:
+                        at:
+                            - "09:00"
+                            - "18:00"
+                        day: 1
+                        days:
+                            - mon
+                            - thu
+                        expr: 0 9 1-7 * 1
+                        interval: 30m
+                        timezone: Asia/Tokyo
+                        type: weekdays
+                      schedule_source: 0 9 * * 1-5
+                      schedule_text: weekdays at 9:00
                       state: failing
                       timeout_minutes: 4687513089098801883
                       updated_at: "2026-11-26T09:00:00+09:00"
@@ -955,9 +1040,25 @@ definitions:
                   model: Rerum est natus reprehenderit et.
                   name: daily-report
                   next_run_at: "2026-11-26T09:00:00+09:00"
+                  next_runs:
+                    - "2026-11-26T09:00:00+09:00"
+                    - "2026-11-26T09:00:00+09:00"
                   permission_mode: Expedita est ipsa in ut qui.
                   prompt: Ducimus velit minus omnis.
-                  schedule: 0 9 * * 1-5
+                  schedule:
+                    at:
+                        - "09:00"
+                        - "18:00"
+                    day: 1
+                    days:
+                        - mon
+                        - thu
+                    expr: 0 9 1-7 * 1
+                    interval: 30m
+                    timezone: Asia/Tokyo
+                    type: weekdays
+                  schedule_source: 0 9 * * 1-5
+                  schedule_text: weekdays at 9:00
                   state: failing
                   timeout_minutes: 4687513089098801883
                   updated_at: "2026-11-26T09:00:00+09:00"
@@ -984,9 +1085,25 @@ definitions:
                   model: Rerum est natus reprehenderit et.
                   name: daily-report
                   next_run_at: "2026-11-26T09:00:00+09:00"
+                  next_runs:
+                    - "2026-11-26T09:00:00+09:00"
+                    - "2026-11-26T09:00:00+09:00"
                   permission_mode: Expedita est ipsa in ut qui.
                   prompt: Ducimus velit minus omnis.
-                  schedule: 0 9 * * 1-5
+                  schedule:
+                    at:
+                        - "09:00"
+                        - "18:00"
+                    day: 1
+                    days:
+                        - mon
+                        - thu
+                    expr: 0 9 1-7 * 1
+                    interval: 30m
+                    timezone: Asia/Tokyo
+                    type: weekdays
+                  schedule_source: 0 9 * * 1-5
+                  schedule_text: weekdays at 9:00
                   state: failing
                   timeout_minutes: 4687513089098801883
                   updated_at: "2026-11-26T09:00:00+09:00"
@@ -1055,9 +1172,7 @@ definitions:
                 description: 'Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result'
                 example: Aperiam eius iusto et tempore.
             schedule:
-                type: string
-                description: 'Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. ''0 9 * * 1-5'' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). ''@once 2026-11-27T10:00'' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job'
-                example: 0 9 * * 1-5
+                $ref: '#/definitions/Schedule'
             timeout_minutes:
                 type: integer
                 description: Stop the run after this many minutes
@@ -1083,7 +1198,18 @@ definitions:
             paused: true
             permission_mode: Neque quis veritatis aut at.
             prompt: Aperiam eius iusto et tempore.
-            schedule: 0 9 * * 1-5
+            schedule:
+                at:
+                    - "09:00"
+                    - "18:00"
+                day: 1
+                days:
+                    - mon
+                    - thu
+                expr: 0 9 1-7 * 1
+                interval: 30m
+                timezone: Asia/Tokyo
+                type: weekdays
             timeout_minutes: 2
             workdir: /Users/me/src/project
         required:
@@ -1736,9 +1862,7 @@ definitions:
                 description: 'Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result'
                 example: Distinctio dolor similique laborum ab.
             schedule:
-                type: string
-                description: 'Cron expression in local time: 5 fields (minute hour day-of-month month day-of-week, e.g. ''0 9 * * 1-5'' for 9:00 on weekdays) or a descriptor (@hourly, @daily, @weekly, @monthly, @every 30m). ''@once 2026-11-27T10:00'' runs once at that local time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job'
-                example: Et et tenetur similique ipsam vero.
+                $ref: '#/definitions/Schedule'
             timeout_minutes:
                 type: integer
                 description: Stop the run after this many minutes
@@ -1762,7 +1886,18 @@ definitions:
             model: Facilis maiores qui et ratione ut deleniti.
             permission_mode: Vero suscipit corrupti.
             prompt: Distinctio dolor similique laborum ab.
-            schedule: Et et tenetur similique ipsam vero.
+            schedule:
+                at:
+                    - "09:00"
+                    - "18:00"
+                day: 1
+                days:
+                    - mon
+                    - thu
+                expr: 0 9 1-7 * 1
+                interval: 30m
+                timezone: Asia/Tokyo
+                type: weekdays
             timeout_minutes: 1121
             workdir: Molestias repudiandae dolorem rerum dolorum suscipit.
     Run:
@@ -1870,13 +2005,89 @@ definitions:
             - run
             - output
             - truncated
+    Schedule:
+        title: Schedule
+        type: object
+        properties:
+            at:
+                type: array
+                items:
+                    type: string
+                    example: Delectus quo.
+                description: 'daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM'
+                example:
+                    - "09:00"
+                    - "18:00"
+            day:
+                type: integer
+                description: 'monthly: day of the month; months without that day are skipped'
+                example: 1
+                format: int64
+                minimum: 1
+                maximum: 31
+            days:
+                type: array
+                items:
+                    type: string
+                    example: sun
+                    enum:
+                        - mon
+                        - tue
+                        - wed
+                        - thu
+                        - fri
+                        - sat
+                        - sun
+                description: 'weekly: days of the week'
+                example:
+                    - mon
+                    - thu
+            expr:
+                type: string
+                description: 'cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m'
+                example: 0 9 1-7 * 1
+            interval:
+                type: string
+                description: 'every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run'
+                example: 30m
+                pattern: ^([0-9]+h)?([0-9]+m)?$
+            timezone:
+                type: string
+                description: IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine
+                example: Asia/Tokyo
+            type:
+                type: string
+                description: 'every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say'
+                example: weekdays
+                enum:
+                    - every
+                    - daily
+                    - weekdays
+                    - weekly
+                    - monthly
+                    - once
+                    - cron
+        example:
+            at:
+                - "09:00"
+                - "18:00"
+            day: 1
+            days:
+                - mon
+                - thu
+            expr: 0 9 1-7 * 1
+            interval: 30m
+            timezone: Asia/Tokyo
+            type: weekdays
+        required:
+            - type
     StateCounts:
         title: StateCounts
         type: object
         properties:
             done:
                 type: integer
-                description: '@once jobs whose last run succeeded'
+                description: Jobs with a once schedule whose last run succeeded
                 example: 6812787858477731199
                 format: int64
             failing:

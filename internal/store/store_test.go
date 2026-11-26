@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/ikawaha/acron/internal/schedule"
 )
 
 func openTest(t *testing.T) *Store {
@@ -19,7 +21,7 @@ func openTest(t *testing.T) *Store {
 
 func newJob(t *testing.T, st *Store, next time.Time) *Job {
 	t.Helper()
-	j := &Job{Name: "job", Schedule: "*/5 * * * *", Kind: KindCommand, Command: "true", Workdir: t.TempDir(),
+	j := &Job{Name: "job", Schedule: schedule.MustParse("*/5 * * * *"), Kind: KindCommand, Command: "true", Workdir: t.TempDir(),
 		TimeoutSec: 60, CatchUp: CatchUpOnce, Enabled: true, NextRunAt: &next}
 	ctx := context.Background()
 	id, err := st.NewJobID(ctx)

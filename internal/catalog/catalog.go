@@ -25,7 +25,7 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
-	"github.com/ikawaha/acron/internal/scheduler"
+	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/store"
 )
 
@@ -76,11 +76,11 @@ func Validate(j *store.Job) error {
 	if !ValidName(j.Name) {
 		return fmt.Errorf("job name %q: use a-z, 0-9, _ and -, up to 64 characters, starting with a letter or digit", j.Name)
 	}
-	expr, err := scheduler.NormalizeSchedule(j.Schedule)
+	spec, err := schedule.Normalize(j.Schedule)
 	if err != nil {
 		return err
 	}
-	j.Schedule = expr
+	j.Schedule = spec
 	switch j.Kind {
 	case store.KindPrompt:
 		if j.Prompt == "" {
@@ -372,17 +372,17 @@ func (c *Catalog) load(ctx context.Context, name string, byName map[string]store
 	case !exists:
 		enabled, reschedule = true, true
 	case prev != nil:
-		reschedule = prev.Schedule != j.Schedule
+		reschedule = !prev.Schedule.Equal(j.Schedule)
 	default:
 		reschedule = next == nil
 	}
 	if reschedule && enabled {
-		n, err := scheduler.NextAfter(j.Schedule, c.now())
+		n, err := schedule.Next(j.Schedule, c.now())
 		if err != nil {
 			return false, invalid("%w", err)
 		}
 		if n == nil {
-			return false, invalid("the time of %q has passed", j.Schedule)
+			return false, invalid("the time of the once schedule, %s, has passed", j.Schedule.At[0])
 		}
 		next = n
 	}

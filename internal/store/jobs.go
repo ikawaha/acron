@@ -6,7 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
+
+	"github.com/ikawaha/acron/internal/schedule"
 )
 
 // Job is a scheduled task: its definition, from its file, with its state.
@@ -14,7 +17,8 @@ type Job struct {
 	ID             int64
 	Name           string
 	Description    string
-	Schedule       string
+	Schedule       schedule.Spec // normalized
+	ScheduleSource string        // the schedule as the file writes it, when it is a string such as "0 9 * * *"
 	Kind           string
 	Prompt         string
 	Command        string
@@ -48,7 +52,7 @@ type IndexedFile struct {
 	File
 }
 
-const jobColumns = `j.id, j.name, j.description, j.schedule, j.kind, j.prompt, j.command, j.workdir, j.allowed_tools,
+const jobColumns = `j.id, j.name, j.description, j.schedule, j.schedule_source, j.kind, j.prompt, j.command, j.workdir, j.allowed_tools,
 	j.permission_mode, j.model, j.timeout_sec, j.catch_up, st.enabled, st.next_run_at, st.created_at, j.updated_at`
 
 const jobsFrom = ` FROM jobs j JOIN job_state st ON st.id = j.id`
@@ -57,18 +61,22 @@ func scanJob(row scanner) (*Job, error) {
 	var (
 		j       Job
 		tools   string
+		sched   string
 		enabled int
 		next    sql.NullInt64
 		created int64
 		updated int64
 	)
-	err := row.Scan(&j.ID, &j.Name, &j.Description, &j.Schedule, &j.Kind, &j.Prompt, &j.Command, &j.Workdir,
+	err := row.Scan(&j.ID, &j.Name, &j.Description, &sched, &j.ScheduleSource, &j.Kind, &j.Prompt, &j.Command, &j.Workdir,
 		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &enabled, &next, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, err
+	}
+	if j.Schedule, err = scanSchedule(sched, &j.ScheduleSource); err != nil {
+		return nil, fmt.Errorf("job %s: schedule: %w", j.Name, err)
 	}
 	if err := json.Unmarshal([]byte(tools), &j.AllowedTools); err != nil {
 		return nil, fmt.Errorf("job %s: allowed_tools: %w", j.Name, err)
@@ -145,11 +153,15 @@ func putIndex(ctx context.Context, tx *sql.Tx, j *Job, f File, now time.Time) er
 	if _, err := tx.ExecContext(ctx, `DELETE FROM jobs WHERE name=? AND id<>?`, j.Name, j.ID); err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO jobs (id, name, description, schedule, kind, prompt, command,
-		workdir, allowed_tools, permission_mode, model, timeout_sec, catch_up,
+	sched, err := json.Marshal(j.Schedule)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO jobs (id, name, description, schedule, schedule_source, kind,
+		prompt, command, workdir, allowed_tools, permission_mode, model, timeout_sec, catch_up,
 		file_path, file_hash, file_size, file_mtime, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		j.ID, j.Name, j.Description, j.Schedule, j.Kind, j.Prompt, j.Command, j.Workdir, string(tools),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		j.ID, j.Name, j.Description, string(sched), j.ScheduleSource, j.Kind, j.Prompt, j.Command, j.Workdir, string(tools),
 		j.PermissionMode, j.Model, j.TimeoutSec, j.CatchUp, f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
 	if err != nil {
 		return err
@@ -303,4 +315,19 @@ func (s *Store) FileErrors(ctx context.Context) ([]FileError, error) {
 		errs = append(errs, e)
 	}
 	return errs, rows.Err()
+}
+
+// scanSchedule reads the schedule column: the JSON of the normalized
+// schedule, or, in an index from before version 2 and in legacy_jobs, the
+// schedule as a string, which becomes the source when none is given.
+func scanSchedule(v string, source *string) (schedule.Spec, error) {
+	if strings.HasPrefix(v, "{") {
+		var s schedule.Spec
+		err := json.Unmarshal([]byte(v), &s)
+		return s, err
+	}
+	if *source == "" {
+		*source = v
+	}
+	return schedule.Parse(v)
 }

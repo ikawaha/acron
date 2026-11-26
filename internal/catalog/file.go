@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"strings"
 	"time"
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/store"
 )
 
@@ -26,18 +28,18 @@ func ValidName(name string) bool { return namePattern.MatchString(name) }
 // jobFile is the content of a job file. The order of the fields is the order
 // in which a new file lists them.
 type jobFile struct {
-	ID             int64    `yaml:"id,omitempty"`
-	Description    string   `yaml:"description,omitempty"`
-	Kind           string   `yaml:"kind"`
-	Schedule       string   `yaml:"schedule"`
-	CatchUp        string   `yaml:"catch_up,omitempty"`
-	Timeout        string   `yaml:"timeout,omitempty"`
-	Workdir        string   `yaml:"workdir"`
-	Model          string   `yaml:"model,omitempty"`
-	PermissionMode string   `yaml:"permission_mode,omitempty"`
-	AllowedTools   []string `yaml:"allowed_tools,omitempty"`
-	Command        string   `yaml:"command,omitempty"`
-	Prompt         string   `yaml:"prompt,omitempty"`
+	ID             int64         `yaml:"id,omitempty"`
+	Description    string        `yaml:"description,omitempty"`
+	Kind           string        `yaml:"kind"`
+	Schedule       *fileSchedule `yaml:"schedule"`
+	CatchUp        string        `yaml:"catch_up,omitempty"`
+	Timeout        string        `yaml:"timeout,omitempty"`
+	Workdir        string        `yaml:"workdir"`
+	Model          string        `yaml:"model,omitempty"`
+	PermissionMode string        `yaml:"permission_mode,omitempty"`
+	AllowedTools   []string      `yaml:"allowed_tools,omitempty"`
+	Command        string        `yaml:"command,omitempty"`
+	Prompt         string        `yaml:"prompt,omitempty"`
 }
 
 // Defaults of the fields a file may leave out.
@@ -69,6 +71,9 @@ func decode(name string, b []byte) (*store.Job, error) {
 	if timeout < time.Minute || timeout > maxTimeout || timeout%time.Minute != 0 {
 		return nil, fmt.Errorf("timeout %q: give whole minutes from 1m to 24h", f.Timeout)
 	}
+	if f.Schedule == nil {
+		return nil, errors.New("the job needs a schedule")
+	}
 	catchUp := f.CatchUp
 	if catchUp == "" {
 		catchUp = store.CatchUpOnce
@@ -77,7 +82,8 @@ func decode(name string, b []byte) (*store.Job, error) {
 		ID:             f.ID,
 		Name:           name,
 		Description:    f.Description,
-		Schedule:       f.Schedule,
+		Schedule:       f.Schedule.spec,
+		ScheduleSource: f.Schedule.source,
 		Kind:           f.Kind,
 		Prompt:         f.Prompt,
 		Command:        f.Command,
@@ -95,7 +101,7 @@ func toFile(j *store.Job) jobFile {
 		ID:             j.ID,
 		Description:    j.Description,
 		Kind:           j.Kind,
-		Schedule:       j.Schedule,
+		Schedule:       &fileSchedule{spec: j.Schedule, source: j.ScheduleSource},
 		Workdir:        j.Workdir,
 		Model:          j.Model,
 		PermissionMode: j.PermissionMode,
@@ -167,7 +173,7 @@ func merge(dst, src *yaml.Node) {
 			continue
 		}
 		seen[k.Value] = true
-		if !sameValue(v, nv) {
+		if !sameValue(v, nv) && !(k.Value == "schedule" && sameSchedule(v, nv)) {
 			nv.HeadComment, nv.LineComment, nv.FootComment = v.HeadComment, v.LineComment, v.FootComment
 			if v.Kind == yaml.ScalarNode && nv.Kind == yaml.ScalarNode && nv.Tag == "!!str" {
 				nv.Style = v.Style // the quotes the user chose
@@ -194,6 +200,19 @@ func sameValue(a, b *yaml.Node) bool {
 	ba, err1 := yaml.Marshal(va)
 	bb, err2 := yaml.Marshal(vb)
 	return err1 == nil && err2 == nil && bytes.Equal(ba, bb)
+}
+
+// sameSchedule reports whether two schedule nodes that are both mappings
+// mean the same schedule, written in other ways (09:00 or 9:00, the days in
+// another order), so that the way the user wrote it stays. A string and a
+// mapping are not the same: a schedule that the API changed is written as a
+// mapping.
+func sameSchedule(a, b *yaml.Node) bool {
+	if a.Kind != yaml.MappingNode || b.Kind != yaml.MappingNode {
+		return false
+	}
+	var sa, sb fileSchedule
+	return a.Decode(&sa) == nil && b.Decode(&sb) == nil && sa.spec.Equal(sb.spec)
 }
 
 // setID writes the ID into the content of a file, keeping the rest of it.
@@ -232,4 +251,96 @@ func setID(b []byte, id int64) ([]byte, error) {
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+// fileSchedule is the schedule of a job file: a string, such as a cron
+// expression or a short form (see schedule.Parse), or a mapping of the type
+// and its fields. A string is written back as it was.
+type fileSchedule struct {
+	spec   schedule.Spec
+	source string // the string, when the file gives one
+}
+
+// scheduleMapping is the schedule written as a mapping.
+type scheduleMapping struct {
+	Type     string     `yaml:"type"`
+	Interval string     `yaml:"interval,omitempty"`
+	Days     stringList `yaml:"days,omitempty"`
+	Day      int        `yaml:"day,omitempty"`
+	At       stringList `yaml:"at,omitempty"`
+	Expr     string     `yaml:"expr,omitempty"`
+	Timezone string     `yaml:"timezone,omitempty"`
+}
+
+var scheduleKeys = map[string]bool{
+	"type": true, "interval": true, "at": true, "days": true, "day": true, "expr": true, "timezone": true,
+}
+
+func (f *fileSchedule) UnmarshalYAML(n *yaml.Node) error {
+	switch n.Kind {
+	case yaml.ScalarNode:
+		s, err := schedule.Parse(n.Value)
+		if err != nil {
+			return fmt.Errorf("schedule %q: %w", n.Value, err)
+		}
+		f.spec, f.source = s, strings.TrimSpace(n.Value)
+		return nil
+	case yaml.MappingNode:
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			if k := n.Content[i].Value; !scheduleKeys[k] {
+				return fmt.Errorf("schedule: line %d: unknown field %q", n.Content[i].Line, k)
+			}
+		}
+		var m scheduleMapping
+		if err := n.Decode(&m); err != nil {
+			return fmt.Errorf("schedule: %w", err)
+		}
+		s, err := schedule.Normalize(schedule.Spec{Type: m.Type, Interval: m.Interval, At: m.At, Days: m.Days,
+			Day: m.Day, Expr: m.Expr, Timezone: m.Timezone})
+		if err != nil {
+			return fmt.Errorf("schedule: %w", err)
+		}
+		f.spec, f.source = s, ""
+		return nil
+	}
+	return fmt.Errorf("schedule: line %d: give a string such as \"0 9 * * *\", or a mapping with a type", n.Line)
+}
+
+func (f *fileSchedule) MarshalYAML() (any, error) {
+	if f.source != "" {
+		return f.source, nil
+	}
+	s := f.spec
+	return scheduleMapping{Type: s.Type, Interval: s.Interval, At: s.At, Days: s.Days, Day: s.Day, Expr: s.Expr,
+		Timezone: s.Timezone}, nil
+}
+
+// stringList is a list of strings, which a file may write as one string
+// when it has one item: at: "09:00".
+type stringList []string
+
+func (l *stringList) UnmarshalYAML(n *yaml.Node) error {
+	if n.Kind == yaml.ScalarNode {
+		*l = []string{n.Value}
+		return nil
+	}
+	var v []string
+	if err := n.Decode(&v); err != nil {
+		return err
+	}
+	*l = v
+	return nil
+}
+
+// MarshalYAML writes a list on one line: [mon, thu].
+func (l stringList) MarshalYAML() (any, error) {
+	if len(l) == 1 {
+		return l[0], nil
+	}
+	var n yaml.Node
+	if err := n.Encode([]string(l)); err != nil {
+		return nil, err
+	}
+	n.Style = yaml.FlowStyle
+	return &n, nil
 }

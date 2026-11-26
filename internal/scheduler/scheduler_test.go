@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/store"
 )
 
@@ -29,10 +30,10 @@ func createJob(t *testing.T, st *store.Store, name, command, catchUp string, nex
 	return createJobWithSchedule(t, st, name, "*/5 * * * *", command, catchUp, next)
 }
 
-func createJobWithSchedule(t *testing.T, st *store.Store, name, schedule, command, catchUp string, next time.Time) *store.Job {
+func createJobWithSchedule(t *testing.T, st *store.Store, name, expr, command, catchUp string, next time.Time) *store.Job {
 	t.Helper()
 	j := &store.Job{
-		Name: name, Schedule: schedule, Kind: store.KindCommand, Command: command, Workdir: t.TempDir(),
+		Name: name, Schedule: schedule.MustParse(expr), Kind: store.KindCommand, Command: command, Workdir: t.TempDir(),
 		TimeoutSec: 60, CatchUp: catchUp, Enabled: true, NextRunAt: &next,
 	}
 	addJob(t, st, j)
@@ -224,7 +225,7 @@ func TestAbortRunningOnStart(t *testing.T) {
 func TestOnce(t *testing.T) {
 	skipOnWindows(t)
 	at := time.Date(2026, 11, 27, 10, 0, 0, 0, time.Local)
-	const schedule = "@once 2026-11-27T10:00"
+	const once = "@once 2026-11-27T10:00"
 	tests := []struct {
 		name        string
 		now         time.Time
@@ -242,7 +243,7 @@ func TestOnce(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			s, st := newTestScheduler(t)
 			s.now = func() time.Time { return tt.now }
-			j := createJobWithSchedule(t, st, "once", schedule, tt.command, tt.catchUp, at)
+			j := createJobWithSchedule(t, st, "once", once, tt.command, tt.catchUp, at)
 
 			s.checkDue(context.Background())
 			waitIdle(t, s, j.ID)

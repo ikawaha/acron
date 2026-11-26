@@ -37,6 +37,11 @@ func ValidateCreateJobPayloadTransport(body *CreateJobPayloadTransport) (err err
 	if body.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if body.Schedule != nil {
+		if err2 := ValidateScheduleTransport(body.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.Kind != nil {
 		if !(*body.Kind == "prompt" || *body.Kind == "command") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
@@ -72,6 +77,9 @@ func ValidateCreateJobResultTransport(body *CreateJobResultTransport) (err error
 	if body.Workdir == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
 	}
+	if body.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
 	if body.TimeoutMinutes == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
 	}
@@ -93,10 +101,18 @@ func ValidateCreateJobResultTransport(body *CreateJobResultTransport) (err error
 	if body.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if body.Schedule != nil {
+		if err2 := ValidateScheduleTransport(body.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.Kind != nil {
 		if !(*body.Kind == "prompt" || *body.Kind == "command") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
 		}
+	}
+	for _, e := range body.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
 	if body.CatchUp != nil {
 		if !(*body.CatchUp == "once" || *body.CatchUp == "skip") {
@@ -313,6 +329,9 @@ func ValidatePauseJobResultTransport(body *PauseJobResultTransport) (err error) 
 	if body.Workdir == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
 	}
+	if body.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
 	if body.TimeoutMinutes == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
 	}
@@ -334,10 +353,18 @@ func ValidatePauseJobResultTransport(body *PauseJobResultTransport) (err error) 
 	if body.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if body.Schedule != nil {
+		if err2 := ValidateScheduleTransport(body.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.Kind != nil {
 		if !(*body.Kind == "prompt" || *body.Kind == "command") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
 		}
+	}
+	for _, e := range body.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
 	if body.CatchUp != nil {
 		if !(*body.CatchUp == "once" || *body.CatchUp == "skip") {
@@ -391,6 +418,9 @@ func ValidateResumeJobResultTransport(body *ResumeJobResultTransport) (err error
 	if body.Workdir == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
 	}
+	if body.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
 	if body.TimeoutMinutes == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
 	}
@@ -412,10 +442,18 @@ func ValidateResumeJobResultTransport(body *ResumeJobResultTransport) (err error
 	if body.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if body.Schedule != nil {
+		if err2 := ValidateScheduleTransport(body.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.Kind != nil {
 		if !(*body.Kind == "prompt" || *body.Kind == "command") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
 		}
+	}
+	for _, e := range body.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
 	if body.CatchUp != nil {
 		if !(*body.CatchUp == "once" || *body.CatchUp == "skip") {
@@ -499,6 +537,11 @@ func ValidateUpdateJobPayloadTransport(body *UpdateJobPayloadTransport) (err err
 	if body.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if body.Schedule != nil {
+		if err2 := ValidateScheduleTransport(body.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.TimeoutMinutes != nil {
 		if *body.TimeoutMinutes < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.timeout_minutes", *body.TimeoutMinutes, 1, true))
@@ -529,6 +572,9 @@ func ValidateUpdateJobResultTransport(body *UpdateJobResultTransport) (err error
 	if body.Workdir == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
 	}
+	if body.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
 	if body.TimeoutMinutes == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
 	}
@@ -550,10 +596,18 @@ func ValidateUpdateJobResultTransport(body *UpdateJobResultTransport) (err error
 	if body.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if body.Schedule != nil {
+		if err2 := ValidateScheduleTransport(body.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.Kind != nil {
 		if !(*body.Kind == "prompt" || *body.Kind == "command") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
 		}
+	}
+	for _, e := range body.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
 	if body.CatchUp != nil {
 		if !(*body.CatchUp == "once" || *body.CatchUp == "skip") {
@@ -616,6 +670,9 @@ func ValidateJobTransport(body *JobTransport) (err error) {
 	if body.Workdir == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
 	}
+	if body.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
 	if body.TimeoutMinutes == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
 	}
@@ -637,10 +694,18 @@ func ValidateJobTransport(body *JobTransport) (err error) {
 	if body.Name != nil {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if body.Schedule != nil {
+		if err2 := ValidateScheduleTransport(body.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.Kind != nil {
 		if !(*body.Kind == "prompt" || *body.Kind == "command") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
 		}
+	}
+	for _, e := range body.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
 	if body.CatchUp != nil {
 		if !(*body.CatchUp == "once" || *body.CatchUp == "skip") {
@@ -701,6 +766,35 @@ func ValidateRunTransport(body *RunTransport) (err error) {
 	}
 	if body.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *body.FinishedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateScheduleTransport runs the validations defined on ScheduleTransport.
+func ValidateScheduleTransport(body *ScheduleTransport) (err error) {
+	if body.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if body.Type != nil {
+		if !(*body.Type == "every" || *body.Type == "daily" || *body.Type == "weekdays" || *body.Type == "weekly" || *body.Type == "monthly" || *body.Type == "once" || *body.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+	}
+	if body.Interval != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.interval", *body.Interval, "^([0-9]+h)?([0-9]+m)?$"))
+	}
+	for _, e := range body.Days {
+		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+		}
+	}
+	if body.Day != nil {
+		if *body.Day < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *body.Day, 1, true))
+		}
+		if *body.Day > 31 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *body.Day, 31, false))
+		}
 	}
 	return
 }

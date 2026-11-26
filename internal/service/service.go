@@ -14,6 +14,7 @@ import (
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
 	"github.com/ikawaha/acron/internal/catalog"
+	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/scheduler"
 	"github.com/ikawaha/acron/internal/store"
 )
@@ -26,6 +27,7 @@ type Service struct {
 	logDir    string
 	home      string
 	version   string
+	lang      string
 	startedAt time.Time
 	now       func() time.Time
 }
@@ -37,6 +39,7 @@ type Options struct {
 	Home    string // data directory, reported by status
 	LogDir  string // directory of run logs
 	Version string // version of the daemon
+	Lang    string // language of the schedule texts: schedule.Ja or schedule.En
 }
 
 // New creates the service.
@@ -48,6 +51,7 @@ func New(st *store.Store, cat *catalog.Catalog, sched *scheduler.Scheduler, o Op
 		logDir:    o.LogDir,
 		home:      o.Home,
 		version:   o.Version,
+		lang:      o.Lang,
 		startedAt: time.Now(),
 		now:       func() time.Time { return time.Now().Round(0) },
 	}
@@ -83,7 +87,7 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 	j := &store.Job{
 		Name:           p.Name,
 		Description:    deref(p.Description),
-		Schedule:       p.Schedule,
+		Schedule:       fromSchedule(p.Schedule),
 		Kind:           p.Kind,
 		Prompt:         deref(p.Prompt),
 		Command:        deref(p.Command),
@@ -119,9 +123,18 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	if err != nil {
 		return nil, err
 	}
-	scheduleChanged := p.Schedule != nil && *p.Schedule != j.Schedule
+	var scheduleChanged bool
+	if p.Schedule != nil {
+		sp, err := schedule.Normalize(fromSchedule(p.Schedule))
+		if err != nil {
+			return nil, genjobs.MakeBadRequest(err)
+		}
+		// The same schedule keeps the way the file writes it.
+		if scheduleChanged = !sp.Equal(j.Schedule); scheduleChanged {
+			j.Schedule, j.ScheduleSource = sp, ""
+		}
+	}
 	set(&j.Description, p.Description)
-	set(&j.Schedule, p.Schedule)
 	set(&j.Prompt, p.Prompt)
 	set(&j.Command, p.Command)
 	set(&j.Workdir, p.Workdir)
@@ -300,12 +313,12 @@ func (s *Service) schedule(j *store.Job) error {
 		j.NextRunAt = nil
 		return nil
 	}
-	next, err := scheduler.NextAfter(j.Schedule, s.now())
+	next, err := schedule.Next(j.Schedule, s.now())
 	if err != nil {
 		return err
 	}
 	if next == nil {
-		return fmt.Errorf("the time of %q has passed; set a new time with update_job, then resume the job", j.Schedule)
+		return fmt.Errorf("the time of the once schedule, %s, has passed; set a new time with update_job, then resume the job", j.Schedule.At[0])
 	}
 	j.NextRunAt = next
 	return nil
@@ -313,13 +326,13 @@ func (s *Service) schedule(j *store.Job) error {
 
 // checkOnce rejects a once schedule whose time has passed, even for a paused job.
 func (s *Service) checkOnce(j *store.Job) error {
-	if !scheduler.IsOnce(j.Schedule) {
+	if !j.Schedule.IsOnce() {
 		return nil
 	}
-	if next, err := scheduler.NextAfter(j.Schedule, s.now()); err != nil {
+	if next, err := schedule.Next(j.Schedule, s.now()); err != nil {
 		return err
 	} else if next == nil {
-		return fmt.Errorf("the time of %q has passed", j.Schedule)
+		return fmt.Errorf("the time of the once schedule, %s, has passed", j.Schedule.At[0])
 	}
 	return nil
 }

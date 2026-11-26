@@ -19,13 +19,11 @@ type (
 		Name string
 		// What the job does, shown in the dashboard
 		Description *string
-		// Cron expression in local time: 5 fields (minute hour day-of-month month
-		// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-		// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-		// runs once at that local time: the job is then paused and kept with its runs,
-		// so it can be run again with run_job, or given a new time with update_job and
-		// then resume_job
-		Schedule string
+		// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+		// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+		// then paused and kept with its runs, so it can be run again with run_job, or
+		// given a new time with update_job and then resume_job
+		Schedule *Schedule
 		// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 		// command
 		Kind string
@@ -59,13 +57,11 @@ type (
 		Name string
 		// What the job does, shown in the dashboard
 		Description *string
-		// Cron expression in local time: 5 fields (minute hour day-of-month month
-		// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-		// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-		// runs once at that local time: the job is then paused and kept with its runs,
-		// so it can be run again with run_job, or given a new time with update_job and
-		// then resume_job
-		Schedule string
+		// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+		// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+		// then paused and kept with its runs, so it can be run again with run_job, or
+		// given a new time with update_job and then resume_job
+		Schedule *Schedule
 		// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 		// command
 		Kind string
@@ -85,6 +81,13 @@ type (
 		PermissionMode *string
 		// kind=prompt: claude --model; omit for the default
 		Model *string
+		// The schedule in words, such as 'weekdays at 9:00'
+		ScheduleText string
+		// The schedule as the job file writes it, when the file gives a string such as
+		// a cron expression rather than a type and its fields
+		ScheduleSource *string
+		// The next run times on schedule, up to 3; absent while paused
+		NextRuns []string
 		// Stop the run after this many minutes
 		TimeoutMinutes int
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -93,8 +96,8 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-		// @once job whose last run succeeded)
+		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+		// with a once schedule whose last run succeeded)
 		State string
 		// When the job runs next; absent while paused
 		NextRunAt *string
@@ -187,13 +190,11 @@ type (
 		Name string
 		// What the job does, shown in the dashboard
 		Description *string
-		// Cron expression in local time: 5 fields (minute hour day-of-month month
-		// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-		// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-		// runs once at that local time: the job is then paused and kept with its runs,
-		// so it can be run again with run_job, or given a new time with update_job and
-		// then resume_job
-		Schedule string
+		// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+		// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+		// then paused and kept with its runs, so it can be run again with run_job, or
+		// given a new time with update_job and then resume_job
+		Schedule *Schedule
 		// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 		// command
 		Kind string
@@ -213,6 +214,13 @@ type (
 		PermissionMode *string
 		// kind=prompt: claude --model; omit for the default
 		Model *string
+		// The schedule in words, such as 'weekdays at 9:00'
+		ScheduleText string
+		// The schedule as the job file writes it, when the file gives a string such as
+		// a cron expression rather than a type and its fields
+		ScheduleSource *string
+		// The next run times on schedule, up to 3; absent while paused
+		NextRuns []string
 		// Stop the run after this many minutes
 		TimeoutMinutes int
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -221,8 +229,8 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-		// @once job whose last run succeeded)
+		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+		// with a once schedule whose last run succeeded)
 		State string
 		// When the job runs next; absent while paused
 		NextRunAt *string
@@ -247,13 +255,11 @@ type (
 		Name string
 		// What the job does, shown in the dashboard
 		Description *string
-		// Cron expression in local time: 5 fields (minute hour day-of-month month
-		// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-		// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-		// runs once at that local time: the job is then paused and kept with its runs,
-		// so it can be run again with run_job, or given a new time with update_job and
-		// then resume_job
-		Schedule string
+		// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+		// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+		// then paused and kept with its runs, so it can be run again with run_job, or
+		// given a new time with update_job and then resume_job
+		Schedule *Schedule
 		// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 		// command
 		Kind string
@@ -273,6 +279,13 @@ type (
 		PermissionMode *string
 		// kind=prompt: claude --model; omit for the default
 		Model *string
+		// The schedule in words, such as 'weekdays at 9:00'
+		ScheduleText string
+		// The schedule as the job file writes it, when the file gives a string such as
+		// a cron expression rather than a type and its fields
+		ScheduleSource *string
+		// The next run times on schedule, up to 3; absent while paused
+		NextRuns []string
 		// Stop the run after this many minutes
 		TimeoutMinutes int
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -281,8 +294,8 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-		// @once job whose last run succeeded)
+		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+		// with a once schedule whose last run succeeded)
 		State string
 		// When the job runs next; absent while paused
 		NextRunAt *string
@@ -330,13 +343,11 @@ type (
 		Name string
 		// What the job does
 		Description *string
-		// Cron expression in local time: 5 fields (minute hour day-of-month month
-		// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-		// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-		// runs once at that local time: the job is then paused and kept with its runs,
-		// so it can be run again with run_job, or given a new time with update_job and
-		// then resume_job
-		Schedule *string
+		// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+		// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+		// then paused and kept with its runs, so it can be run again with run_job, or
+		// given a new time with update_job and then resume_job
+		Schedule *Schedule
 		// Prompt for kind=prompt. It runs unattended in a new session, so make it
 		// self-contained: say what to do, where, and where to write the result
 		Prompt *string
@@ -366,13 +377,11 @@ type (
 		Name string
 		// What the job does, shown in the dashboard
 		Description *string
-		// Cron expression in local time: 5 fields (minute hour day-of-month month
-		// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-		// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-		// runs once at that local time: the job is then paused and kept with its runs,
-		// so it can be run again with run_job, or given a new time with update_job and
-		// then resume_job
-		Schedule string
+		// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+		// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+		// then paused and kept with its runs, so it can be run again with run_job, or
+		// given a new time with update_job and then resume_job
+		Schedule *Schedule
 		// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 		// command
 		Kind string
@@ -392,6 +401,13 @@ type (
 		PermissionMode *string
 		// kind=prompt: claude --model; omit for the default
 		Model *string
+		// The schedule in words, such as 'weekdays at 9:00'
+		ScheduleText string
+		// The schedule as the job file writes it, when the file gives a string such as
+		// a cron expression rather than a type and its fields
+		ScheduleSource *string
+		// The next run times on schedule, up to 3; absent while paused
+		NextRuns []string
 		// Stop the run after this many minutes
 		TimeoutMinutes int
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -400,8 +416,8 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-		// @once job whose last run succeeded)
+		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+		// with a once schedule whose last run succeeded)
 		State string
 		// When the job runs next; absent while paused
 		NextRunAt *string
@@ -432,13 +448,11 @@ type (
 		Name string
 		// What the job does, shown in the dashboard
 		Description *string
-		// Cron expression in local time: 5 fields (minute hour day-of-month month
-		// day-of-week, e.g. '0 9 * * 1-5' for 9:00 on weekdays) or a descriptor
-		// (@hourly, @daily, @weekly, @monthly, @every 30m). '@once 2026-11-27T10:00'
-		// runs once at that local time: the job is then paused and kept with its runs,
-		// so it can be run again with run_job, or given a new time with update_job and
-		// then resume_job
-		Schedule string
+		// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+		// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+		// then paused and kept with its runs, so it can be run again with run_job, or
+		// given a new time with update_job and then resume_job
+		Schedule *Schedule
 		// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
 		// command
 		Kind string
@@ -458,6 +472,13 @@ type (
 		PermissionMode *string
 		// kind=prompt: claude --model; omit for the default
 		Model *string
+		// The schedule in words, such as 'weekdays at 9:00'
+		ScheduleText string
+		// The schedule as the job file writes it, when the file gives a string such as
+		// a cron expression rather than a type and its fields
+		ScheduleSource *string
+		// The next run times on schedule, up to 3; absent while paused
+		NextRuns []string
 		// Stop the run after this many minutes
 		TimeoutMinutes int
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -466,8 +487,8 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (an
-		// @once job whose last run succeeded)
+		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
+		// with a once schedule whose last run succeeded)
 		State string
 		// When the job runs next; absent while paused
 		NextRunAt *string
@@ -504,6 +525,31 @@ type (
 		// Why the run failed or was skipped
 		Error *string
 	}
+	// Schedule is a nested type used by the generated JSON contract.
+	Schedule = struct {
+		// every: every interval; daily: every day at the times; weekdays: Monday to
+		// Friday at the times; weekly: on the days at the times; monthly: on the day
+		// of the month at the times; once: one time; cron: a cron expression, for what
+		// the others cannot say
+		Type string
+		// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
+		// that divides a day runs at its multiples from midnight (30m at :00 and :30);
+		// another runs that long after the previous run
+		Interval *string
+		// daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and
+		// time as YYYY-MM-DDTHH:MM
+		At []string
+		// weekly: days of the week
+		Days []string
+		// monthly: day of the month; months without that day are skipped
+		Day *int
+		// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
+		// such as @every 45m
+		Expr *string
+		// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
+		// this machine
+		Timezone *string
+	}
 	// StateCounts is a nested type used by the generated JSON contract.
 	StateCounts = struct {
 		// Jobs whose last run did not succeed
@@ -516,7 +562,7 @@ type (
 		Idle int
 		// Paused jobs
 		Paused int
-		// @once jobs whose last run succeeded
+		// Jobs with a once schedule whose last run succeeded
 		Done int
 	}
 )

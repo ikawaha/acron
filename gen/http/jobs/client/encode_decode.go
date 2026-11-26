@@ -1117,13 +1117,14 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 	res := &jobs.Job{
 		Name:           *v.Name,
 		Description:    v.Description,
-		Schedule:       *v.Schedule,
 		Kind:           *v.Kind,
 		Prompt:         v.Prompt,
 		Command:        v.Command,
 		Workdir:        *v.Workdir,
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
+		ScheduleText:   *v.ScheduleText,
+		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: *v.TimeoutMinutes,
 		CatchUp:        *v.CatchUp,
 		Enabled:        *v.Enabled,
@@ -1133,14 +1134,47 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 		UpdatedAt:      *v.UpdatedAt,
 		FileError:      v.FileError,
 	}
+	res.Schedule = unmarshalScheduleResponseBodyToJobsSchedule(v.Schedule)
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
 		for i, val := range v.AllowedTools {
 			res.AllowedTools[i] = val
 		}
 	}
+	if v.NextRuns != nil {
+		res.NextRuns = make([]string, len(v.NextRuns))
+		for i, val := range v.NextRuns {
+			res.NextRuns[i] = val
+		}
+	}
 	if v.LastRun != nil {
 		res.LastRun = unmarshalRunResponseBodyToJobsRun(v.LastRun)
+	}
+
+	return res
+}
+
+// unmarshalScheduleResponseBodyToJobsSchedule builds a value of type
+// *jobs.Schedule from a value of type *ScheduleResponseBody.
+func unmarshalScheduleResponseBodyToJobsSchedule(v *ScheduleResponseBody) *jobs.Schedule {
+	res := &jobs.Schedule{
+		Type:     *v.Type,
+		Interval: v.Interval,
+		Day:      v.Day,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
 	}
 
 	return res
@@ -1186,6 +1220,58 @@ func unmarshalFileErrorResponseBodyToJobsFileError(v *FileErrorResponseBody) *jo
 		File:  *v.File,
 		Error: *v.Error,
 		At:    *v.At,
+	}
+
+	return res
+}
+
+// marshalJobsScheduleToScheduleRequestBody builds a value of type
+// *ScheduleRequestBody from a value of type *jobs.Schedule.
+func marshalJobsScheduleToScheduleRequestBody(v *jobs.Schedule) *ScheduleRequestBody {
+	res := &ScheduleRequestBody{
+		Type:     v.Type,
+		Interval: v.Interval,
+		Day:      v.Day,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
+	}
+
+	return res
+}
+
+// marshalScheduleRequestBodyToJobsSchedule builds a value of type
+// *jobs.Schedule from a value of type *ScheduleRequestBody.
+func marshalScheduleRequestBodyToJobsSchedule(v *ScheduleRequestBody) *jobs.Schedule {
+	res := &jobs.Schedule{
+		Type:     v.Type,
+		Interval: v.Interval,
+		Day:      v.Day,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
 	}
 
 	return res

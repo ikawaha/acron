@@ -8,11 +8,14 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
 	"github.com/ikawaha/acron/internal/catalog"
+	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/scheduler"
 	"github.com/ikawaha/acron/internal/store"
 )
@@ -36,9 +39,12 @@ func newTestService(t *testing.T, now time.Time) (*Service, *store.Store) {
 	return s, st
 }
 
-func onceSpec(t *testing.T, schedule string) *genjobs.JobSpec {
+// apiSchedule is a schedule as a client gives it, from its short form.
+func apiSchedule(v string) *genjobs.Schedule { return toSchedule(schedule.MustParse(v)) }
+
+func onceSpec(t *testing.T, expr string) *genjobs.JobSpec {
 	return &genjobs.JobSpec{
-		Name: "once", Schedule: schedule, Kind: store.KindCommand, Command: ptr("true"), Workdir: t.TempDir(),
+		Name: "once", Schedule: apiSchedule(expr), Kind: store.KindCommand, Command: ptr("true"), Workdir: t.TempDir(),
 		TimeoutMinutes: 30, CatchUp: store.CatchUpOnce,
 	}
 }
@@ -60,8 +66,8 @@ func TestCreateOnce(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if j.Schedule != "@once 2026-11-27T10:00" {
-			t.Errorf("schedule = %q, want the canonical form", j.Schedule)
+		if j.Schedule.Type != schedule.Once || j.Schedule.At[0] != "2026-11-27T10:00" || j.ScheduleSource != nil {
+			t.Errorf("schedule = %+v, want the canonical form", j.Schedule)
 		}
 		if j.NextRunAt == nil || *j.NextRunAt != formatTime(time.Date(2026, 11, 27, 10, 0, 0, 0, time.Local)) {
 			t.Errorf("next run = %v", j.NextRunAt)
@@ -132,7 +138,7 @@ func TestOnceState(t *testing.T) {
 	}
 
 	// A new time, then resume: it is scheduled again.
-	if _, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "once", Schedule: ptr("@once 2026-11-28T10:00")}); err != nil {
+	if _, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "once", Schedule: apiSchedule("@once 2026-11-28T10:00")}); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.Resume(ctx, &genjobs.ResumePayload{Name: "once"})
@@ -141,5 +147,78 @@ func TestOnceState(t *testing.T) {
 	}
 	if !got.Enabled || got.NextRunAt == nil || got.State == stateDone {
 		t.Errorf("after a new time: %+v", got)
+	}
+}
+
+func TestSchedule(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 11, 26, 12, 0, 0, 0, time.Local) // Thursday
+	s, _ := newTestService(t, now)
+	s.lang = schedule.Ja
+	spec := onceSpec(t, "daily 09:00")
+	spec.Name = "report"
+	spec.Schedule = &genjobs.Schedule{Type: "weekly", Days: []string{"fri", "mon"}, At: []string{"9:00"}}
+	j, err := s.Create(ctx, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(day, hour int) string { return formatTime(time.Date(2026, 11, day, hour, 0, 0, 0, time.Local)) }
+	if j.ScheduleText != "毎週 月・金 9:00" || j.Schedule.At[0] != "09:00" || j.Schedule.Days[0] != "mon" {
+		t.Errorf("schedule = %+v, %q", j.Schedule, j.ScheduleText)
+	}
+	if want := []string{at(27, 9), at(30, 9), formatTime(time.Date(2026, 12, 4, 9, 0, 0, 0, time.Local))}; !slices.Equal(j.NextRuns, want) {
+		t.Errorf("next runs = %v, want %v", j.NextRuns, want)
+	}
+
+	// The file writes a cron expression; the same schedule given again keeps it.
+	path := s.catalog.Path("report")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	content := strings.Replace(string(b), "schedule:\n  type: weekly\n  days: [mon, fri]\n  at: \"09:00\"\n", "schedule: 0 9 * * 1,5\n", 1)
+	if content == string(b) {
+		t.Fatalf("unexpected file:\n%s", b)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.catalog.Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "report", Schedule: apiSchedule("mon,fri 09:00")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.ScheduleSource == nil || *got.ScheduleSource != "0 9 * * 1,5" {
+		t.Errorf("source = %v, want the cron expression of the file", got.ScheduleSource)
+	}
+	if b, _ := os.ReadFile(path); !strings.Contains(string(b), "schedule: 0 9 * * 1,5\n") {
+		t.Errorf("the file changed:\n%s", b)
+	}
+
+	// Another schedule is written as a type and its fields.
+	got, err = s.Update(ctx, &genjobs.UpdatePayload{Name: "report", Schedule: &genjobs.Schedule{Type: "every", Interval: ptr("2h")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.ScheduleSource != nil || got.ScheduleText != "2 時間ごと" || *got.NextRunAt != at(26, 14) {
+		t.Errorf("after a new schedule: %+v", got)
+	}
+	if b, _ := os.ReadFile(path); !strings.Contains(string(b), "schedule:\n  type: every\n  interval: 2h\n") {
+		t.Errorf("file:\n%s", b)
+	}
+
+	// A schedule that does not hold together is a bad request.
+	for _, sc := range []*genjobs.Schedule{
+		{Type: "daily"},
+		{Type: "daily", At: []string{"09:00"}, Days: []string{"mon"}},
+		{Type: "every", Interval: ptr("90s")},
+		{Type: "cron", Expr: ptr("0 9 * *")},
+		{Type: "daily", At: []string{"09:00"}, Timezone: ptr("Mars/Olympus")},
+	} {
+		if _, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "report", Schedule: sc}); !isBadRequest(err) {
+			t.Errorf("schedule %+v: err = %v, want bad_request", sc, err)
+		}
 	}
 }

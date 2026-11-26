@@ -5,6 +5,9 @@ import (
 	"database/sql"
 	"path/filepath"
 	"testing"
+	"time"
+
+	"github.com/ikawaha/acron/internal/schedule"
 )
 
 // schemaV0 is the schema before the job files: jobs held the definitions
@@ -82,7 +85,7 @@ func TestMigrateFromV0(t *testing.T) {
 		t.Fatalf("legacy jobs = %d, want 2", len(legacy))
 	}
 	daily, paused := legacy[0], legacy[1]
-	if daily.ID != 1 || daily.Name != "daily" || !daily.Enabled || daily.NextRunAt == nil || daily.NextRunAt.Unix() != 1000 ||
+	if daily.ID != 1 || daily.Name != "daily" || daily.Schedule.Type != schedule.Daily || daily.ScheduleSource != "0 9 * * *" || !daily.Enabled || daily.NextRunAt == nil || daily.NextRunAt.Unix() != 1000 ||
 		len(daily.AllowedTools) != 1 || daily.TimeoutSec != 1800 {
 		t.Errorf("daily = %+v", daily)
 	}
@@ -136,4 +139,52 @@ func TestMigrateFromV0(t *testing.T) {
 		t.Fatal(err)
 	}
 	st2.Close()
+}
+
+func TestMigrateFromV1(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "acron.db")
+	st := openPath(t, path)
+	j := newJob(t, st, time.Now())
+	// Make it an index of version 1: the schedule as a string, no source.
+	for _, q := range []string{
+		`ALTER TABLE jobs DROP COLUMN schedule_source`,
+		`UPDATE jobs SET schedule='0 9 * * 1-5'`,
+		`PRAGMA user_version = 1`,
+	} {
+		if _, err := st.db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st.Close()
+
+	st = openPath(t, path)
+	got, err := st.GetJob(ctx, j.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Schedule.Type != schedule.Weekdays || got.ScheduleSource != "0 9 * * 1-5" {
+		t.Errorf("schedule = %+v, source %q", got.Schedule, got.ScheduleSource)
+	}
+	// Indexed again, it is saved in the form of version 2.
+	if err := st.IndexJob(ctx, got, File{Path: "job.yaml"}); err != nil {
+		t.Fatal(err)
+	}
+	var raw, source string
+	if err := st.db.QueryRow(`SELECT schedule, schedule_source FROM jobs WHERE id=?`, j.ID).Scan(&raw, &source); err != nil {
+		t.Fatal(err)
+	}
+	if raw != `{"type":"weekdays","at":["09:00"]}` || source != "0 9 * * 1-5" {
+		t.Errorf("saved %s, source %q", raw, source)
+	}
+}
+
+func openPath(t *testing.T, path string) *Store {
+	t.Helper()
+	st, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	return st
 }
