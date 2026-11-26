@@ -25,12 +25,17 @@ type Client struct {
 	RunEndpoint             goa.Endpoint
 	CancelEndpoint          goa.Endpoint
 	LogEndpoint             goa.Endpoint
+	ListGroupsEndpoint      goa.Endpoint
+	GetGroupEndpoint        goa.Endpoint
+	CreateGroupEndpoint     goa.Endpoint
+	UpdateGroupEndpoint     goa.Endpoint
+	DeleteGroupEndpoint     goa.Endpoint
 	PreviewScheduleEndpoint goa.Endpoint
 	StatusEndpoint          goa.Endpoint
 }
 
 // NewClient initializes a "jobs" service client given the endpoints.
-func NewClient(list, get, create, update, delete_, pause, resume, run, cancel, log, previewSchedule, status goa.Endpoint) *Client {
+func NewClient(list, get, create, update, delete_, pause, resume, run, cancel, log, listGroups, getGroup, createGroup, updateGroup, deleteGroup, previewSchedule, status goa.Endpoint) *Client {
 	return &Client{
 		ListEndpoint:            list,
 		GetEndpoint:             get,
@@ -42,6 +47,11 @@ func NewClient(list, get, create, update, delete_, pause, resume, run, cancel, l
 		RunEndpoint:             run,
 		CancelEndpoint:          cancel,
 		LogEndpoint:             log,
+		ListGroupsEndpoint:      listGroups,
+		GetGroupEndpoint:        getGroup,
+		CreateGroupEndpoint:     createGroup,
+		UpdateGroupEndpoint:     updateGroup,
+		DeleteGroupEndpoint:     deleteGroup,
 		PreviewScheduleEndpoint: previewSchedule,
 		StatusEndpoint:          status,
 	}
@@ -138,7 +148,7 @@ func (c *Client) Resume(ctx context.Context, p *ResumePayload) (res *Job, err er
 // Run calls the "run" endpoint of the "jobs" service.
 // Run may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
-//   - "conflict" (type *goa.ServiceError): The job is running
+//   - "conflict" (type *goa.ServiceError): The job is running, or a run of it is queued
 //   - error: internal error
 func (c *Client) Run(ctx context.Context, p *RunPayload) (res *Run, err error) {
 	var ires any
@@ -152,7 +162,7 @@ func (c *Client) Run(ctx context.Context, p *RunPayload) (res *Run, err error) {
 // Cancel calls the "cancel" endpoint of the "jobs" service.
 // Cancel may return the following errors:
 //   - "not_found" (type *goa.ServiceError): No job has the name
-//   - "conflict" (type *goa.ServiceError): The job is not running
+//   - "conflict" (type *goa.ServiceError): The job is not running and has no queued run
 //   - error: internal error
 func (c *Client) Cancel(ctx context.Context, p *CancelPayload) (err error) {
 	_, err = c.CancelEndpoint(ctx, p)
@@ -170,6 +180,66 @@ func (c *Client) Log(ctx context.Context, p *LogPayload) (res *RunLog, err error
 		return
 	}
 	return ires.(*RunLog), nil
+}
+
+// ListGroups calls the "list_groups" endpoint of the "jobs" service.
+func (c *Client) ListGroups(ctx context.Context) (res *GroupList, err error) {
+	var ires any
+	ires, err = c.ListGroupsEndpoint(ctx, nil)
+	if err != nil {
+		return
+	}
+	return ires.(*GroupList), nil
+}
+
+// GetGroup calls the "get_group" endpoint of the "jobs" service.
+// GetGroup may return the following errors:
+//   - "not_found" (type *goa.ServiceError): No group has the name
+//   - error: internal error
+func (c *Client) GetGroup(ctx context.Context, p *GetGroupPayload) (res *Group, err error) {
+	var ires any
+	ires, err = c.GetGroupEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*Group), nil
+}
+
+// CreateGroup calls the "create_group" endpoint of the "jobs" service.
+// CreateGroup may return the following errors:
+//   - "conflict" (type *goa.ServiceError): A group with the name exists
+//   - error: internal error
+func (c *Client) CreateGroup(ctx context.Context, p *CreateGroupPayload) (res *Group, err error) {
+	var ires any
+	ires, err = c.CreateGroupEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*Group), nil
+}
+
+// UpdateGroup calls the "update_group" endpoint of the "jobs" service.
+// UpdateGroup may return the following errors:
+//   - "not_found" (type *goa.ServiceError): No group has the name
+//   - "conflict" (type *goa.ServiceError): The group changed since the given version was read, or its file changed on disk and was not read yet
+//   - error: internal error
+func (c *Client) UpdateGroup(ctx context.Context, p *UpdateGroupPayload) (res *Group, err error) {
+	var ires any
+	ires, err = c.UpdateGroupEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*Group), nil
+}
+
+// DeleteGroup calls the "delete_group" endpoint of the "jobs" service.
+// DeleteGroup may return the following errors:
+//   - "not_found" (type *goa.ServiceError): No group has the name
+//   - "conflict" (type *goa.ServiceError): Jobs are in the group; take them out of it first
+//   - error: internal error
+func (c *Client) DeleteGroup(ctx context.Context, p *DeleteGroupPayload) (err error) {
+	_, err = c.DeleteGroupEndpoint(ctx, p)
+	return
 }
 
 // PreviewSchedule calls the "preview_schedule" endpoint of the "jobs" service.

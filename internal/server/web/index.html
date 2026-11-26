@@ -7,13 +7,13 @@
 <style>
   :root {
     --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e4e4df;
-    --ok: #2f8f5b; --fail: #c8442f; --run: #2f6fc8; --pause: #9a9a92; --idle: #b9b9b0; --accent: #1d1d1b;
+    --ok: #2f8f5b; --fail: #c8442f; --run: #2f6fc8; --pause: #9a9a92; --idle: #b9b9b0; --queue: #b7791f; --accent: #1d1d1b;
     --code-bg: #f1f1ee;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #161615; --panel: #1f1f1d; --text: #ecece8; --muted: #9c9c95; --line: #33332f;
-      --ok: #4fbf82; --fail: #ec6a55; --run: #5c9bf0; --pause: #7d7d76; --idle: #5a5a54; --accent: #ecece8;
+      --ok: #4fbf82; --fail: #ec6a55; --run: #5c9bf0; --pause: #7d7d76; --idle: #5a5a54; --queue: #e0a446; --accent: #ecece8;
       --code-bg: #141413;
     }
   }
@@ -49,12 +49,18 @@
   .s-ok .dot { background: var(--ok); } .s-failing .dot { background: var(--fail); }
   .s-running .dot { background: var(--run); animation: pulse 1.2s infinite; }
   .s-paused .dot { background: var(--pause); } .s-idle .dot { background: var(--idle); }
+  .s-queued .dot { background: var(--queue); }
+  .col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+  .groups h3 { margin: 0; padding: 12px 12px 0; }
+  .groups tbody tr { cursor: default; }
+  .groups tbody tr:hover { background: none; }
+  .queue-reason { color: var(--queue); }
   .s-done .dot { background: transparent; border: 2px solid var(--ok); }
   .nowrap { white-space: nowrap; }
   tr.done-row { opacity: .7; }
   .toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .st-success { color: var(--ok); } .st-failed, .st-timeout, .st-aborted { color: var(--fail); }
-  .st-running, .st-pending { color: var(--run); } .st-skipped { color: var(--muted); }
+  .st-running, .st-pending { color: var(--run); } .st-skipped { color: var(--muted); } .st-queued { color: var(--queue); }
   @keyframes pulse { 50% { opacity: .35; } }
   .muted { color: var(--muted); }
   .empty { padding: 40px 24px; text-align: center; color: var(--muted); }
@@ -99,6 +105,8 @@ let jobs = [], selected = null, detail = null, logRun = null, logText = null, la
 let showDone = false;
 // The job being edited: its form is kept while the list refreshes.
 let editing = null;
+// The groups of jobs, with their slots and the jobs that wait.
+let groups = { groups: [], undefined: [] };
 // The server sorts and pages the list; the dashboard only asks.
 const pageSize = 50;
 let sort = { key: "state", desc: null }, page = 0, total = 0, counts = {}, fileErrors = [];
@@ -124,7 +132,7 @@ const rel = s => {
 };
 const dur = s => s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor(s % 3600 / 60)}m`;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const stateLabel = { running: "実行中", paused: "停止中", failing: "失敗", ok: "正常", idle: "未実行", done: "完了" };
+const stateLabel = { running: "実行中", queued: "待機中", paused: "停止中", failing: "失敗", ok: "正常", idle: "未実行", done: "完了" };
 // A job with a once schedule whose time has passed cannot be resumed until it gets a new time.
 const isOnce = j => j.schedule.type === "once";
 const oncePassed = j => isOnce(j) && !j.schedule.timezone && new Date(j.schedule.at[0]) <= new Date();
@@ -138,7 +146,7 @@ const scheduleFields = s => [
   s.expr && `expr: "${s.expr}"`,
   s.timezone && `timezone: ${s.timezone}`,
 ].filter(Boolean).join(", ");
-const statusLabel = { pending: "開始待ち", running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断" };
+const statusLabel = { queued: "待機中", pending: "開始待ち", running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断" };
 const triggerLabel = { schedule: "定期", catchup: "取りこぼし", manual: "手動" };
 
 async function api(path, opts = {}) {
@@ -158,8 +166,9 @@ async function refresh() {
   try {
     const q = new URLSearchParams({ sort: sort.key, limit: pageSize, offset: page * pageSize });
     if (sort.desc !== null) q.set("order", sort.desc ? "desc" : "asc");
-    if (!showDone) ["failing", "running", "ok", "idle", "paused"].forEach(st => q.append("state", st));
-    const res = await api(`/api/jobs?${q}`);
+    if (!showDone) ["failing", "running", "queued", "ok", "idle", "paused"].forEach(st => q.append("state", st));
+    const [res, gl] = await Promise.all([api(`/api/jobs?${q}`), api("/api/groups")]);
+    groups = gl;
     if (page > 0 && res.jobs.length === 0 && res.total > 0) { page = Math.floor((res.total - 1) / pageSize); return refresh(); }
     jobs = res.jobs; total = res.total; counts = res.counts; fileErrors = res.file_errors || [];
     if (selected) {
@@ -204,12 +213,33 @@ async function act(action) {
       if (!confirm(`ジョブ「${selected}」を削除します。実行履歴とログも消えます。`)) return;
       await api(`/api/jobs/${n}`, { method: "DELETE" });
       selected = null; detail = null;
+    } else if (action === "force") {
+      if (!confirm("グループの空きを待たずに、今すぐ起動します。グループの上限を超えることがあります。")) return;
+      await api(`/api/jobs/${n}/run?force=true`, { method: "POST" });
+      logRun = null;
     } else {
-      await api(`/api/jobs/${n}/${action}`, { method: "POST" });
+      const r = await api(`/api/jobs/${n}/${action}`, { method: "POST" });
       if (action === "run") logRun = null;
+      if (action === "run" && r?.status === "queued") alert("グループの空きを待っています。空いたら起動します。");
     }
   } catch (e) { alert(e.message); }
   await refresh();
+}
+
+function renderGroups() {
+  const gs = groups.groups || [], undef = groups.undefined || [];
+  if (!gs.length && !undef.length) return "";
+  const rows = gs.map(g => `<tr>
+      <td><div class="name">${esc(g.name)}</div>${g.description ? `<div class="desc">${esc(g.description)}</div>` : ""}</td>
+      <td class="nowrap">${g.in_use} / ${g.max_concurrent}</td>
+      <td>${g.jobs.length ? g.jobs.map(esc).join(", ") : '<span class="muted">—</span>'}</td>
+      <td>${g.waiting.length ? `<span class="queue-reason">${g.waiting.map(esc).join(", ")}</span>` : '<span class="muted">—</span>'}</td>
+    </tr>`).join("");
+  return `<section class="panel groups">
+    <h3>グループ</h3>
+    ${gs.length ? `<table><thead><tr><th>グループ</th><th class="nowrap">使用中の枠</th><th>ジョブ</th><th>待機中</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
+    ${undef.length ? `<div class="desc error" style="padding:10px 12px">定義されていないグループ: ${undef.map(esc).join(", ")}。これらのグループのジョブは、グループが定義されるまで起動しません（~/.acron/groups/&lt;名前&gt;.yaml）。</div>` : ""}
+  </section>`;
 }
 
 function renderLogin() {
@@ -248,7 +278,7 @@ function render() {
       <h1>acron</h1>
       <div class="counts">
         <span>ジョブ <b>${all}</b></span><span>実行中 <b>${count("running")}</b></span>
-        <span>失敗 <b>${count("failing")}</b></span><span>停止中 <b>${count("paused")}</b></span>
+        <span>失敗 <b>${count("failing")}</b></span><span>停止中 <b>${count("paused")}</b></span>${count("queued") ? `<span>待機中 <b>${count("queued")}</b></span>` : ""}
         ${count("done") ? `<label class="toggle"><input type="checkbox" id="show-done" ${showDone ? "checked" : ""}>完了 <b>${count("done")}</b> を表示</label>` : ""}
       </div>
       <div class="updated">${lastError ? `<span class="error">更新失敗: ${esc(lastError)}</span>` : "更新 " + new Date().toLocaleTimeString("ja-JP")}</div>
@@ -258,7 +288,7 @@ function render() {
       <ul>${fileErrors.map(e => `<li><code>${esc(e.file)}</code>: ${esc(e.error)}</li>`).join("")}</ul>
     </section>` : ""}
     <main class="${detail ? "has-detail" : ""}">
-      <section class="panel">${list}</section>
+      <div class="col"><section class="panel">${list}</section>${renderGroups()}</div>
       ${detail ? renderDetail() : ""}
     </main>`;
   $app.querySelectorAll("tbody tr[data-name]").forEach(tr => tr.onclick = () => select(tr.dataset.name));
@@ -293,14 +323,16 @@ function renderDetail() {
     <tr data-run="${r.id}" class="${r.id === logRun ? "selected" : ""}" style="cursor:pointer">
       <td class="mono">#${r.id}</td><td>${fmtTime(r.started_at)}</td>
       <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && r.status !== "success" ? ` (${r.exit_code})` : ""}</td>
-      <td>${dur(r.duration_sec)}</td><td class="muted">${triggerLabel[r.trigger]}</td>
+      <td>${r.status === "queued" ? "待機 " : ""}${dur(r.duration_sec)}</td><td class="muted">${triggerLabel[r.trigger]}</td>
     </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc error">${esc(r.error)}</td></tr>` : ""}`).join("");
   return `<section class="panel detail">
     <h2>${esc(j.name)}</h2>${j.description ? `<div class="muted">${esc(j.description)}</div>` : ""}
     ${j.file_error ? `<div class="desc error">ジョブファイルを使えません（最後に読めた定義で動いています）: ${esc(j.file_error)}</div>` : ""}
     <div class="actions">
       <button data-act="run">今すぐ実行</button>
+      ${j.groups?.length && j.state !== "running" ? '<button data-act="force">制限を無視して実行</button>' : ""}
       ${j.state === "running" ? '<button data-act="cancel">実行を止める</button>' : ""}
+      ${j.state === "queued" ? '<button data-act="cancel">待機を取り消す</button>' : ""}
       ${j.enabled ? '<button data-act="pause">一時停止</button>' : oncePassed(j) ? "" : '<button data-act="resume">再開</button>'}
       <button data-act="edit">編集</button>
       <button data-act="delete" class="danger">削除</button>
@@ -310,6 +342,8 @@ function renderDetail() {
       <dt>次回</dt><dd>${j.next_run_at ? `${fmtTime(j.next_run_at)}（${rel(j.next_run_at)}）` : "—"}${(j.next_runs || []).length > 1 ? `<div class="desc">その後: ${j.next_runs.slice(1).map(fmtTime).join("、")}</div>` : ""}</dd>
       <dt>作業ディレクトリ</dt><dd class="mono">${esc(j.workdir)}</dd>
       ${j.kind === "prompt" ? `<dt>allowedTools</dt><dd class="mono">${esc((j.allowed_tools || []).join(", ") || "—")}</dd>` : ""}
+      ${j.queue_reason ? `<dt>待機中</dt><dd class="queue-reason">${esc(j.queue_reason)}</dd>` : ""}
+      <dt>グループ</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? `（枠 ${j.weight}）` : ""}` : "—"}</dd>
       <dt>タイムアウト</dt><dd>${j.timeout_minutes}分</dd>
       <dt>取りこぼし</dt><dd>${j.catch_up === "once" ? "復帰時に1回実行" : "スキップ"}</dd>
     </dl>
@@ -341,6 +375,7 @@ function renderEdit() {
   return `<section class="panel detail">
     <h2>${esc(j.name)} を編集</h2>
     <div class="desc">保存するとジョブファイル（${esc(j.name)}.yaml）に書きます。コメントと項目の順は残ります。</div>
+    ${j.state === "queued" ? `<div class="desc queue-reason">待っている実行が 1 件あります。保存すると、その実行も新しい定義で起動します。</div>` : ""}
     <form class="edit" id="edit-form" autocomplete="off">
       <label>説明<input type="text" name="description" value="${esc(j.description)}"></label>
       <fieldset>
@@ -369,6 +404,10 @@ function renderEdit() {
       <div class="row">
         <label>タイムアウト（分）<input type="number" name="timeout_minutes" min="1" max="1440" value="${j.timeout_minutes}"></label>
         <label>取りこぼし<select name="catch_up">${opt("once", "復帰時に1回実行", j.catch_up)}${opt("skip", "スキップ", j.catch_up)}</select></label>
+      </div>
+      <div class="row">
+        <label>グループ（カンマ区切り）<input type="text" name="groups" value="${esc((j.groups || []).join(", "))}" placeholder="example-api"></label>
+        <label>使う枠の数<input type="number" name="weight" min="1" value="${j.weight || 1}"></label>
       </div>
       ${e.error ? `<div class="error" role="alert">${esc(e.error)}</div>` : ""}
       <div class="actions">
@@ -438,6 +477,8 @@ function bindEdit() {
       workdir: f.elements.workdir.value.trim(),
       timeout_minutes: Number(f.elements.timeout_minutes.value),
       catch_up: f.elements.catch_up.value,
+      groups: f.elements.groups.value.split(/[,\s]+/).map(x => x.trim()).filter(Boolean),
+      weight: Number(f.elements.weight.value) || 1,
     };
     body[j.kind === "prompt" ? "prompt" : "command"] = f.elements.body.value;
     if (j.kind === "prompt") {

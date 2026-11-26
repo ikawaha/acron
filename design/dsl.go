@@ -33,6 +33,9 @@ const (
 	permissionModeDesc = "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
 	modelDesc          = "kind=prompt: claude --model; omit for the default"
 	timeoutDesc        = "Stop the run after this many minutes"
+	groupsDesc         = "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	weightDesc         = "Number of slots a run takes in each group of the job; give a heavy job more"
+	maxConcurrentDesc  = "Number of slots of the group: the runs of its jobs that run at a time take at most this many"
 	versionDesc        = "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
 	catchUpDesc        = "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
 )
@@ -41,7 +44,13 @@ var kindDSL = func() { Enum("prompt", "command") }
 
 // stateDSL lists the job states, from the ones that need attention: the
 // order of sort=state.
-var stateDSL = func() { Enum("failing", "running", "ok", "idle", "paused", "done") }
+var stateDSL = func() { Enum("failing", "running", "queued", "ok", "idle", "paused", "done") }
+
+// groupNameDSL is the pattern and an example of a group name.
+var groupNameDSL = func() {
+	Pattern(`^[a-z0-9][a-z0-9_-]{0,63}$`)
+	Example("example-api")
+}
 
 var catchUpDSL = func() { Enum("once", "skip") }
 

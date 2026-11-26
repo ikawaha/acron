@@ -97,6 +97,8 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		Model:          deref(p.Model),
 		TimeoutSec:     p.TimeoutMinutes * 60,
 		CatchUp:        p.CatchUp,
+		Groups:         p.Groups,
+		Weight:         p.Weight,
 		Enabled:        !p.Paused,
 	}
 	if err := catalog.Validate(j); err != nil {
@@ -146,6 +148,12 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	}
 	if p.TimeoutMinutes != nil {
 		j.TimeoutSec = *p.TimeoutMinutes * 60
+	}
+	if p.Groups != nil {
+		j.Groups = p.Groups
+	}
+	if p.Weight != nil {
+		j.Weight = *p.Weight
 	}
 	if err := catalog.Validate(j); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
@@ -197,10 +205,11 @@ func (s *Service) Delete(ctx context.Context, p *genjobs.DeletePayload) error {
 	if err != nil {
 		return err
 	}
-	s.sched.Cancel(j.ID)
+	s.sched.Cancel(ctx, j.ID)
 	if err := s.catalog.Delete(ctx, j); err != nil {
 		return err
 	}
+	s.sched.Wake()
 	return os.RemoveAll(filepath.Join(s.logDir, strconv.FormatInt(j.ID, 10)))
 }
 
@@ -216,6 +225,8 @@ func (s *Service) Pause(ctx context.Context, p *genjobs.PausePayload) (*genjobs.
 		if err := s.store.SetJobState(ctx, j.ID, j.Enabled, j.NextRunAt); err != nil {
 			return nil, err
 		}
+		// A scheduled run that waits in the queue is dropped.
+		s.sched.Paused(ctx, j.ID)
 	}
 	return s.withLastRun(ctx, j)
 }
@@ -245,9 +256,12 @@ func (s *Service) Run(ctx context.Context, p *genjobs.RunPayload) (*genjobs.Run,
 	if err != nil {
 		return nil, err
 	}
-	r, err := s.sched.RunNow(ctx, j)
+	r, err := s.sched.RunNow(ctx, j, p.Force)
 	if errors.Is(err, scheduler.ErrAlreadyRunning) {
 		return nil, genjobs.MakeConflict(fmt.Errorf("job %q is running", j.Name))
+	}
+	if errors.Is(err, scheduler.ErrAlreadyQueued) {
+		return nil, genjobs.MakeConflict(fmt.Errorf("a run of job %q is queued; cancel it, or wait for it", j.Name))
 	}
 	if err != nil {
 		return nil, err
@@ -261,8 +275,8 @@ func (s *Service) Cancel(ctx context.Context, p *genjobs.CancelPayload) error {
 	if err != nil {
 		return err
 	}
-	if !s.sched.Cancel(j.ID) {
-		return genjobs.MakeConflict(fmt.Errorf("job %q is not running", j.Name))
+	if !s.sched.Cancel(ctx, j.ID) {
+		return genjobs.MakeConflict(fmt.Errorf("job %q is not running and has no queued run", j.Name))
 	}
 	return nil
 }

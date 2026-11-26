@@ -16,6 +16,40 @@ type (
 		// Job name
 		Name *string `json:"name"`
 	}
+	// CreateGroupPayloadTransport is the internal JSON transport type for CreateGroupPayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	CreateGroupPayloadTransport struct {
+		// Group name
+		Name *string `json:"name"`
+		// What the jobs of the group share, such as a server
+		Description *string `json:"description,omitempty"`
+		// Number of slots of the group: the runs of its jobs that run at a time take
+		// at most this many
+		MaxConcurrent *int `json:"max_concurrent,omitempty"`
+	}
+	// CreateGroupResultTransport is the internal JSON transport type for CreateGroupResult.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	CreateGroupResultTransport struct {
+		// Group name
+		Name *string `json:"name"`
+		// What the jobs of the group share, such as a server
+		Description *string `json:"description,omitempty"`
+		// Number of slots of the group: the runs of its jobs that run at a time take
+		// at most this many
+		MaxConcurrent *int `json:"max_concurrent"`
+		// Slots taken by the runs running now
+		InUse *int `json:"in_use"`
+		// Names of the jobs in the group
+		Jobs []string `json:"jobs"`
+		// Names of the jobs whose run waits in the queue, in the order they wait
+		Waiting []string `json:"waiting"`
+		// Version of the definition of the group; it changes whenever its file changes
+		Version *string `json:"version"`
+	}
 	// CreateJobPayloadTransport is the internal JSON transport type for CreateJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
 	// decode + validation (missing-field detection) before transforming into
@@ -49,11 +83,16 @@ type (
 		PermissionMode *string `json:"permission_mode,omitempty"`
 		// kind=prompt: claude --model; omit for the default
 		Model *string `json:"model,omitempty"`
+		// Groups the job is in, e.g. the server it calls: a run waits until it can
+		// take weight slots in each of them
+		Groups []string `json:"groups,omitempty"`
 		// Stop the run after this many minutes
 		TimeoutMinutes *int `json:"timeout_minutes,omitempty"`
 		// What to do with runs missed while the machine slept or the daemon was down:
 		// once runs once on recovery, skip skips them
 		CatchUp *string `json:"catch_up,omitempty"`
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight *int `json:"weight,omitempty"`
 		// Create the job paused
 		Paused *bool `json:"paused,omitempty"`
 	}
@@ -90,6 +129,9 @@ type (
 		PermissionMode *string `json:"permission_mode,omitempty"`
 		// kind=prompt: claude --model; omit for the default
 		Model *string `json:"model,omitempty"`
+		// Groups the job is in, e.g. the server it calls: a run waits until it can
+		// take weight slots in each of them
+		Groups []string `json:"groups,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -102,11 +144,16 @@ type (
 		// What to do with runs missed while the machine slept or the daemon was down:
 		// once runs once on recovery, skip skips them
 		CatchUp *string `json:"catch_up"`
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight *int `json:"weight"`
+		// Why its queued run waits, while one does
+		QueueReason *string `json:"queue_reason,omitempty"`
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
-		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-		// with a once schedule whose last run succeeded)
+		// Summary for the dashboard: running (now), queued (a run waits for slots of
+		// its groups), paused, failing (the last run did not succeed), ok (the last
+		// run succeeded), idle (never ran) or done (a job with a once schedule whose
+		// last run succeeded)
 		State *string `json:"state"`
 		// When the job runs next; absent while paused
 		NextRunAt *string `json:"next_run_at,omitempty"`
@@ -124,6 +171,14 @@ type (
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
 	}
+	// DeleteGroupPayloadTransport is the internal JSON transport type for DeleteGroupPayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	DeleteGroupPayloadTransport struct {
+		// Group name
+		Name *string `json:"name"`
+	}
 	// DeleteJobPayloadTransport is the internal JSON transport type for DeleteJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
 	// decode + validation (missing-field detection) before transforming into
@@ -131,6 +186,35 @@ type (
 	DeleteJobPayloadTransport struct {
 		// Job name
 		Name *string `json:"name"`
+	}
+	// GetGroupPayloadTransport is the internal JSON transport type for GetGroupPayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	GetGroupPayloadTransport struct {
+		// Group name
+		Name *string `json:"name"`
+	}
+	// GetGroupResultTransport is the internal JSON transport type for GetGroupResult.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	GetGroupResultTransport struct {
+		// Group name
+		Name *string `json:"name"`
+		// What the jobs of the group share, such as a server
+		Description *string `json:"description,omitempty"`
+		// Number of slots of the group: the runs of its jobs that run at a time take
+		// at most this many
+		MaxConcurrent *int `json:"max_concurrent"`
+		// Slots taken by the runs running now
+		InUse *int `json:"in_use"`
+		// Names of the jobs in the group
+		Jobs []string `json:"jobs"`
+		// Names of the jobs whose run waits in the queue, in the order they wait
+		Waiting []string `json:"waiting"`
+		// Version of the definition of the group; it changes whenever its file changes
+		Version *string `json:"version"`
 	}
 	// GetJobPayloadTransport is the internal JSON transport type for GetJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -177,6 +261,23 @@ type (
 		Output *string `json:"output"`
 		// Whether only the tail of the output is included
 		Truncated *bool `json:"truncated"`
+	}
+	// ListGroupsPayloadTransport is the internal JSON transport type for ListGroupsPayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ListGroupsPayloadTransport struct {
+	}
+	// ListGroupsResultTransport is the internal JSON transport type for ListGroupsResult.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ListGroupsResultTransport struct {
+		// Groups, by name
+		Groups []*GroupTransport `json:"groups"`
+		// Groups that jobs are in but that are not defined: runs of those jobs wait
+		// until they are
+		Undefined []string `json:"undefined"`
 	}
 	// ListJobsPayloadTransport is the internal JSON transport type for ListJobsPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -254,6 +355,9 @@ type (
 		PermissionMode *string `json:"permission_mode,omitempty"`
 		// kind=prompt: claude --model; omit for the default
 		Model *string `json:"model,omitempty"`
+		// Groups the job is in, e.g. the server it calls: a run waits until it can
+		// take weight slots in each of them
+		Groups []string `json:"groups,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -266,11 +370,16 @@ type (
 		// What to do with runs missed while the machine slept or the daemon was down:
 		// once runs once on recovery, skip skips them
 		CatchUp *string `json:"catch_up"`
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight *int `json:"weight"`
+		// Why its queued run waits, while one does
+		QueueReason *string `json:"queue_reason,omitempty"`
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
-		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-		// with a once schedule whose last run succeeded)
+		// Summary for the dashboard: running (now), queued (a run waits for slots of
+		// its groups), paused, failing (the last run did not succeed), ok (the last
+		// run succeeded), idle (never ran) or done (a job with a once schedule whose
+		// last run succeeded)
 		State *string `json:"state"`
 		// When the job runs next; absent while paused
 		NextRunAt *string `json:"next_run_at,omitempty"`
@@ -329,6 +438,9 @@ type (
 		PermissionMode *string `json:"permission_mode,omitempty"`
 		// kind=prompt: claude --model; omit for the default
 		Model *string `json:"model,omitempty"`
+		// Groups the job is in, e.g. the server it calls: a run waits until it can
+		// take weight slots in each of them
+		Groups []string `json:"groups,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -341,11 +453,16 @@ type (
 		// What to do with runs missed while the machine slept or the daemon was down:
 		// once runs once on recovery, skip skips them
 		CatchUp *string `json:"catch_up"`
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight *int `json:"weight"`
+		// Why its queued run waits, while one does
+		QueueReason *string `json:"queue_reason,omitempty"`
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
-		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-		// with a once schedule whose last run succeeded)
+		// Summary for the dashboard: running (now), queued (a run waits for slots of
+		// its groups), paused, failing (the last run did not succeed), ok (the last
+		// run succeeded), idle (never ran) or done (a job with a once schedule whose
+		// last run succeeded)
 		State *string `json:"state"`
 		// When the job runs next; absent while paused
 		NextRunAt *string `json:"next_run_at,omitempty"`
@@ -370,6 +487,8 @@ type (
 	RunJobPayloadTransport struct {
 		// Job name
 		Name *string `json:"name"`
+		// Start at once, even if the groups of the job have no free slots
+		Force *bool `json:"force,omitempty"`
 	}
 	// RunJobResultTransport is the internal JSON transport type for RunJobResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -381,12 +500,15 @@ type (
 		// What started the run: schedule, catchup (a run missed while the machine
 		// slept or the daemon was down) or manual
 		Trigger *string `json:"trigger"`
-		// pending (recorded, process not started yet); running; success; failed
-		// (non-zero exit or could not start); timeout; skipped (not started: the
-		// previous run was still running, or it was missed with catch_up=skip);
-		// aborted (canceled, or the daemon stopped before or while it ran)
+		// queued (waiting for slots of its groups); pending (recorded, process not
+		// started yet); running; success; failed (non-zero exit or could not start);
+		// timeout; skipped (not started: the previous run was still running, or it was
+		// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
+		// or while it ran)
 		Status *string `json:"status"`
-		// When the run started
+		// When the run was queued; absent for a run that started at once
+		QueuedAt *string `json:"queued_at,omitempty"`
+		// When the run started, or for a queued run when it was queued
 		StartedAt *string `json:"started_at"`
 		// When the run finished; absent while it is running
 		FinishedAt *string `json:"finished_at,omitempty"`
@@ -396,6 +518,43 @@ type (
 		ExitCode *int `json:"exit_code,omitempty"`
 		// Why the run failed or was skipped
 		Error *string `json:"error,omitempty"`
+	}
+	// UpdateGroupPayloadTransport is the internal JSON transport type for UpdateGroupPayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	UpdateGroupPayloadTransport struct {
+		// Group name
+		Name *string `json:"name"`
+		// The version of the group that the change is based on; with it, the update
+		// fails with conflict when the group changed since it was read
+		Version *string `json:"version,omitempty"`
+		// What the jobs of the group share
+		Description *string `json:"description,omitempty"`
+		// Number of slots of the group: the runs of its jobs that run at a time take
+		// at most this many
+		MaxConcurrent *int `json:"max_concurrent,omitempty"`
+	}
+	// UpdateGroupResultTransport is the internal JSON transport type for UpdateGroupResult.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	UpdateGroupResultTransport struct {
+		// Group name
+		Name *string `json:"name"`
+		// What the jobs of the group share, such as a server
+		Description *string `json:"description,omitempty"`
+		// Number of slots of the group: the runs of its jobs that run at a time take
+		// at most this many
+		MaxConcurrent *int `json:"max_concurrent"`
+		// Slots taken by the runs running now
+		InUse *int `json:"in_use"`
+		// Names of the jobs in the group
+		Jobs []string `json:"jobs"`
+		// Names of the jobs whose run waits in the queue, in the order they wait
+		Waiting []string `json:"waiting"`
+		// Version of the definition of the group; it changes whenever its file changes
+		Version *string `json:"version"`
 	}
 	// UpdateJobPayloadTransport is the internal JSON transport type for UpdateJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -437,6 +596,12 @@ type (
 		// What to do with runs missed while the machine slept or the daemon was down:
 		// once runs once on recovery, skip skips them
 		CatchUp *string `json:"catch_up,omitempty"`
+		// Groups the job is in, e.g. the server it calls: a run waits until it can
+		// take weight slots in each of them. Replaces the list; an empty list takes
+		// the job out of all groups
+		Groups []string `json:"groups,omitempty"`
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight *int `json:"weight,omitempty"`
 	}
 	// UpdateJobResultTransport is the internal JSON transport type for UpdateJobResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -471,6 +636,9 @@ type (
 		PermissionMode *string `json:"permission_mode,omitempty"`
 		// kind=prompt: claude --model; omit for the default
 		Model *string `json:"model,omitempty"`
+		// Groups the job is in, e.g. the server it calls: a run waits until it can
+		// take weight slots in each of them
+		Groups []string `json:"groups,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -483,11 +651,16 @@ type (
 		// What to do with runs missed while the machine slept or the daemon was down:
 		// once runs once on recovery, skip skips them
 		CatchUp *string `json:"catch_up"`
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight *int `json:"weight"`
+		// Why its queued run waits, while one does
+		QueueReason *string `json:"queue_reason,omitempty"`
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
-		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-		// with a once schedule whose last run succeeded)
+		// Summary for the dashboard: running (now), queued (a run waits for slots of
+		// its groups), paused, failing (the last run did not succeed), ok (the last
+		// run succeeded), idle (never ran) or done (a job with a once schedule whose
+		// last run succeeded)
 		State *string `json:"state"`
 		// When the job runs next; absent while paused
 		NextRunAt *string `json:"next_run_at,omitempty"`
@@ -518,6 +691,27 @@ type (
 		Error *string `json:"error"`
 		// When the error was found
 		At *string `json:"at"`
+	}
+	// GroupTransport is the internal JSON transport type for GroupTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	GroupTransport struct {
+		// Group name
+		Name *string `json:"name"`
+		// What the jobs of the group share, such as a server
+		Description *string `json:"description,omitempty"`
+		// Number of slots of the group: the runs of its jobs that run at a time take
+		// at most this many
+		MaxConcurrent *int `json:"max_concurrent"`
+		// Slots taken by the runs running now
+		InUse *int `json:"in_use"`
+		// Names of the jobs in the group
+		Jobs []string `json:"jobs"`
+		// Names of the jobs whose run waits in the queue, in the order they wait
+		Waiting []string `json:"waiting"`
+		// Version of the definition of the group; it changes whenever its file changes
+		Version *string `json:"version"`
 	}
 	// JobTransport is the internal JSON transport type for JobTransport.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -552,6 +746,9 @@ type (
 		PermissionMode *string `json:"permission_mode,omitempty"`
 		// kind=prompt: claude --model; omit for the default
 		Model *string `json:"model,omitempty"`
+		// Groups the job is in, e.g. the server it calls: a run waits until it can
+		// take weight slots in each of them
+		Groups []string `json:"groups,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -564,11 +761,16 @@ type (
 		// What to do with runs missed while the machine slept or the daemon was down:
 		// once runs once on recovery, skip skips them
 		CatchUp *string `json:"catch_up"`
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight *int `json:"weight"`
+		// Why its queued run waits, while one does
+		QueueReason *string `json:"queue_reason,omitempty"`
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
-		// Summary for the dashboard: running (now), paused, failing (the last run did
-		// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-		// with a once schedule whose last run succeeded)
+		// Summary for the dashboard: running (now), queued (a run waits for slots of
+		// its groups), paused, failing (the last run did not succeed), ok (the last
+		// run succeeded), idle (never ran) or done (a job with a once schedule whose
+		// last run succeeded)
 		State *string `json:"state"`
 		// When the job runs next; absent while paused
 		NextRunAt *string `json:"next_run_at,omitempty"`
@@ -596,12 +798,15 @@ type (
 		// What started the run: schedule, catchup (a run missed while the machine
 		// slept or the daemon was down) or manual
 		Trigger *string `json:"trigger"`
-		// pending (recorded, process not started yet); running; success; failed
-		// (non-zero exit or could not start); timeout; skipped (not started: the
-		// previous run was still running, or it was missed with catch_up=skip);
-		// aborted (canceled, or the daemon stopped before or while it ran)
+		// queued (waiting for slots of its groups); pending (recorded, process not
+		// started yet); running; success; failed (non-zero exit or could not start);
+		// timeout; skipped (not started: the previous run was still running, or it was
+		// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
+		// or while it ran)
 		Status *string `json:"status"`
-		// When the run started
+		// When the run was queued; absent for a run that started at once
+		QueuedAt *string `json:"queued_at,omitempty"`
+		// When the run started, or for a queued run when it was queued
 		StartedAt *string `json:"started_at"`
 		// When the run finished; absent while it is running
 		FinishedAt *string `json:"finished_at,omitempty"`
@@ -649,6 +854,8 @@ type (
 		Failing *int `json:"failing"`
 		// Jobs running now
 		Running *int `json:"running"`
+		// Jobs whose run waits for slots of its groups
+		Queued *int `json:"queued"`
 		// Jobs whose last run succeeded
 		OK *int `json:"ok"`
 		// Jobs that never ran

@@ -59,6 +59,31 @@ func LogJobsPath(name string) string {
 	return fmt.Sprintf("/api/jobs/%v/log", name)
 }
 
+// ListGroupsJobsPath returns the URL path to the jobs service list_groups HTTP endpoint.
+func ListGroupsJobsPath() string {
+	return "/api/groups"
+}
+
+// GetGroupJobsPath returns the URL path to the jobs service get_group HTTP endpoint.
+func GetGroupJobsPath(name string) string {
+	return fmt.Sprintf("/api/groups/%v", name)
+}
+
+// CreateGroupJobsPath returns the URL path to the jobs service create_group HTTP endpoint.
+func CreateGroupJobsPath() string {
+	return "/api/groups"
+}
+
+// UpdateGroupJobsPath returns the URL path to the jobs service update_group HTTP endpoint.
+func UpdateGroupJobsPath(name string) string {
+	return fmt.Sprintf("/api/groups/%v", name)
+}
+
+// DeleteGroupJobsPath returns the URL path to the jobs service delete_group HTTP endpoint.
+func DeleteGroupJobsPath(name string) string {
+	return fmt.Sprintf("/api/groups/%v", name)
+}
+
 // PreviewScheduleJobsPath returns the URL path to the jobs service preview_schedule HTTP endpoint.
 func PreviewScheduleJobsPath() string {
 	return "/api/schedule/preview"

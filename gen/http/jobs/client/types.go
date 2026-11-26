@@ -43,11 +43,16 @@ type CreateRequestBody struct {
 	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// Groups the job is in, e.g. the server it calls: a run waits until it can
+	// take weight slots in each of them
+	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes int `form:"timeout_minutes" json:"timeout_minutes" xml:"timeout_minutes"`
 	// What to do with runs missed while the machine slept or the daemon was down:
 	// once runs once on recovery, skip skips them
 	CatchUp string `form:"catch_up" json:"catch_up" xml:"catch_up"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight int `form:"weight" json:"weight" xml:"weight"`
 	// Create the job paused
 	Paused bool `form:"paused" json:"paused" xml:"paused"`
 }
@@ -88,6 +93,37 @@ type UpdateRequestBody struct {
 	// What to do with runs missed while the machine slept or the daemon was down:
 	// once runs once on recovery, skip skips them
 	CatchUp *string `form:"catch_up,omitempty" json:"catch_up,omitempty" xml:"catch_up,omitempty"`
+	// Groups the job is in, e.g. the server it calls: a run waits until it can
+	// take weight slots in each of them. Replaces the list; an empty list takes
+	// the job out of all groups
+	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+}
+
+// CreateGroupRequestBody is the type of the "jobs" service "create_group"
+// endpoint HTTP request body.
+type CreateGroupRequestBody struct {
+	// Group name
+	Name string `form:"name" json:"name" xml:"name"`
+	// What the jobs of the group share, such as a server
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// Number of slots of the group: the runs of its jobs that run at a time take
+	// at most this many
+	MaxConcurrent int `form:"max_concurrent" json:"max_concurrent" xml:"max_concurrent"`
+}
+
+// UpdateGroupRequestBody is the type of the "jobs" service "update_group"
+// endpoint HTTP request body.
+type UpdateGroupRequestBody struct {
+	// The version of the group that the change is based on; with it, the update
+	// fails with conflict when the group changed since it was read
+	Version *string `form:"version,omitempty" json:"version,omitempty" xml:"version,omitempty"`
+	// What the jobs of the group share
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// Number of slots of the group: the runs of its jobs that run at a time take
+	// at most this many
+	MaxConcurrent *int `form:"max_concurrent,omitempty" json:"max_concurrent,omitempty" xml:"max_concurrent,omitempty"`
 }
 
 // PreviewScheduleRequestBody is the type of the "jobs" service
@@ -170,6 +206,9 @@ type CreateResponseBody struct {
 	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// Groups the job is in, e.g. the server it calls: a run waits until it can
+	// take weight slots in each of them
+	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `form:"schedule_text,omitempty" json:"schedule_text,omitempty" xml:"schedule_text,omitempty"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -182,11 +221,16 @@ type CreateResponseBody struct {
 	// What to do with runs missed while the machine slept or the daemon was down:
 	// once runs once on recovery, skip skips them
 	CatchUp *string `form:"catch_up,omitempty" json:"catch_up,omitempty" xml:"catch_up,omitempty"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+	// Why its queued run waits, while one does
+	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
-	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-	// with a once schedule whose last run succeeded)
+	// Summary for the dashboard: running (now), queued (a run waits for slots of
+	// its groups), paused, failing (the last run did not succeed), ok (the last
+	// run succeeded), idle (never ran) or done (a job with a once schedule whose
+	// last run succeeded)
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -236,6 +280,9 @@ type UpdateResponseBody struct {
 	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// Groups the job is in, e.g. the server it calls: a run waits until it can
+	// take weight slots in each of them
+	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `form:"schedule_text,omitempty" json:"schedule_text,omitempty" xml:"schedule_text,omitempty"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -248,11 +295,16 @@ type UpdateResponseBody struct {
 	// What to do with runs missed while the machine slept or the daemon was down:
 	// once runs once on recovery, skip skips them
 	CatchUp *string `form:"catch_up,omitempty" json:"catch_up,omitempty" xml:"catch_up,omitempty"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+	// Why its queued run waits, while one does
+	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
-	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-	// with a once schedule whose last run succeeded)
+	// Summary for the dashboard: running (now), queued (a run waits for slots of
+	// its groups), paused, failing (the last run did not succeed), ok (the last
+	// run succeeded), idle (never ran) or done (a job with a once schedule whose
+	// last run succeeded)
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -302,6 +354,9 @@ type PauseResponseBody struct {
 	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// Groups the job is in, e.g. the server it calls: a run waits until it can
+	// take weight slots in each of them
+	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `form:"schedule_text,omitempty" json:"schedule_text,omitempty" xml:"schedule_text,omitempty"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -314,11 +369,16 @@ type PauseResponseBody struct {
 	// What to do with runs missed while the machine slept or the daemon was down:
 	// once runs once on recovery, skip skips them
 	CatchUp *string `form:"catch_up,omitempty" json:"catch_up,omitempty" xml:"catch_up,omitempty"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+	// Why its queued run waits, while one does
+	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
-	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-	// with a once schedule whose last run succeeded)
+	// Summary for the dashboard: running (now), queued (a run waits for slots of
+	// its groups), paused, failing (the last run did not succeed), ok (the last
+	// run succeeded), idle (never ran) or done (a job with a once schedule whose
+	// last run succeeded)
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -368,6 +428,9 @@ type ResumeResponseBody struct {
 	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// Groups the job is in, e.g. the server it calls: a run waits until it can
+	// take weight slots in each of them
+	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `form:"schedule_text,omitempty" json:"schedule_text,omitempty" xml:"schedule_text,omitempty"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -380,11 +443,16 @@ type ResumeResponseBody struct {
 	// What to do with runs missed while the machine slept or the daemon was down:
 	// once runs once on recovery, skip skips them
 	CatchUp *string `form:"catch_up,omitempty" json:"catch_up,omitempty" xml:"catch_up,omitempty"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+	// Why its queued run waits, while one does
+	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
-	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-	// with a once schedule whose last run succeeded)
+	// Summary for the dashboard: running (now), queued (a run waits for slots of
+	// its groups), paused, failing (the last run did not succeed), ok (the last
+	// run succeeded), idle (never ran) or done (a job with a once schedule whose
+	// last run succeeded)
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -411,12 +479,15 @@ type RunResponseBody2 struct {
 	// What started the run: schedule, catchup (a run missed while the machine
 	// slept or the daemon was down) or manual
 	Trigger *string `form:"trigger,omitempty" json:"trigger,omitempty" xml:"trigger,omitempty"`
-	// pending (recorded, process not started yet); running; success; failed
-	// (non-zero exit or could not start); timeout; skipped (not started: the
-	// previous run was still running, or it was missed with catch_up=skip);
-	// aborted (canceled, or the daemon stopped before or while it ran)
+	// queued (waiting for slots of its groups); pending (recorded, process not
+	// started yet); running; success; failed (non-zero exit or could not start);
+	// timeout; skipped (not started: the previous run was still running, or it was
+	// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
+	// or while it ran)
 	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
-	// When the run started
+	// When the run was queued; absent for a run that started at once
+	QueuedAt *string `form:"queued_at,omitempty" json:"queued_at,omitempty" xml:"queued_at,omitempty"`
+	// When the run started, or for a queued run when it was queued
 	StartedAt *string `form:"started_at,omitempty" json:"started_at,omitempty" xml:"started_at,omitempty"`
 	// When the run finished; absent while it is running
 	FinishedAt *string `form:"finished_at,omitempty" json:"finished_at,omitempty" xml:"finished_at,omitempty"`
@@ -439,6 +510,76 @@ type LogResponseBody struct {
 	Output *string `form:"output,omitempty" json:"output,omitempty" xml:"output,omitempty"`
 	// Whether only the tail of the output is included
 	Truncated *bool `form:"truncated,omitempty" json:"truncated,omitempty" xml:"truncated,omitempty"`
+}
+
+// ListGroupsResponseBody is the type of the "jobs" service "list_groups"
+// endpoint HTTP response body.
+type ListGroupsResponseBody struct {
+	// Groups, by name
+	Groups []*GroupResponseBody `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
+	// Groups that jobs are in but that are not defined: runs of those jobs wait
+	// until they are
+	Undefined []string `form:"undefined,omitempty" json:"undefined,omitempty" xml:"undefined,omitempty"`
+}
+
+// GetGroupResponseBody is the type of the "jobs" service "get_group" endpoint
+// HTTP response body.
+type GetGroupResponseBody struct {
+	// Group name
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// What the jobs of the group share, such as a server
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// Number of slots of the group: the runs of its jobs that run at a time take
+	// at most this many
+	MaxConcurrent *int `form:"max_concurrent,omitempty" json:"max_concurrent,omitempty" xml:"max_concurrent,omitempty"`
+	// Slots taken by the runs running now
+	InUse *int `form:"in_use,omitempty" json:"in_use,omitempty" xml:"in_use,omitempty"`
+	// Names of the jobs in the group
+	Jobs []string `form:"jobs,omitempty" json:"jobs,omitempty" xml:"jobs,omitempty"`
+	// Names of the jobs whose run waits in the queue, in the order they wait
+	Waiting []string `form:"waiting,omitempty" json:"waiting,omitempty" xml:"waiting,omitempty"`
+	// Version of the definition of the group; it changes whenever its file changes
+	Version *string `form:"version,omitempty" json:"version,omitempty" xml:"version,omitempty"`
+}
+
+// CreateGroupResponseBody is the type of the "jobs" service "create_group"
+// endpoint HTTP response body.
+type CreateGroupResponseBody struct {
+	// Group name
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// What the jobs of the group share, such as a server
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// Number of slots of the group: the runs of its jobs that run at a time take
+	// at most this many
+	MaxConcurrent *int `form:"max_concurrent,omitempty" json:"max_concurrent,omitempty" xml:"max_concurrent,omitempty"`
+	// Slots taken by the runs running now
+	InUse *int `form:"in_use,omitempty" json:"in_use,omitempty" xml:"in_use,omitempty"`
+	// Names of the jobs in the group
+	Jobs []string `form:"jobs,omitempty" json:"jobs,omitempty" xml:"jobs,omitempty"`
+	// Names of the jobs whose run waits in the queue, in the order they wait
+	Waiting []string `form:"waiting,omitempty" json:"waiting,omitempty" xml:"waiting,omitempty"`
+	// Version of the definition of the group; it changes whenever its file changes
+	Version *string `form:"version,omitempty" json:"version,omitempty" xml:"version,omitempty"`
+}
+
+// UpdateGroupResponseBody is the type of the "jobs" service "update_group"
+// endpoint HTTP response body.
+type UpdateGroupResponseBody struct {
+	// Group name
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// What the jobs of the group share, such as a server
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// Number of slots of the group: the runs of its jobs that run at a time take
+	// at most this many
+	MaxConcurrent *int `form:"max_concurrent,omitempty" json:"max_concurrent,omitempty" xml:"max_concurrent,omitempty"`
+	// Slots taken by the runs running now
+	InUse *int `form:"in_use,omitempty" json:"in_use,omitempty" xml:"in_use,omitempty"`
+	// Names of the jobs in the group
+	Jobs []string `form:"jobs,omitempty" json:"jobs,omitempty" xml:"jobs,omitempty"`
+	// Names of the jobs whose run waits in the queue, in the order they wait
+	Waiting []string `form:"waiting,omitempty" json:"waiting,omitempty" xml:"waiting,omitempty"`
+	// Version of the definition of the group; it changes whenever its file changes
+	Version *string `form:"version,omitempty" json:"version,omitempty" xml:"version,omitempty"`
 }
 
 // PreviewScheduleResponseBody is the type of the "jobs" service
@@ -742,6 +883,114 @@ type LogNotFoundResponseBody struct {
 	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
 }
 
+// GetGroupNotFoundResponseBody is the type of the "jobs" service "get_group"
+// endpoint HTTP response body for the "not_found" error.
+type GetGroupNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// CreateGroupConflictResponseBody is the type of the "jobs" service
+// "create_group" endpoint HTTP response body for the "conflict" error.
+type CreateGroupConflictResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// UpdateGroupNotFoundResponseBody is the type of the "jobs" service
+// "update_group" endpoint HTTP response body for the "not_found" error.
+type UpdateGroupNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// UpdateGroupConflictResponseBody is the type of the "jobs" service
+// "update_group" endpoint HTTP response body for the "conflict" error.
+type UpdateGroupConflictResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// DeleteGroupNotFoundResponseBody is the type of the "jobs" service
+// "delete_group" endpoint HTTP response body for the "not_found" error.
+type DeleteGroupNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// DeleteGroupConflictResponseBody is the type of the "jobs" service
+// "delete_group" endpoint HTTP response body for the "conflict" error.
+type DeleteGroupConflictResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
 // PreviewScheduleBadRequestResponseBody is the type of the "jobs" service
 // "preview_schedule" endpoint HTTP response body for the "bad_request" error.
 type PreviewScheduleBadRequestResponseBody struct {
@@ -790,6 +1039,9 @@ type JobResponseBody struct {
 	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
 	// kind=prompt: claude --model; omit for the default
 	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// Groups the job is in, e.g. the server it calls: a run waits until it can
+	// take weight slots in each of them
+	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `form:"schedule_text,omitempty" json:"schedule_text,omitempty" xml:"schedule_text,omitempty"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -802,11 +1054,16 @@ type JobResponseBody struct {
 	// What to do with runs missed while the machine slept or the daemon was down:
 	// once runs once on recovery, skip skips them
 	CatchUp *string `form:"catch_up,omitempty" json:"catch_up,omitempty" xml:"catch_up,omitempty"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+	// Why its queued run waits, while one does
+	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
-	// Summary for the dashboard: running (now), paused, failing (the last run did
-	// not succeed), ok (the last run succeeded), idle (never ran) or done (a job
-	// with a once schedule whose last run succeeded)
+	// Summary for the dashboard: running (now), queued (a run waits for slots of
+	// its groups), paused, failing (the last run did not succeed), ok (the last
+	// run succeeded), idle (never ran) or done (a job with a once schedule whose
+	// last run succeeded)
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
@@ -858,12 +1115,15 @@ type RunResponseBody struct {
 	// What started the run: schedule, catchup (a run missed while the machine
 	// slept or the daemon was down) or manual
 	Trigger *string `form:"trigger,omitempty" json:"trigger,omitempty" xml:"trigger,omitempty"`
-	// pending (recorded, process not started yet); running; success; failed
-	// (non-zero exit or could not start); timeout; skipped (not started: the
-	// previous run was still running, or it was missed with catch_up=skip);
-	// aborted (canceled, or the daemon stopped before or while it ran)
+	// queued (waiting for slots of its groups); pending (recorded, process not
+	// started yet); running; success; failed (non-zero exit or could not start);
+	// timeout; skipped (not started: the previous run was still running, or it was
+	// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
+	// or while it ran)
 	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
-	// When the run started
+	// When the run was queued; absent for a run that started at once
+	QueuedAt *string `form:"queued_at,omitempty" json:"queued_at,omitempty" xml:"queued_at,omitempty"`
+	// When the run started, or for a queued run when it was queued
 	StartedAt *string `form:"started_at,omitempty" json:"started_at,omitempty" xml:"started_at,omitempty"`
 	// When the run finished; absent while it is running
 	FinishedAt *string `form:"finished_at,omitempty" json:"finished_at,omitempty" xml:"finished_at,omitempty"`
@@ -881,6 +1141,8 @@ type StateCountsResponseBody struct {
 	Failing *int `form:"failing,omitempty" json:"failing,omitempty" xml:"failing,omitempty"`
 	// Jobs running now
 	Running *int `form:"running,omitempty" json:"running,omitempty" xml:"running,omitempty"`
+	// Jobs whose run waits for slots of its groups
+	Queued *int `form:"queued,omitempty" json:"queued,omitempty" xml:"queued,omitempty"`
 	// Jobs whose last run succeeded
 	OK *int `form:"ok,omitempty" json:"ok,omitempty" xml:"ok,omitempty"`
 	// Jobs that never ran
@@ -901,6 +1163,25 @@ type FileErrorResponseBody struct {
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
 	// When the error was found
 	At *string `form:"at,omitempty" json:"at,omitempty" xml:"at,omitempty"`
+}
+
+// GroupResponseBody is used to define fields on response body types.
+type GroupResponseBody struct {
+	// Group name
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// What the jobs of the group share, such as a server
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// Number of slots of the group: the runs of its jobs that run at a time take
+	// at most this many
+	MaxConcurrent *int `form:"max_concurrent,omitempty" json:"max_concurrent,omitempty" xml:"max_concurrent,omitempty"`
+	// Slots taken by the runs running now
+	InUse *int `form:"in_use,omitempty" json:"in_use,omitempty" xml:"in_use,omitempty"`
+	// Names of the jobs in the group
+	Jobs []string `form:"jobs,omitempty" json:"jobs,omitempty" xml:"jobs,omitempty"`
+	// Names of the jobs whose run waits in the queue, in the order they wait
+	Waiting []string `form:"waiting,omitempty" json:"waiting,omitempty" xml:"waiting,omitempty"`
+	// Version of the definition of the group; it changes whenever its file changes
+	Version *string `form:"version,omitempty" json:"version,omitempty" xml:"version,omitempty"`
 }
 
 // ScheduleRequestBody is used to define fields on request body types.
@@ -943,6 +1224,7 @@ func NewCreateRequestBody(p *jobs.JobSpec) *CreateRequestBody {
 		Model:          p.Model,
 		TimeoutMinutes: p.TimeoutMinutes,
 		CatchUp:        p.CatchUp,
+		Weight:         p.Weight,
 		Paused:         p.Paused,
 	}
 	if p.Schedule != nil {
@@ -952,6 +1234,12 @@ func NewCreateRequestBody(p *jobs.JobSpec) *CreateRequestBody {
 		body.AllowedTools = make([]string, len(p.AllowedTools))
 		for i, val := range p.AllowedTools {
 			body.AllowedTools[i] = val
+		}
+	}
+	if p.Groups != nil {
+		body.Groups = make([]string, len(p.Groups))
+		for i, val := range p.Groups {
+			body.Groups[i] = val
 		}
 	}
 	{
@@ -964,6 +1252,12 @@ func NewCreateRequestBody(p *jobs.JobSpec) *CreateRequestBody {
 		var zero string
 		if body.CatchUp == zero {
 			body.CatchUp = "once"
+		}
+	}
+	{
+		var zero int
+		if body.Weight == zero {
+			body.Weight = 1
 		}
 	}
 	{
@@ -988,6 +1282,7 @@ func NewUpdateRequestBody(p *jobs.UpdatePayload) *UpdateRequestBody {
 		Model:          p.Model,
 		TimeoutMinutes: p.TimeoutMinutes,
 		CatchUp:        p.CatchUp,
+		Weight:         p.Weight,
 	}
 	if p.Schedule != nil {
 		body.Schedule = marshalJobsScheduleToScheduleRequestBody(p.Schedule)
@@ -997,6 +1292,40 @@ func NewUpdateRequestBody(p *jobs.UpdatePayload) *UpdateRequestBody {
 		for i, val := range p.AllowedTools {
 			body.AllowedTools[i] = val
 		}
+	}
+	if p.Groups != nil {
+		body.Groups = make([]string, len(p.Groups))
+		for i, val := range p.Groups {
+			body.Groups[i] = val
+		}
+	}
+	return body
+}
+
+// NewCreateGroupRequestBody builds the HTTP request body from the payload of
+// the "create_group" endpoint of the "jobs" service.
+func NewCreateGroupRequestBody(p *jobs.CreateGroupPayload) *CreateGroupRequestBody {
+	body := &CreateGroupRequestBody{
+		Name:          p.Name,
+		Description:   p.Description,
+		MaxConcurrent: p.MaxConcurrent,
+	}
+	{
+		var zero int
+		if body.MaxConcurrent == zero {
+			body.MaxConcurrent = 1
+		}
+	}
+	return body
+}
+
+// NewUpdateGroupRequestBody builds the HTTP request body from the payload of
+// the "update_group" endpoint of the "jobs" service.
+func NewUpdateGroupRequestBody(p *jobs.UpdateGroupPayload) *UpdateGroupRequestBody {
+	body := &UpdateGroupRequestBody{
+		Version:       p.Version,
+		Description:   p.Description,
+		MaxConcurrent: p.MaxConcurrent,
 	}
 	return body
 }
@@ -1102,6 +1431,8 @@ func NewCreateJobCreated(body *CreateResponseBody) *jobs.Job {
 		ScheduleSource: body.ScheduleSource,
 		TimeoutMinutes: *body.TimeoutMinutes,
 		CatchUp:        *body.CatchUp,
+		Weight:         *body.Weight,
+		QueueReason:    body.QueueReason,
 		Enabled:        *body.Enabled,
 		State:          *body.State,
 		NextRunAt:      body.NextRunAt,
@@ -1115,6 +1446,12 @@ func NewCreateJobCreated(body *CreateResponseBody) *jobs.Job {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
 		for i, val := range body.AllowedTools {
 			v.AllowedTools[i] = val
+		}
+	}
+	if body.Groups != nil {
+		v.Groups = make([]string, len(body.Groups))
+		for i, val := range body.Groups {
+			v.Groups[i] = val
 		}
 	}
 	if body.NextRuns != nil {
@@ -1174,6 +1511,8 @@ func NewUpdateJobOK(body *UpdateResponseBody) *jobs.Job {
 		ScheduleSource: body.ScheduleSource,
 		TimeoutMinutes: *body.TimeoutMinutes,
 		CatchUp:        *body.CatchUp,
+		Weight:         *body.Weight,
+		QueueReason:    body.QueueReason,
 		Enabled:        *body.Enabled,
 		State:          *body.State,
 		NextRunAt:      body.NextRunAt,
@@ -1187,6 +1526,12 @@ func NewUpdateJobOK(body *UpdateResponseBody) *jobs.Job {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
 		for i, val := range body.AllowedTools {
 			v.AllowedTools[i] = val
+		}
+	}
+	if body.Groups != nil {
+		v.Groups = make([]string, len(body.Groups))
+		for i, val := range body.Groups {
+			v.Groups[i] = val
 		}
 	}
 	if body.NextRuns != nil {
@@ -1274,6 +1619,8 @@ func NewPauseJobOK(body *PauseResponseBody) *jobs.Job {
 		ScheduleSource: body.ScheduleSource,
 		TimeoutMinutes: *body.TimeoutMinutes,
 		CatchUp:        *body.CatchUp,
+		Weight:         *body.Weight,
+		QueueReason:    body.QueueReason,
 		Enabled:        *body.Enabled,
 		State:          *body.State,
 		NextRunAt:      body.NextRunAt,
@@ -1287,6 +1634,12 @@ func NewPauseJobOK(body *PauseResponseBody) *jobs.Job {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
 		for i, val := range body.AllowedTools {
 			v.AllowedTools[i] = val
+		}
+	}
+	if body.Groups != nil {
+		v.Groups = make([]string, len(body.Groups))
+		for i, val := range body.Groups {
+			v.Groups[i] = val
 		}
 	}
 	if body.NextRuns != nil {
@@ -1332,6 +1685,8 @@ func NewResumeJobOK(body *ResumeResponseBody) *jobs.Job {
 		ScheduleSource: body.ScheduleSource,
 		TimeoutMinutes: *body.TimeoutMinutes,
 		CatchUp:        *body.CatchUp,
+		Weight:         *body.Weight,
+		QueueReason:    body.QueueReason,
 		Enabled:        *body.Enabled,
 		State:          *body.State,
 		NextRunAt:      body.NextRunAt,
@@ -1345,6 +1700,12 @@ func NewResumeJobOK(body *ResumeResponseBody) *jobs.Job {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
 		for i, val := range body.AllowedTools {
 			v.AllowedTools[i] = val
+		}
+	}
+	if body.Groups != nil {
+		v.Groups = make([]string, len(body.Groups))
+		for i, val := range body.Groups {
+			v.Groups[i] = val
 		}
 	}
 	if body.NextRuns != nil {
@@ -1395,6 +1756,7 @@ func NewRunRunAccepted(body *RunResponseBody2) *jobs.Run {
 		ID:          *body.ID,
 		Trigger:     *body.Trigger,
 		Status:      *body.Status,
+		QueuedAt:    body.QueuedAt,
 		StartedAt:   *body.StartedAt,
 		FinishedAt:  body.FinishedAt,
 		DurationSec: *body.DurationSec,
@@ -1476,6 +1838,181 @@ func NewLogRunLogOK(body *LogResponseBody) *jobs.RunLog {
 
 // NewLogNotFound builds a jobs service log endpoint not_found error.
 func NewLogNotFound(body *LogNotFoundResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewListGroupsGroupListOK builds a "jobs" service "list_groups" endpoint
+// result from a HTTP "OK" response.
+func NewListGroupsGroupListOK(body *ListGroupsResponseBody) *jobs.GroupList {
+	v := &jobs.GroupList{}
+	v.Groups = make([]*jobs.Group, len(body.Groups))
+	for i, val := range body.Groups {
+		if val == nil {
+			v.Groups[i] = nil
+			continue
+		}
+		v.Groups[i] = unmarshalGroupResponseBodyToJobsGroup(val)
+	}
+	v.Undefined = make([]string, len(body.Undefined))
+	for i, val := range body.Undefined {
+		v.Undefined[i] = val
+	}
+
+	return v
+}
+
+// NewGetGroupGroupOK builds a "jobs" service "get_group" endpoint result from
+// a HTTP "OK" response.
+func NewGetGroupGroupOK(body *GetGroupResponseBody) *jobs.Group {
+	v := &jobs.Group{
+		Name:          *body.Name,
+		Description:   body.Description,
+		MaxConcurrent: *body.MaxConcurrent,
+		InUse:         *body.InUse,
+		Version:       *body.Version,
+	}
+	v.Jobs = make([]string, len(body.Jobs))
+	for i, val := range body.Jobs {
+		v.Jobs[i] = val
+	}
+	v.Waiting = make([]string, len(body.Waiting))
+	for i, val := range body.Waiting {
+		v.Waiting[i] = val
+	}
+
+	return v
+}
+
+// NewGetGroupNotFound builds a jobs service get_group endpoint not_found error.
+func NewGetGroupNotFound(body *GetGroupNotFoundResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewCreateGroupGroupCreated builds a "jobs" service "create_group" endpoint
+// result from a HTTP "Created" response.
+func NewCreateGroupGroupCreated(body *CreateGroupResponseBody) *jobs.Group {
+	v := &jobs.Group{
+		Name:          *body.Name,
+		Description:   body.Description,
+		MaxConcurrent: *body.MaxConcurrent,
+		InUse:         *body.InUse,
+		Version:       *body.Version,
+	}
+	v.Jobs = make([]string, len(body.Jobs))
+	for i, val := range body.Jobs {
+		v.Jobs[i] = val
+	}
+	v.Waiting = make([]string, len(body.Waiting))
+	for i, val := range body.Waiting {
+		v.Waiting[i] = val
+	}
+
+	return v
+}
+
+// NewCreateGroupConflict builds a jobs service create_group endpoint conflict
+// error.
+func NewCreateGroupConflict(body *CreateGroupConflictResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewUpdateGroupGroupOK builds a "jobs" service "update_group" endpoint result
+// from a HTTP "OK" response.
+func NewUpdateGroupGroupOK(body *UpdateGroupResponseBody) *jobs.Group {
+	v := &jobs.Group{
+		Name:          *body.Name,
+		Description:   body.Description,
+		MaxConcurrent: *body.MaxConcurrent,
+		InUse:         *body.InUse,
+		Version:       *body.Version,
+	}
+	v.Jobs = make([]string, len(body.Jobs))
+	for i, val := range body.Jobs {
+		v.Jobs[i] = val
+	}
+	v.Waiting = make([]string, len(body.Waiting))
+	for i, val := range body.Waiting {
+		v.Waiting[i] = val
+	}
+
+	return v
+}
+
+// NewUpdateGroupNotFound builds a jobs service update_group endpoint not_found
+// error.
+func NewUpdateGroupNotFound(body *UpdateGroupNotFoundResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewUpdateGroupConflict builds a jobs service update_group endpoint conflict
+// error.
+func NewUpdateGroupConflict(body *UpdateGroupConflictResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewDeleteGroupNotFound builds a jobs service delete_group endpoint not_found
+// error.
+func NewDeleteGroupNotFound(body *DeleteGroupNotFoundResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewDeleteGroupConflict builds a jobs service delete_group endpoint conflict
+// error.
+func NewDeleteGroupConflict(body *DeleteGroupConflictResponseBody) *goa.ServiceError {
 	v := &goa.ServiceError{
 		Name:      *body.Name,
 		ID:        *body.ID,
@@ -1613,6 +2150,9 @@ func ValidateCreateResponseBody(body *CreateResponseBody) (err error) {
 	if body.CatchUp == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("catch_up", "body"))
 	}
+	if body.Weight == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -1641,6 +2181,9 @@ func ValidateCreateResponseBody(body *CreateResponseBody) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
 		}
 	}
+	for _, e := range body.Groups {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
 	for _, e := range body.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -1650,8 +2193,8 @@ func ValidateCreateResponseBody(body *CreateResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -1694,6 +2237,9 @@ func ValidateUpdateResponseBody(body *UpdateResponseBody) (err error) {
 	if body.CatchUp == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("catch_up", "body"))
 	}
+	if body.Weight == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -1722,6 +2268,9 @@ func ValidateUpdateResponseBody(body *UpdateResponseBody) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
 		}
 	}
+	for _, e := range body.Groups {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
 	for _, e := range body.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -1731,8 +2280,8 @@ func ValidateUpdateResponseBody(body *UpdateResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -1775,6 +2324,9 @@ func ValidatePauseResponseBody(body *PauseResponseBody) (err error) {
 	if body.CatchUp == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("catch_up", "body"))
 	}
+	if body.Weight == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -1803,6 +2355,9 @@ func ValidatePauseResponseBody(body *PauseResponseBody) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
 		}
 	}
+	for _, e := range body.Groups {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
 	for _, e := range body.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -1812,8 +2367,8 @@ func ValidatePauseResponseBody(body *PauseResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -1856,6 +2411,9 @@ func ValidateResumeResponseBody(body *ResumeResponseBody) (err error) {
 	if body.CatchUp == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("catch_up", "body"))
 	}
+	if body.Weight == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -1884,6 +2442,9 @@ func ValidateResumeResponseBody(body *ResumeResponseBody) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
 		}
 	}
+	for _, e := range body.Groups {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
 	for _, e := range body.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -1893,8 +2454,8 @@ func ValidateResumeResponseBody(body *ResumeResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -1937,9 +2498,12 @@ func ValidateRunResponseBody2(body *RunResponseBody2) (err error) {
 		}
 	}
 	if body.Status != nil {
-		if !(*body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
 		}
+	}
+	if body.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queued_at", *body.QueuedAt, goa.FormatDateTime))
 	}
 	if body.StartedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *body.StartedAt, goa.FormatDateTime))
@@ -1971,6 +2535,106 @@ func ValidateLogResponseBody(body *LogResponseBody) (err error) {
 		if err2 := validateRunResponseBody(body.Run, "body.run"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
+	}
+	return
+}
+
+// ValidateListGroupsResponseBody runs the validations defined on
+// ListGroupsResponseBody
+func ValidateListGroupsResponseBody(body *ListGroupsResponseBody) (err error) {
+	if body.Groups == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("groups", "body"))
+	}
+	if body.Undefined == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("undefined", "body"))
+	}
+	for _, e := range body.Groups {
+		if e != nil {
+			if err2 := validateGroupResponseBody(e, "body.groups[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
+// ValidateGetGroupResponseBody runs the validations defined on
+// GetGroupResponseBody
+func ValidateGetGroupResponseBody(body *GetGroupResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.MaxConcurrent == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("max_concurrent", "body"))
+	}
+	if body.InUse == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("in_use", "body"))
+	}
+	if body.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	if body.Waiting == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("waiting", "body"))
+	}
+	if body.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
+	}
+	if body.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	return
+}
+
+// ValidateCreateGroupResponseBody runs the validations defined on
+// CreateGroupResponseBody
+func ValidateCreateGroupResponseBody(body *CreateGroupResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.MaxConcurrent == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("max_concurrent", "body"))
+	}
+	if body.InUse == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("in_use", "body"))
+	}
+	if body.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	if body.Waiting == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("waiting", "body"))
+	}
+	if body.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
+	}
+	if body.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	return
+}
+
+// ValidateUpdateGroupResponseBody runs the validations defined on
+// UpdateGroupResponseBody
+func ValidateUpdateGroupResponseBody(body *UpdateGroupResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.MaxConcurrent == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("max_concurrent", "body"))
+	}
+	if body.InUse == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("in_use", "body"))
+	}
+	if body.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	if body.Waiting == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("waiting", "body"))
+	}
+	if body.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
+	}
+	if body.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
 	return
 }
@@ -2387,6 +3051,150 @@ func ValidateLogNotFoundResponseBody(body *LogNotFoundResponseBody) (err error) 
 	return
 }
 
+// ValidateGetGroupNotFoundResponseBody runs the validations defined on
+// GetGroupNotFoundResponseBody
+func ValidateGetGroupNotFoundResponseBody(body *GetGroupNotFoundResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateCreateGroupConflictResponseBody runs the validations defined on
+// CreateGroupConflictResponseBody
+func ValidateCreateGroupConflictResponseBody(body *CreateGroupConflictResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateUpdateGroupNotFoundResponseBody runs the validations defined on
+// UpdateGroupNotFoundResponseBody
+func ValidateUpdateGroupNotFoundResponseBody(body *UpdateGroupNotFoundResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateUpdateGroupConflictResponseBody runs the validations defined on
+// UpdateGroupConflictResponseBody
+func ValidateUpdateGroupConflictResponseBody(body *UpdateGroupConflictResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateDeleteGroupNotFoundResponseBody runs the validations defined on
+// DeleteGroupNotFoundResponseBody
+func ValidateDeleteGroupNotFoundResponseBody(body *DeleteGroupNotFoundResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateDeleteGroupConflictResponseBody runs the validations defined on
+// DeleteGroupConflictResponseBody
+func ValidateDeleteGroupConflictResponseBody(body *DeleteGroupConflictResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
 // ValidatePreviewScheduleBadRequestResponseBody runs the validations defined
 // on PreviewScheduleBadRequestResponseBody
 func ValidatePreviewScheduleBadRequestResponseBody(body *PreviewScheduleBadRequestResponseBody) (err error) {
@@ -2434,6 +3242,9 @@ func ValidateJobResponseBody(body *JobResponseBody) (err error) {
 	if body.CatchUp == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("catch_up", "body"))
 	}
+	if body.Weight == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -2462,6 +3273,9 @@ func ValidateJobResponseBody(body *JobResponseBody) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
 		}
 	}
+	for _, e := range body.Groups {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
 	for _, e := range body.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -2471,8 +3285,8 @@ func ValidateJobResponseBody(body *JobResponseBody) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -2516,6 +3330,9 @@ func validateJobResponseBody(body *JobResponseBody, path string) (err error) {
 	if body.CatchUp == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("catch_up", path))
 	}
+	if body.Weight == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("weight", path))
+	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", path))
 	}
@@ -2544,6 +3361,9 @@ func validateJobResponseBody(body *JobResponseBody, path string) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".kind", *body.Kind, []any{"prompt", "command"}))
 		}
 	}
+	for _, e := range body.Groups {
+		err = goa.MergeErrors(err, goa.ValidatePattern(path+".groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
 	for _, e := range body.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -2553,8 +3373,8 @@ func validateJobResponseBody(body *JobResponseBody, path string) (err error) {
 		}
 	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "running" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".state", *body.State, []any{"failing", "running", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".state", *body.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if body.NextRunAt != nil {
@@ -2650,9 +3470,12 @@ func ValidateRunResponseBody(body *RunResponseBody) (err error) {
 		}
 	}
 	if body.Status != nil {
-		if !(*body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
 		}
+	}
+	if body.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queued_at", *body.QueuedAt, goa.FormatDateTime))
 	}
 	if body.StartedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *body.StartedAt, goa.FormatDateTime))
@@ -2687,9 +3510,12 @@ func validateRunResponseBody(body *RunResponseBody, path string) (err error) {
 		}
 	}
 	if body.Status != nil {
-		if !(*body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".status", *body.Status, []any{"pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
 		}
+	}
+	if body.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".queued_at", *body.QueuedAt, goa.FormatDateTime))
 	}
 	if body.StartedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".started_at", *body.StartedAt, goa.FormatDateTime))
@@ -2707,6 +3533,9 @@ func ValidateStateCountsResponseBody(body *StateCountsResponseBody) (err error) 
 	}
 	if body.Running == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("running", "body"))
+	}
+	if body.Queued == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("queued", "body"))
 	}
 	if body.OK == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("ok", "body"))
@@ -2731,6 +3560,9 @@ func validateStateCountsResponseBody(body *StateCountsResponseBody, path string)
 	}
 	if body.Running == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("running", path))
+	}
+	if body.Queued == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("queued", path))
 	}
 	if body.OK == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("ok", path))
@@ -2784,6 +3616,59 @@ func validateFileErrorResponseBody(body *FileErrorResponseBody, path string) (er
 	}
 	if body.At != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".at", *body.At, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateGroupResponseBody runs the validations defined on Group
+func ValidateGroupResponseBody(body *GroupResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.MaxConcurrent == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("max_concurrent", "body"))
+	}
+	if body.InUse == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("in_use", "body"))
+	}
+	if body.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	if body.Waiting == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("waiting", "body"))
+	}
+	if body.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
+	}
+	if body.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	return
+}
+
+// validateGroupResponseBody checks Group and reports errors using the path
+// supplied by its caller
+func validateGroupResponseBody(body *GroupResponseBody, path string) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", path))
+	}
+	if body.MaxConcurrent == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("max_concurrent", path))
+	}
+	if body.InUse == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("in_use", path))
+	}
+	if body.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", path))
+	}
+	if body.Waiting == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("waiting", path))
+	}
+	if body.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", path))
+	}
+	if body.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern(path+".name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
 	return
 }

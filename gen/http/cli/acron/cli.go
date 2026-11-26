@@ -23,13 +23,13 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"jobs (list|get|create|update|delete|pause|resume|run|cancel|log|preview-schedule|status)",
+		"jobs (list|get|create|update|delete|pause|resume|run|cancel|log|list-groups|get-group|create-group|update-group|delete-group|preview-schedule|status)",
 	}
 }
 
 // UsageExamples produces an example of a valid invocation of the CLI tool.
 func UsageExamples() string {
-	return os.Args[0] + " " + "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"running\",\n      \"failing\"\n   ]' --limit 176 --offset 8025835892780490091" + "\n" +
+	return os.Args[0] + " " + "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"done\",\n      \"idle\"\n   ]' --limit 176 --offset 8025835892780490091" + "\n" +
 		""
 }
 
@@ -91,8 +91,9 @@ func ParseEndpoint(
 		jobsResumeFlags    = flag.NewFlagSet("resume", flag.ExitOnError)
 		jobsResumeNameFlag = new(cliStringFlag)
 
-		jobsRunFlags    = flag.NewFlagSet("run", flag.ExitOnError)
-		jobsRunNameFlag = new(cliStringFlag)
+		jobsRunFlags     = flag.NewFlagSet("run", flag.ExitOnError)
+		jobsRunNameFlag  = new(cliStringFlag)
+		jobsRunForceFlag = jobsRunFlags.String("force", "false", "")
 
 		jobsCancelFlags    = flag.NewFlagSet("cancel", flag.ExitOnError)
 		jobsCancelNameFlag = new(cliStringFlag)
@@ -101,6 +102,21 @@ func ParseEndpoint(
 		jobsLogNameFlag = new(cliStringFlag)
 		jobsLogRunFlag  = new(cliStringFlag)
 		jobsLogTailFlag = jobsLogFlags.String("tail", "16384", "")
+
+		jobsListGroupsFlags = flag.NewFlagSet("list-groups", flag.ExitOnError)
+
+		jobsGetGroupFlags    = flag.NewFlagSet("get-group", flag.ExitOnError)
+		jobsGetGroupNameFlag = new(cliStringFlag)
+
+		jobsCreateGroupFlags    = flag.NewFlagSet("create-group", flag.ExitOnError)
+		jobsCreateGroupBodyFlag = new(cliStringFlag)
+
+		jobsUpdateGroupFlags    = flag.NewFlagSet("update-group", flag.ExitOnError)
+		jobsUpdateGroupBodyFlag = new(cliStringFlag)
+		jobsUpdateGroupNameFlag = new(cliStringFlag)
+
+		jobsDeleteGroupFlags    = flag.NewFlagSet("delete-group", flag.ExitOnError)
+		jobsDeleteGroupNameFlag = new(cliStringFlag)
 
 		jobsPreviewScheduleFlags    = flag.NewFlagSet("preview-schedule", flag.ExitOnError)
 		jobsPreviewScheduleBodyFlag = new(cliStringFlag)
@@ -121,6 +137,11 @@ func ParseEndpoint(
 	jobsCancelFlags.Var(jobsCancelNameFlag, "name", "Job name")
 	jobsLogFlags.Var(jobsLogNameFlag, "name", "Job name")
 	jobsLogFlags.Var(jobsLogRunFlag, "run", "")
+	jobsGetGroupFlags.Var(jobsGetGroupNameFlag, "name", "Group name")
+	jobsCreateGroupFlags.Var(jobsCreateGroupBodyFlag, "body", "")
+	jobsUpdateGroupFlags.Var(jobsUpdateGroupBodyFlag, "body", "")
+	jobsUpdateGroupFlags.Var(jobsUpdateGroupNameFlag, "name", "Group name")
+	jobsDeleteGroupFlags.Var(jobsDeleteGroupNameFlag, "name", "Group name")
 	jobsPreviewScheduleFlags.Var(jobsPreviewScheduleBodyFlag, "body", "")
 
 	jobsFlags.Usage = jobsUsage
@@ -134,6 +155,11 @@ func ParseEndpoint(
 	jobsRunFlags.Usage = jobsRunUsage
 	jobsCancelFlags.Usage = jobsCancelUsage
 	jobsLogFlags.Usage = jobsLogUsage
+	jobsListGroupsFlags.Usage = jobsListGroupsUsage
+	jobsGetGroupFlags.Usage = jobsGetGroupUsage
+	jobsCreateGroupFlags.Usage = jobsCreateGroupUsage
+	jobsUpdateGroupFlags.Usage = jobsUpdateGroupUsage
+	jobsDeleteGroupFlags.Usage = jobsDeleteGroupUsage
 	jobsPreviewScheduleFlags.Usage = jobsPreviewScheduleUsage
 	jobsStatusFlags.Usage = jobsStatusUsage
 
@@ -201,6 +227,21 @@ func ParseEndpoint(
 			case "log":
 				epf = jobsLogFlags
 
+			case "list-groups":
+				epf = jobsListGroupsFlags
+
+			case "get-group":
+				epf = jobsGetGroupFlags
+
+			case "create-group":
+				epf = jobsCreateGroupFlags
+
+			case "update-group":
+				epf = jobsUpdateGroupFlags
+
+			case "delete-group":
+				epf = jobsDeleteGroupFlags
+
 			case "preview-schedule":
 				epf = jobsPreviewScheduleFlags
 
@@ -255,13 +296,27 @@ func ParseEndpoint(
 				data, err = jobsc.BuildResumePayload(jobsResumeNameFlag.value)
 			case "run":
 				endpoint = c.Run()
-				data, err = jobsc.BuildRunPayload(jobsRunNameFlag.value)
+				data, err = jobsc.BuildRunPayload(jobsRunNameFlag.value, *jobsRunForceFlag)
 			case "cancel":
 				endpoint = c.Cancel()
 				data, err = jobsc.BuildCancelPayload(jobsCancelNameFlag.value)
 			case "log":
 				endpoint = c.Log()
 				data, err = jobsc.BuildLogPayload(jobsLogNameFlag.value, jobsLogRunFlag.value, *jobsLogTailFlag)
+			case "list-groups":
+				endpoint = c.ListGroups()
+			case "get-group":
+				endpoint = c.GetGroup()
+				data, err = jobsc.BuildGetGroupPayload(jobsGetGroupNameFlag.value)
+			case "create-group":
+				endpoint = c.CreateGroup()
+				data, err = jobsc.BuildCreateGroupPayload(jobsCreateGroupBodyFlag.value)
+			case "update-group":
+				endpoint = c.UpdateGroup()
+				data, err = jobsc.BuildUpdateGroupPayload(jobsUpdateGroupBodyFlag.value, jobsUpdateGroupNameFlag.value)
+			case "delete-group":
+				endpoint = c.DeleteGroup()
+				data, err = jobsc.BuildDeleteGroupPayload(jobsDeleteGroupNameFlag.value)
 			case "preview-schedule":
 				endpoint = c.PreviewSchedule()
 				data, err = jobsc.BuildPreviewSchedulePayload(jobsPreviewScheduleBodyFlag.value)
@@ -289,9 +344,14 @@ func jobsUsage() {
 	fmt.Fprintln(os.Stderr, `    delete: Delete a job with its runs and logs. A running run is stopped.`)
 	fmt.Fprintln(os.Stderr, `    pause: Stop running a job on schedule. A running run goes on.`)
 	fmt.Fprintln(os.Stderr, `    resume: Run a paused job on schedule again, from the next scheduled time on; the runs missed while paused are not made up.`)
-	fmt.Fprintln(os.Stderr, `    run: Start a job now, whether or not it is paused. It returns when the run has started, not when it ends.`)
-	fmt.Fprintln(os.Stderr, `    cancel: Stop the running run of a job.`)
+	fmt.Fprintln(os.Stderr, `    run: Run a job now, whether or not it is paused. The run waits for slots of the groups of the job, as a scheduled one; force starts it at once. It returns when the run is queued or started, not when it ends.`)
+	fmt.Fprintln(os.Stderr, `    cancel: Stop the running run of a job, or take its run out of the queue.`)
 	fmt.Fprintln(os.Stderr, `    log: Get the output of a run of a job.`)
+	fmt.Fprintln(os.Stderr, `    list-groups: List the groups of jobs with the slots in use and the jobs that wait.`)
+	fmt.Fprintln(os.Stderr, `    get-group: Get a group of jobs.`)
+	fmt.Fprintln(os.Stderr, `    create-group: Create a group of jobs.`)
+	fmt.Fprintln(os.Stderr, `    update-group: Change a group of jobs; the fields left out stay as they are.`)
+	fmt.Fprintln(os.Stderr, `    delete-group: Delete a group of jobs that no job is in.`)
 	fmt.Fprintln(os.Stderr, `    preview-schedule: Check a schedule without saving it, and tell it in words with its next run times. The dashboard uses it while a schedule is edited.`)
 	fmt.Fprintln(os.Stderr, `    status: Tell the version of the daemon and count the jobs by state.`)
 	fmt.Fprintln(os.Stderr)
@@ -321,7 +381,7 @@ func jobsListUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"running\",\n      \"failing\"\n   ]' --limit 176 --offset 8025835892780490091")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"done\",\n      \"idle\"\n   ]' --limit 176 --offset 8025835892780490091")
 }
 
 func jobsGetUsage() {
@@ -359,7 +419,7 @@ func jobsCreateUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs create --body '{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"kind\": \"command\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"timeout_minutes\": 2,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs create --body '{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"kind\": \"command\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"timeout_minutes\": 2,\n      \"weight\": 4565827898050561357,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
 }
 
 func jobsUpdateUsage() {
@@ -379,7 +439,7 @@ func jobsUpdateUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs update --body '{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"timeout_minutes\": 1121,\n      \"version\": \"Explicabo quasi.\",\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }' --name \"daily-report\"")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs update --body '{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"timeout_minutes\": 1121,\n      \"version\": \"Explicabo quasi.\",\n      \"weight\": 5139969022670935866,\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }' --name \"daily-report\"")
 }
 
 func jobsDeleteUsage() {
@@ -440,18 +500,20 @@ func jobsRunUsage() {
 	// Header with flags
 	fmt.Fprintf(os.Stderr, "%s [flags] jobs run", os.Args[0])
 	fmt.Fprint(os.Stderr, " -name STRING")
+	fmt.Fprint(os.Stderr, " -force BOOL")
 	fmt.Fprintln(os.Stderr)
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Start a job now, whether or not it is paused. It returns when the run has started, not when it ends.`)
+	fmt.Fprintln(os.Stderr, `Run a job now, whether or not it is paused. The run waits for slots of the groups of the job, as a scheduled one; force starts it at once. It returns when the run is queued or started, not when it ends.`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -name STRING: Job name`)
+	fmt.Fprintln(os.Stderr, `    -force BOOL: `)
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs run --name \"daily-report\"")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs run --name \"daily-report\" --force true")
 }
 
 func jobsCancelUsage() {
@@ -462,7 +524,7 @@ func jobsCancelUsage() {
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Stop the running run of a job.`)
+	fmt.Fprintln(os.Stderr, `Stop the running run of a job, or take its run out of the queue.`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -name STRING: Job name`)
@@ -492,6 +554,96 @@ func jobsLogUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs log --name \"daily-report\" --run 5356969229107920752 --tail 927784")
+}
+
+func jobsListGroupsUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs list-groups", os.Args[0])
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `List the groups of jobs with the slots in use and the jobs that wait.`)
+
+	// Flags list
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list-groups")
+}
+
+func jobsGetGroupUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs get-group", os.Args[0])
+	fmt.Fprint(os.Stderr, " -name STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Get a group of jobs.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -name STRING: Group name`)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs get-group --name \"example-api\"")
+}
+
+func jobsCreateGroupUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs create-group", os.Args[0])
+	fmt.Fprint(os.Stderr, " -body JSON")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Create a group of jobs.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -body JSON: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs create-group --body '{\n      \"description\": \"Sunt officiis commodi voluptatem et minus voluptates.\",\n      \"max_concurrent\": 2014270284575165593,\n      \"name\": \"example-api\"\n   }'")
+}
+
+func jobsUpdateGroupUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs update-group", os.Args[0])
+	fmt.Fprint(os.Stderr, " -body JSON")
+	fmt.Fprint(os.Stderr, " -name STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Change a group of jobs; the fields left out stay as they are.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -body JSON: `)
+	fmt.Fprintln(os.Stderr, `    -name STRING: Group name`)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs update-group --body '{\n      \"description\": \"Quod enim error.\",\n      \"max_concurrent\": 6315227253525713180,\n      \"version\": \"Praesentium totam laborum omnis error perferendis.\"\n   }' --name \"example-api\"")
+}
+
+func jobsDeleteGroupUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs delete-group", os.Args[0])
+	fmt.Fprint(os.Stderr, " -name STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Delete a group of jobs that no job is in.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -name STRING: Group name`)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs delete-group --name \"example-api\"")
 }
 
 func jobsPreviewScheduleUsage() {

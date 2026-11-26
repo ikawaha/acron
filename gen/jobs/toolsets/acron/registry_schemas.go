@@ -29,18 +29,23 @@ func ToolSchemas() []*genregistry.ToolSchema {
 	return []*genregistry.ToolSchema{
 		declarations.schema1(),
 		declarations.schema8(),
-		declarations.schema103(),
-		declarations.schema110(),
-		declarations.schema174(),
-		declarations.schema199(),
-		declarations.schema276(),
-		declarations.schema327(),
-		declarations.schema378(),
-		declarations.schema395(),
+		declarations.schema30(),
+		declarations.schema136(),
+		declarations.schema143(),
+		declarations.schema150(),
+		declarations.schema168(),
+		declarations.schema238(),
+		declarations.schema264(),
+		declarations.schema284(),
+		declarations.schema367(),
+		declarations.schema423(),
+		declarations.schema479(),
+		declarations.schema499(),
+		declarations.schema523(),
 	}
 } // schema1 constructs one generated schema declaration.
 func (declarations registryDeclarations) schema1() *genregistry.ToolSchema {
-	registryText1 := "Stop the running run of a job; its schedule is kept"
+	registryText1 := "Stop the running run of a job, or take its run out of the queue; its schedule is kept"
 	return &genregistry.ToolSchema{
 		Name:                   "acron.cancel_job",
 		Description:            &registryText1,
@@ -51,16 +56,16 @@ func (declarations registryDeclarations) schema1() *genregistry.ToolSchema {
 			Kind:  "service",
 			Title: "Cancel Job",
 			Search: &genregistry.ToolSearchDocument{
-				Length: 16,
-				Terms:  map[string]int{"a": 1, "acron": 1, "cancel": 2, "is": 1, "its": 1, "job": 3, "kept": 1, "of": 1, "run": 1, "running": 1, "schedule": 1, "stop": 1, "the": 1},
+				Length: 24,
+				Terms:  map[string]int{"a": 1, "acron": 1, "cancel": 2, "is": 1, "its": 2, "job": 3, "kept": 1, "of": 2, "or": 1, "out": 1, "queue": 1, "run": 2, "running": 1, "schedule": 1, "stop": 1, "take": 1, "the": 2},
 			},
 			RequiresUI: false,
 			TextOnly: &genregistry.TextOnlyToolContract{
 				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Description:     "Stop the running run of a job; its schedule is kept",
+				Description:     "Stop the running run of a job, or take its run out of the queue; its schedule is kept",
 				Search: &genregistry.ToolSearchDocument{
-					Length: 16,
-					Terms:  map[string]int{"a": 1, "acron": 1, "cancel": 2, "is": 1, "its": 1, "job": 3, "kept": 1, "of": 1, "run": 1, "running": 1, "schedule": 1, "stop": 1, "the": 1},
+					Length: 24,
+					Terms:  map[string]int{"a": 1, "acron": 1, "cancel": 2, "is": 1, "its": 2, "job": 3, "kept": 1, "of": 2, "or": 1, "out": 1, "queue": 1, "run": 2, "running": 1, "schedule": 1, "stop": 1, "take": 1, "the": 2},
 				},
 				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 				Payload:       declarations.metadata5(),
@@ -140,68 +145,48 @@ func (registryDeclarations) field7() *genregistry.ToolFieldMetadata {
 
 // schema8 constructs one generated schema declaration.
 func (declarations registryDeclarations) schema8() *genregistry.ToolSchema {
-	registryText1 := "Create a job that runs a shell command or a claude prompt on a schedule, persistently: it keeps running after this session ends and does not expire"
+	registryText1 := "Create a group for jobs that share a resource, such as a server, so that at most max_concurrent slots of their runs run at a time; then put jobs in it with their groups"
 	return &genregistry.ToolSchema{
-		Name:                   "acron.create_job",
+		Name:                   "acron.create_group",
 		Description:            &registryText1,
-		PayloadSchema:          []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"default\":\"once\",\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"paused\":{\"default\":false,\"description\":\"Create the job paused\",\"type\":\"boolean\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"default\":30,\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\"],\"type\":\"object\"}"),
-		ExecutionPayloadSchema: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"default\":\"once\",\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"paused\":{\"default\":false,\"description\":\"Create the job paused\",\"type\":\"boolean\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"default\":30,\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\"],\"type\":\"object\"}"),
-		ResultSchema:           []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
+		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"max_concurrent\":{\"default\":1,\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"max_concurrent\":{\"default\":1,\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ResultSchema:           []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"in_use\":{\"description\":\"Slots taken by the runs running now\",\"format\":\"int64\",\"type\":\"integer\"},\"jobs\":{\"description\":\"Names of the jobs in the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the group; it changes whenever its file changes\",\"type\":\"string\"},\"waiting\":{\"description\":\"Names of the jobs whose run waits in the queue, in the order they wait\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\",\"max_concurrent\",\"in_use\",\"jobs\",\"waiting\",\"version\"],\"type\":\"object\"}"),
 		ConsumerContract: &genregistry.ConsumerContract{
 			Kind:  "service",
-			Title: "Create Job",
+			Title: "Create Group",
 			Search: &genregistry.ToolSearchDocument{
-				Length: 32,
-				Terms:  map[string]int{"a": 4, "acron": 1, "after": 1, "and": 1, "claude": 1, "command": 1, "create": 3, "does": 1, "ends": 1, "expire": 1, "it": 1, "job": 3, "keeps": 1, "not": 1, "on": 1, "or": 1, "persistently": 1, "prompt": 1, "running": 1, "runs": 1, "schedule": 1, "session": 1, "shell": 1, "that": 1, "this": 1},
+				Length: 40,
+				Terms:  map[string]int{"a": 4, "acron": 1, "as": 1, "at": 2, "concurrent": 1, "create": 3, "for": 1, "group": 3, "groups": 1, "in": 1, "it": 1, "jobs": 2, "max": 1, "most": 1, "of": 1, "put": 1, "resource": 1, "run": 1, "runs": 1, "server": 1, "share": 1, "slots": 1, "so": 1, "such": 1, "that": 2, "their": 2, "then": 1, "time": 1, "with": 1},
 			},
 			RequiresUI: false,
 			TextOnly: &genregistry.TextOnlyToolContract{
-				ExecutionSchema: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"default\":\"once\",\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"paused\":{\"default\":false,\"description\":\"Create the job paused\",\"type\":\"boolean\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"default\":30,\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\"],\"type\":\"object\"}"),
-				Description:     "Create a job that runs a shell command or a claude prompt on a schedule, persistently: it keeps running after this session ends and does not expire",
+				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"max_concurrent\":{\"default\":1,\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Description:     "Create a group for jobs that share a resource, such as a server, so that at most max_concurrent slots of their runs run at a time; then put jobs in it with their groups",
 				Search: &genregistry.ToolSearchDocument{
-					Length: 32,
-					Terms:  map[string]int{"a": 4, "acron": 1, "after": 1, "and": 1, "claude": 1, "command": 1, "create": 3, "does": 1, "ends": 1, "expire": 1, "it": 1, "job": 3, "keeps": 1, "not": 1, "on": 1, "or": 1, "persistently": 1, "prompt": 1, "running": 1, "runs": 1, "schedule": 1, "session": 1, "shell": 1, "that": 1, "this": 1},
+					Length: 40,
+					Terms:  map[string]int{"a": 4, "acron": 1, "as": 1, "at": 2, "concurrent": 1, "create": 3, "for": 1, "group": 3, "groups": 1, "in": 1, "it": 1, "jobs": 2, "max": 1, "most": 1, "of": 1, "put": 1, "resource": 1, "run": 1, "runs": 1, "server": 1, "share": 1, "slots": 1, "so": 1, "such": 1, "that": 2, "their": 2, "then": 1, "time": 1, "with": 1},
 				},
-				PayloadSchema: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"default\":\"once\",\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"paused\":{\"default\":false,\"description\":\"Create the job paused\",\"type\":\"boolean\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"default\":30,\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata78(),
+				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"max_concurrent\":{\"default\":1,\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Payload:       declarations.metadata25(),
 			},
 			Payload: declarations.metadata9(),
-			Result:  declarations.metadata34(),
+			Result:  declarations.metadata14(),
 		},
 	}
 }
 
 // metadata9 constructs one generated metadata declaration.
 func (declarations registryDeclarations) metadata9() *genregistry.ToolTypeMetadata {
-	registryText1 := "CreateJobPayload"
+	registryText1 := "CreateGroupPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"default\":\"once\",\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"paused\":{\"default\":false,\"description\":\"Create the job paused\",\"type\":\"boolean\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"default\":30,\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\"],\"type\":\"object\"}"),
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"max_concurrent\":{\"default\":1,\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
 			declarations.field10(),
 			declarations.field11(),
 			declarations.field12(),
 			declarations.field13(),
-			declarations.field14(),
-			declarations.field15(),
-			declarations.field16(),
-			declarations.field17(),
-			declarations.field18(),
-			declarations.field19(),
-			declarations.field20(),
-			declarations.field21(),
-			declarations.field22(),
-			declarations.field23(),
-			declarations.field24(),
-			declarations.field25(),
-			declarations.field26(),
-			declarations.field27(),
-			declarations.field28(),
-			declarations.field29(),
-			declarations.field30(),
-			declarations.field31(),
-			declarations.field32(),
-			declarations.field33(),
 		},
 	}
 }
@@ -217,7 +202,7 @@ func (registryDeclarations) field10() *genregistry.ToolFieldMetadata {
 // field11 constructs one generated field declaration.
 func (registryDeclarations) field11() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "Unique job name"
+	registryText2 := "Group name"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("name")},
@@ -230,7 +215,7 @@ func (registryDeclarations) field11() *genregistry.ToolFieldMetadata {
 // field12 constructs one generated field declaration.
 func (registryDeclarations) field12() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "What the job does, shown in the dashboard"
+	registryText2 := "What the jobs of the group share, such as a server"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("description")},
@@ -242,53 +227,53 @@ func (registryDeclarations) field12() *genregistry.ToolFieldMetadata {
 
 // field13 constructs one generated field declaration.
 func (registryDeclarations) field13() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
+	registryText1 := "integer"
+	registryText2 := "Number of slots of the group: the runs of its jobs that run at a time take at most this many"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("max_concurrent")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
 	}
 }
 
-// field14 constructs one generated field declaration.
-func (registryDeclarations) field14() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("type")},
+// metadata14 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata14() *genregistry.ToolTypeMetadata {
+	registryText1 := "CreateGroupResult"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"in_use\":{\"description\":\"Slots taken by the runs running now\",\"format\":\"int64\",\"type\":\"integer\"},\"jobs\":{\"description\":\"Names of the jobs in the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the group; it changes whenever its file changes\",\"type\":\"string\"},\"waiting\":{\"description\":\"Names of the jobs whose run waits in the queue, in the order they wait\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\",\"max_concurrent\",\"in_use\",\"jobs\",\"waiting\",\"version\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field15(),
+			declarations.field16(),
+			declarations.field17(),
+			declarations.field18(),
+			declarations.field19(),
+			declarations.field20(),
+			declarations.field21(),
+			declarations.field22(),
+			declarations.field23(),
+			declarations.field24(),
 		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
 	}
 }
 
 // field15 constructs one generated field declaration.
 func (registryDeclarations) field15() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
+	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("interval")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
+		JSONType: &registryText1,
 	}
 }
 
 // field16 constructs one generated field declaration.
 func (registryDeclarations) field16() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	registryText1 := "string"
+	registryText2 := "Group name"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -298,12 +283,10 @@ func (registryDeclarations) field16() *genregistry.ToolFieldMetadata {
 // field17 constructs one generated field declaration.
 func (registryDeclarations) field17() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	registryText2 := "What the jobs of the group share, such as a server"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("description")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -312,12 +295,11 @@ func (registryDeclarations) field17() *genregistry.ToolFieldMetadata {
 
 // field18 constructs one generated field declaration.
 func (registryDeclarations) field18() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "weekly: days of the week"
+	registryText1 := "integer"
+	registryText2 := "Number of slots of the group: the runs of its jobs that run at a time take at most this many"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("days")},
+			{Segment: genregistry.NewToolFieldSegmentField("max_concurrent")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -326,13 +308,11 @@ func (registryDeclarations) field18() *genregistry.ToolFieldMetadata {
 
 // field19 constructs one generated field declaration.
 func (registryDeclarations) field19() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "weekly: days of the week"
+	registryText1 := "integer"
+	registryText2 := "Slots taken by the runs running now"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("days")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("in_use")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -341,12 +321,11 @@ func (registryDeclarations) field19() *genregistry.ToolFieldMetadata {
 
 // field20 constructs one generated field declaration.
 func (registryDeclarations) field20() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "monthly: day of the month; months without that day are skipped"
+	registryText1 := "array"
+	registryText2 := "Names of the jobs in the group"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("day")},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -356,11 +335,11 @@ func (registryDeclarations) field20() *genregistry.ToolFieldMetadata {
 // field21 constructs one generated field declaration.
 func (registryDeclarations) field21() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
+	registryText2 := "Names of the jobs in the group"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("expr")},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -369,12 +348,11 @@ func (registryDeclarations) field21() *genregistry.ToolFieldMetadata {
 
 // field22 constructs one generated field declaration.
 func (registryDeclarations) field22() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
+	registryText1 := "array"
+	registryText2 := "Names of the jobs whose run waits in the queue, in the order they wait"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("timezone")},
+			{Segment: genregistry.NewToolFieldSegmentField("waiting")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -384,10 +362,11 @@ func (registryDeclarations) field22() *genregistry.ToolFieldMetadata {
 // field23 constructs one generated field declaration.
 func (registryDeclarations) field23() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
+	registryText2 := "Names of the jobs whose run waits in the queue, in the order they wait"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("kind")},
+			{Segment: genregistry.NewToolFieldSegmentField("waiting")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -397,49 +376,46 @@ func (registryDeclarations) field23() *genregistry.ToolFieldMetadata {
 // field24 constructs one generated field declaration.
 func (registryDeclarations) field24() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
+	registryText2 := "Version of the definition of the group; it changes whenever its file changes"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("prompt")},
+			{Segment: genregistry.NewToolFieldSegmentField("version")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
 	}
 }
 
-// field25 constructs one generated field declaration.
-func (registryDeclarations) field25() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("command")},
+// metadata25 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata25() *genregistry.ToolTypeMetadata {
+	registryText1 := "CreateGroupPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"max_concurrent\":{\"default\":1,\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field26(),
+			declarations.field27(),
+			declarations.field28(),
+			declarations.field29(),
 		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
 	}
 }
 
 // field26 constructs one generated field declaration.
 func (registryDeclarations) field26() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Absolute path of the working directory"
+	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("workdir")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
+		JSONType: &registryText1,
 	}
 }
 
 // field27 constructs one generated field declaration.
 func (registryDeclarations) field27() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	registryText1 := "string"
+	registryText2 := "Group name"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -449,11 +425,10 @@ func (registryDeclarations) field27() *genregistry.ToolFieldMetadata {
 // field28 constructs one generated field declaration.
 func (registryDeclarations) field28() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	registryText2 := "What the jobs of the group share, such as a server"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("description")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -462,76 +437,60 @@ func (registryDeclarations) field28() *genregistry.ToolFieldMetadata {
 
 // field29 constructs one generated field declaration.
 func (registryDeclarations) field29() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("permission_mode")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field30 constructs one generated field declaration.
-func (registryDeclarations) field30() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: claude --model; omit for the default"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("model")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field31 constructs one generated field declaration.
-func (registryDeclarations) field31() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
-	registryText2 := "Stop the run after this many minutes"
+	registryText2 := "Number of slots of the group: the runs of its jobs that run at a time take at most this many"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("timeout_minutes")},
+			{Segment: genregistry.NewToolFieldSegmentField("max_concurrent")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
 	}
 }
 
-// field32 constructs one generated field declaration.
-func (registryDeclarations) field32() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("catch_up")},
+// schema30 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema30() *genregistry.ToolSchema {
+	registryText1 := "Create a job that runs a shell command or a claude prompt on a schedule, persistently: it keeps running after this session ends and does not expire"
+	return &genregistry.ToolSchema{
+		Name:                   "acron.create_job",
+		Description:            &registryText1,
+		PayloadSchema:          []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"default\":\"once\",\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"paused\":{\"default\":false,\"description\":\"Create the job paused\",\"type\":\"boolean\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"default\":30,\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"weight\":{\"default\":1,\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\"],\"type\":\"object\"}"),
+		ExecutionPayloadSchema: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"default\":\"once\",\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"paused\":{\"default\":false,\"description\":\"Create the job paused\",\"type\":\"boolean\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"default\":30,\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"weight\":{\"default\":1,\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\"],\"type\":\"object\"}"),
+		ResultSchema:           []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
+		ConsumerContract: &genregistry.ConsumerContract{
+			Kind:  "service",
+			Title: "Create Job",
+			Search: &genregistry.ToolSearchDocument{
+				Length: 32,
+				Terms:  map[string]int{"a": 4, "acron": 1, "after": 1, "and": 1, "claude": 1, "command": 1, "create": 3, "does": 1, "ends": 1, "expire": 1, "it": 1, "job": 3, "keeps": 1, "not": 1, "on": 1, "or": 1, "persistently": 1, "prompt": 1, "running": 1, "runs": 1, "schedule": 1, "session": 1, "shell": 1, "that": 1, "this": 1},
+			},
+			RequiresUI: false,
+			TextOnly: &genregistry.TextOnlyToolContract{
+				ExecutionSchema: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"default\":\"once\",\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"paused\":{\"default\":false,\"description\":\"Create the job paused\",\"type\":\"boolean\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"default\":30,\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"weight\":{\"default\":1,\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\"],\"type\":\"object\"}"),
+				Description:     "Create a job that runs a shell command or a claude prompt on a schedule, persistently: it keeps running after this session ends and does not expire",
+				Search: &genregistry.ToolSearchDocument{
+					Length: 32,
+					Terms:  map[string]int{"a": 4, "acron": 1, "after": 1, "and": 1, "claude": 1, "command": 1, "create": 3, "does": 1, "ends": 1, "expire": 1, "it": 1, "job": 3, "keeps": 1, "not": 1, "on": 1, "or": 1, "persistently": 1, "prompt": 1, "running": 1, "runs": 1, "schedule": 1, "session": 1, "shell": 1, "that": 1, "this": 1},
+				},
+				PayloadSchema: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"default\":\"once\",\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"paused\":{\"default\":false,\"description\":\"Create the job paused\",\"type\":\"boolean\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"default\":30,\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"weight\":{\"default\":1,\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\"],\"type\":\"object\"}"),
+				Payload:       declarations.metadata108(),
+			},
+			Payload: declarations.metadata31(),
+			Result:  declarations.metadata59(),
 		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
 	}
 }
 
-// field33 constructs one generated field declaration.
-func (registryDeclarations) field33() *genregistry.ToolFieldMetadata {
-	registryText1 := "boolean"
-	registryText2 := "Create the job paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("paused")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// metadata34 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata34() *genregistry.ToolTypeMetadata {
-	registryText1 := "CreateJobResult"
+// metadata31 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata31() *genregistry.ToolTypeMetadata {
+	registryText1 := "CreateJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
+		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"default\":\"once\",\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"paused\":{\"default\":false,\"description\":\"Create the job paused\",\"type\":\"boolean\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"default\":30,\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"weight\":{\"default\":1,\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field32(),
+			declarations.field33(),
+			declarations.field34(),
 			declarations.field35(),
 			declarations.field36(),
 			declarations.field37(),
@@ -556,7 +515,376 @@ func (declarations registryDeclarations) metadata34() *genregistry.ToolTypeMetad
 			declarations.field56(),
 			declarations.field57(),
 			declarations.field58(),
-			declarations.field59(),
+		},
+	}
+}
+
+// field32 constructs one generated field declaration.
+func (registryDeclarations) field32() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field33 constructs one generated field declaration.
+func (registryDeclarations) field33() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Unique job name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field34 constructs one generated field declaration.
+func (registryDeclarations) field34() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What the job does, shown in the dashboard"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("description")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field35 constructs one generated field declaration.
+func (registryDeclarations) field35() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field36 constructs one generated field declaration.
+func (registryDeclarations) field36() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("type")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field37 constructs one generated field declaration.
+func (registryDeclarations) field37() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("interval")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field38 constructs one generated field declaration.
+func (registryDeclarations) field38() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field39 constructs one generated field declaration.
+func (registryDeclarations) field39() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field40 constructs one generated field declaration.
+func (registryDeclarations) field40() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "weekly: days of the week"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("days")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field41 constructs one generated field declaration.
+func (registryDeclarations) field41() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "weekly: days of the week"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("days")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field42 constructs one generated field declaration.
+func (registryDeclarations) field42() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "monthly: day of the month; months without that day are skipped"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("day")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field43 constructs one generated field declaration.
+func (registryDeclarations) field43() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("expr")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field44 constructs one generated field declaration.
+func (registryDeclarations) field44() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("timezone")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field45 constructs one generated field declaration.
+func (registryDeclarations) field45() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("kind")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field46 constructs one generated field declaration.
+func (registryDeclarations) field46() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("prompt")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field47 constructs one generated field declaration.
+func (registryDeclarations) field47() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("command")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field48 constructs one generated field declaration.
+func (registryDeclarations) field48() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Absolute path of the working directory"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("workdir")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field49 constructs one generated field declaration.
+func (registryDeclarations) field49() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field50 constructs one generated field declaration.
+func (registryDeclarations) field50() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field51 constructs one generated field declaration.
+func (registryDeclarations) field51() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("permission_mode")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field52 constructs one generated field declaration.
+func (registryDeclarations) field52() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: claude --model; omit for the default"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("model")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field53 constructs one generated field declaration.
+func (registryDeclarations) field53() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field54 constructs one generated field declaration.
+func (registryDeclarations) field54() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field55 constructs one generated field declaration.
+func (registryDeclarations) field55() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Stop the run after this many minutes"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("timeout_minutes")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field56 constructs one generated field declaration.
+func (registryDeclarations) field56() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("catch_up")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field57 constructs one generated field declaration.
+func (registryDeclarations) field57() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("weight")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field58 constructs one generated field declaration.
+func (registryDeclarations) field58() *genregistry.ToolFieldMetadata {
+	registryText1 := "boolean"
+	registryText2 := "Create the job paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("paused")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata59 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata59() *genregistry.ToolTypeMetadata {
+	registryText1 := "CreateJobResult"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
 			declarations.field60(),
 			declarations.field61(),
 			declarations.field62(),
@@ -575,592 +903,7 @@ func (declarations registryDeclarations) metadata34() *genregistry.ToolTypeMetad
 			declarations.field75(),
 			declarations.field76(),
 			declarations.field77(),
-		},
-	}
-}
-
-// field35 constructs one generated field declaration.
-func (registryDeclarations) field35() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field36 constructs one generated field declaration.
-func (registryDeclarations) field36() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Unique job name"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("name")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field37 constructs one generated field declaration.
-func (registryDeclarations) field37() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What the job does, shown in the dashboard"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("description")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field38 constructs one generated field declaration.
-func (registryDeclarations) field38() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field39 constructs one generated field declaration.
-func (registryDeclarations) field39() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("type")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field40 constructs one generated field declaration.
-func (registryDeclarations) field40() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("interval")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field41 constructs one generated field declaration.
-func (registryDeclarations) field41() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field42 constructs one generated field declaration.
-func (registryDeclarations) field42() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field43 constructs one generated field declaration.
-func (registryDeclarations) field43() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "weekly: days of the week"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("days")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field44 constructs one generated field declaration.
-func (registryDeclarations) field44() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "weekly: days of the week"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("days")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field45 constructs one generated field declaration.
-func (registryDeclarations) field45() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "monthly: day of the month; months without that day are skipped"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("day")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field46 constructs one generated field declaration.
-func (registryDeclarations) field46() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("expr")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field47 constructs one generated field declaration.
-func (registryDeclarations) field47() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("timezone")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field48 constructs one generated field declaration.
-func (registryDeclarations) field48() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("kind")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field49 constructs one generated field declaration.
-func (registryDeclarations) field49() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("prompt")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field50 constructs one generated field declaration.
-func (registryDeclarations) field50() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("command")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field51 constructs one generated field declaration.
-func (registryDeclarations) field51() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Absolute path of the working directory"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("workdir")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field52 constructs one generated field declaration.
-func (registryDeclarations) field52() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field53 constructs one generated field declaration.
-func (registryDeclarations) field53() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field54 constructs one generated field declaration.
-func (registryDeclarations) field54() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("permission_mode")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field55 constructs one generated field declaration.
-func (registryDeclarations) field55() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: claude --model; omit for the default"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("model")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field56 constructs one generated field declaration.
-func (registryDeclarations) field56() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule_text")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field57 constructs one generated field declaration.
-func (registryDeclarations) field57() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule_source")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field58 constructs one generated field declaration.
-func (registryDeclarations) field58() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "The next run times on schedule, up to 3; absent while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field59 constructs one generated field declaration.
-func (registryDeclarations) field59() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The next run times on schedule, up to 3; absent while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field60 constructs one generated field declaration.
-func (registryDeclarations) field60() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Stop the run after this many minutes"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("timeout_minutes")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field61 constructs one generated field declaration.
-func (registryDeclarations) field61() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("catch_up")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field62 constructs one generated field declaration.
-func (registryDeclarations) field62() *genregistry.ToolFieldMetadata {
-	registryText1 := "boolean"
-	registryText2 := "Whether the job runs on schedule; false while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("enabled")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field63 constructs one generated field declaration.
-func (registryDeclarations) field63() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("state")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field64 constructs one generated field declaration.
-func (registryDeclarations) field64() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the job runs next; absent while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("next_run_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field65 constructs one generated field declaration.
-func (registryDeclarations) field65() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "The latest run; absent when the job never ran"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field66 constructs one generated field declaration.
-func (registryDeclarations) field66() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Run ID"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("id")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field67 constructs one generated field declaration.
-func (registryDeclarations) field67() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field68 constructs one generated field declaration.
-func (registryDeclarations) field68() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("status")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field69 constructs one generated field declaration.
-func (registryDeclarations) field69() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run started"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field70 constructs one generated field declaration.
-func (registryDeclarations) field70() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run finished; absent while it is running"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field71 constructs one generated field declaration.
-func (registryDeclarations) field71() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "How long the run took, or has taken so far, in seconds"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field72 constructs one generated field declaration.
-func (registryDeclarations) field72() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Exit code of the process; absent when it did not run"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field73 constructs one generated field declaration.
-func (registryDeclarations) field73() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Why the run failed or was skipped"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("error")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field74 constructs one generated field declaration.
-func (registryDeclarations) field74() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the job was created"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("created_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field75 constructs one generated field declaration.
-func (registryDeclarations) field75() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the definition of the job last changed"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("updated_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field76 constructs one generated field declaration.
-func (registryDeclarations) field76() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("version")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field77 constructs one generated field declaration.
-func (registryDeclarations) field77() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("file_error")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// metadata78 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata78() *genregistry.ToolTypeMetadata {
-	registryText1 := "CreateJobPayload"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"default\":\"once\",\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"paused\":{\"default\":false,\"description\":\"Create the job paused\",\"type\":\"boolean\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"default\":30,\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\"],\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field78(),
 			declarations.field79(),
 			declarations.field80(),
 			declarations.field81(),
@@ -1185,20 +928,25 @@ func (declarations registryDeclarations) metadata78() *genregistry.ToolTypeMetad
 			declarations.field100(),
 			declarations.field101(),
 			declarations.field102(),
+			declarations.field103(),
+			declarations.field104(),
+			declarations.field105(),
+			declarations.field106(),
+			declarations.field107(),
 		},
 	}
 }
 
-// field79 constructs one generated field declaration.
-func (registryDeclarations) field79() *genregistry.ToolFieldMetadata {
+// field60 constructs one generated field declaration.
+func (registryDeclarations) field60() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field80 constructs one generated field declaration.
-func (registryDeclarations) field80() *genregistry.ToolFieldMetadata {
+// field61 constructs one generated field declaration.
+func (registryDeclarations) field61() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Unique job name"
 	return &genregistry.ToolFieldMetadata{
@@ -1210,8 +958,8 @@ func (registryDeclarations) field80() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field81 constructs one generated field declaration.
-func (registryDeclarations) field81() *genregistry.ToolFieldMetadata {
+// field62 constructs one generated field declaration.
+func (registryDeclarations) field62() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What the job does, shown in the dashboard"
 	return &genregistry.ToolFieldMetadata{
@@ -1223,8 +971,8 @@ func (registryDeclarations) field81() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field82 constructs one generated field declaration.
-func (registryDeclarations) field82() *genregistry.ToolFieldMetadata {
+// field63 constructs one generated field declaration.
+func (registryDeclarations) field63() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
 	return &genregistry.ToolFieldMetadata{
@@ -1236,8 +984,8 @@ func (registryDeclarations) field82() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field83 constructs one generated field declaration.
-func (registryDeclarations) field83() *genregistry.ToolFieldMetadata {
+// field64 constructs one generated field declaration.
+func (registryDeclarations) field64() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
 	return &genregistry.ToolFieldMetadata{
@@ -1250,8 +998,8 @@ func (registryDeclarations) field83() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field84 constructs one generated field declaration.
-func (registryDeclarations) field84() *genregistry.ToolFieldMetadata {
+// field65 constructs one generated field declaration.
+func (registryDeclarations) field65() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
 	return &genregistry.ToolFieldMetadata{
@@ -1264,8 +1012,8 @@ func (registryDeclarations) field84() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field85 constructs one generated field declaration.
-func (registryDeclarations) field85() *genregistry.ToolFieldMetadata {
+// field66 constructs one generated field declaration.
+func (registryDeclarations) field66() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
@@ -1278,8 +1026,8 @@ func (registryDeclarations) field85() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field86 constructs one generated field declaration.
-func (registryDeclarations) field86() *genregistry.ToolFieldMetadata {
+// field67 constructs one generated field declaration.
+func (registryDeclarations) field67() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
@@ -1293,8 +1041,8 @@ func (registryDeclarations) field86() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field87 constructs one generated field declaration.
-func (registryDeclarations) field87() *genregistry.ToolFieldMetadata {
+// field68 constructs one generated field declaration.
+func (registryDeclarations) field68() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -1307,8 +1055,8 @@ func (registryDeclarations) field87() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field88 constructs one generated field declaration.
-func (registryDeclarations) field88() *genregistry.ToolFieldMetadata {
+// field69 constructs one generated field declaration.
+func (registryDeclarations) field69() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -1322,8 +1070,8 @@ func (registryDeclarations) field88() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field89 constructs one generated field declaration.
-func (registryDeclarations) field89() *genregistry.ToolFieldMetadata {
+// field70 constructs one generated field declaration.
+func (registryDeclarations) field70() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "monthly: day of the month; months without that day are skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -1336,8 +1084,8 @@ func (registryDeclarations) field89() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field90 constructs one generated field declaration.
-func (registryDeclarations) field90() *genregistry.ToolFieldMetadata {
+// field71 constructs one generated field declaration.
+func (registryDeclarations) field71() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
 	return &genregistry.ToolFieldMetadata{
@@ -1350,8 +1098,8 @@ func (registryDeclarations) field90() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field91 constructs one generated field declaration.
-func (registryDeclarations) field91() *genregistry.ToolFieldMetadata {
+// field72 constructs one generated field declaration.
+func (registryDeclarations) field72() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
 	return &genregistry.ToolFieldMetadata{
@@ -1364,8 +1112,8 @@ func (registryDeclarations) field91() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field92 constructs one generated field declaration.
-func (registryDeclarations) field92() *genregistry.ToolFieldMetadata {
+// field73 constructs one generated field declaration.
+func (registryDeclarations) field73() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
 	return &genregistry.ToolFieldMetadata{
@@ -1377,8 +1125,8 @@ func (registryDeclarations) field92() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field93 constructs one generated field declaration.
-func (registryDeclarations) field93() *genregistry.ToolFieldMetadata {
+// field74 constructs one generated field declaration.
+func (registryDeclarations) field74() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
 	return &genregistry.ToolFieldMetadata{
@@ -1390,8 +1138,8 @@ func (registryDeclarations) field93() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field94 constructs one generated field declaration.
-func (registryDeclarations) field94() *genregistry.ToolFieldMetadata {
+// field75 constructs one generated field declaration.
+func (registryDeclarations) field75() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
 	return &genregistry.ToolFieldMetadata{
@@ -1403,8 +1151,8 @@ func (registryDeclarations) field94() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field95 constructs one generated field declaration.
-func (registryDeclarations) field95() *genregistry.ToolFieldMetadata {
+// field76 constructs one generated field declaration.
+func (registryDeclarations) field76() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Absolute path of the working directory"
 	return &genregistry.ToolFieldMetadata{
@@ -1416,8 +1164,8 @@ func (registryDeclarations) field95() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field96 constructs one generated field declaration.
-func (registryDeclarations) field96() *genregistry.ToolFieldMetadata {
+// field77 constructs one generated field declaration.
+func (registryDeclarations) field77() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
 	return &genregistry.ToolFieldMetadata{
@@ -1429,8 +1177,8 @@ func (registryDeclarations) field96() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field97 constructs one generated field declaration.
-func (registryDeclarations) field97() *genregistry.ToolFieldMetadata {
+// field78 constructs one generated field declaration.
+func (registryDeclarations) field78() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
 	return &genregistry.ToolFieldMetadata{
@@ -1443,8 +1191,8 @@ func (registryDeclarations) field97() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field98 constructs one generated field declaration.
-func (registryDeclarations) field98() *genregistry.ToolFieldMetadata {
+// field79 constructs one generated field declaration.
+func (registryDeclarations) field79() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -1456,8 +1204,8 @@ func (registryDeclarations) field98() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field99 constructs one generated field declaration.
-func (registryDeclarations) field99() *genregistry.ToolFieldMetadata {
+// field80 constructs one generated field declaration.
+func (registryDeclarations) field80() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --model; omit for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -1469,8 +1217,88 @@ func (registryDeclarations) field99() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field100 constructs one generated field declaration.
-func (registryDeclarations) field100() *genregistry.ToolFieldMetadata {
+// field81 constructs one generated field declaration.
+func (registryDeclarations) field81() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field82 constructs one generated field declaration.
+func (registryDeclarations) field82() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field83 constructs one generated field declaration.
+func (registryDeclarations) field83() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule_text")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field84 constructs one generated field declaration.
+func (registryDeclarations) field84() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule_source")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field85 constructs one generated field declaration.
+func (registryDeclarations) field85() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "The next run times on schedule, up to 3; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field86 constructs one generated field declaration.
+func (registryDeclarations) field86() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The next run times on schedule, up to 3; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field87 constructs one generated field declaration.
+func (registryDeclarations) field87() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Stop the run after this many minutes"
 	return &genregistry.ToolFieldMetadata{
@@ -1482,8 +1310,8 @@ func (registryDeclarations) field100() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field101 constructs one generated field declaration.
-func (registryDeclarations) field101() *genregistry.ToolFieldMetadata {
+// field88 constructs one generated field declaration.
+func (registryDeclarations) field88() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
 	return &genregistry.ToolFieldMetadata{
@@ -1495,8 +1323,648 @@ func (registryDeclarations) field101() *genregistry.ToolFieldMetadata {
 	}
 }
 
+// field89 constructs one generated field declaration.
+func (registryDeclarations) field89() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("weight")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field90 constructs one generated field declaration.
+func (registryDeclarations) field90() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why its queued run waits, while one does"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("queue_reason")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field91 constructs one generated field declaration.
+func (registryDeclarations) field91() *genregistry.ToolFieldMetadata {
+	registryText1 := "boolean"
+	registryText2 := "Whether the job runs on schedule; false while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("enabled")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field92 constructs one generated field declaration.
+func (registryDeclarations) field92() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("state")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field93 constructs one generated field declaration.
+func (registryDeclarations) field93() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the job runs next; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("next_run_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field94 constructs one generated field declaration.
+func (registryDeclarations) field94() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "The latest run; absent when the job never ran"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field95 constructs one generated field declaration.
+func (registryDeclarations) field95() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Run ID"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("id")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field96 constructs one generated field declaration.
+func (registryDeclarations) field96() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field97 constructs one generated field declaration.
+func (registryDeclarations) field97() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("status")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field98 constructs one generated field declaration.
+func (registryDeclarations) field98() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run was queued; absent for a run that started at once"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("queued_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field99 constructs one generated field declaration.
+func (registryDeclarations) field99() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run started, or for a queued run when it was queued"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field100 constructs one generated field declaration.
+func (registryDeclarations) field100() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run finished; absent while it is running"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field101 constructs one generated field declaration.
+func (registryDeclarations) field101() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "How long the run took, or has taken so far, in seconds"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
 // field102 constructs one generated field declaration.
 func (registryDeclarations) field102() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Exit code of the process; absent when it did not run"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field103 constructs one generated field declaration.
+func (registryDeclarations) field103() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why the run failed or was skipped"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("error")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field104 constructs one generated field declaration.
+func (registryDeclarations) field104() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the job was created"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("created_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field105 constructs one generated field declaration.
+func (registryDeclarations) field105() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the definition of the job last changed"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("updated_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field106 constructs one generated field declaration.
+func (registryDeclarations) field106() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("version")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field107 constructs one generated field declaration.
+func (registryDeclarations) field107() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("file_error")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata108 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata108() *genregistry.ToolTypeMetadata {
+	registryText1 := "CreateJobPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"default\":\"once\",\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"paused\":{\"default\":false,\"description\":\"Create the job paused\",\"type\":\"boolean\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"default\":30,\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"weight\":{\"default\":1,\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field109(),
+			declarations.field110(),
+			declarations.field111(),
+			declarations.field112(),
+			declarations.field113(),
+			declarations.field114(),
+			declarations.field115(),
+			declarations.field116(),
+			declarations.field117(),
+			declarations.field118(),
+			declarations.field119(),
+			declarations.field120(),
+			declarations.field121(),
+			declarations.field122(),
+			declarations.field123(),
+			declarations.field124(),
+			declarations.field125(),
+			declarations.field126(),
+			declarations.field127(),
+			declarations.field128(),
+			declarations.field129(),
+			declarations.field130(),
+			declarations.field131(),
+			declarations.field132(),
+			declarations.field133(),
+			declarations.field134(),
+			declarations.field135(),
+		},
+	}
+}
+
+// field109 constructs one generated field declaration.
+func (registryDeclarations) field109() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field110 constructs one generated field declaration.
+func (registryDeclarations) field110() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Unique job name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field111 constructs one generated field declaration.
+func (registryDeclarations) field111() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What the job does, shown in the dashboard"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("description")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field112 constructs one generated field declaration.
+func (registryDeclarations) field112() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field113 constructs one generated field declaration.
+func (registryDeclarations) field113() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("type")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field114 constructs one generated field declaration.
+func (registryDeclarations) field114() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("interval")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field115 constructs one generated field declaration.
+func (registryDeclarations) field115() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field116 constructs one generated field declaration.
+func (registryDeclarations) field116() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field117 constructs one generated field declaration.
+func (registryDeclarations) field117() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "weekly: days of the week"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("days")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field118 constructs one generated field declaration.
+func (registryDeclarations) field118() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "weekly: days of the week"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("days")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field119 constructs one generated field declaration.
+func (registryDeclarations) field119() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "monthly: day of the month; months without that day are skipped"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("day")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field120 constructs one generated field declaration.
+func (registryDeclarations) field120() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("expr")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field121 constructs one generated field declaration.
+func (registryDeclarations) field121() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("timezone")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field122 constructs one generated field declaration.
+func (registryDeclarations) field122() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("kind")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field123 constructs one generated field declaration.
+func (registryDeclarations) field123() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("prompt")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field124 constructs one generated field declaration.
+func (registryDeclarations) field124() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("command")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field125 constructs one generated field declaration.
+func (registryDeclarations) field125() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Absolute path of the working directory"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("workdir")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field126 constructs one generated field declaration.
+func (registryDeclarations) field126() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field127 constructs one generated field declaration.
+func (registryDeclarations) field127() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field128 constructs one generated field declaration.
+func (registryDeclarations) field128() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("permission_mode")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field129 constructs one generated field declaration.
+func (registryDeclarations) field129() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: claude --model; omit for the default"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("model")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field130 constructs one generated field declaration.
+func (registryDeclarations) field130() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field131 constructs one generated field declaration.
+func (registryDeclarations) field131() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field132 constructs one generated field declaration.
+func (registryDeclarations) field132() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Stop the run after this many minutes"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("timeout_minutes")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field133 constructs one generated field declaration.
+func (registryDeclarations) field133() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("catch_up")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field134 constructs one generated field declaration.
+func (registryDeclarations) field134() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("weight")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field135 constructs one generated field declaration.
+func (registryDeclarations) field135() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Create the job paused"
 	return &genregistry.ToolFieldMetadata{
@@ -1508,8 +1976,108 @@ func (registryDeclarations) field102() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// schema103 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema103() *genregistry.ToolSchema {
+// schema136 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema136() *genregistry.ToolSchema {
+	registryText1 := "Delete a group of jobs that no job is in"
+	return &genregistry.ToolSchema{
+		Name:                   "acron.delete_group",
+		Description:            &registryText1,
+		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ResultSchema:           []byte("{\"type\":\"null\"}"),
+		ConsumerContract: &genregistry.ConsumerContract{
+			Kind:  "service",
+			Title: "Delete Group",
+			Search: &genregistry.ToolSearchDocument{
+				Length: 15,
+				Terms:  map[string]int{"a": 1, "acron": 1, "delete": 3, "group": 3, "in": 1, "is": 1, "job": 1, "jobs": 1, "no": 1, "of": 1, "that": 1},
+			},
+			RequiresUI: false,
+			TextOnly: &genregistry.TextOnlyToolContract{
+				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Description:     "Delete a group of jobs that no job is in",
+				Search: &genregistry.ToolSearchDocument{
+					Length: 15,
+					Terms:  map[string]int{"a": 1, "acron": 1, "delete": 3, "group": 3, "in": 1, "is": 1, "job": 1, "jobs": 1, "no": 1, "of": 1, "that": 1},
+				},
+				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Payload:       declarations.metadata140(),
+			},
+			Payload: declarations.metadata137(),
+		},
+	}
+}
+
+// metadata137 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata137() *genregistry.ToolTypeMetadata {
+	registryText1 := "DeleteGroupPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field138(),
+			declarations.field139(),
+		},
+	}
+}
+
+// field138 constructs one generated field declaration.
+func (registryDeclarations) field138() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field139 constructs one generated field declaration.
+func (registryDeclarations) field139() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Group name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata140 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata140() *genregistry.ToolTypeMetadata {
+	registryText1 := "DeleteGroupPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field141(),
+			declarations.field142(),
+		},
+	}
+}
+
+// field141 constructs one generated field declaration.
+func (registryDeclarations) field141() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field142 constructs one generated field declaration.
+func (registryDeclarations) field142() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Group name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// schema143 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema143() *genregistry.ToolSchema {
 	registryText1 := "Delete a job with its run history and logs; a running run is stopped. To stop a job for a while, use pause_job instead"
 	return &genregistry.ToolSchema{
 		Name:                   "acron.delete_job",
@@ -1533,36 +2101,36 @@ func (declarations registryDeclarations) schema103() *genregistry.ToolSchema {
 					Terms:  map[string]int{"a": 4, "acron": 1, "and": 1, "delete": 3, "for": 1, "history": 1, "instead": 1, "is": 1, "its": 1, "job": 5, "logs": 1, "pause": 1, "run": 2, "running": 1, "stop": 1, "stopped": 1, "to": 1, "use": 1, "while": 1, "with": 1},
 				},
 				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata107(),
+				Payload:       declarations.metadata147(),
 			},
-			Payload: declarations.metadata104(),
+			Payload: declarations.metadata144(),
 		},
 	}
 }
 
-// metadata104 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata104() *genregistry.ToolTypeMetadata {
+// metadata144 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata144() *genregistry.ToolTypeMetadata {
 	registryText1 := "DeleteJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field105(),
-			declarations.field106(),
+			declarations.field145(),
+			declarations.field146(),
 		},
 	}
 }
 
-// field105 constructs one generated field declaration.
-func (registryDeclarations) field105() *genregistry.ToolFieldMetadata {
+// field145 constructs one generated field declaration.
+func (registryDeclarations) field145() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field106 constructs one generated field declaration.
-func (registryDeclarations) field106() *genregistry.ToolFieldMetadata {
+// field146 constructs one generated field declaration.
+func (registryDeclarations) field146() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -1574,29 +2142,29 @@ func (registryDeclarations) field106() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata107 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata107() *genregistry.ToolTypeMetadata {
+// metadata147 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata147() *genregistry.ToolTypeMetadata {
 	registryText1 := "DeleteJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field108(),
-			declarations.field109(),
+			declarations.field148(),
+			declarations.field149(),
 		},
 	}
 }
 
-// field108 constructs one generated field declaration.
-func (registryDeclarations) field108() *genregistry.ToolFieldMetadata {
+// field148 constructs one generated field declaration.
+func (registryDeclarations) field148() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field109 constructs one generated field declaration.
-func (registryDeclarations) field109() *genregistry.ToolFieldMetadata {
+// field149 constructs one generated field declaration.
+func (registryDeclarations) field149() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -1608,15 +2176,264 @@ func (registryDeclarations) field109() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// schema110 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema110() *genregistry.ToolSchema {
+// schema150 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema150() *genregistry.ToolSchema {
+	registryText1 := "Get a group of jobs with its slots, the slots in use, its jobs and the jobs that wait for it"
+	return &genregistry.ToolSchema{
+		Name:                   "acron.get_group",
+		Description:            &registryText1,
+		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ResultSchema:           []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"in_use\":{\"description\":\"Slots taken by the runs running now\",\"format\":\"int64\",\"type\":\"integer\"},\"jobs\":{\"description\":\"Names of the jobs in the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the group; it changes whenever its file changes\",\"type\":\"string\"},\"waiting\":{\"description\":\"Names of the jobs whose run waits in the queue, in the order they wait\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\",\"max_concurrent\",\"in_use\",\"jobs\",\"waiting\",\"version\"],\"type\":\"object\"}"),
+		ConsumerContract: &genregistry.ConsumerContract{
+			Kind:  "service",
+			Title: "Get Group",
+			Search: &genregistry.ToolSearchDocument{
+				Length: 26,
+				Terms:  map[string]int{"a": 1, "acron": 1, "and": 1, "for": 1, "get": 3, "group": 3, "in": 1, "it": 1, "its": 2, "jobs": 3, "of": 1, "slots": 2, "that": 1, "the": 2, "use": 1, "wait": 1, "with": 1},
+			},
+			RequiresUI: false,
+			TextOnly: &genregistry.TextOnlyToolContract{
+				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Description:     "Get a group of jobs with its slots, the slots in use, its jobs and the jobs that wait for it",
+				Search: &genregistry.ToolSearchDocument{
+					Length: 26,
+					Terms:  map[string]int{"a": 1, "acron": 1, "and": 1, "for": 1, "get": 3, "group": 3, "in": 1, "it": 1, "its": 2, "jobs": 3, "of": 1, "slots": 2, "that": 1, "the": 2, "use": 1, "wait": 1, "with": 1},
+				},
+				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Payload:       declarations.metadata165(),
+			},
+			Payload: declarations.metadata151(),
+			Result:  declarations.metadata154(),
+		},
+	}
+}
+
+// metadata151 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata151() *genregistry.ToolTypeMetadata {
+	registryText1 := "GetGroupPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field152(),
+			declarations.field153(),
+		},
+	}
+}
+
+// field152 constructs one generated field declaration.
+func (registryDeclarations) field152() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field153 constructs one generated field declaration.
+func (registryDeclarations) field153() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Group name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata154 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata154() *genregistry.ToolTypeMetadata {
+	registryText1 := "GetGroupResult"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"in_use\":{\"description\":\"Slots taken by the runs running now\",\"format\":\"int64\",\"type\":\"integer\"},\"jobs\":{\"description\":\"Names of the jobs in the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the group; it changes whenever its file changes\",\"type\":\"string\"},\"waiting\":{\"description\":\"Names of the jobs whose run waits in the queue, in the order they wait\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\",\"max_concurrent\",\"in_use\",\"jobs\",\"waiting\",\"version\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field155(),
+			declarations.field156(),
+			declarations.field157(),
+			declarations.field158(),
+			declarations.field159(),
+			declarations.field160(),
+			declarations.field161(),
+			declarations.field162(),
+			declarations.field163(),
+			declarations.field164(),
+		},
+	}
+}
+
+// field155 constructs one generated field declaration.
+func (registryDeclarations) field155() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field156 constructs one generated field declaration.
+func (registryDeclarations) field156() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Group name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field157 constructs one generated field declaration.
+func (registryDeclarations) field157() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What the jobs of the group share, such as a server"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("description")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field158 constructs one generated field declaration.
+func (registryDeclarations) field158() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots of the group: the runs of its jobs that run at a time take at most this many"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("max_concurrent")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field159 constructs one generated field declaration.
+func (registryDeclarations) field159() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Slots taken by the runs running now"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("in_use")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field160 constructs one generated field declaration.
+func (registryDeclarations) field160() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Names of the jobs in the group"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field161 constructs one generated field declaration.
+func (registryDeclarations) field161() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Names of the jobs in the group"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field162 constructs one generated field declaration.
+func (registryDeclarations) field162() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Names of the jobs whose run waits in the queue, in the order they wait"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("waiting")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field163 constructs one generated field declaration.
+func (registryDeclarations) field163() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Names of the jobs whose run waits in the queue, in the order they wait"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("waiting")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field164 constructs one generated field declaration.
+func (registryDeclarations) field164() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Version of the definition of the group; it changes whenever its file changes"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("version")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata165 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata165() *genregistry.ToolTypeMetadata {
+	registryText1 := "GetGroupPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field166(),
+			declarations.field167(),
+		},
+	}
+}
+
+// field166 constructs one generated field declaration.
+func (registryDeclarations) field166() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field167 constructs one generated field declaration.
+func (registryDeclarations) field167() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Group name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// schema168 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema168() *genregistry.ToolSchema {
 	registryText1 := "Get a job's definition and its latest runs, with their status, exit code and error"
 	return &genregistry.ToolSchema{
 		Name:                   "acron.get_job",
 		Description:            &registryText1,
 		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"runs\":{\"default\":20,\"description\":\"Number of latest runs to include\",\"format\":\"int64\",\"maximum\":100,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"runs\":{\"default\":20,\"description\":\"Number of latest runs to include\",\"format\":\"int64\",\"maximum\":100,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		ResultSchema:           []byte("{\"$defs\":{\"Job\":{\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"title\":\"Job\",\"type\":\"object\"},\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"job\":{\"$ref\":\"#/$defs/Job\",\"description\":\"The job\"},\"runs\":{\"description\":\"Latest runs, newest first\",\"items\":{\"$ref\":\"#/$defs/Run\"},\"type\":\"array\"}},\"required\":[\"job\",\"runs\"],\"type\":\"object\"}"),
+		ResultSchema:           []byte("{\"$defs\":{\"Job\":{\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"title\":\"Job\",\"type\":\"object\"},\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"job\":{\"$ref\":\"#/$defs/Job\",\"description\":\"The job\"},\"runs\":{\"description\":\"Latest runs, newest first\",\"items\":{\"$ref\":\"#/$defs/Run\"},\"type\":\"array\"}},\"required\":[\"job\",\"runs\"],\"type\":\"object\"}"),
 		ConsumerContract: &genregistry.ConsumerContract{
 			Kind:  "service",
 			Title: "Get Job",
@@ -1633,928 +2450,38 @@ func (declarations registryDeclarations) schema110() *genregistry.ToolSchema {
 					Terms:  map[string]int{"a": 1, "acron": 1, "and": 2, "code": 1, "definition": 1, "error": 1, "exit": 1, "get": 3, "its": 1, "job": 3, "latest": 1, "runs": 1, "s": 1, "status": 1, "their": 1, "with": 1},
 				},
 				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"runs\":{\"default\":20,\"description\":\"Number of latest runs to include\",\"format\":\"int64\",\"maximum\":100,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata170(),
+				Payload:       declarations.metadata234(),
 			},
-			Payload: declarations.metadata111(),
-			Result:  declarations.metadata115(),
+			Payload: declarations.metadata169(),
+			Result:  declarations.metadata173(),
 		},
 	}
 }
 
-// metadata111 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata111() *genregistry.ToolTypeMetadata {
+// metadata169 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata169() *genregistry.ToolTypeMetadata {
 	registryText1 := "GetJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"runs\":{\"default\":20,\"description\":\"Number of latest runs to include\",\"format\":\"int64\",\"maximum\":100,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field112(),
-			declarations.field113(),
-			declarations.field114(),
-		},
-	}
-}
-
-// field112 constructs one generated field declaration.
-func (registryDeclarations) field112() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field113 constructs one generated field declaration.
-func (registryDeclarations) field113() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Job name"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("name")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field114 constructs one generated field declaration.
-func (registryDeclarations) field114() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Number of latest runs to include"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("runs")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// metadata115 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata115() *genregistry.ToolTypeMetadata {
-	registryText1 := "GetJobResult"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Job\":{\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"title\":\"Job\",\"type\":\"object\"},\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"job\":{\"$ref\":\"#/$defs/Job\",\"description\":\"The job\"},\"runs\":{\"description\":\"Latest runs, newest first\",\"items\":{\"$ref\":\"#/$defs/Run\"},\"type\":\"array\"}},\"required\":[\"job\",\"runs\"],\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field116(),
-			declarations.field117(),
-			declarations.field118(),
-			declarations.field119(),
-			declarations.field120(),
-			declarations.field121(),
-			declarations.field122(),
-			declarations.field123(),
-			declarations.field124(),
-			declarations.field125(),
-			declarations.field126(),
-			declarations.field127(),
-			declarations.field128(),
-			declarations.field129(),
-			declarations.field130(),
-			declarations.field131(),
-			declarations.field132(),
-			declarations.field133(),
-			declarations.field134(),
-			declarations.field135(),
-			declarations.field136(),
-			declarations.field137(),
-			declarations.field138(),
-			declarations.field139(),
-			declarations.field140(),
-			declarations.field141(),
-			declarations.field142(),
-			declarations.field143(),
-			declarations.field144(),
-			declarations.field145(),
-			declarations.field146(),
-			declarations.field147(),
-			declarations.field148(),
-			declarations.field149(),
-			declarations.field150(),
-			declarations.field151(),
-			declarations.field152(),
-			declarations.field153(),
-			declarations.field154(),
-			declarations.field155(),
-			declarations.field156(),
-			declarations.field157(),
-			declarations.field158(),
-			declarations.field159(),
-			declarations.field160(),
-			declarations.field161(),
-			declarations.field162(),
-			declarations.field163(),
-			declarations.field164(),
-			declarations.field165(),
-			declarations.field166(),
-			declarations.field167(),
-			declarations.field168(),
-			declarations.field169(),
-		},
-	}
-}
-
-// field116 constructs one generated field declaration.
-func (registryDeclarations) field116() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field117 constructs one generated field declaration.
-func (registryDeclarations) field117() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "The job"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field118 constructs one generated field declaration.
-func (registryDeclarations) field118() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Unique job name"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("name")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field119 constructs one generated field declaration.
-func (registryDeclarations) field119() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What the job does, shown in the dashboard"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("description")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field120 constructs one generated field declaration.
-func (registryDeclarations) field120() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field121 constructs one generated field declaration.
-func (registryDeclarations) field121() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("type")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field122 constructs one generated field declaration.
-func (registryDeclarations) field122() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("interval")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field123 constructs one generated field declaration.
-func (registryDeclarations) field123() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field124 constructs one generated field declaration.
-func (registryDeclarations) field124() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field125 constructs one generated field declaration.
-func (registryDeclarations) field125() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "weekly: days of the week"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("days")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field126 constructs one generated field declaration.
-func (registryDeclarations) field126() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "weekly: days of the week"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("days")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field127 constructs one generated field declaration.
-func (registryDeclarations) field127() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "monthly: day of the month; months without that day are skipped"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("day")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field128 constructs one generated field declaration.
-func (registryDeclarations) field128() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("expr")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field129 constructs one generated field declaration.
-func (registryDeclarations) field129() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("timezone")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field130 constructs one generated field declaration.
-func (registryDeclarations) field130() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("kind")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field131 constructs one generated field declaration.
-func (registryDeclarations) field131() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("prompt")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field132 constructs one generated field declaration.
-func (registryDeclarations) field132() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("command")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field133 constructs one generated field declaration.
-func (registryDeclarations) field133() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Absolute path of the working directory"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("workdir")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field134 constructs one generated field declaration.
-func (registryDeclarations) field134() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field135 constructs one generated field declaration.
-func (registryDeclarations) field135() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field136 constructs one generated field declaration.
-func (registryDeclarations) field136() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("permission_mode")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field137 constructs one generated field declaration.
-func (registryDeclarations) field137() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: claude --model; omit for the default"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("model")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field138 constructs one generated field declaration.
-func (registryDeclarations) field138() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule_text")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field139 constructs one generated field declaration.
-func (registryDeclarations) field139() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule_source")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field140 constructs one generated field declaration.
-func (registryDeclarations) field140() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "The next run times on schedule, up to 3; absent while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field141 constructs one generated field declaration.
-func (registryDeclarations) field141() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The next run times on schedule, up to 3; absent while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field142 constructs one generated field declaration.
-func (registryDeclarations) field142() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Stop the run after this many minutes"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("timeout_minutes")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field143 constructs one generated field declaration.
-func (registryDeclarations) field143() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("catch_up")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field144 constructs one generated field declaration.
-func (registryDeclarations) field144() *genregistry.ToolFieldMetadata {
-	registryText1 := "boolean"
-	registryText2 := "Whether the job runs on schedule; false while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("enabled")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field145 constructs one generated field declaration.
-func (registryDeclarations) field145() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("state")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field146 constructs one generated field declaration.
-func (registryDeclarations) field146() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the job runs next; absent while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("next_run_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field147 constructs one generated field declaration.
-func (registryDeclarations) field147() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "The latest run; absent when the job never ran"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field148 constructs one generated field declaration.
-func (registryDeclarations) field148() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Run ID"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("id")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field149 constructs one generated field declaration.
-func (registryDeclarations) field149() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field150 constructs one generated field declaration.
-func (registryDeclarations) field150() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("status")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field151 constructs one generated field declaration.
-func (registryDeclarations) field151() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run started"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field152 constructs one generated field declaration.
-func (registryDeclarations) field152() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run finished; absent while it is running"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field153 constructs one generated field declaration.
-func (registryDeclarations) field153() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "How long the run took, or has taken so far, in seconds"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field154 constructs one generated field declaration.
-func (registryDeclarations) field154() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Exit code of the process; absent when it did not run"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field155 constructs one generated field declaration.
-func (registryDeclarations) field155() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Why the run failed or was skipped"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("error")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field156 constructs one generated field declaration.
-func (registryDeclarations) field156() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the job was created"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("created_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field157 constructs one generated field declaration.
-func (registryDeclarations) field157() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the definition of the job last changed"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("updated_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field158 constructs one generated field declaration.
-func (registryDeclarations) field158() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("version")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field159 constructs one generated field declaration.
-func (registryDeclarations) field159() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("file_error")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field160 constructs one generated field declaration.
-func (registryDeclarations) field160() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "Latest runs, newest first"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("runs")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field161 constructs one generated field declaration.
-func (registryDeclarations) field161() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "Latest runs, newest first"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("runs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field162 constructs one generated field declaration.
-func (registryDeclarations) field162() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Run ID"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("runs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("id")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field163 constructs one generated field declaration.
-func (registryDeclarations) field163() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("runs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field164 constructs one generated field declaration.
-func (registryDeclarations) field164() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("runs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("status")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field165 constructs one generated field declaration.
-func (registryDeclarations) field165() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run started"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("runs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field166 constructs one generated field declaration.
-func (registryDeclarations) field166() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run finished; absent while it is running"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("runs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field167 constructs one generated field declaration.
-func (registryDeclarations) field167() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "How long the run took, or has taken so far, in seconds"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("runs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field168 constructs one generated field declaration.
-func (registryDeclarations) field168() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Exit code of the process; absent when it did not run"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("runs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field169 constructs one generated field declaration.
-func (registryDeclarations) field169() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Why the run failed or was skipped"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("runs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("error")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// metadata170 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata170() *genregistry.ToolTypeMetadata {
-	registryText1 := "GetJobPayload"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"runs\":{\"default\":20,\"description\":\"Number of latest runs to include\",\"format\":\"int64\",\"maximum\":100,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field170(),
 			declarations.field171(),
 			declarations.field172(),
-			declarations.field173(),
 		},
+	}
+}
+
+// field170 constructs one generated field declaration.
+func (registryDeclarations) field170() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
 	}
 }
 
 // field171 constructs one generated field declaration.
 func (registryDeclarations) field171() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field172 constructs one generated field declaration.
-func (registryDeclarations) field172() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -2566,8 +2493,8 @@ func (registryDeclarations) field172() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field173 constructs one generated field declaration.
-func (registryDeclarations) field173() *genregistry.ToolFieldMetadata {
+// field172 constructs one generated field declaration.
+func (registryDeclarations) field172() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Number of latest runs to include"
 	return &genregistry.ToolFieldMetadata{
@@ -2579,108 +2506,20 @@ func (registryDeclarations) field173() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// schema174 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema174() *genregistry.ToolSchema {
-	registryText1 := "Get the output (stdout and stderr) of a run of a job, the latest one unless run is given; long output is cut to its tail"
-	return &genregistry.ToolSchema{
-		Name:                   "acron.get_log",
-		Description:            &registryText1,
-		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"Run ID; omit for the latest run\",\"format\":\"int64\",\"type\":\"integer\"},\"tail\":{\"default\":16384,\"description\":\"Maximum number of bytes of output, from the end\",\"format\":\"int64\",\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"Run ID; omit for the latest run\",\"format\":\"int64\",\"type\":\"integer\"},\"tail\":{\"default\":16384,\"description\":\"Maximum number of bytes of output, from the end\",\"format\":\"int64\",\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		ResultSchema:           []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"job\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"output\":{\"description\":\"Output of the run (stdout and stderr together)\",\"type\":\"string\"},\"run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The run\"},\"truncated\":{\"description\":\"Whether only the tail of the output is included\",\"type\":\"boolean\"}},\"required\":[\"job\",\"run\",\"output\",\"truncated\"],\"type\":\"object\"}"),
-		ConsumerContract: &genregistry.ConsumerContract{
-			Kind:  "service",
-			Title: "Get Log",
-			Search: &genregistry.ToolSearchDocument{
-				Length: 31,
-				Terms:  map[string]int{"a": 2, "acron": 1, "and": 1, "cut": 1, "get": 3, "given": 1, "is": 2, "its": 1, "job": 1, "latest": 1, "log": 2, "long": 1, "of": 2, "one": 1, "output": 2, "run": 2, "stderr": 1, "stdout": 1, "tail": 1, "the": 2, "to": 1, "unless": 1},
-			},
-			RequiresUI: false,
-			TextOnly: &genregistry.TextOnlyToolContract{
-				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"Run ID; omit for the latest run\",\"format\":\"int64\",\"type\":\"integer\"},\"tail\":{\"default\":16384,\"description\":\"Maximum number of bytes of output, from the end\",\"format\":\"int64\",\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Description:     "Get the output (stdout and stderr) of a run of a job, the latest one unless run is given; long output is cut to its tail",
-				Search: &genregistry.ToolSearchDocument{
-					Length: 31,
-					Terms:  map[string]int{"a": 2, "acron": 1, "and": 1, "cut": 1, "get": 3, "given": 1, "is": 2, "its": 1, "job": 1, "latest": 1, "log": 2, "long": 1, "of": 2, "one": 1, "output": 2, "run": 2, "stderr": 1, "stdout": 1, "tail": 1, "the": 2, "to": 1, "unless": 1},
-				},
-				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"Run ID; omit for the latest run\",\"format\":\"int64\",\"type\":\"integer\"},\"tail\":{\"default\":16384,\"description\":\"Maximum number of bytes of output, from the end\",\"format\":\"int64\",\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata194(),
-			},
-			Payload: declarations.metadata175(),
-			Result:  declarations.metadata180(),
-		},
-	}
-}
-
-// metadata175 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata175() *genregistry.ToolTypeMetadata {
-	registryText1 := "GetLogPayload"
+// metadata173 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata173() *genregistry.ToolTypeMetadata {
+	registryText1 := "GetJobResult"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"Run ID; omit for the latest run\",\"format\":\"int64\",\"type\":\"integer\"},\"tail\":{\"default\":16384,\"description\":\"Maximum number of bytes of output, from the end\",\"format\":\"int64\",\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Job\":{\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"title\":\"Job\",\"type\":\"object\"},\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"job\":{\"$ref\":\"#/$defs/Job\",\"description\":\"The job\"},\"runs\":{\"description\":\"Latest runs, newest first\",\"items\":{\"$ref\":\"#/$defs/Run\"},\"type\":\"array\"}},\"required\":[\"job\",\"runs\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field174(),
+			declarations.field175(),
 			declarations.field176(),
 			declarations.field177(),
 			declarations.field178(),
 			declarations.field179(),
-		},
-	}
-}
-
-// field176 constructs one generated field declaration.
-func (registryDeclarations) field176() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field177 constructs one generated field declaration.
-func (registryDeclarations) field177() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Job name"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("name")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field178 constructs one generated field declaration.
-func (registryDeclarations) field178() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Run ID; omit for the latest run"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("run")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field179 constructs one generated field declaration.
-func (registryDeclarations) field179() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Maximum number of bytes of output, from the end"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("tail")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// metadata180 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata180() *genregistry.ToolTypeMetadata {
-	registryText1 := "GetLogResult"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"job\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"output\":{\"description\":\"Output of the run (stdout and stderr together)\",\"type\":\"string\"},\"run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The run\"},\"truncated\":{\"description\":\"Whether only the tail of the output is included\",\"type\":\"boolean\"}},\"required\":[\"job\",\"run\",\"output\",\"truncated\"],\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field180(),
 			declarations.field181(),
 			declarations.field182(),
 			declarations.field183(),
@@ -2694,284 +2533,13 @@ func (declarations registryDeclarations) metadata180() *genregistry.ToolTypeMeta
 			declarations.field191(),
 			declarations.field192(),
 			declarations.field193(),
-		},
-	}
-}
-
-// field181 constructs one generated field declaration.
-func (registryDeclarations) field181() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field182 constructs one generated field declaration.
-func (registryDeclarations) field182() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Job name"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field183 constructs one generated field declaration.
-func (registryDeclarations) field183() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "The run"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("run")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field184 constructs one generated field declaration.
-func (registryDeclarations) field184() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Run ID"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("run")},
-			{Segment: genregistry.NewToolFieldSegmentField("id")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field185 constructs one generated field declaration.
-func (registryDeclarations) field185() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("run")},
-			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field186 constructs one generated field declaration.
-func (registryDeclarations) field186() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("run")},
-			{Segment: genregistry.NewToolFieldSegmentField("status")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field187 constructs one generated field declaration.
-func (registryDeclarations) field187() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run started"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("run")},
-			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field188 constructs one generated field declaration.
-func (registryDeclarations) field188() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run finished; absent while it is running"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("run")},
-			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field189 constructs one generated field declaration.
-func (registryDeclarations) field189() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "How long the run took, or has taken so far, in seconds"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("run")},
-			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field190 constructs one generated field declaration.
-func (registryDeclarations) field190() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Exit code of the process; absent when it did not run"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("run")},
-			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field191 constructs one generated field declaration.
-func (registryDeclarations) field191() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Why the run failed or was skipped"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("run")},
-			{Segment: genregistry.NewToolFieldSegmentField("error")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field192 constructs one generated field declaration.
-func (registryDeclarations) field192() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Output of the run (stdout and stderr together)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("output")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field193 constructs one generated field declaration.
-func (registryDeclarations) field193() *genregistry.ToolFieldMetadata {
-	registryText1 := "boolean"
-	registryText2 := "Whether only the tail of the output is included"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("truncated")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// metadata194 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata194() *genregistry.ToolTypeMetadata {
-	registryText1 := "GetLogPayload"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"Run ID; omit for the latest run\",\"format\":\"int64\",\"type\":\"integer\"},\"tail\":{\"default\":16384,\"description\":\"Maximum number of bytes of output, from the end\",\"format\":\"int64\",\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field194(),
 			declarations.field195(),
 			declarations.field196(),
 			declarations.field197(),
 			declarations.field198(),
-		},
-	}
-}
-
-// field195 constructs one generated field declaration.
-func (registryDeclarations) field195() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field196 constructs one generated field declaration.
-func (registryDeclarations) field196() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Job name"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("name")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field197 constructs one generated field declaration.
-func (registryDeclarations) field197() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Run ID; omit for the latest run"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("run")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field198 constructs one generated field declaration.
-func (registryDeclarations) field198() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Maximum number of bytes of output, from the end"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("tail")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// schema199 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema199() *genregistry.ToolSchema {
-	registryText1 := "List the scheduled jobs with their state, next run and latest run, the ones that need attention (failing, running) first. Use it to see what runs, and to find jobs that fail or stopped; filter with state, and page with limit and offset (total tells how many there are)"
-	return &genregistry.ToolSchema{
-		Name:                   "acron.list_jobs",
-		Description:            &registryText1,
-		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise\",\"format\":\"int64\",\"maximum\":500,\"minimum\":1,\"type\":\"integer\"},\"offset\":{\"default\":0,\"description\":\"Number of jobs to skip, for the next pages\",\"format\":\"int64\",\"minimum\":0,\"type\":\"integer\"},\"order\":{\"description\":\"asc or desc, to reverse the order of sort; by default the order described for sort\",\"enum\":[\"asc\",\"desc\"],\"type\":\"string\"},\"sort\":{\"default\":\"state\",\"description\":\"Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)\",\"enum\":[\"state\",\"name\",\"next_run\",\"last_run\"],\"type\":\"string\"},\"state\":{\"description\":\"List only the jobs in these states, e.g. [\\\"failing\\\"]\",\"items\":{\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
-		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise\",\"format\":\"int64\",\"maximum\":500,\"minimum\":1,\"type\":\"integer\"},\"offset\":{\"default\":0,\"description\":\"Number of jobs to skip, for the next pages\",\"format\":\"int64\",\"minimum\":0,\"type\":\"integer\"},\"order\":{\"description\":\"asc or desc, to reverse the order of sort; by default the order described for sort\",\"enum\":[\"asc\",\"desc\"],\"type\":\"string\"},\"sort\":{\"default\":\"state\",\"description\":\"Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)\",\"enum\":[\"state\",\"name\",\"next_run\",\"last_run\"],\"type\":\"string\"},\"state\":{\"description\":\"List only the jobs in these states, e.g. [\\\"failing\\\"]\",\"items\":{\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
-		ResultSchema:           []byte("{\"$defs\":{\"FileError\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"When the error was found\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"error\":{\"description\":\"Why the file cannot be used\",\"type\":\"string\"},\"file\":{\"description\":\"Path of the file\",\"type\":\"string\"},\"name\":{\"description\":\"Job name, from the file name\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"error\",\"at\"],\"title\":\"FileError\",\"type\":\"object\"},\"Job\":{\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"title\":\"Job\",\"type\":\"object\"},\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"},\"StateCounts\":{\"additionalProperties\":false,\"properties\":{\"done\":{\"description\":\"Jobs with a once schedule whose last run succeeded\",\"format\":\"int64\",\"type\":\"integer\"},\"failing\":{\"description\":\"Jobs whose last run did not succeed\",\"format\":\"int64\",\"type\":\"integer\"},\"idle\":{\"description\":\"Jobs that never ran\",\"format\":\"int64\",\"type\":\"integer\"},\"ok\":{\"description\":\"Jobs whose last run succeeded\",\"format\":\"int64\",\"type\":\"integer\"},\"paused\":{\"description\":\"Paused jobs\",\"format\":\"int64\",\"type\":\"integer\"},\"running\":{\"description\":\"Jobs running now\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"title\":\"StateCounts\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"counts\":{\"$ref\":\"#/$defs/StateCounts\",\"description\":\"Number of jobs in each state, without the filter\"},\"file_errors\":{\"description\":\"Job files that cannot be used, on every page; absent when there are none\",\"items\":{\"$ref\":\"#/$defs/FileError\"},\"type\":\"array\"},\"jobs\":{\"description\":\"Jobs on this page, in the order asked for\",\"items\":{\"$ref\":\"#/$defs/Job\"},\"type\":\"array\"},\"total\":{\"description\":\"Number of jobs that match the state filter, on all pages\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"jobs\",\"total\",\"counts\"],\"type\":\"object\"}"),
-		ConsumerContract: &genregistry.ConsumerContract{
-			Kind:  "service",
-			Title: "List Jobs",
-			Search: &genregistry.ToolSearchDocument{
-				Length: 54,
-				Terms:  map[string]int{"acron": 1, "and": 4, "are": 1, "attention": 1, "fail": 1, "failing": 1, "filter": 1, "find": 1, "first": 1, "how": 1, "it": 1, "jobs": 4, "latest": 1, "limit": 1, "list": 3, "many": 1, "need": 1, "next": 1, "offset": 1, "ones": 1, "or": 1, "page": 1, "run": 2, "running": 1, "runs": 1, "scheduled": 1, "see": 1, "state": 2, "stopped": 1, "tells": 1, "that": 2, "the": 2, "their": 1, "there": 1, "to": 2, "total": 1, "use": 1, "what": 1, "with": 3},
-			},
-			RequiresUI: false,
-			TextOnly: &genregistry.TextOnlyToolContract{
-				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise\",\"format\":\"int64\",\"maximum\":500,\"minimum\":1,\"type\":\"integer\"},\"offset\":{\"default\":0,\"description\":\"Number of jobs to skip, for the next pages\",\"format\":\"int64\",\"minimum\":0,\"type\":\"integer\"},\"order\":{\"description\":\"asc or desc, to reverse the order of sort; by default the order described for sort\",\"enum\":[\"asc\",\"desc\"],\"type\":\"string\"},\"sort\":{\"default\":\"state\",\"description\":\"Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)\",\"enum\":[\"state\",\"name\",\"next_run\",\"last_run\"],\"type\":\"string\"},\"state\":{\"description\":\"List only the jobs in these states, e.g. [\\\"failing\\\"]\",\"items\":{\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
-				Description:     "List the scheduled jobs with their state, next run and latest run, the ones that need attention (failing, running) first. Use it to see what runs, and to find jobs that fail or stopped; filter with state, and page with limit and offset (total tells how many there are)",
-				Search: &genregistry.ToolSearchDocument{
-					Length: 54,
-					Terms:  map[string]int{"acron": 1, "and": 4, "are": 1, "attention": 1, "fail": 1, "failing": 1, "filter": 1, "find": 1, "first": 1, "how": 1, "it": 1, "jobs": 4, "latest": 1, "limit": 1, "list": 3, "many": 1, "need": 1, "next": 1, "offset": 1, "ones": 1, "or": 1, "page": 1, "run": 2, "running": 1, "runs": 1, "scheduled": 1, "see": 1, "state": 2, "stopped": 1, "tells": 1, "that": 2, "the": 2, "their": 1, "there": 1, "to": 2, "total": 1, "use": 1, "what": 1, "with": 3},
-				},
-				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise\",\"format\":\"int64\",\"maximum\":500,\"minimum\":1,\"type\":\"integer\"},\"offset\":{\"default\":0,\"description\":\"Number of jobs to skip, for the next pages\",\"format\":\"int64\",\"minimum\":0,\"type\":\"integer\"},\"order\":{\"description\":\"asc or desc, to reverse the order of sort; by default the order described for sort\",\"enum\":[\"asc\",\"desc\"],\"type\":\"string\"},\"sort\":{\"default\":\"state\",\"description\":\"Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)\",\"enum\":[\"state\",\"name\",\"next_run\",\"last_run\"],\"type\":\"string\"},\"state\":{\"description\":\"List only the jobs in these states, e.g. [\\\"failing\\\"]\",\"items\":{\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
-				Payload:       declarations.metadata268(),
-			},
-			Payload: declarations.metadata200(),
-			Result:  declarations.metadata208(),
-		},
-	}
-}
-
-// metadata200 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata200() *genregistry.ToolTypeMetadata {
-	registryText1 := "ListJobsPayload"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise\",\"format\":\"int64\",\"maximum\":500,\"minimum\":1,\"type\":\"integer\"},\"offset\":{\"default\":0,\"description\":\"Number of jobs to skip, for the next pages\",\"format\":\"int64\",\"minimum\":0,\"type\":\"integer\"},\"order\":{\"description\":\"asc or desc, to reverse the order of sort; by default the order described for sort\",\"enum\":[\"asc\",\"desc\"],\"type\":\"string\"},\"sort\":{\"default\":\"state\",\"description\":\"Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)\",\"enum\":[\"state\",\"name\",\"next_run\",\"last_run\"],\"type\":\"string\"},\"state\":{\"description\":\"List only the jobs in these states, e.g. [\\\"failing\\\"]\",\"items\":{\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field199(),
+			declarations.field200(),
 			declarations.field201(),
 			declarations.field202(),
 			declarations.field203(),
@@ -2979,104 +2547,7 @@ func (declarations registryDeclarations) metadata200() *genregistry.ToolTypeMeta
 			declarations.field205(),
 			declarations.field206(),
 			declarations.field207(),
-		},
-	}
-}
-
-// field201 constructs one generated field declaration.
-func (registryDeclarations) field201() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field202 constructs one generated field declaration.
-func (registryDeclarations) field202() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("sort")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field203 constructs one generated field declaration.
-func (registryDeclarations) field203() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "asc or desc, to reverse the order of sort; by default the order described for sort"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("order")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field204 constructs one generated field declaration.
-func (registryDeclarations) field204() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "List only the jobs in these states, e.g. [\"failing\"]"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("state")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field205 constructs one generated field declaration.
-func (registryDeclarations) field205() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "List only the jobs in these states, e.g. [\"failing\"]"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("state")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field206 constructs one generated field declaration.
-func (registryDeclarations) field206() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("limit")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field207 constructs one generated field declaration.
-func (registryDeclarations) field207() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Number of jobs to skip, for the next pages"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("offset")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// metadata208 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata208() *genregistry.ToolTypeMetadata {
-	registryText1 := "ListJobsResult"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$defs\":{\"FileError\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"When the error was found\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"error\":{\"description\":\"Why the file cannot be used\",\"type\":\"string\"},\"file\":{\"description\":\"Path of the file\",\"type\":\"string\"},\"name\":{\"description\":\"Job name, from the file name\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"error\",\"at\"],\"title\":\"FileError\",\"type\":\"object\"},\"Job\":{\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"title\":\"Job\",\"type\":\"object\"},\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"},\"StateCounts\":{\"additionalProperties\":false,\"properties\":{\"done\":{\"description\":\"Jobs with a once schedule whose last run succeeded\",\"format\":\"int64\",\"type\":\"integer\"},\"failing\":{\"description\":\"Jobs whose last run did not succeed\",\"format\":\"int64\",\"type\":\"integer\"},\"idle\":{\"description\":\"Jobs that never ran\",\"format\":\"int64\",\"type\":\"integer\"},\"ok\":{\"description\":\"Jobs whose last run succeeded\",\"format\":\"int64\",\"type\":\"integer\"},\"paused\":{\"description\":\"Paused jobs\",\"format\":\"int64\",\"type\":\"integer\"},\"running\":{\"description\":\"Jobs running now\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"title\":\"StateCounts\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"counts\":{\"$ref\":\"#/$defs/StateCounts\",\"description\":\"Number of jobs in each state, without the filter\"},\"file_errors\":{\"description\":\"Job files that cannot be used, on every page; absent when there are none\",\"items\":{\"$ref\":\"#/$defs/FileError\"},\"type\":\"array\"},\"jobs\":{\"description\":\"Jobs on this page, in the order asked for\",\"items\":{\"$ref\":\"#/$defs/Job\"},\"type\":\"array\"},\"total\":{\"description\":\"Number of jobs that match the state filter, on all pages\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"jobs\",\"total\",\"counts\"],\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field208(),
 			declarations.field209(),
 			declarations.field210(),
 			declarations.field211(),
@@ -3102,17 +2573,1024 @@ func (declarations registryDeclarations) metadata208() *genregistry.ToolTypeMeta
 			declarations.field231(),
 			declarations.field232(),
 			declarations.field233(),
-			declarations.field234(),
+		},
+	}
+}
+
+// field174 constructs one generated field declaration.
+func (registryDeclarations) field174() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field175 constructs one generated field declaration.
+func (registryDeclarations) field175() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "The job"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field176 constructs one generated field declaration.
+func (registryDeclarations) field176() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Unique job name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field177 constructs one generated field declaration.
+func (registryDeclarations) field177() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What the job does, shown in the dashboard"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("description")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field178 constructs one generated field declaration.
+func (registryDeclarations) field178() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field179 constructs one generated field declaration.
+func (registryDeclarations) field179() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("type")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field180 constructs one generated field declaration.
+func (registryDeclarations) field180() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("interval")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field181 constructs one generated field declaration.
+func (registryDeclarations) field181() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field182 constructs one generated field declaration.
+func (registryDeclarations) field182() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field183 constructs one generated field declaration.
+func (registryDeclarations) field183() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "weekly: days of the week"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("days")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field184 constructs one generated field declaration.
+func (registryDeclarations) field184() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "weekly: days of the week"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("days")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field185 constructs one generated field declaration.
+func (registryDeclarations) field185() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "monthly: day of the month; months without that day are skipped"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("day")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field186 constructs one generated field declaration.
+func (registryDeclarations) field186() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("expr")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field187 constructs one generated field declaration.
+func (registryDeclarations) field187() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("timezone")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field188 constructs one generated field declaration.
+func (registryDeclarations) field188() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("kind")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field189 constructs one generated field declaration.
+func (registryDeclarations) field189() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("prompt")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field190 constructs one generated field declaration.
+func (registryDeclarations) field190() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("command")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field191 constructs one generated field declaration.
+func (registryDeclarations) field191() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Absolute path of the working directory"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("workdir")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field192 constructs one generated field declaration.
+func (registryDeclarations) field192() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field193 constructs one generated field declaration.
+func (registryDeclarations) field193() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field194 constructs one generated field declaration.
+func (registryDeclarations) field194() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("permission_mode")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field195 constructs one generated field declaration.
+func (registryDeclarations) field195() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: claude --model; omit for the default"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("model")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field196 constructs one generated field declaration.
+func (registryDeclarations) field196() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field197 constructs one generated field declaration.
+func (registryDeclarations) field197() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field198 constructs one generated field declaration.
+func (registryDeclarations) field198() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule_text")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field199 constructs one generated field declaration.
+func (registryDeclarations) field199() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule_source")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field200 constructs one generated field declaration.
+func (registryDeclarations) field200() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "The next run times on schedule, up to 3; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field201 constructs one generated field declaration.
+func (registryDeclarations) field201() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The next run times on schedule, up to 3; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field202 constructs one generated field declaration.
+func (registryDeclarations) field202() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Stop the run after this many minutes"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("timeout_minutes")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field203 constructs one generated field declaration.
+func (registryDeclarations) field203() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("catch_up")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field204 constructs one generated field declaration.
+func (registryDeclarations) field204() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("weight")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field205 constructs one generated field declaration.
+func (registryDeclarations) field205() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why its queued run waits, while one does"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("queue_reason")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field206 constructs one generated field declaration.
+func (registryDeclarations) field206() *genregistry.ToolFieldMetadata {
+	registryText1 := "boolean"
+	registryText2 := "Whether the job runs on schedule; false while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("enabled")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field207 constructs one generated field declaration.
+func (registryDeclarations) field207() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("state")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field208 constructs one generated field declaration.
+func (registryDeclarations) field208() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the job runs next; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("next_run_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field209 constructs one generated field declaration.
+func (registryDeclarations) field209() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "The latest run; absent when the job never ran"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field210 constructs one generated field declaration.
+func (registryDeclarations) field210() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Run ID"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("id")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field211 constructs one generated field declaration.
+func (registryDeclarations) field211() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field212 constructs one generated field declaration.
+func (registryDeclarations) field212() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("status")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field213 constructs one generated field declaration.
+func (registryDeclarations) field213() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run was queued; absent for a run that started at once"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("queued_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field214 constructs one generated field declaration.
+func (registryDeclarations) field214() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run started, or for a queued run when it was queued"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field215 constructs one generated field declaration.
+func (registryDeclarations) field215() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run finished; absent while it is running"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field216 constructs one generated field declaration.
+func (registryDeclarations) field216() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "How long the run took, or has taken so far, in seconds"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field217 constructs one generated field declaration.
+func (registryDeclarations) field217() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Exit code of the process; absent when it did not run"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field218 constructs one generated field declaration.
+func (registryDeclarations) field218() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why the run failed or was skipped"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("error")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field219 constructs one generated field declaration.
+func (registryDeclarations) field219() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the job was created"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("created_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field220 constructs one generated field declaration.
+func (registryDeclarations) field220() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the definition of the job last changed"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("updated_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field221 constructs one generated field declaration.
+func (registryDeclarations) field221() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("version")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field222 constructs one generated field declaration.
+func (registryDeclarations) field222() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("file_error")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field223 constructs one generated field declaration.
+func (registryDeclarations) field223() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Latest runs, newest first"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("runs")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field224 constructs one generated field declaration.
+func (registryDeclarations) field224() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "Latest runs, newest first"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field225 constructs one generated field declaration.
+func (registryDeclarations) field225() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Run ID"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("id")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field226 constructs one generated field declaration.
+func (registryDeclarations) field226() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field227 constructs one generated field declaration.
+func (registryDeclarations) field227() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("status")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field228 constructs one generated field declaration.
+func (registryDeclarations) field228() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run was queued; absent for a run that started at once"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("queued_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field229 constructs one generated field declaration.
+func (registryDeclarations) field229() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run started, or for a queued run when it was queued"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field230 constructs one generated field declaration.
+func (registryDeclarations) field230() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run finished; absent while it is running"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field231 constructs one generated field declaration.
+func (registryDeclarations) field231() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "How long the run took, or has taken so far, in seconds"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field232 constructs one generated field declaration.
+func (registryDeclarations) field232() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Exit code of the process; absent when it did not run"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field233 constructs one generated field declaration.
+func (registryDeclarations) field233() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why the run failed or was skipped"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("error")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata234 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata234() *genregistry.ToolTypeMetadata {
+	registryText1 := "GetJobPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"runs\":{\"default\":20,\"description\":\"Number of latest runs to include\",\"format\":\"int64\",\"maximum\":100,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
 			declarations.field235(),
 			declarations.field236(),
 			declarations.field237(),
-			declarations.field238(),
-			declarations.field239(),
+		},
+	}
+}
+
+// field235 constructs one generated field declaration.
+func (registryDeclarations) field235() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field236 constructs one generated field declaration.
+func (registryDeclarations) field236() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Job name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field237 constructs one generated field declaration.
+func (registryDeclarations) field237() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of latest runs to include"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("runs")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// schema238 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema238() *genregistry.ToolSchema {
+	registryText1 := "Get the output (stdout and stderr) of a run of a job, the latest one unless run is given; long output is cut to its tail"
+	return &genregistry.ToolSchema{
+		Name:                   "acron.get_log",
+		Description:            &registryText1,
+		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"Run ID; omit for the latest run\",\"format\":\"int64\",\"type\":\"integer\"},\"tail\":{\"default\":16384,\"description\":\"Maximum number of bytes of output, from the end\",\"format\":\"int64\",\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"Run ID; omit for the latest run\",\"format\":\"int64\",\"type\":\"integer\"},\"tail\":{\"default\":16384,\"description\":\"Maximum number of bytes of output, from the end\",\"format\":\"int64\",\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ResultSchema:           []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"job\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"output\":{\"description\":\"Output of the run (stdout and stderr together)\",\"type\":\"string\"},\"run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The run\"},\"truncated\":{\"description\":\"Whether only the tail of the output is included\",\"type\":\"boolean\"}},\"required\":[\"job\",\"run\",\"output\",\"truncated\"],\"type\":\"object\"}"),
+		ConsumerContract: &genregistry.ConsumerContract{
+			Kind:  "service",
+			Title: "Get Log",
+			Search: &genregistry.ToolSearchDocument{
+				Length: 31,
+				Terms:  map[string]int{"a": 2, "acron": 1, "and": 1, "cut": 1, "get": 3, "given": 1, "is": 2, "its": 1, "job": 1, "latest": 1, "log": 2, "long": 1, "of": 2, "one": 1, "output": 2, "run": 2, "stderr": 1, "stdout": 1, "tail": 1, "the": 2, "to": 1, "unless": 1},
+			},
+			RequiresUI: false,
+			TextOnly: &genregistry.TextOnlyToolContract{
+				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"Run ID; omit for the latest run\",\"format\":\"int64\",\"type\":\"integer\"},\"tail\":{\"default\":16384,\"description\":\"Maximum number of bytes of output, from the end\",\"format\":\"int64\",\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Description:     "Get the output (stdout and stderr) of a run of a job, the latest one unless run is given; long output is cut to its tail",
+				Search: &genregistry.ToolSearchDocument{
+					Length: 31,
+					Terms:  map[string]int{"a": 2, "acron": 1, "and": 1, "cut": 1, "get": 3, "given": 1, "is": 2, "its": 1, "job": 1, "latest": 1, "log": 2, "long": 1, "of": 2, "one": 1, "output": 2, "run": 2, "stderr": 1, "stdout": 1, "tail": 1, "the": 2, "to": 1, "unless": 1},
+				},
+				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"Run ID; omit for the latest run\",\"format\":\"int64\",\"type\":\"integer\"},\"tail\":{\"default\":16384,\"description\":\"Maximum number of bytes of output, from the end\",\"format\":\"int64\",\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Payload:       declarations.metadata259(),
+			},
+			Payload: declarations.metadata239(),
+			Result:  declarations.metadata244(),
+		},
+	}
+}
+
+// metadata239 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata239() *genregistry.ToolTypeMetadata {
+	registryText1 := "GetLogPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"Run ID; omit for the latest run\",\"format\":\"int64\",\"type\":\"integer\"},\"tail\":{\"default\":16384,\"description\":\"Maximum number of bytes of output, from the end\",\"format\":\"int64\",\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
 			declarations.field240(),
 			declarations.field241(),
 			declarations.field242(),
 			declarations.field243(),
-			declarations.field244(),
+		},
+	}
+}
+
+// field240 constructs one generated field declaration.
+func (registryDeclarations) field240() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field241 constructs one generated field declaration.
+func (registryDeclarations) field241() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Job name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field242 constructs one generated field declaration.
+func (registryDeclarations) field242() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Run ID; omit for the latest run"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("run")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field243 constructs one generated field declaration.
+func (registryDeclarations) field243() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Maximum number of bytes of output, from the end"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("tail")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata244 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata244() *genregistry.ToolTypeMetadata {
+	registryText1 := "GetLogResult"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"job\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"output\":{\"description\":\"Output of the run (stdout and stderr together)\",\"type\":\"string\"},\"run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The run\"},\"truncated\":{\"description\":\"Whether only the tail of the output is included\",\"type\":\"boolean\"}},\"required\":[\"job\",\"run\",\"output\",\"truncated\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
 			declarations.field245(),
 			declarations.field246(),
 			declarations.field247(),
@@ -3127,591 +3605,25 @@ func (declarations registryDeclarations) metadata208() *genregistry.ToolTypeMeta
 			declarations.field256(),
 			declarations.field257(),
 			declarations.field258(),
-			declarations.field259(),
-			declarations.field260(),
-			declarations.field261(),
-			declarations.field262(),
-			declarations.field263(),
-			declarations.field264(),
-			declarations.field265(),
-			declarations.field266(),
-			declarations.field267(),
 		},
 	}
 }
 
-// field209 constructs one generated field declaration.
-func (registryDeclarations) field209() *genregistry.ToolFieldMetadata {
+// field245 constructs one generated field declaration.
+func (registryDeclarations) field245() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field210 constructs one generated field declaration.
-func (registryDeclarations) field210() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "Jobs on this page, in the order asked for"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field211 constructs one generated field declaration.
-func (registryDeclarations) field211() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "Jobs on this page, in the order asked for"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field212 constructs one generated field declaration.
-func (registryDeclarations) field212() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Unique job name"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("name")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field213 constructs one generated field declaration.
-func (registryDeclarations) field213() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What the job does, shown in the dashboard"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("description")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field214 constructs one generated field declaration.
-func (registryDeclarations) field214() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field215 constructs one generated field declaration.
-func (registryDeclarations) field215() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("type")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field216 constructs one generated field declaration.
-func (registryDeclarations) field216() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("interval")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field217 constructs one generated field declaration.
-func (registryDeclarations) field217() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field218 constructs one generated field declaration.
-func (registryDeclarations) field218() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field219 constructs one generated field declaration.
-func (registryDeclarations) field219() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "weekly: days of the week"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("days")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field220 constructs one generated field declaration.
-func (registryDeclarations) field220() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "weekly: days of the week"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("days")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field221 constructs one generated field declaration.
-func (registryDeclarations) field221() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "monthly: day of the month; months without that day are skipped"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("day")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field222 constructs one generated field declaration.
-func (registryDeclarations) field222() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("expr")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field223 constructs one generated field declaration.
-func (registryDeclarations) field223() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("timezone")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field224 constructs one generated field declaration.
-func (registryDeclarations) field224() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("kind")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field225 constructs one generated field declaration.
-func (registryDeclarations) field225() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("prompt")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field226 constructs one generated field declaration.
-func (registryDeclarations) field226() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("command")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field227 constructs one generated field declaration.
-func (registryDeclarations) field227() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Absolute path of the working directory"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("workdir")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field228 constructs one generated field declaration.
-func (registryDeclarations) field228() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field229 constructs one generated field declaration.
-func (registryDeclarations) field229() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field230 constructs one generated field declaration.
-func (registryDeclarations) field230() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("permission_mode")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field231 constructs one generated field declaration.
-func (registryDeclarations) field231() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: claude --model; omit for the default"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("model")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field232 constructs one generated field declaration.
-func (registryDeclarations) field232() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule_text")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field233 constructs one generated field declaration.
-func (registryDeclarations) field233() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule_source")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field234 constructs one generated field declaration.
-func (registryDeclarations) field234() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "The next run times on schedule, up to 3; absent while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field235 constructs one generated field declaration.
-func (registryDeclarations) field235() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The next run times on schedule, up to 3; absent while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field236 constructs one generated field declaration.
-func (registryDeclarations) field236() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Stop the run after this many minutes"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("timeout_minutes")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field237 constructs one generated field declaration.
-func (registryDeclarations) field237() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("catch_up")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field238 constructs one generated field declaration.
-func (registryDeclarations) field238() *genregistry.ToolFieldMetadata {
-	registryText1 := "boolean"
-	registryText2 := "Whether the job runs on schedule; false while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("enabled")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field239 constructs one generated field declaration.
-func (registryDeclarations) field239() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("state")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field240 constructs one generated field declaration.
-func (registryDeclarations) field240() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the job runs next; absent while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("next_run_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field241 constructs one generated field declaration.
-func (registryDeclarations) field241() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "The latest run; absent when the job never ran"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field242 constructs one generated field declaration.
-func (registryDeclarations) field242() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Run ID"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("id")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field243 constructs one generated field declaration.
-func (registryDeclarations) field243() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field244 constructs one generated field declaration.
-func (registryDeclarations) field244() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("status")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field245 constructs one generated field declaration.
-func (registryDeclarations) field245() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run started"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
 // field246 constructs one generated field declaration.
 func (registryDeclarations) field246() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "When the run finished; absent while it is running"
+	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -3720,14 +3632,11 @@ func (registryDeclarations) field246() *genregistry.ToolFieldMetadata {
 
 // field247 constructs one generated field declaration.
 func (registryDeclarations) field247() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "How long the run took, or has taken so far, in seconds"
+	registryText1 := "object"
+	registryText2 := "The run"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
+			{Segment: genregistry.NewToolFieldSegmentField("run")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -3737,13 +3646,11 @@ func (registryDeclarations) field247() *genregistry.ToolFieldMetadata {
 // field248 constructs one generated field declaration.
 func (registryDeclarations) field248() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
-	registryText2 := "Exit code of the process; absent when it did not run"
+	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
+			{Segment: genregistry.NewToolFieldSegmentField("run")},
+			{Segment: genregistry.NewToolFieldSegmentField("id")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -3753,13 +3660,11 @@ func (registryDeclarations) field248() *genregistry.ToolFieldMetadata {
 // field249 constructs one generated field declaration.
 func (registryDeclarations) field249() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "Why the run failed or was skipped"
+	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("error")},
+			{Segment: genregistry.NewToolFieldSegmentField("run")},
+			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -3769,12 +3674,11 @@ func (registryDeclarations) field249() *genregistry.ToolFieldMetadata {
 // field250 constructs one generated field declaration.
 func (registryDeclarations) field250() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "When the job was created"
+	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("created_at")},
+			{Segment: genregistry.NewToolFieldSegmentField("run")},
+			{Segment: genregistry.NewToolFieldSegmentField("status")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -3784,12 +3688,11 @@ func (registryDeclarations) field250() *genregistry.ToolFieldMetadata {
 // field251 constructs one generated field declaration.
 func (registryDeclarations) field251() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "When the definition of the job last changed"
+	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("updated_at")},
+			{Segment: genregistry.NewToolFieldSegmentField("run")},
+			{Segment: genregistry.NewToolFieldSegmentField("queued_at")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -3799,12 +3702,11 @@ func (registryDeclarations) field251() *genregistry.ToolFieldMetadata {
 // field252 constructs one generated field declaration.
 func (registryDeclarations) field252() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
+	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("version")},
+			{Segment: genregistry.NewToolFieldSegmentField("run")},
+			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -3814,12 +3716,11 @@ func (registryDeclarations) field252() *genregistry.ToolFieldMetadata {
 // field253 constructs one generated field declaration.
 func (registryDeclarations) field253() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
+	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("file_error")},
+			{Segment: genregistry.NewToolFieldSegmentField("run")},
+			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -3829,10 +3730,11 @@ func (registryDeclarations) field253() *genregistry.ToolFieldMetadata {
 // field254 constructs one generated field declaration.
 func (registryDeclarations) field254() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
-	registryText2 := "Number of jobs that match the state filter, on all pages"
+	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("total")},
+			{Segment: genregistry.NewToolFieldSegmentField("run")},
+			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -3841,11 +3743,12 @@ func (registryDeclarations) field254() *genregistry.ToolFieldMetadata {
 
 // field255 constructs one generated field declaration.
 func (registryDeclarations) field255() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "Number of jobs in each state, without the filter"
+	registryText1 := "integer"
+	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("counts")},
+			{Segment: genregistry.NewToolFieldSegmentField("run")},
+			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -3854,12 +3757,12 @@ func (registryDeclarations) field255() *genregistry.ToolFieldMetadata {
 
 // field256 constructs one generated field declaration.
 func (registryDeclarations) field256() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Jobs whose last run did not succeed"
+	registryText1 := "string"
+	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("counts")},
-			{Segment: genregistry.NewToolFieldSegmentField("failing")},
+			{Segment: genregistry.NewToolFieldSegmentField("run")},
+			{Segment: genregistry.NewToolFieldSegmentField("error")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -3868,12 +3771,11 @@ func (registryDeclarations) field256() *genregistry.ToolFieldMetadata {
 
 // field257 constructs one generated field declaration.
 func (registryDeclarations) field257() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Jobs running now"
+	registryText1 := "string"
+	registryText2 := "Output of the run (stdout and stderr together)"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("counts")},
-			{Segment: genregistry.NewToolFieldSegmentField("running")},
+			{Segment: genregistry.NewToolFieldSegmentField("output")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -3882,308 +3784,42 @@ func (registryDeclarations) field257() *genregistry.ToolFieldMetadata {
 
 // field258 constructs one generated field declaration.
 func (registryDeclarations) field258() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Jobs whose last run succeeded"
+	registryText1 := "boolean"
+	registryText2 := "Whether only the tail of the output is included"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("counts")},
-			{Segment: genregistry.NewToolFieldSegmentField("ok")},
+			{Segment: genregistry.NewToolFieldSegmentField("truncated")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
 	}
 }
 
-// field259 constructs one generated field declaration.
-func (registryDeclarations) field259() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Jobs that never ran"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("counts")},
-			{Segment: genregistry.NewToolFieldSegmentField("idle")},
+// metadata259 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata259() *genregistry.ToolTypeMetadata {
+	registryText1 := "GetLogPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"Run ID; omit for the latest run\",\"format\":\"int64\",\"type\":\"integer\"},\"tail\":{\"default\":16384,\"description\":\"Maximum number of bytes of output, from the end\",\"format\":\"int64\",\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field260(),
+			declarations.field261(),
+			declarations.field262(),
+			declarations.field263(),
 		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
 	}
 }
 
 // field260 constructs one generated field declaration.
 func (registryDeclarations) field260() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Paused jobs"
+	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("counts")},
-			{Segment: genregistry.NewToolFieldSegmentField("paused")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
+		JSONType: &registryText1,
 	}
 }
 
 // field261 constructs one generated field declaration.
 func (registryDeclarations) field261() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Jobs with a once schedule whose last run succeeded"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("counts")},
-			{Segment: genregistry.NewToolFieldSegmentField("done")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field262 constructs one generated field declaration.
-func (registryDeclarations) field262() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "Job files that cannot be used, on every page; absent when there are none"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("file_errors")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field263 constructs one generated field declaration.
-func (registryDeclarations) field263() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "Job files that cannot be used, on every page; absent when there are none"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("file_errors")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field264 constructs one generated field declaration.
-func (registryDeclarations) field264() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Job name, from the file name"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("file_errors")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("name")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field265 constructs one generated field declaration.
-func (registryDeclarations) field265() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Path of the file"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("file_errors")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("file")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field266 constructs one generated field declaration.
-func (registryDeclarations) field266() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Why the file cannot be used"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("file_errors")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("error")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field267 constructs one generated field declaration.
-func (registryDeclarations) field267() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the error was found"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("file_errors")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// metadata268 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata268() *genregistry.ToolTypeMetadata {
-	registryText1 := "ListJobsPayload"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise\",\"format\":\"int64\",\"maximum\":500,\"minimum\":1,\"type\":\"integer\"},\"offset\":{\"default\":0,\"description\":\"Number of jobs to skip, for the next pages\",\"format\":\"int64\",\"minimum\":0,\"type\":\"integer\"},\"order\":{\"description\":\"asc or desc, to reverse the order of sort; by default the order described for sort\",\"enum\":[\"asc\",\"desc\"],\"type\":\"string\"},\"sort\":{\"default\":\"state\",\"description\":\"Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)\",\"enum\":[\"state\",\"name\",\"next_run\",\"last_run\"],\"type\":\"string\"},\"state\":{\"description\":\"List only the jobs in these states, e.g. [\\\"failing\\\"]\",\"items\":{\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field269(),
-			declarations.field270(),
-			declarations.field271(),
-			declarations.field272(),
-			declarations.field273(),
-			declarations.field274(),
-			declarations.field275(),
-		},
-	}
-}
-
-// field269 constructs one generated field declaration.
-func (registryDeclarations) field269() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field270 constructs one generated field declaration.
-func (registryDeclarations) field270() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("sort")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field271 constructs one generated field declaration.
-func (registryDeclarations) field271() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "asc or desc, to reverse the order of sort; by default the order described for sort"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("order")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field272 constructs one generated field declaration.
-func (registryDeclarations) field272() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "List only the jobs in these states, e.g. [\"failing\"]"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("state")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field273 constructs one generated field declaration.
-func (registryDeclarations) field273() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "List only the jobs in these states, e.g. [\"failing\"]"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("state")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field274 constructs one generated field declaration.
-func (registryDeclarations) field274() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("limit")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field275 constructs one generated field declaration.
-func (registryDeclarations) field275() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Number of jobs to skip, for the next pages"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("offset")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// schema276 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema276() *genregistry.ToolSchema {
-	registryText1 := "Stop running a job on schedule, keeping its definition and history; resume_job starts it again"
-	return &genregistry.ToolSchema{
-		Name:                   "acron.pause_job",
-		Description:            &registryText1,
-		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		ResultSchema:           []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
-		ConsumerContract: &genregistry.ConsumerContract{
-			Kind:  "service",
-			Title: "Pause Job",
-			Search: &genregistry.ToolSearchDocument{
-				Length: 21,
-				Terms:  map[string]int{"a": 1, "acron": 1, "again": 1, "and": 1, "definition": 1, "history": 1, "it": 1, "its": 1, "job": 4, "keeping": 1, "on": 1, "pause": 2, "resume": 1, "running": 1, "schedule": 1, "starts": 1, "stop": 1},
-			},
-			RequiresUI: false,
-			TextOnly: &genregistry.TextOnlyToolContract{
-				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Description:     "Stop running a job on schedule, keeping its definition and history; resume_job starts it again",
-				Search: &genregistry.ToolSearchDocument{
-					Length: 21,
-					Terms:  map[string]int{"a": 1, "acron": 1, "again": 1, "and": 1, "definition": 1, "history": 1, "it": 1, "its": 1, "job": 4, "keeping": 1, "on": 1, "pause": 2, "resume": 1, "running": 1, "schedule": 1, "starts": 1, "stop": 1},
-				},
-				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata324(),
-			},
-			Payload: declarations.metadata277(),
-			Result:  declarations.metadata280(),
-		},
-	}
-}
-
-// metadata277 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata277() *genregistry.ToolTypeMetadata {
-	registryText1 := "PauseJobPayload"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field278(),
-			declarations.field279(),
-		},
-	}
-}
-
-// field278 constructs one generated field declaration.
-func (registryDeclarations) field278() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field279 constructs one generated field declaration.
-func (registryDeclarations) field279() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -4195,18 +3831,369 @@ func (registryDeclarations) field279() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata280 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata280() *genregistry.ToolTypeMetadata {
-	registryText1 := "PauseJobResult"
+// field262 constructs one generated field declaration.
+func (registryDeclarations) field262() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Run ID; omit for the latest run"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("run")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field263 constructs one generated field declaration.
+func (registryDeclarations) field263() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Maximum number of bytes of output, from the end"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("tail")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// schema264 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema264() *genregistry.ToolSchema {
+	registryText1 := "List the groups of jobs (jobs that share a resource, such as a server) with their slots, the slots in use, their jobs and the jobs that wait for them"
+	return &genregistry.ToolSchema{
+		Name:                   "acron.list_groups",
+		Description:            &registryText1,
+		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}"),
+		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}"),
+		ResultSchema:           []byte("{\"$defs\":{\"Group\":{\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"in_use\":{\"description\":\"Slots taken by the runs running now\",\"format\":\"int64\",\"type\":\"integer\"},\"jobs\":{\"description\":\"Names of the jobs in the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the group; it changes whenever its file changes\",\"type\":\"string\"},\"waiting\":{\"description\":\"Names of the jobs whose run waits in the queue, in the order they wait\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\",\"max_concurrent\",\"in_use\",\"jobs\",\"waiting\",\"version\"],\"title\":\"Group\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"groups\":{\"description\":\"Groups, by name\",\"items\":{\"$ref\":\"#/$defs/Group\"},\"type\":\"array\"},\"undefined\":{\"description\":\"Groups that jobs are in but that are not defined: runs of those jobs wait until they are\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"groups\",\"undefined\"],\"type\":\"object\"}"),
+		ConsumerContract: &genregistry.ConsumerContract{
+			Kind:  "service",
+			Title: "List Groups",
+			Search: &genregistry.ToolSearchDocument{
+				Length: 35,
+				Terms:  map[string]int{"a": 2, "acron": 1, "and": 1, "as": 1, "for": 1, "groups": 3, "in": 1, "jobs": 4, "list": 3, "of": 1, "resource": 1, "server": 1, "share": 1, "slots": 2, "such": 1, "that": 2, "the": 3, "their": 2, "them": 1, "use": 1, "wait": 1, "with": 1},
+			},
+			RequiresUI: false,
+			TextOnly: &genregistry.TextOnlyToolContract{
+				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}"),
+				Description:     "List the groups of jobs (jobs that share a resource, such as a server) with their slots, the slots in use, their jobs and the jobs that wait for them",
+				Search: &genregistry.ToolSearchDocument{
+					Length: 35,
+					Terms:  map[string]int{"a": 2, "acron": 1, "and": 1, "as": 1, "for": 1, "groups": 3, "in": 1, "jobs": 4, "list": 3, "of": 1, "resource": 1, "server": 1, "share": 1, "slots": 2, "such": 1, "that": 2, "the": 3, "their": 2, "them": 1, "use": 1, "wait": 1, "with": 1},
+				},
+				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}"),
+				Payload:       declarations.metadata282(),
+			},
+			Payload: declarations.metadata265(),
+			Result:  declarations.metadata267(),
+		},
+	}
+}
+
+// metadata265 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata265() *genregistry.ToolTypeMetadata {
+	registryText1 := "ListGroupsPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field266(),
+		},
+	}
+}
+
+// field266 constructs one generated field declaration.
+func (registryDeclarations) field266() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// metadata267 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata267() *genregistry.ToolTypeMetadata {
+	registryText1 := "ListGroupsResult"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Group\":{\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"in_use\":{\"description\":\"Slots taken by the runs running now\",\"format\":\"int64\",\"type\":\"integer\"},\"jobs\":{\"description\":\"Names of the jobs in the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the group; it changes whenever its file changes\",\"type\":\"string\"},\"waiting\":{\"description\":\"Names of the jobs whose run waits in the queue, in the order they wait\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\",\"max_concurrent\",\"in_use\",\"jobs\",\"waiting\",\"version\"],\"title\":\"Group\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"groups\":{\"description\":\"Groups, by name\",\"items\":{\"$ref\":\"#/$defs/Group\"},\"type\":\"array\"},\"undefined\":{\"description\":\"Groups that jobs are in but that are not defined: runs of those jobs wait until they are\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"groups\",\"undefined\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field268(),
+			declarations.field269(),
+			declarations.field270(),
+			declarations.field271(),
+			declarations.field272(),
+			declarations.field273(),
+			declarations.field274(),
+			declarations.field275(),
+			declarations.field276(),
+			declarations.field277(),
+			declarations.field278(),
+			declarations.field279(),
+			declarations.field280(),
 			declarations.field281(),
-			declarations.field282(),
+		},
+	}
+}
+
+// field268 constructs one generated field declaration.
+func (registryDeclarations) field268() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field269 constructs one generated field declaration.
+func (registryDeclarations) field269() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Groups, by name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field270 constructs one generated field declaration.
+func (registryDeclarations) field270() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "Groups, by name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field271 constructs one generated field declaration.
+func (registryDeclarations) field271() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Group name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field272 constructs one generated field declaration.
+func (registryDeclarations) field272() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What the jobs of the group share, such as a server"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("description")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field273 constructs one generated field declaration.
+func (registryDeclarations) field273() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots of the group: the runs of its jobs that run at a time take at most this many"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("max_concurrent")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field274 constructs one generated field declaration.
+func (registryDeclarations) field274() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Slots taken by the runs running now"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("in_use")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field275 constructs one generated field declaration.
+func (registryDeclarations) field275() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Names of the jobs in the group"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field276 constructs one generated field declaration.
+func (registryDeclarations) field276() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Names of the jobs in the group"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field277 constructs one generated field declaration.
+func (registryDeclarations) field277() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Names of the jobs whose run waits in the queue, in the order they wait"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("waiting")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field278 constructs one generated field declaration.
+func (registryDeclarations) field278() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Names of the jobs whose run waits in the queue, in the order they wait"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("waiting")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field279 constructs one generated field declaration.
+func (registryDeclarations) field279() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Version of the definition of the group; it changes whenever its file changes"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("version")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field280 constructs one generated field declaration.
+func (registryDeclarations) field280() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Groups that jobs are in but that are not defined: runs of those jobs wait until they are"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("undefined")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field281 constructs one generated field declaration.
+func (registryDeclarations) field281() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups that jobs are in but that are not defined: runs of those jobs wait until they are"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("undefined")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata282 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata282() *genregistry.ToolTypeMetadata {
+	registryText1 := "ListGroupsPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
 			declarations.field283(),
-			declarations.field284(),
-			declarations.field285(),
+		},
+	}
+}
+
+// field283 constructs one generated field declaration.
+func (registryDeclarations) field283() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// schema284 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema284() *genregistry.ToolSchema {
+	registryText1 := "List the scheduled jobs with their state, next run and latest run, the ones that need attention (failing, running) first. Use it to see what runs, and to find jobs that fail or stopped; filter with state, and page with limit and offset (total tells how many there are)"
+	return &genregistry.ToolSchema{
+		Name:                   "acron.list_jobs",
+		Description:            &registryText1,
+		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise\",\"format\":\"int64\",\"maximum\":500,\"minimum\":1,\"type\":\"integer\"},\"offset\":{\"default\":0,\"description\":\"Number of jobs to skip, for the next pages\",\"format\":\"int64\",\"minimum\":0,\"type\":\"integer\"},\"order\":{\"description\":\"asc or desc, to reverse the order of sort; by default the order described for sort\",\"enum\":[\"asc\",\"desc\"],\"type\":\"string\"},\"sort\":{\"default\":\"state\",\"description\":\"Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)\",\"enum\":[\"state\",\"name\",\"next_run\",\"last_run\"],\"type\":\"string\"},\"state\":{\"description\":\"List only the jobs in these states, e.g. [\\\"failing\\\"]\",\"items\":{\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
+		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise\",\"format\":\"int64\",\"maximum\":500,\"minimum\":1,\"type\":\"integer\"},\"offset\":{\"default\":0,\"description\":\"Number of jobs to skip, for the next pages\",\"format\":\"int64\",\"minimum\":0,\"type\":\"integer\"},\"order\":{\"description\":\"asc or desc, to reverse the order of sort; by default the order described for sort\",\"enum\":[\"asc\",\"desc\"],\"type\":\"string\"},\"sort\":{\"default\":\"state\",\"description\":\"Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)\",\"enum\":[\"state\",\"name\",\"next_run\",\"last_run\"],\"type\":\"string\"},\"state\":{\"description\":\"List only the jobs in these states, e.g. [\\\"failing\\\"]\",\"items\":{\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
+		ResultSchema:           []byte("{\"$defs\":{\"FileError\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"When the error was found\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"error\":{\"description\":\"Why the file cannot be used\",\"type\":\"string\"},\"file\":{\"description\":\"Path of the file\",\"type\":\"string\"},\"name\":{\"description\":\"Job name, from the file name\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"error\",\"at\"],\"title\":\"FileError\",\"type\":\"object\"},\"Job\":{\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"title\":\"Job\",\"type\":\"object\"},\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"},\"StateCounts\":{\"additionalProperties\":false,\"properties\":{\"done\":{\"description\":\"Jobs with a once schedule whose last run succeeded\",\"format\":\"int64\",\"type\":\"integer\"},\"failing\":{\"description\":\"Jobs whose last run did not succeed\",\"format\":\"int64\",\"type\":\"integer\"},\"idle\":{\"description\":\"Jobs that never ran\",\"format\":\"int64\",\"type\":\"integer\"},\"ok\":{\"description\":\"Jobs whose last run succeeded\",\"format\":\"int64\",\"type\":\"integer\"},\"paused\":{\"description\":\"Paused jobs\",\"format\":\"int64\",\"type\":\"integer\"},\"queued\":{\"description\":\"Jobs whose run waits for slots of its groups\",\"format\":\"int64\",\"type\":\"integer\"},\"running\":{\"description\":\"Jobs running now\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"title\":\"StateCounts\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"counts\":{\"$ref\":\"#/$defs/StateCounts\",\"description\":\"Number of jobs in each state, without the filter\"},\"file_errors\":{\"description\":\"Job files that cannot be used, on every page; absent when there are none\",\"items\":{\"$ref\":\"#/$defs/FileError\"},\"type\":\"array\"},\"jobs\":{\"description\":\"Jobs on this page, in the order asked for\",\"items\":{\"$ref\":\"#/$defs/Job\"},\"type\":\"array\"},\"total\":{\"description\":\"Number of jobs that match the state filter, on all pages\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"jobs\",\"total\",\"counts\"],\"type\":\"object\"}"),
+		ConsumerContract: &genregistry.ConsumerContract{
+			Kind:  "service",
+			Title: "List Jobs",
+			Search: &genregistry.ToolSearchDocument{
+				Length: 54,
+				Terms:  map[string]int{"acron": 1, "and": 4, "are": 1, "attention": 1, "fail": 1, "failing": 1, "filter": 1, "find": 1, "first": 1, "how": 1, "it": 1, "jobs": 4, "latest": 1, "limit": 1, "list": 3, "many": 1, "need": 1, "next": 1, "offset": 1, "ones": 1, "or": 1, "page": 1, "run": 2, "running": 1, "runs": 1, "scheduled": 1, "see": 1, "state": 2, "stopped": 1, "tells": 1, "that": 2, "the": 2, "their": 1, "there": 1, "to": 2, "total": 1, "use": 1, "what": 1, "with": 3},
+			},
+			RequiresUI: false,
+			TextOnly: &genregistry.TextOnlyToolContract{
+				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise\",\"format\":\"int64\",\"maximum\":500,\"minimum\":1,\"type\":\"integer\"},\"offset\":{\"default\":0,\"description\":\"Number of jobs to skip, for the next pages\",\"format\":\"int64\",\"minimum\":0,\"type\":\"integer\"},\"order\":{\"description\":\"asc or desc, to reverse the order of sort; by default the order described for sort\",\"enum\":[\"asc\",\"desc\"],\"type\":\"string\"},\"sort\":{\"default\":\"state\",\"description\":\"Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)\",\"enum\":[\"state\",\"name\",\"next_run\",\"last_run\"],\"type\":\"string\"},\"state\":{\"description\":\"List only the jobs in these states, e.g. [\\\"failing\\\"]\",\"items\":{\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
+				Description:     "List the scheduled jobs with their state, next run and latest run, the ones that need attention (failing, running) first. Use it to see what runs, and to find jobs that fail or stopped; filter with state, and page with limit and offset (total tells how many there are)",
+				Search: &genregistry.ToolSearchDocument{
+					Length: 54,
+					Terms:  map[string]int{"acron": 1, "and": 4, "are": 1, "attention": 1, "fail": 1, "failing": 1, "filter": 1, "find": 1, "first": 1, "how": 1, "it": 1, "jobs": 4, "latest": 1, "limit": 1, "list": 3, "many": 1, "need": 1, "next": 1, "offset": 1, "ones": 1, "or": 1, "page": 1, "run": 2, "running": 1, "runs": 1, "scheduled": 1, "see": 1, "state": 2, "stopped": 1, "tells": 1, "that": 2, "the": 2, "their": 1, "there": 1, "to": 2, "total": 1, "use": 1, "what": 1, "with": 3},
+				},
+				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise\",\"format\":\"int64\",\"maximum\":500,\"minimum\":1,\"type\":\"integer\"},\"offset\":{\"default\":0,\"description\":\"Number of jobs to skip, for the next pages\",\"format\":\"int64\",\"minimum\":0,\"type\":\"integer\"},\"order\":{\"description\":\"asc or desc, to reverse the order of sort; by default the order described for sort\",\"enum\":[\"asc\",\"desc\"],\"type\":\"string\"},\"sort\":{\"default\":\"state\",\"description\":\"Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)\",\"enum\":[\"state\",\"name\",\"next_run\",\"last_run\"],\"type\":\"string\"},\"state\":{\"description\":\"List only the jobs in these states, e.g. [\\\"failing\\\"]\",\"items\":{\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
+				Payload:       declarations.metadata359(),
+			},
+			Payload: declarations.metadata285(),
+			Result:  declarations.metadata293(),
+		},
+	}
+}
+
+// metadata285 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata285() *genregistry.ToolTypeMetadata {
+	registryText1 := "ListJobsPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise\",\"format\":\"int64\",\"maximum\":500,\"minimum\":1,\"type\":\"integer\"},\"offset\":{\"default\":0,\"description\":\"Number of jobs to skip, for the next pages\",\"format\":\"int64\",\"minimum\":0,\"type\":\"integer\"},\"order\":{\"description\":\"asc or desc, to reverse the order of sort; by default the order described for sort\",\"enum\":[\"asc\",\"desc\"],\"type\":\"string\"},\"sort\":{\"default\":\"state\",\"description\":\"Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)\",\"enum\":[\"state\",\"name\",\"next_run\",\"last_run\"],\"type\":\"string\"},\"state\":{\"description\":\"List only the jobs in these states, e.g. [\\\"failing\\\"]\",\"items\":{\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
 			declarations.field286(),
 			declarations.field287(),
 			declarations.field288(),
@@ -4214,7 +4201,104 @@ func (declarations registryDeclarations) metadata280() *genregistry.ToolTypeMeta
 			declarations.field290(),
 			declarations.field291(),
 			declarations.field292(),
-			declarations.field293(),
+		},
+	}
+}
+
+// field286 constructs one generated field declaration.
+func (registryDeclarations) field286() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field287 constructs one generated field declaration.
+func (registryDeclarations) field287() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("sort")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field288 constructs one generated field declaration.
+func (registryDeclarations) field288() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "asc or desc, to reverse the order of sort; by default the order described for sort"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("order")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field289 constructs one generated field declaration.
+func (registryDeclarations) field289() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "List only the jobs in these states, e.g. [\"failing\"]"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("state")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field290 constructs one generated field declaration.
+func (registryDeclarations) field290() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "List only the jobs in these states, e.g. [\"failing\"]"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("state")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field291 constructs one generated field declaration.
+func (registryDeclarations) field291() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("limit")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field292 constructs one generated field declaration.
+func (registryDeclarations) field292() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of jobs to skip, for the next pages"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("offset")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata293 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata293() *genregistry.ToolTypeMetadata {
+	registryText1 := "ListJobsResult"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$defs\":{\"FileError\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"When the error was found\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"error\":{\"description\":\"Why the file cannot be used\",\"type\":\"string\"},\"file\":{\"description\":\"Path of the file\",\"type\":\"string\"},\"name\":{\"description\":\"Job name, from the file name\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"error\",\"at\"],\"title\":\"FileError\",\"type\":\"object\"},\"Job\":{\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"title\":\"Job\",\"type\":\"object\"},\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"},\"StateCounts\":{\"additionalProperties\":false,\"properties\":{\"done\":{\"description\":\"Jobs with a once schedule whose last run succeeded\",\"format\":\"int64\",\"type\":\"integer\"},\"failing\":{\"description\":\"Jobs whose last run did not succeed\",\"format\":\"int64\",\"type\":\"integer\"},\"idle\":{\"description\":\"Jobs that never ran\",\"format\":\"int64\",\"type\":\"integer\"},\"ok\":{\"description\":\"Jobs whose last run succeeded\",\"format\":\"int64\",\"type\":\"integer\"},\"paused\":{\"description\":\"Paused jobs\",\"format\":\"int64\",\"type\":\"integer\"},\"queued\":{\"description\":\"Jobs whose run waits for slots of its groups\",\"format\":\"int64\",\"type\":\"integer\"},\"running\":{\"description\":\"Jobs running now\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"title\":\"StateCounts\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"counts\":{\"$ref\":\"#/$defs/StateCounts\",\"description\":\"Number of jobs in each state, without the filter\"},\"file_errors\":{\"description\":\"Job files that cannot be used, on every page; absent when there are none\",\"items\":{\"$ref\":\"#/$defs/FileError\"},\"type\":\"array\"},\"jobs\":{\"description\":\"Jobs on this page, in the order asked for\",\"items\":{\"$ref\":\"#/$defs/Job\"},\"type\":\"array\"},\"total\":{\"description\":\"Number of jobs that match the state filter, on all pages\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"jobs\",\"total\",\"counts\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
 			declarations.field294(),
 			declarations.field295(),
 			declarations.field296(),
@@ -4245,693 +4329,14 @@ func (declarations registryDeclarations) metadata280() *genregistry.ToolTypeMeta
 			declarations.field321(),
 			declarations.field322(),
 			declarations.field323(),
-		},
-	}
-}
-
-// field281 constructs one generated field declaration.
-func (registryDeclarations) field281() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field282 constructs one generated field declaration.
-func (registryDeclarations) field282() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Unique job name"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("name")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field283 constructs one generated field declaration.
-func (registryDeclarations) field283() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What the job does, shown in the dashboard"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("description")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field284 constructs one generated field declaration.
-func (registryDeclarations) field284() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field285 constructs one generated field declaration.
-func (registryDeclarations) field285() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("type")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field286 constructs one generated field declaration.
-func (registryDeclarations) field286() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("interval")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field287 constructs one generated field declaration.
-func (registryDeclarations) field287() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field288 constructs one generated field declaration.
-func (registryDeclarations) field288() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field289 constructs one generated field declaration.
-func (registryDeclarations) field289() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "weekly: days of the week"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("days")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field290 constructs one generated field declaration.
-func (registryDeclarations) field290() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "weekly: days of the week"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("days")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field291 constructs one generated field declaration.
-func (registryDeclarations) field291() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "monthly: day of the month; months without that day are skipped"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("day")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field292 constructs one generated field declaration.
-func (registryDeclarations) field292() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("expr")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field293 constructs one generated field declaration.
-func (registryDeclarations) field293() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("timezone")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field294 constructs one generated field declaration.
-func (registryDeclarations) field294() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("kind")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field295 constructs one generated field declaration.
-func (registryDeclarations) field295() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("prompt")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field296 constructs one generated field declaration.
-func (registryDeclarations) field296() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("command")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field297 constructs one generated field declaration.
-func (registryDeclarations) field297() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Absolute path of the working directory"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("workdir")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field298 constructs one generated field declaration.
-func (registryDeclarations) field298() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field299 constructs one generated field declaration.
-func (registryDeclarations) field299() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field300 constructs one generated field declaration.
-func (registryDeclarations) field300() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("permission_mode")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field301 constructs one generated field declaration.
-func (registryDeclarations) field301() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: claude --model; omit for the default"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("model")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field302 constructs one generated field declaration.
-func (registryDeclarations) field302() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule_text")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field303 constructs one generated field declaration.
-func (registryDeclarations) field303() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule_source")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field304 constructs one generated field declaration.
-func (registryDeclarations) field304() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "The next run times on schedule, up to 3; absent while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field305 constructs one generated field declaration.
-func (registryDeclarations) field305() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The next run times on schedule, up to 3; absent while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field306 constructs one generated field declaration.
-func (registryDeclarations) field306() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Stop the run after this many minutes"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("timeout_minutes")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field307 constructs one generated field declaration.
-func (registryDeclarations) field307() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("catch_up")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field308 constructs one generated field declaration.
-func (registryDeclarations) field308() *genregistry.ToolFieldMetadata {
-	registryText1 := "boolean"
-	registryText2 := "Whether the job runs on schedule; false while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("enabled")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field309 constructs one generated field declaration.
-func (registryDeclarations) field309() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("state")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field310 constructs one generated field declaration.
-func (registryDeclarations) field310() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the job runs next; absent while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("next_run_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field311 constructs one generated field declaration.
-func (registryDeclarations) field311() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "The latest run; absent when the job never ran"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field312 constructs one generated field declaration.
-func (registryDeclarations) field312() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Run ID"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("id")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field313 constructs one generated field declaration.
-func (registryDeclarations) field313() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field314 constructs one generated field declaration.
-func (registryDeclarations) field314() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("status")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field315 constructs one generated field declaration.
-func (registryDeclarations) field315() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run started"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field316 constructs one generated field declaration.
-func (registryDeclarations) field316() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run finished; absent while it is running"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field317 constructs one generated field declaration.
-func (registryDeclarations) field317() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "How long the run took, or has taken so far, in seconds"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field318 constructs one generated field declaration.
-func (registryDeclarations) field318() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Exit code of the process; absent when it did not run"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field319 constructs one generated field declaration.
-func (registryDeclarations) field319() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Why the run failed or was skipped"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("error")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field320 constructs one generated field declaration.
-func (registryDeclarations) field320() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the job was created"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("created_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field321 constructs one generated field declaration.
-func (registryDeclarations) field321() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the definition of the job last changed"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("updated_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field322 constructs one generated field declaration.
-func (registryDeclarations) field322() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("version")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field323 constructs one generated field declaration.
-func (registryDeclarations) field323() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("file_error")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// metadata324 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata324() *genregistry.ToolTypeMetadata {
-	registryText1 := "PauseJobPayload"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field324(),
 			declarations.field325(),
 			declarations.field326(),
-		},
-	}
-}
-
-// field325 constructs one generated field declaration.
-func (registryDeclarations) field325() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field326 constructs one generated field declaration.
-func (registryDeclarations) field326() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Job name"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("name")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// schema327 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema327() *genregistry.ToolSchema {
-	registryText1 := "Run a paused job on schedule again, from its next scheduled time; runs missed while it was paused are not made up. A job with a once schedule whose time has passed needs a new time from update_job first"
-	return &genregistry.ToolSchema{
-		Name:                   "acron.resume_job",
-		Description:            &registryText1,
-		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		ResultSchema:           []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
-		ConsumerContract: &genregistry.ConsumerContract{
-			Kind:  "service",
-			Title: "Resume Job",
-			Search: &genregistry.ToolSearchDocument{
-				Length: 45,
-				Terms:  map[string]int{"a": 4, "acron": 1, "again": 1, "are": 1, "first": 1, "from": 2, "has": 1, "it": 1, "its": 1, "job": 5, "made": 1, "missed": 1, "needs": 1, "new": 1, "next": 1, "not": 1, "on": 1, "once": 1, "passed": 1, "paused": 2, "resume": 2, "run": 1, "runs": 1, "schedule": 2, "scheduled": 1, "time": 3, "up": 1, "update": 1, "was": 1, "while": 1, "whose": 1, "with": 1},
-			},
-			RequiresUI: false,
-			TextOnly: &genregistry.TextOnlyToolContract{
-				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Description:     "Run a paused job on schedule again, from its next scheduled time; runs missed while it was paused are not made up. A job with a once schedule whose time has passed needs a new time from update_job first",
-				Search: &genregistry.ToolSearchDocument{
-					Length: 45,
-					Terms:  map[string]int{"a": 4, "acron": 1, "again": 1, "are": 1, "first": 1, "from": 2, "has": 1, "it": 1, "its": 1, "job": 5, "made": 1, "missed": 1, "needs": 1, "new": 1, "next": 1, "not": 1, "on": 1, "once": 1, "passed": 1, "paused": 2, "resume": 2, "run": 1, "runs": 1, "schedule": 2, "scheduled": 1, "time": 3, "up": 1, "update": 1, "was": 1, "while": 1, "whose": 1, "with": 1},
-				},
-				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata375(),
-			},
-			Payload: declarations.metadata328(),
-			Result:  declarations.metadata331(),
-		},
-	}
-}
-
-// metadata328 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata328() *genregistry.ToolTypeMetadata {
-	registryText1 := "ResumeJobPayload"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field327(),
+			declarations.field328(),
 			declarations.field329(),
 			declarations.field330(),
-		},
-	}
-}
-
-// field329 constructs one generated field declaration.
-func (registryDeclarations) field329() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field330 constructs one generated field declaration.
-func (registryDeclarations) field330() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Job name"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("name")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// metadata331 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata331() *genregistry.ToolTypeMetadata {
-	registryText1 := "ResumeJobResult"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field331(),
 			declarations.field332(),
 			declarations.field333(),
 			declarations.field334(),
@@ -4959,41 +4364,611 @@ func (declarations registryDeclarations) metadata331() *genregistry.ToolTypeMeta
 			declarations.field356(),
 			declarations.field357(),
 			declarations.field358(),
-			declarations.field359(),
-			declarations.field360(),
-			declarations.field361(),
-			declarations.field362(),
-			declarations.field363(),
-			declarations.field364(),
-			declarations.field365(),
-			declarations.field366(),
-			declarations.field367(),
-			declarations.field368(),
-			declarations.field369(),
-			declarations.field370(),
-			declarations.field371(),
-			declarations.field372(),
-			declarations.field373(),
-			declarations.field374(),
 		},
 	}
 }
 
-// field332 constructs one generated field declaration.
-func (registryDeclarations) field332() *genregistry.ToolFieldMetadata {
+// field294 constructs one generated field declaration.
+func (registryDeclarations) field294() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field333 constructs one generated field declaration.
-func (registryDeclarations) field333() *genregistry.ToolFieldMetadata {
+// field295 constructs one generated field declaration.
+func (registryDeclarations) field295() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Jobs on this page, in the order asked for"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field296 constructs one generated field declaration.
+func (registryDeclarations) field296() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "Jobs on this page, in the order asked for"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field297 constructs one generated field declaration.
+func (registryDeclarations) field297() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Unique job name"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field298 constructs one generated field declaration.
+func (registryDeclarations) field298() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What the job does, shown in the dashboard"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("description")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field299 constructs one generated field declaration.
+func (registryDeclarations) field299() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field300 constructs one generated field declaration.
+func (registryDeclarations) field300() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("type")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field301 constructs one generated field declaration.
+func (registryDeclarations) field301() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("interval")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field302 constructs one generated field declaration.
+func (registryDeclarations) field302() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field303 constructs one generated field declaration.
+func (registryDeclarations) field303() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field304 constructs one generated field declaration.
+func (registryDeclarations) field304() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "weekly: days of the week"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("days")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field305 constructs one generated field declaration.
+func (registryDeclarations) field305() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "weekly: days of the week"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("days")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field306 constructs one generated field declaration.
+func (registryDeclarations) field306() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "monthly: day of the month; months without that day are skipped"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("day")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field307 constructs one generated field declaration.
+func (registryDeclarations) field307() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("expr")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field308 constructs one generated field declaration.
+func (registryDeclarations) field308() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("timezone")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field309 constructs one generated field declaration.
+func (registryDeclarations) field309() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("kind")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field310 constructs one generated field declaration.
+func (registryDeclarations) field310() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("prompt")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field311 constructs one generated field declaration.
+func (registryDeclarations) field311() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("command")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field312 constructs one generated field declaration.
+func (registryDeclarations) field312() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Absolute path of the working directory"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("workdir")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field313 constructs one generated field declaration.
+func (registryDeclarations) field313() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field314 constructs one generated field declaration.
+func (registryDeclarations) field314() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field315 constructs one generated field declaration.
+func (registryDeclarations) field315() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("permission_mode")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field316 constructs one generated field declaration.
+func (registryDeclarations) field316() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: claude --model; omit for the default"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("model")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field317 constructs one generated field declaration.
+func (registryDeclarations) field317() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field318 constructs one generated field declaration.
+func (registryDeclarations) field318() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field319 constructs one generated field declaration.
+func (registryDeclarations) field319() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule_text")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field320 constructs one generated field declaration.
+func (registryDeclarations) field320() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule_source")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field321 constructs one generated field declaration.
+func (registryDeclarations) field321() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "The next run times on schedule, up to 3; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field322 constructs one generated field declaration.
+func (registryDeclarations) field322() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The next run times on schedule, up to 3; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field323 constructs one generated field declaration.
+func (registryDeclarations) field323() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Stop the run after this many minutes"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("timeout_minutes")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field324 constructs one generated field declaration.
+func (registryDeclarations) field324() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("catch_up")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field325 constructs one generated field declaration.
+func (registryDeclarations) field325() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("weight")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field326 constructs one generated field declaration.
+func (registryDeclarations) field326() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why its queued run waits, while one does"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("queue_reason")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field327 constructs one generated field declaration.
+func (registryDeclarations) field327() *genregistry.ToolFieldMetadata {
+	registryText1 := "boolean"
+	registryText2 := "Whether the job runs on schedule; false while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("enabled")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field328 constructs one generated field declaration.
+func (registryDeclarations) field328() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("state")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field329 constructs one generated field declaration.
+func (registryDeclarations) field329() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the job runs next; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("next_run_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field330 constructs one generated field declaration.
+func (registryDeclarations) field330() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "The latest run; absent when the job never ran"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field331 constructs one generated field declaration.
+func (registryDeclarations) field331() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Run ID"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("id")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field332 constructs one generated field declaration.
+func (registryDeclarations) field332() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field333 constructs one generated field declaration.
+func (registryDeclarations) field333() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("status")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5003,10 +4978,13 @@ func (registryDeclarations) field333() *genregistry.ToolFieldMetadata {
 // field334 constructs one generated field declaration.
 func (registryDeclarations) field334() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "What the job does, shown in the dashboard"
+	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("description")},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("queued_at")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5015,11 +4993,14 @@ func (registryDeclarations) field334() *genregistry.ToolFieldMetadata {
 
 // field335 constructs one generated field declaration.
 func (registryDeclarations) field335() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
+	registryText1 := "string"
+	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5029,11 +5010,13 @@ func (registryDeclarations) field335() *genregistry.ToolFieldMetadata {
 // field336 constructs one generated field declaration.
 func (registryDeclarations) field336() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
+	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("type")},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5042,12 +5025,14 @@ func (registryDeclarations) field336() *genregistry.ToolFieldMetadata {
 
 // field337 constructs one generated field declaration.
 func (registryDeclarations) field337() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
+	registryText1 := "integer"
+	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("interval")},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5056,12 +5041,14 @@ func (registryDeclarations) field337() *genregistry.ToolFieldMetadata {
 
 // field338 constructs one generated field declaration.
 func (registryDeclarations) field338() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	registryText1 := "integer"
+	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5071,12 +5058,13 @@ func (registryDeclarations) field338() *genregistry.ToolFieldMetadata {
 // field339 constructs one generated field declaration.
 func (registryDeclarations) field339() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
 			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("error")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5085,12 +5073,13 @@ func (registryDeclarations) field339() *genregistry.ToolFieldMetadata {
 
 // field340 constructs one generated field declaration.
 func (registryDeclarations) field340() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "weekly: days of the week"
+	registryText1 := "string"
+	registryText2 := "When the job was created"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("days")},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("created_at")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5100,12 +5089,12 @@ func (registryDeclarations) field340() *genregistry.ToolFieldMetadata {
 // field341 constructs one generated field declaration.
 func (registryDeclarations) field341() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "weekly: days of the week"
+	registryText2 := "When the definition of the job last changed"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("days")},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
 			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("updated_at")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5114,12 +5103,13 @@ func (registryDeclarations) field341() *genregistry.ToolFieldMetadata {
 
 // field342 constructs one generated field declaration.
 func (registryDeclarations) field342() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "monthly: day of the month; months without that day are skipped"
+	registryText1 := "string"
+	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("day")},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("version")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5129,11 +5119,12 @@ func (registryDeclarations) field342() *genregistry.ToolFieldMetadata {
 // field343 constructs one generated field declaration.
 func (registryDeclarations) field343() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
+	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("expr")},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("file_error")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5142,12 +5133,11 @@ func (registryDeclarations) field343() *genregistry.ToolFieldMetadata {
 
 // field344 constructs one generated field declaration.
 func (registryDeclarations) field344() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
+	registryText1 := "integer"
+	registryText2 := "Number of jobs that match the state filter, on all pages"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("timezone")},
+			{Segment: genregistry.NewToolFieldSegmentField("total")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5156,11 +5146,11 @@ func (registryDeclarations) field344() *genregistry.ToolFieldMetadata {
 
 // field345 constructs one generated field declaration.
 func (registryDeclarations) field345() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
+	registryText1 := "object"
+	registryText2 := "Number of jobs in each state, without the filter"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("kind")},
+			{Segment: genregistry.NewToolFieldSegmentField("counts")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5169,11 +5159,12 @@ func (registryDeclarations) field345() *genregistry.ToolFieldMetadata {
 
 // field346 constructs one generated field declaration.
 func (registryDeclarations) field346() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
+	registryText1 := "integer"
+	registryText2 := "Jobs whose last run did not succeed"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("prompt")},
+			{Segment: genregistry.NewToolFieldSegmentField("counts")},
+			{Segment: genregistry.NewToolFieldSegmentField("failing")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5182,11 +5173,12 @@ func (registryDeclarations) field346() *genregistry.ToolFieldMetadata {
 
 // field347 constructs one generated field declaration.
 func (registryDeclarations) field347() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
+	registryText1 := "integer"
+	registryText2 := "Jobs running now"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("command")},
+			{Segment: genregistry.NewToolFieldSegmentField("counts")},
+			{Segment: genregistry.NewToolFieldSegmentField("running")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5195,11 +5187,12 @@ func (registryDeclarations) field347() *genregistry.ToolFieldMetadata {
 
 // field348 constructs one generated field declaration.
 func (registryDeclarations) field348() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Absolute path of the working directory"
+	registryText1 := "integer"
+	registryText2 := "Jobs whose run waits for slots of its groups"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("workdir")},
+			{Segment: genregistry.NewToolFieldSegmentField("counts")},
+			{Segment: genregistry.NewToolFieldSegmentField("queued")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5208,11 +5201,12 @@ func (registryDeclarations) field348() *genregistry.ToolFieldMetadata {
 
 // field349 constructs one generated field declaration.
 func (registryDeclarations) field349() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	registryText1 := "integer"
+	registryText2 := "Jobs whose last run succeeded"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentField("counts")},
+			{Segment: genregistry.NewToolFieldSegmentField("ok")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5221,12 +5215,12 @@ func (registryDeclarations) field349() *genregistry.ToolFieldMetadata {
 
 // field350 constructs one generated field declaration.
 func (registryDeclarations) field350() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	registryText1 := "integer"
+	registryText2 := "Jobs that never ran"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("counts")},
+			{Segment: genregistry.NewToolFieldSegmentField("idle")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5235,11 +5229,12 @@ func (registryDeclarations) field350() *genregistry.ToolFieldMetadata {
 
 // field351 constructs one generated field declaration.
 func (registryDeclarations) field351() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
+	registryText1 := "integer"
+	registryText2 := "Paused jobs"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("permission_mode")},
+			{Segment: genregistry.NewToolFieldSegmentField("counts")},
+			{Segment: genregistry.NewToolFieldSegmentField("paused")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5248,11 +5243,12 @@ func (registryDeclarations) field351() *genregistry.ToolFieldMetadata {
 
 // field352 constructs one generated field declaration.
 func (registryDeclarations) field352() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: claude --model; omit for the default"
+	registryText1 := "integer"
+	registryText2 := "Jobs with a once schedule whose last run succeeded"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("model")},
+			{Segment: genregistry.NewToolFieldSegmentField("counts")},
+			{Segment: genregistry.NewToolFieldSegmentField("done")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5261,11 +5257,11 @@ func (registryDeclarations) field352() *genregistry.ToolFieldMetadata {
 
 // field353 constructs one generated field declaration.
 func (registryDeclarations) field353() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
+	registryText1 := "array"
+	registryText2 := "Job files that cannot be used, on every page; absent when there are none"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule_text")},
+			{Segment: genregistry.NewToolFieldSegmentField("file_errors")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5274,11 +5270,12 @@ func (registryDeclarations) field353() *genregistry.ToolFieldMetadata {
 
 // field354 constructs one generated field declaration.
 func (registryDeclarations) field354() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
+	registryText1 := "object"
+	registryText2 := "Job files that cannot be used, on every page; absent when there are none"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule_source")},
+			{Segment: genregistry.NewToolFieldSegmentField("file_errors")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5287,11 +5284,13 @@ func (registryDeclarations) field354() *genregistry.ToolFieldMetadata {
 
 // field355 constructs one generated field declaration.
 func (registryDeclarations) field355() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "The next run times on schedule, up to 3; absent while paused"
+	registryText1 := "string"
+	registryText2 := "Job name, from the file name"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
+			{Segment: genregistry.NewToolFieldSegmentField("file_errors")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5301,11 +5300,12 @@ func (registryDeclarations) field355() *genregistry.ToolFieldMetadata {
 // field356 constructs one generated field declaration.
 func (registryDeclarations) field356() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "The next run times on schedule, up to 3; absent while paused"
+	registryText2 := "Path of the file"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
+			{Segment: genregistry.NewToolFieldSegmentField("file_errors")},
 			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("file")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5314,11 +5314,13 @@ func (registryDeclarations) field356() *genregistry.ToolFieldMetadata {
 
 // field357 constructs one generated field declaration.
 func (registryDeclarations) field357() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Stop the run after this many minutes"
+	registryText1 := "string"
+	registryText2 := "Why the file cannot be used"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("timeout_minutes")},
+			{Segment: genregistry.NewToolFieldSegmentField("file_errors")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("error")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5328,33 +5330,74 @@ func (registryDeclarations) field357() *genregistry.ToolFieldMetadata {
 // field358 constructs one generated field declaration.
 func (registryDeclarations) field358() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
+	registryText2 := "When the error was found"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("catch_up")},
+			{Segment: genregistry.NewToolFieldSegmentField("file_errors")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
 	}
 }
 
-// field359 constructs one generated field declaration.
-func (registryDeclarations) field359() *genregistry.ToolFieldMetadata {
-	registryText1 := "boolean"
-	registryText2 := "Whether the job runs on schedule; false while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("enabled")},
+// metadata359 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata359() *genregistry.ToolTypeMetadata {
+	registryText1 := "ListJobsPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise\",\"format\":\"int64\",\"maximum\":500,\"minimum\":1,\"type\":\"integer\"},\"offset\":{\"default\":0,\"description\":\"Number of jobs to skip, for the next pages\",\"format\":\"int64\",\"minimum\":0,\"type\":\"integer\"},\"order\":{\"description\":\"asc or desc, to reverse the order of sort; by default the order described for sort\",\"enum\":[\"asc\",\"desc\"],\"type\":\"string\"},\"sort\":{\"default\":\"state\",\"description\":\"Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)\",\"enum\":[\"state\",\"name\",\"next_run\",\"last_run\"],\"type\":\"string\"},\"state\":{\"description\":\"List only the jobs in these states, e.g. [\\\"failing\\\"]\",\"items\":{\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field360(),
+			declarations.field361(),
+			declarations.field362(),
+			declarations.field363(),
+			declarations.field364(),
+			declarations.field365(),
+			declarations.field366(),
 		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
 	}
 }
 
 // field360 constructs one generated field declaration.
 func (registryDeclarations) field360() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field361 constructs one generated field declaration.
+func (registryDeclarations) field361() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)"
+	registryText2 := "Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("sort")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field362 constructs one generated field declaration.
+func (registryDeclarations) field362() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "asc or desc, to reverse the order of sort; by default the order described for sort"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("order")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field363 constructs one generated field declaration.
+func (registryDeclarations) field363() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "List only the jobs in these states, e.g. [\"failing\"]"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("state")},
@@ -5364,54 +5407,14 @@ func (registryDeclarations) field360() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field361 constructs one generated field declaration.
-func (registryDeclarations) field361() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the job runs next; absent while paused"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("next_run_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field362 constructs one generated field declaration.
-func (registryDeclarations) field362() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	registryText2 := "The latest run; absent when the job never ran"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field363 constructs one generated field declaration.
-func (registryDeclarations) field363() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Run ID"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("id")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
 // field364 constructs one generated field declaration.
 func (registryDeclarations) field364() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
+	registryText2 := "List only the jobs in these states, e.g. [\"failing\"]"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
+			{Segment: genregistry.NewToolFieldSegmentField("state")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5420,12 +5423,11 @@ func (registryDeclarations) field364() *genregistry.ToolFieldMetadata {
 
 // field365 constructs one generated field declaration.
 func (registryDeclarations) field365() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
+	registryText1 := "integer"
+	registryText2 := "Maximum number of jobs to return; by default 20 for MCP clients and 100 otherwise"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("status")},
+			{Segment: genregistry.NewToolFieldSegmentField("limit")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -5434,234 +5436,102 @@ func (registryDeclarations) field365() *genregistry.ToolFieldMetadata {
 
 // field366 constructs one generated field declaration.
 func (registryDeclarations) field366() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run started"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field367 constructs one generated field declaration.
-func (registryDeclarations) field367() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run finished; absent while it is running"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field368 constructs one generated field declaration.
-func (registryDeclarations) field368() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
-	registryText2 := "How long the run took, or has taken so far, in seconds"
+	registryText2 := "Number of jobs to skip, for the next pages"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
+			{Segment: genregistry.NewToolFieldSegmentField("offset")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
+	}
+}
+
+// schema367 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema367() *genregistry.ToolSchema {
+	registryText1 := "Stop running a job on schedule, keeping its definition and history; resume_job starts it again"
+	return &genregistry.ToolSchema{
+		Name:                   "acron.pause_job",
+		Description:            &registryText1,
+		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ResultSchema:           []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
+		ConsumerContract: &genregistry.ConsumerContract{
+			Kind:  "service",
+			Title: "Pause Job",
+			Search: &genregistry.ToolSearchDocument{
+				Length: 21,
+				Terms:  map[string]int{"a": 1, "acron": 1, "again": 1, "and": 1, "definition": 1, "history": 1, "it": 1, "its": 1, "job": 4, "keeping": 1, "on": 1, "pause": 2, "resume": 1, "running": 1, "schedule": 1, "starts": 1, "stop": 1},
+			},
+			RequiresUI: false,
+			TextOnly: &genregistry.TextOnlyToolContract{
+				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Description:     "Stop running a job on schedule, keeping its definition and history; resume_job starts it again",
+				Search: &genregistry.ToolSearchDocument{
+					Length: 21,
+					Terms:  map[string]int{"a": 1, "acron": 1, "again": 1, "and": 1, "definition": 1, "history": 1, "it": 1, "its": 1, "job": 4, "keeping": 1, "on": 1, "pause": 2, "resume": 1, "running": 1, "schedule": 1, "starts": 1, "stop": 1},
+				},
+				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Payload:       declarations.metadata420(),
+			},
+			Payload: declarations.metadata368(),
+			Result:  declarations.metadata371(),
+		},
+	}
+}
+
+// metadata368 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata368() *genregistry.ToolTypeMetadata {
+	registryText1 := "PauseJobPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field369(),
+			declarations.field370(),
+		},
 	}
 }
 
 // field369 constructs one generated field declaration.
 func (registryDeclarations) field369() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Exit code of the process; absent when it did not run"
+	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
+		JSONType: &registryText1,
 	}
 }
 
 // field370 constructs one generated field declaration.
 func (registryDeclarations) field370() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "Why the run failed or was skipped"
+	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
-			{Segment: genregistry.NewToolFieldSegmentField("error")},
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
 	}
 }
 
-// field371 constructs one generated field declaration.
-func (registryDeclarations) field371() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the job was created"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("created_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field372 constructs one generated field declaration.
-func (registryDeclarations) field372() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the definition of the job last changed"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("updated_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field373 constructs one generated field declaration.
-func (registryDeclarations) field373() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("version")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field374 constructs one generated field declaration.
-func (registryDeclarations) field374() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("file_error")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// metadata375 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata375() *genregistry.ToolTypeMetadata {
-	registryText1 := "ResumeJobPayload"
+// metadata371 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata371() *genregistry.ToolTypeMetadata {
+	registryText1 := "PauseJobResult"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field372(),
+			declarations.field373(),
+			declarations.field374(),
+			declarations.field375(),
 			declarations.field376(),
 			declarations.field377(),
-		},
-	}
-}
-
-// field376 constructs one generated field declaration.
-func (registryDeclarations) field376() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field377 constructs one generated field declaration.
-func (registryDeclarations) field377() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Job name"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("name")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// schema378 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema378() *genregistry.ToolSchema {
-	registryText1 := "Start a job now, e.g. to test it after creating it. It returns when the run starts; follow it with get_job and read the output with get_log"
-	return &genregistry.ToolSchema{
-		Name:                   "acron.run_job",
-		Description:            &registryText1,
-		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		ResultSchema:           []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"type\":\"object\"}"),
-		ConsumerContract: &genregistry.ConsumerContract{
-			Kind:  "service",
-			Title: "Run Job",
-			Search: &genregistry.ToolSearchDocument{
-				Length: 35,
-				Terms:  map[string]int{"a": 1, "acron": 1, "after": 1, "and": 1, "creating": 1, "e": 1, "follow": 1, "g": 1, "get": 2, "it": 4, "job": 4, "log": 1, "now": 1, "output": 1, "read": 1, "returns": 1, "run": 3, "start": 1, "starts": 1, "test": 1, "the": 2, "to": 1, "when": 1, "with": 2},
-			},
-			RequiresUI: false,
-			TextOnly: &genregistry.TextOnlyToolContract{
-				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Description:     "Start a job now, e.g. to test it after creating it. It returns when the run starts; follow it with get_job and read the output with get_log",
-				Search: &genregistry.ToolSearchDocument{
-					Length: 35,
-					Terms:  map[string]int{"a": 1, "acron": 1, "after": 1, "and": 1, "creating": 1, "e": 1, "follow": 1, "g": 1, "get": 2, "it": 4, "job": 4, "log": 1, "now": 1, "output": 1, "read": 1, "returns": 1, "run": 3, "start": 1, "starts": 1, "test": 1, "the": 2, "to": 1, "when": 1, "with": 2},
-				},
-				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata392(),
-			},
-			Payload: declarations.metadata379(),
-			Result:  declarations.metadata382(),
-		},
-	}
-}
-
-// metadata379 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata379() *genregistry.ToolTypeMetadata {
-	registryText1 := "RunJobPayload"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field378(),
+			declarations.field379(),
 			declarations.field380(),
 			declarations.field381(),
-		},
-	}
-}
-
-// field380 constructs one generated field declaration.
-func (registryDeclarations) field380() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field381 constructs one generated field declaration.
-func (registryDeclarations) field381() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Job name"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("name")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// metadata382 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata382() *genregistry.ToolTypeMetadata {
-	registryText1 := "RunJobResult"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field382(),
 			declarations.field383(),
 			declarations.field384(),
 			declarations.field385(),
@@ -5671,196 +5541,11 @@ func (declarations registryDeclarations) metadata382() *genregistry.ToolTypeMeta
 			declarations.field389(),
 			declarations.field390(),
 			declarations.field391(),
-		},
-	}
-}
-
-// field383 constructs one generated field declaration.
-func (registryDeclarations) field383() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field384 constructs one generated field declaration.
-func (registryDeclarations) field384() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Run ID"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("id")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field385 constructs one generated field declaration.
-func (registryDeclarations) field385() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field386 constructs one generated field declaration.
-func (registryDeclarations) field386() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("status")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field387 constructs one generated field declaration.
-func (registryDeclarations) field387() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run started"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field388 constructs one generated field declaration.
-func (registryDeclarations) field388() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "When the run finished; absent while it is running"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field389 constructs one generated field declaration.
-func (registryDeclarations) field389() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "How long the run took, or has taken so far, in seconds"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field390 constructs one generated field declaration.
-func (registryDeclarations) field390() *genregistry.ToolFieldMetadata {
-	registryText1 := "integer"
-	registryText2 := "Exit code of the process; absent when it did not run"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field391 constructs one generated field declaration.
-func (registryDeclarations) field391() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Why the run failed or was skipped"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("error")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// metadata392 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata392() *genregistry.ToolTypeMetadata {
-	registryText1 := "RunJobPayload"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field392(),
 			declarations.field393(),
 			declarations.field394(),
-		},
-	}
-}
-
-// field393 constructs one generated field declaration.
-func (registryDeclarations) field393() *genregistry.ToolFieldMetadata {
-	registryText1 := "object"
-	return &genregistry.ToolFieldMetadata{
-		JSONType: &registryText1,
-	}
-}
-
-// field394 constructs one generated field declaration.
-func (registryDeclarations) field394() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Job name"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("name")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// schema395 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema395() *genregistry.ToolSchema {
-	registryText1 := "Change some fields of a job, such as its schedule or prompt; the fields left out stay as they are"
-	return &genregistry.ToolSchema{
-		Name:                   "acron.update_job",
-		Description:            &registryText1,
-		PayloadSchema:          []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does\",\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		ExecutionPayloadSchema: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does\",\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		ResultSchema:           []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
-		ConsumerContract: &genregistry.ConsumerContract{
-			Kind:  "service",
-			Title: "Update Job",
-			Search: &genregistry.ToolSearchDocument{
-				Length: 25,
-				Terms:  map[string]int{"a": 1, "acron": 1, "are": 1, "as": 2, "change": 1, "fields": 2, "its": 1, "job": 3, "left": 1, "of": 1, "or": 1, "out": 1, "prompt": 1, "schedule": 1, "some": 1, "stay": 1, "such": 1, "the": 1, "they": 1, "update": 2},
-			},
-			RequiresUI: false,
-			TextOnly: &genregistry.TextOnlyToolContract{
-				ExecutionSchema: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does\",\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Description:     "Change some fields of a job, such as its schedule or prompt; the fields left out stay as they are",
-				Search: &genregistry.ToolSearchDocument{
-					Length: 25,
-					Terms:  map[string]int{"a": 1, "acron": 1, "are": 1, "as": 2, "change": 1, "fields": 2, "its": 1, "job": 3, "left": 1, "of": 1, "or": 1, "out": 1, "prompt": 1, "schedule": 1, "some": 1, "stay": 1, "such": 1, "the": 1, "they": 1, "update": 2},
-				},
-				PayloadSchema: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does\",\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata464(),
-			},
-			Payload: declarations.metadata396(),
-			Result:  declarations.metadata420(),
-		},
-	}
-}
-
-// metadata396 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata396() *genregistry.ToolTypeMetadata {
-	registryText1 := "UpdateJobPayload"
-	return &genregistry.ToolTypeMetadata{
-		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does\",\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field395(),
+			declarations.field396(),
 			declarations.field397(),
 			declarations.field398(),
 			declarations.field399(),
@@ -5888,18 +5573,18 @@ func (declarations registryDeclarations) metadata396() *genregistry.ToolTypeMeta
 	}
 }
 
-// field397 constructs one generated field declaration.
-func (registryDeclarations) field397() *genregistry.ToolFieldMetadata {
+// field372 constructs one generated field declaration.
+func (registryDeclarations) field372() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field398 constructs one generated field declaration.
-func (registryDeclarations) field398() *genregistry.ToolFieldMetadata {
+// field373 constructs one generated field declaration.
+func (registryDeclarations) field373() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "Job name"
+	registryText2 := "Unique job name"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("name")},
@@ -5909,23 +5594,10 @@ func (registryDeclarations) field398() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field399 constructs one generated field declaration.
-func (registryDeclarations) field399() *genregistry.ToolFieldMetadata {
+// field374 constructs one generated field declaration.
+func (registryDeclarations) field374() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("version")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field400 constructs one generated field declaration.
-func (registryDeclarations) field400() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "What the job does"
+	registryText2 := "What the job does, shown in the dashboard"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("description")},
@@ -5935,8 +5607,8 @@ func (registryDeclarations) field400() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field401 constructs one generated field declaration.
-func (registryDeclarations) field401() *genregistry.ToolFieldMetadata {
+// field375 constructs one generated field declaration.
+func (registryDeclarations) field375() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
 	return &genregistry.ToolFieldMetadata{
@@ -5948,8 +5620,8 @@ func (registryDeclarations) field401() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field402 constructs one generated field declaration.
-func (registryDeclarations) field402() *genregistry.ToolFieldMetadata {
+// field376 constructs one generated field declaration.
+func (registryDeclarations) field376() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
 	return &genregistry.ToolFieldMetadata{
@@ -5962,8 +5634,8 @@ func (registryDeclarations) field402() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field403 constructs one generated field declaration.
-func (registryDeclarations) field403() *genregistry.ToolFieldMetadata {
+// field377 constructs one generated field declaration.
+func (registryDeclarations) field377() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
 	return &genregistry.ToolFieldMetadata{
@@ -5976,8 +5648,8 @@ func (registryDeclarations) field403() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field404 constructs one generated field declaration.
-func (registryDeclarations) field404() *genregistry.ToolFieldMetadata {
+// field378 constructs one generated field declaration.
+func (registryDeclarations) field378() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
@@ -5990,8 +5662,8 @@ func (registryDeclarations) field404() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field405 constructs one generated field declaration.
-func (registryDeclarations) field405() *genregistry.ToolFieldMetadata {
+// field379 constructs one generated field declaration.
+func (registryDeclarations) field379() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
@@ -6005,8 +5677,8 @@ func (registryDeclarations) field405() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field406 constructs one generated field declaration.
-func (registryDeclarations) field406() *genregistry.ToolFieldMetadata {
+// field380 constructs one generated field declaration.
+func (registryDeclarations) field380() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -6019,8 +5691,8 @@ func (registryDeclarations) field406() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field407 constructs one generated field declaration.
-func (registryDeclarations) field407() *genregistry.ToolFieldMetadata {
+// field381 constructs one generated field declaration.
+func (registryDeclarations) field381() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -6034,8 +5706,8 @@ func (registryDeclarations) field407() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field408 constructs one generated field declaration.
-func (registryDeclarations) field408() *genregistry.ToolFieldMetadata {
+// field382 constructs one generated field declaration.
+func (registryDeclarations) field382() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "monthly: day of the month; months without that day are skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -6048,8 +5720,8 @@ func (registryDeclarations) field408() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field409 constructs one generated field declaration.
-func (registryDeclarations) field409() *genregistry.ToolFieldMetadata {
+// field383 constructs one generated field declaration.
+func (registryDeclarations) field383() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
 	return &genregistry.ToolFieldMetadata{
@@ -6062,8 +5734,8 @@ func (registryDeclarations) field409() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field410 constructs one generated field declaration.
-func (registryDeclarations) field410() *genregistry.ToolFieldMetadata {
+// field384 constructs one generated field declaration.
+func (registryDeclarations) field384() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
 	return &genregistry.ToolFieldMetadata{
@@ -6076,8 +5748,21 @@ func (registryDeclarations) field410() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field411 constructs one generated field declaration.
-func (registryDeclarations) field411() *genregistry.ToolFieldMetadata {
+// field385 constructs one generated field declaration.
+func (registryDeclarations) field385() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("kind")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field386 constructs one generated field declaration.
+func (registryDeclarations) field386() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
 	return &genregistry.ToolFieldMetadata{
@@ -6089,8 +5774,8 @@ func (registryDeclarations) field411() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field412 constructs one generated field declaration.
-func (registryDeclarations) field412() *genregistry.ToolFieldMetadata {
+// field387 constructs one generated field declaration.
+func (registryDeclarations) field387() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
 	return &genregistry.ToolFieldMetadata{
@@ -6102,8 +5787,8 @@ func (registryDeclarations) field412() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field413 constructs one generated field declaration.
-func (registryDeclarations) field413() *genregistry.ToolFieldMetadata {
+// field388 constructs one generated field declaration.
+func (registryDeclarations) field388() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Absolute path of the working directory"
 	return &genregistry.ToolFieldMetadata{
@@ -6115,10 +5800,10 @@ func (registryDeclarations) field413() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field414 constructs one generated field declaration.
-func (registryDeclarations) field414() *genregistry.ToolFieldMetadata {
+// field389 constructs one generated field declaration.
+func (registryDeclarations) field389() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
@@ -6128,10 +5813,10 @@ func (registryDeclarations) field414() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field415 constructs one generated field declaration.
-func (registryDeclarations) field415() *genregistry.ToolFieldMetadata {
+// field390 constructs one generated field declaration.
+func (registryDeclarations) field390() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
@@ -6142,10 +5827,10 @@ func (registryDeclarations) field415() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field416 constructs one generated field declaration.
-func (registryDeclarations) field416() *genregistry.ToolFieldMetadata {
+// field391 constructs one generated field declaration.
+func (registryDeclarations) field391() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear"
+	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("permission_mode")},
@@ -6155,10 +5840,10 @@ func (registryDeclarations) field416() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field417 constructs one generated field declaration.
-func (registryDeclarations) field417() *genregistry.ToolFieldMetadata {
+// field392 constructs one generated field declaration.
+func (registryDeclarations) field392() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "kind=prompt: claude --model; omit for the default; empty to clear"
+	registryText2 := "kind=prompt: claude --model; omit for the default"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("model")},
@@ -6168,8 +5853,88 @@ func (registryDeclarations) field417() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field418 constructs one generated field declaration.
-func (registryDeclarations) field418() *genregistry.ToolFieldMetadata {
+// field393 constructs one generated field declaration.
+func (registryDeclarations) field393() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field394 constructs one generated field declaration.
+func (registryDeclarations) field394() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field395 constructs one generated field declaration.
+func (registryDeclarations) field395() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule_text")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field396 constructs one generated field declaration.
+func (registryDeclarations) field396() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule_source")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field397 constructs one generated field declaration.
+func (registryDeclarations) field397() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "The next run times on schedule, up to 3; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field398 constructs one generated field declaration.
+func (registryDeclarations) field398() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The next run times on schedule, up to 3; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field399 constructs one generated field declaration.
+func (registryDeclarations) field399() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Stop the run after this many minutes"
 	return &genregistry.ToolFieldMetadata{
@@ -6181,8 +5946,8 @@ func (registryDeclarations) field418() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field419 constructs one generated field declaration.
-func (registryDeclarations) field419() *genregistry.ToolFieldMetadata {
+// field400 constructs one generated field declaration.
+func (registryDeclarations) field400() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
 	return &genregistry.ToolFieldMetadata{
@@ -6194,20 +5959,370 @@ func (registryDeclarations) field419() *genregistry.ToolFieldMetadata {
 	}
 }
 
+// field401 constructs one generated field declaration.
+func (registryDeclarations) field401() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("weight")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field402 constructs one generated field declaration.
+func (registryDeclarations) field402() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why its queued run waits, while one does"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("queue_reason")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field403 constructs one generated field declaration.
+func (registryDeclarations) field403() *genregistry.ToolFieldMetadata {
+	registryText1 := "boolean"
+	registryText2 := "Whether the job runs on schedule; false while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("enabled")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field404 constructs one generated field declaration.
+func (registryDeclarations) field404() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("state")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field405 constructs one generated field declaration.
+func (registryDeclarations) field405() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the job runs next; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("next_run_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field406 constructs one generated field declaration.
+func (registryDeclarations) field406() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "The latest run; absent when the job never ran"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field407 constructs one generated field declaration.
+func (registryDeclarations) field407() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Run ID"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("id")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field408 constructs one generated field declaration.
+func (registryDeclarations) field408() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field409 constructs one generated field declaration.
+func (registryDeclarations) field409() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("status")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field410 constructs one generated field declaration.
+func (registryDeclarations) field410() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run was queued; absent for a run that started at once"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("queued_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field411 constructs one generated field declaration.
+func (registryDeclarations) field411() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run started, or for a queued run when it was queued"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field412 constructs one generated field declaration.
+func (registryDeclarations) field412() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run finished; absent while it is running"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field413 constructs one generated field declaration.
+func (registryDeclarations) field413() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "How long the run took, or has taken so far, in seconds"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field414 constructs one generated field declaration.
+func (registryDeclarations) field414() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Exit code of the process; absent when it did not run"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field415 constructs one generated field declaration.
+func (registryDeclarations) field415() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why the run failed or was skipped"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("error")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field416 constructs one generated field declaration.
+func (registryDeclarations) field416() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the job was created"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("created_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field417 constructs one generated field declaration.
+func (registryDeclarations) field417() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the definition of the job last changed"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("updated_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field418 constructs one generated field declaration.
+func (registryDeclarations) field418() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("version")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field419 constructs one generated field declaration.
+func (registryDeclarations) field419() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("file_error")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
 // metadata420 constructs one generated metadata declaration.
 func (declarations registryDeclarations) metadata420() *genregistry.ToolTypeMetadata {
-	registryText1 := "UpdateJobResult"
+	registryText1 := "PauseJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
 			declarations.field421(),
 			declarations.field422(),
-			declarations.field423(),
-			declarations.field424(),
+		},
+	}
+}
+
+// field421 constructs one generated field declaration.
+func (registryDeclarations) field421() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field422 constructs one generated field declaration.
+func (registryDeclarations) field422() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Job name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// schema423 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema423() *genregistry.ToolSchema {
+	registryText1 := "Run a paused job on schedule again, from its next scheduled time; runs missed while it was paused are not made up. A job with a once schedule whose time has passed needs a new time from update_job first"
+	return &genregistry.ToolSchema{
+		Name:                   "acron.resume_job",
+		Description:            &registryText1,
+		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ResultSchema:           []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
+		ConsumerContract: &genregistry.ConsumerContract{
+			Kind:  "service",
+			Title: "Resume Job",
+			Search: &genregistry.ToolSearchDocument{
+				Length: 45,
+				Terms:  map[string]int{"a": 4, "acron": 1, "again": 1, "are": 1, "first": 1, "from": 2, "has": 1, "it": 1, "its": 1, "job": 5, "made": 1, "missed": 1, "needs": 1, "new": 1, "next": 1, "not": 1, "on": 1, "once": 1, "passed": 1, "paused": 2, "resume": 2, "run": 1, "runs": 1, "schedule": 2, "scheduled": 1, "time": 3, "up": 1, "update": 1, "was": 1, "while": 1, "whose": 1, "with": 1},
+			},
+			RequiresUI: false,
+			TextOnly: &genregistry.TextOnlyToolContract{
+				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Description:     "Run a paused job on schedule again, from its next scheduled time; runs missed while it was paused are not made up. A job with a once schedule whose time has passed needs a new time from update_job first",
+				Search: &genregistry.ToolSearchDocument{
+					Length: 45,
+					Terms:  map[string]int{"a": 4, "acron": 1, "again": 1, "are": 1, "first": 1, "from": 2, "has": 1, "it": 1, "its": 1, "job": 5, "made": 1, "missed": 1, "needs": 1, "new": 1, "next": 1, "not": 1, "on": 1, "once": 1, "passed": 1, "paused": 2, "resume": 2, "run": 1, "runs": 1, "schedule": 2, "scheduled": 1, "time": 3, "up": 1, "update": 1, "was": 1, "while": 1, "whose": 1, "with": 1},
+				},
+				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Payload:       declarations.metadata476(),
+			},
+			Payload: declarations.metadata424(),
+			Result:  declarations.metadata427(),
+		},
+	}
+}
+
+// metadata424 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata424() *genregistry.ToolTypeMetadata {
+	registryText1 := "ResumeJobPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
 			declarations.field425(),
 			declarations.field426(),
-			declarations.field427(),
+		},
+	}
+}
+
+// field425 constructs one generated field declaration.
+func (registryDeclarations) field425() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field426 constructs one generated field declaration.
+func (registryDeclarations) field426() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Job name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata427 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata427() *genregistry.ToolTypeMetadata {
+	registryText1 := "ResumeJobResult"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
 			declarations.field428(),
 			declarations.field429(),
 			declarations.field430(),
@@ -6244,20 +6359,32 @@ func (declarations registryDeclarations) metadata420() *genregistry.ToolTypeMeta
 			declarations.field461(),
 			declarations.field462(),
 			declarations.field463(),
+			declarations.field464(),
+			declarations.field465(),
+			declarations.field466(),
+			declarations.field467(),
+			declarations.field468(),
+			declarations.field469(),
+			declarations.field470(),
+			declarations.field471(),
+			declarations.field472(),
+			declarations.field473(),
+			declarations.field474(),
+			declarations.field475(),
 		},
 	}
 }
 
-// field421 constructs one generated field declaration.
-func (registryDeclarations) field421() *genregistry.ToolFieldMetadata {
+// field428 constructs one generated field declaration.
+func (registryDeclarations) field428() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field422 constructs one generated field declaration.
-func (registryDeclarations) field422() *genregistry.ToolFieldMetadata {
+// field429 constructs one generated field declaration.
+func (registryDeclarations) field429() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Unique job name"
 	return &genregistry.ToolFieldMetadata{
@@ -6269,8 +6396,8 @@ func (registryDeclarations) field422() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field423 constructs one generated field declaration.
-func (registryDeclarations) field423() *genregistry.ToolFieldMetadata {
+// field430 constructs one generated field declaration.
+func (registryDeclarations) field430() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What the job does, shown in the dashboard"
 	return &genregistry.ToolFieldMetadata{
@@ -6282,8 +6409,8 @@ func (registryDeclarations) field423() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field424 constructs one generated field declaration.
-func (registryDeclarations) field424() *genregistry.ToolFieldMetadata {
+// field431 constructs one generated field declaration.
+func (registryDeclarations) field431() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
 	return &genregistry.ToolFieldMetadata{
@@ -6295,8 +6422,8 @@ func (registryDeclarations) field424() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field425 constructs one generated field declaration.
-func (registryDeclarations) field425() *genregistry.ToolFieldMetadata {
+// field432 constructs one generated field declaration.
+func (registryDeclarations) field432() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
 	return &genregistry.ToolFieldMetadata{
@@ -6309,8 +6436,8 @@ func (registryDeclarations) field425() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field426 constructs one generated field declaration.
-func (registryDeclarations) field426() *genregistry.ToolFieldMetadata {
+// field433 constructs one generated field declaration.
+func (registryDeclarations) field433() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
 	return &genregistry.ToolFieldMetadata{
@@ -6323,8 +6450,8 @@ func (registryDeclarations) field426() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field427 constructs one generated field declaration.
-func (registryDeclarations) field427() *genregistry.ToolFieldMetadata {
+// field434 constructs one generated field declaration.
+func (registryDeclarations) field434() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
@@ -6337,8 +6464,8 @@ func (registryDeclarations) field427() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field428 constructs one generated field declaration.
-func (registryDeclarations) field428() *genregistry.ToolFieldMetadata {
+// field435 constructs one generated field declaration.
+func (registryDeclarations) field435() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
@@ -6352,8 +6479,8 @@ func (registryDeclarations) field428() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field429 constructs one generated field declaration.
-func (registryDeclarations) field429() *genregistry.ToolFieldMetadata {
+// field436 constructs one generated field declaration.
+func (registryDeclarations) field436() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -6366,8 +6493,8 @@ func (registryDeclarations) field429() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field430 constructs one generated field declaration.
-func (registryDeclarations) field430() *genregistry.ToolFieldMetadata {
+// field437 constructs one generated field declaration.
+func (registryDeclarations) field437() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -6381,8 +6508,8 @@ func (registryDeclarations) field430() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field431 constructs one generated field declaration.
-func (registryDeclarations) field431() *genregistry.ToolFieldMetadata {
+// field438 constructs one generated field declaration.
+func (registryDeclarations) field438() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "monthly: day of the month; months without that day are skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -6395,8 +6522,8 @@ func (registryDeclarations) field431() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field432 constructs one generated field declaration.
-func (registryDeclarations) field432() *genregistry.ToolFieldMetadata {
+// field439 constructs one generated field declaration.
+func (registryDeclarations) field439() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
 	return &genregistry.ToolFieldMetadata{
@@ -6409,8 +6536,8 @@ func (registryDeclarations) field432() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field433 constructs one generated field declaration.
-func (registryDeclarations) field433() *genregistry.ToolFieldMetadata {
+// field440 constructs one generated field declaration.
+func (registryDeclarations) field440() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
 	return &genregistry.ToolFieldMetadata{
@@ -6423,8 +6550,8 @@ func (registryDeclarations) field433() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field434 constructs one generated field declaration.
-func (registryDeclarations) field434() *genregistry.ToolFieldMetadata {
+// field441 constructs one generated field declaration.
+func (registryDeclarations) field441() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
 	return &genregistry.ToolFieldMetadata{
@@ -6436,8 +6563,8 @@ func (registryDeclarations) field434() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field435 constructs one generated field declaration.
-func (registryDeclarations) field435() *genregistry.ToolFieldMetadata {
+// field442 constructs one generated field declaration.
+func (registryDeclarations) field442() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
 	return &genregistry.ToolFieldMetadata{
@@ -6449,8 +6576,8 @@ func (registryDeclarations) field435() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field436 constructs one generated field declaration.
-func (registryDeclarations) field436() *genregistry.ToolFieldMetadata {
+// field443 constructs one generated field declaration.
+func (registryDeclarations) field443() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
 	return &genregistry.ToolFieldMetadata{
@@ -6462,8 +6589,8 @@ func (registryDeclarations) field436() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field437 constructs one generated field declaration.
-func (registryDeclarations) field437() *genregistry.ToolFieldMetadata {
+// field444 constructs one generated field declaration.
+func (registryDeclarations) field444() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Absolute path of the working directory"
 	return &genregistry.ToolFieldMetadata{
@@ -6475,8 +6602,8 @@ func (registryDeclarations) field437() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field438 constructs one generated field declaration.
-func (registryDeclarations) field438() *genregistry.ToolFieldMetadata {
+// field445 constructs one generated field declaration.
+func (registryDeclarations) field445() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
 	return &genregistry.ToolFieldMetadata{
@@ -6488,8 +6615,8 @@ func (registryDeclarations) field438() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field439 constructs one generated field declaration.
-func (registryDeclarations) field439() *genregistry.ToolFieldMetadata {
+// field446 constructs one generated field declaration.
+func (registryDeclarations) field446() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
 	return &genregistry.ToolFieldMetadata{
@@ -6502,8 +6629,8 @@ func (registryDeclarations) field439() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field440 constructs one generated field declaration.
-func (registryDeclarations) field440() *genregistry.ToolFieldMetadata {
+// field447 constructs one generated field declaration.
+func (registryDeclarations) field447() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -6515,8 +6642,8 @@ func (registryDeclarations) field440() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field441 constructs one generated field declaration.
-func (registryDeclarations) field441() *genregistry.ToolFieldMetadata {
+// field448 constructs one generated field declaration.
+func (registryDeclarations) field448() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --model; omit for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -6528,8 +6655,35 @@ func (registryDeclarations) field441() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field442 constructs one generated field declaration.
-func (registryDeclarations) field442() *genregistry.ToolFieldMetadata {
+// field449 constructs one generated field declaration.
+func (registryDeclarations) field449() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field450 constructs one generated field declaration.
+func (registryDeclarations) field450() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field451 constructs one generated field declaration.
+func (registryDeclarations) field451() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
 	return &genregistry.ToolFieldMetadata{
@@ -6541,8 +6695,8 @@ func (registryDeclarations) field442() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field443 constructs one generated field declaration.
-func (registryDeclarations) field443() *genregistry.ToolFieldMetadata {
+// field452 constructs one generated field declaration.
+func (registryDeclarations) field452() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
 	return &genregistry.ToolFieldMetadata{
@@ -6554,8 +6708,8 @@ func (registryDeclarations) field443() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field444 constructs one generated field declaration.
-func (registryDeclarations) field444() *genregistry.ToolFieldMetadata {
+// field453 constructs one generated field declaration.
+func (registryDeclarations) field453() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The next run times on schedule, up to 3; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -6567,8 +6721,8 @@ func (registryDeclarations) field444() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field445 constructs one generated field declaration.
-func (registryDeclarations) field445() *genregistry.ToolFieldMetadata {
+// field454 constructs one generated field declaration.
+func (registryDeclarations) field454() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The next run times on schedule, up to 3; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -6581,8 +6735,8 @@ func (registryDeclarations) field445() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field446 constructs one generated field declaration.
-func (registryDeclarations) field446() *genregistry.ToolFieldMetadata {
+// field455 constructs one generated field declaration.
+func (registryDeclarations) field455() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Stop the run after this many minutes"
 	return &genregistry.ToolFieldMetadata{
@@ -6594,8 +6748,8 @@ func (registryDeclarations) field446() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field447 constructs one generated field declaration.
-func (registryDeclarations) field447() *genregistry.ToolFieldMetadata {
+// field456 constructs one generated field declaration.
+func (registryDeclarations) field456() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
 	return &genregistry.ToolFieldMetadata{
@@ -6607,8 +6761,34 @@ func (registryDeclarations) field447() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field448 constructs one generated field declaration.
-func (registryDeclarations) field448() *genregistry.ToolFieldMetadata {
+// field457 constructs one generated field declaration.
+func (registryDeclarations) field457() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("weight")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field458 constructs one generated field declaration.
+func (registryDeclarations) field458() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why its queued run waits, while one does"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("queue_reason")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field459 constructs one generated field declaration.
+func (registryDeclarations) field459() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the job runs on schedule; false while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -6620,10 +6800,10 @@ func (registryDeclarations) field448() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field449 constructs one generated field declaration.
-func (registryDeclarations) field449() *genregistry.ToolFieldMetadata {
+// field460 constructs one generated field declaration.
+func (registryDeclarations) field460() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)"
+	registryText2 := "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("state")},
@@ -6633,8 +6813,8 @@ func (registryDeclarations) field449() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field450 constructs one generated field declaration.
-func (registryDeclarations) field450() *genregistry.ToolFieldMetadata {
+// field461 constructs one generated field declaration.
+func (registryDeclarations) field461() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the job runs next; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -6646,8 +6826,8 @@ func (registryDeclarations) field450() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field451 constructs one generated field declaration.
-func (registryDeclarations) field451() *genregistry.ToolFieldMetadata {
+// field462 constructs one generated field declaration.
+func (registryDeclarations) field462() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest run; absent when the job never ran"
 	return &genregistry.ToolFieldMetadata{
@@ -6659,8 +6839,8 @@ func (registryDeclarations) field451() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field452 constructs one generated field declaration.
-func (registryDeclarations) field452() *genregistry.ToolFieldMetadata {
+// field463 constructs one generated field declaration.
+func (registryDeclarations) field463() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -6673,8 +6853,8 @@ func (registryDeclarations) field452() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field453 constructs one generated field declaration.
-func (registryDeclarations) field453() *genregistry.ToolFieldMetadata {
+// field464 constructs one generated field declaration.
+func (registryDeclarations) field464() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
 	return &genregistry.ToolFieldMetadata{
@@ -6687,10 +6867,10 @@ func (registryDeclarations) field453() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field454 constructs one generated field declaration.
-func (registryDeclarations) field454() *genregistry.ToolFieldMetadata {
+// field465 constructs one generated field declaration.
+func (registryDeclarations) field465() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
+	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
@@ -6701,10 +6881,24 @@ func (registryDeclarations) field454() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field455 constructs one generated field declaration.
-func (registryDeclarations) field455() *genregistry.ToolFieldMetadata {
+// field466 constructs one generated field declaration.
+func (registryDeclarations) field466() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
-	registryText2 := "When the run started"
+	registryText2 := "When the run was queued; absent for a run that started at once"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("queued_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field467 constructs one generated field declaration.
+func (registryDeclarations) field467() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
@@ -6715,8 +6909,8 @@ func (registryDeclarations) field455() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field456 constructs one generated field declaration.
-func (registryDeclarations) field456() *genregistry.ToolFieldMetadata {
+// field468 constructs one generated field declaration.
+func (registryDeclarations) field468() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -6729,8 +6923,8 @@ func (registryDeclarations) field456() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field457 constructs one generated field declaration.
-func (registryDeclarations) field457() *genregistry.ToolFieldMetadata {
+// field469 constructs one generated field declaration.
+func (registryDeclarations) field469() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -6743,8 +6937,8 @@ func (registryDeclarations) field457() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field458 constructs one generated field declaration.
-func (registryDeclarations) field458() *genregistry.ToolFieldMetadata {
+// field470 constructs one generated field declaration.
+func (registryDeclarations) field470() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -6757,8 +6951,8 @@ func (registryDeclarations) field458() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field459 constructs one generated field declaration.
-func (registryDeclarations) field459() *genregistry.ToolFieldMetadata {
+// field471 constructs one generated field declaration.
+func (registryDeclarations) field471() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -6771,8 +6965,8 @@ func (registryDeclarations) field459() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field460 constructs one generated field declaration.
-func (registryDeclarations) field460() *genregistry.ToolFieldMetadata {
+// field472 constructs one generated field declaration.
+func (registryDeclarations) field472() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the job was created"
 	return &genregistry.ToolFieldMetadata{
@@ -6784,8 +6978,8 @@ func (registryDeclarations) field460() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field461 constructs one generated field declaration.
-func (registryDeclarations) field461() *genregistry.ToolFieldMetadata {
+// field473 constructs one generated field declaration.
+func (registryDeclarations) field473() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the definition of the job last changed"
 	return &genregistry.ToolFieldMetadata{
@@ -6797,8 +6991,8 @@ func (registryDeclarations) field461() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field462 constructs one generated field declaration.
-func (registryDeclarations) field462() *genregistry.ToolFieldMetadata {
+// field474 constructs one generated field declaration.
+func (registryDeclarations) field474() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
 	return &genregistry.ToolFieldMetadata{
@@ -6810,8 +7004,8 @@ func (registryDeclarations) field462() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field463 constructs one generated field declaration.
-func (registryDeclarations) field463() *genregistry.ToolFieldMetadata {
+// field475 constructs one generated field declaration.
+func (registryDeclarations) field475() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
 	return &genregistry.ToolFieldMetadata{
@@ -6823,50 +7017,29 @@ func (registryDeclarations) field463() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata464 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata464() *genregistry.ToolTypeMetadata {
-	registryText1 := "UpdateJobPayload"
+// metadata476 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata476() *genregistry.ToolTypeMetadata {
+	registryText1 := "ResumeJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does\",\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field465(),
-			declarations.field466(),
-			declarations.field467(),
-			declarations.field468(),
-			declarations.field469(),
-			declarations.field470(),
-			declarations.field471(),
-			declarations.field472(),
-			declarations.field473(),
-			declarations.field474(),
-			declarations.field475(),
-			declarations.field476(),
 			declarations.field477(),
 			declarations.field478(),
-			declarations.field479(),
-			declarations.field480(),
-			declarations.field481(),
-			declarations.field482(),
-			declarations.field483(),
-			declarations.field484(),
-			declarations.field485(),
-			declarations.field486(),
-			declarations.field487(),
 		},
 	}
 }
 
-// field465 constructs one generated field declaration.
-func (registryDeclarations) field465() *genregistry.ToolFieldMetadata {
+// field477 constructs one generated field declaration.
+func (registryDeclarations) field477() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field466 constructs one generated field declaration.
-func (registryDeclarations) field466() *genregistry.ToolFieldMetadata {
+// field478 constructs one generated field declaration.
+func (registryDeclarations) field478() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -6878,8 +7051,707 @@ func (registryDeclarations) field466() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field467 constructs one generated field declaration.
-func (registryDeclarations) field467() *genregistry.ToolFieldMetadata {
+// schema479 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema479() *genregistry.ToolSchema {
+	registryText1 := "Run a job now, e.g. to test it after creating it. The run waits for slots of the groups of the job unless force is given. It returns when the run is queued or starts; follow it with get_job and read the output with get_log"
+	return &genregistry.ToolSchema{
+		Name:                   "acron.run_job",
+		Description:            &registryText1,
+		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"force\":{\"default\":false,\"description\":\"Start at once, even if the groups of the job have no free slots\",\"type\":\"boolean\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"force\":{\"default\":false,\"description\":\"Start at once, even if the groups of the job have no free slots\",\"type\":\"boolean\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ResultSchema:           []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"type\":\"object\"}"),
+		ConsumerContract: &genregistry.ConsumerContract{
+			Kind:  "service",
+			Title: "Run Job",
+			Search: &genregistry.ToolSearchDocument{
+				Length: 53,
+				Terms:  map[string]int{"a": 1, "acron": 1, "after": 1, "and": 1, "creating": 1, "e": 1, "follow": 1, "for": 1, "force": 1, "g": 1, "get": 2, "given": 1, "groups": 1, "is": 2, "it": 4, "job": 5, "log": 1, "now": 1, "of": 2, "or": 1, "output": 1, "queued": 1, "read": 1, "returns": 1, "run": 5, "slots": 1, "starts": 1, "test": 1, "the": 5, "to": 1, "unless": 1, "waits": 1, "when": 1, "with": 2},
+			},
+			RequiresUI: false,
+			TextOnly: &genregistry.TextOnlyToolContract{
+				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"force\":{\"default\":false,\"description\":\"Start at once, even if the groups of the job have no free slots\",\"type\":\"boolean\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Description:     "Run a job now, e.g. to test it after creating it. The run waits for slots of the groups of the job unless force is given. It returns when the run is queued or starts; follow it with get_job and read the output with get_log",
+				Search: &genregistry.ToolSearchDocument{
+					Length: 53,
+					Terms:  map[string]int{"a": 1, "acron": 1, "after": 1, "and": 1, "creating": 1, "e": 1, "follow": 1, "for": 1, "force": 1, "g": 1, "get": 2, "given": 1, "groups": 1, "is": 2, "it": 4, "job": 5, "log": 1, "now": 1, "of": 2, "or": 1, "output": 1, "queued": 1, "read": 1, "returns": 1, "run": 5, "slots": 1, "starts": 1, "test": 1, "the": 5, "to": 1, "unless": 1, "waits": 1, "when": 1, "with": 2},
+				},
+				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"force\":{\"default\":false,\"description\":\"Start at once, even if the groups of the job have no free slots\",\"type\":\"boolean\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Payload:       declarations.metadata495(),
+			},
+			Payload: declarations.metadata480(),
+			Result:  declarations.metadata484(),
+		},
+	}
+}
+
+// metadata480 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata480() *genregistry.ToolTypeMetadata {
+	registryText1 := "RunJobPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"force\":{\"default\":false,\"description\":\"Start at once, even if the groups of the job have no free slots\",\"type\":\"boolean\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field481(),
+			declarations.field482(),
+			declarations.field483(),
+		},
+	}
+}
+
+// field481 constructs one generated field declaration.
+func (registryDeclarations) field481() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field482 constructs one generated field declaration.
+func (registryDeclarations) field482() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Job name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field483 constructs one generated field declaration.
+func (registryDeclarations) field483() *genregistry.ToolFieldMetadata {
+	registryText1 := "boolean"
+	registryText2 := "Start at once, even if the groups of the job have no free slots"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("force")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata484 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata484() *genregistry.ToolTypeMetadata {
+	registryText1 := "RunJobResult"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field485(),
+			declarations.field486(),
+			declarations.field487(),
+			declarations.field488(),
+			declarations.field489(),
+			declarations.field490(),
+			declarations.field491(),
+			declarations.field492(),
+			declarations.field493(),
+			declarations.field494(),
+		},
+	}
+}
+
+// field485 constructs one generated field declaration.
+func (registryDeclarations) field485() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field486 constructs one generated field declaration.
+func (registryDeclarations) field486() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Run ID"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("id")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field487 constructs one generated field declaration.
+func (registryDeclarations) field487() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field488 constructs one generated field declaration.
+func (registryDeclarations) field488() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("status")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field489 constructs one generated field declaration.
+func (registryDeclarations) field489() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run was queued; absent for a run that started at once"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("queued_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field490 constructs one generated field declaration.
+func (registryDeclarations) field490() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run started, or for a queued run when it was queued"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field491 constructs one generated field declaration.
+func (registryDeclarations) field491() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run finished; absent while it is running"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field492 constructs one generated field declaration.
+func (registryDeclarations) field492() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "How long the run took, or has taken so far, in seconds"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field493 constructs one generated field declaration.
+func (registryDeclarations) field493() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Exit code of the process; absent when it did not run"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field494 constructs one generated field declaration.
+func (registryDeclarations) field494() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why the run failed or was skipped"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("error")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata495 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata495() *genregistry.ToolTypeMetadata {
+	registryText1 := "RunJobPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"force\":{\"default\":false,\"description\":\"Start at once, even if the groups of the job have no free slots\",\"type\":\"boolean\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field496(),
+			declarations.field497(),
+			declarations.field498(),
+		},
+	}
+}
+
+// field496 constructs one generated field declaration.
+func (registryDeclarations) field496() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field497 constructs one generated field declaration.
+func (registryDeclarations) field497() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Job name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field498 constructs one generated field declaration.
+func (registryDeclarations) field498() *genregistry.ToolFieldMetadata {
+	registryText1 := "boolean"
+	registryText2 := "Start at once, even if the groups of the job have no free slots"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("force")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// schema499 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema499() *genregistry.ToolSchema {
+	registryText1 := "Change a group of jobs, such as its number of slots"
+	return &genregistry.ToolSchema{
+		Name:                   "acron.update_group",
+		Description:            &registryText1,
+		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"version\":{\"description\":\"The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"version\":{\"description\":\"The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ResultSchema:           []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"in_use\":{\"description\":\"Slots taken by the runs running now\",\"format\":\"int64\",\"type\":\"integer\"},\"jobs\":{\"description\":\"Names of the jobs in the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the group; it changes whenever its file changes\",\"type\":\"string\"},\"waiting\":{\"description\":\"Names of the jobs whose run waits in the queue, in the order they wait\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\",\"max_concurrent\",\"in_use\",\"jobs\",\"waiting\",\"version\"],\"type\":\"object\"}"),
+		ConsumerContract: &genregistry.ConsumerContract{
+			Kind:  "service",
+			Title: "Update Group",
+			Search: &genregistry.ToolSearchDocument{
+				Length: 16,
+				Terms:  map[string]int{"a": 1, "acron": 1, "as": 1, "change": 1, "group": 3, "its": 1, "jobs": 1, "number": 1, "of": 2, "slots": 1, "such": 1, "update": 2},
+			},
+			RequiresUI: false,
+			TextOnly: &genregistry.TextOnlyToolContract{
+				ExecutionSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"version\":{\"description\":\"The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Description:     "Change a group of jobs, such as its number of slots",
+				Search: &genregistry.ToolSearchDocument{
+					Length: 16,
+					Terms:  map[string]int{"a": 1, "acron": 1, "as": 1, "change": 1, "group": 3, "its": 1, "jobs": 1, "number": 1, "of": 2, "slots": 1, "such": 1, "update": 2},
+				},
+				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"version\":{\"description\":\"The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Payload:       declarations.metadata517(),
+			},
+			Payload: declarations.metadata500(),
+			Result:  declarations.metadata506(),
+		},
+	}
+}
+
+// metadata500 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata500() *genregistry.ToolTypeMetadata {
+	registryText1 := "UpdateGroupPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"version\":{\"description\":\"The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field501(),
+			declarations.field502(),
+			declarations.field503(),
+			declarations.field504(),
+			declarations.field505(),
+		},
+	}
+}
+
+// field501 constructs one generated field declaration.
+func (registryDeclarations) field501() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field502 constructs one generated field declaration.
+func (registryDeclarations) field502() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Group name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field503 constructs one generated field declaration.
+func (registryDeclarations) field503() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("version")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field504 constructs one generated field declaration.
+func (registryDeclarations) field504() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What the jobs of the group share"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("description")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field505 constructs one generated field declaration.
+func (registryDeclarations) field505() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots of the group: the runs of its jobs that run at a time take at most this many"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("max_concurrent")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata506 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata506() *genregistry.ToolTypeMetadata {
+	registryText1 := "UpdateGroupResult"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"in_use\":{\"description\":\"Slots taken by the runs running now\",\"format\":\"int64\",\"type\":\"integer\"},\"jobs\":{\"description\":\"Names of the jobs in the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the group; it changes whenever its file changes\",\"type\":\"string\"},\"waiting\":{\"description\":\"Names of the jobs whose run waits in the queue, in the order they wait\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\",\"max_concurrent\",\"in_use\",\"jobs\",\"waiting\",\"version\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field507(),
+			declarations.field508(),
+			declarations.field509(),
+			declarations.field510(),
+			declarations.field511(),
+			declarations.field512(),
+			declarations.field513(),
+			declarations.field514(),
+			declarations.field515(),
+			declarations.field516(),
+		},
+	}
+}
+
+// field507 constructs one generated field declaration.
+func (registryDeclarations) field507() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field508 constructs one generated field declaration.
+func (registryDeclarations) field508() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Group name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field509 constructs one generated field declaration.
+func (registryDeclarations) field509() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What the jobs of the group share, such as a server"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("description")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field510 constructs one generated field declaration.
+func (registryDeclarations) field510() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots of the group: the runs of its jobs that run at a time take at most this many"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("max_concurrent")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field511 constructs one generated field declaration.
+func (registryDeclarations) field511() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Slots taken by the runs running now"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("in_use")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field512 constructs one generated field declaration.
+func (registryDeclarations) field512() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Names of the jobs in the group"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field513 constructs one generated field declaration.
+func (registryDeclarations) field513() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Names of the jobs in the group"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field514 constructs one generated field declaration.
+func (registryDeclarations) field514() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Names of the jobs whose run waits in the queue, in the order they wait"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("waiting")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field515 constructs one generated field declaration.
+func (registryDeclarations) field515() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Names of the jobs whose run waits in the queue, in the order they wait"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("waiting")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field516 constructs one generated field declaration.
+func (registryDeclarations) field516() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Version of the definition of the group; it changes whenever its file changes"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("version")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata517 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata517() *genregistry.ToolTypeMetadata {
+	registryText1 := "UpdateGroupPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"description\":{\"description\":\"What the jobs of the group share\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"version\":{\"description\":\"The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field518(),
+			declarations.field519(),
+			declarations.field520(),
+			declarations.field521(),
+			declarations.field522(),
+		},
+	}
+}
+
+// field518 constructs one generated field declaration.
+func (registryDeclarations) field518() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field519 constructs one generated field declaration.
+func (registryDeclarations) field519() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Group name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field520 constructs one generated field declaration.
+func (registryDeclarations) field520() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("version")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field521 constructs one generated field declaration.
+func (registryDeclarations) field521() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What the jobs of the group share"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("description")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field522 constructs one generated field declaration.
+func (registryDeclarations) field522() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots of the group: the runs of its jobs that run at a time take at most this many"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("max_concurrent")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// schema523 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema523() *genregistry.ToolSchema {
+	registryText1 := "Change some fields of a job, such as its schedule or prompt; the fields left out stay as they are"
+	return &genregistry.ToolSchema{
+		Name:                   "acron.update_job",
+		Description:            &registryText1,
+		PayloadSchema:          []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ExecutionPayloadSchema: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		ResultSchema:           []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
+		ConsumerContract: &genregistry.ConsumerContract{
+			Kind:  "service",
+			Title: "Update Job",
+			Search: &genregistry.ToolSearchDocument{
+				Length: 25,
+				Terms:  map[string]int{"a": 1, "acron": 1, "are": 1, "as": 2, "change": 1, "fields": 2, "its": 1, "job": 3, "left": 1, "of": 1, "or": 1, "out": 1, "prompt": 1, "schedule": 1, "some": 1, "stay": 1, "such": 1, "the": 1, "they": 1, "update": 2},
+			},
+			RequiresUI: false,
+			TextOnly: &genregistry.TextOnlyToolContract{
+				ExecutionSchema: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Description:     "Change some fields of a job, such as its schedule or prompt; the fields left out stay as they are",
+				Search: &genregistry.ToolSearchDocument{
+					Length: 25,
+					Terms:  map[string]int{"a": 1, "acron": 1, "are": 1, "as": 2, "change": 1, "fields": 2, "its": 1, "job": 3, "left": 1, "of": 1, "or": 1, "out": 1, "prompt": 1, "schedule": 1, "some": 1, "stay": 1, "such": 1, "the": 1, "they": 1, "update": 2},
+				},
+				PayloadSchema: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+				Payload:       declarations.metadata600(),
+			},
+			Payload: declarations.metadata524(),
+			Result:  declarations.metadata551(),
+		},
+	}
+}
+
+// metadata524 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata524() *genregistry.ToolTypeMetadata {
+	registryText1 := "UpdateJobPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field525(),
+			declarations.field526(),
+			declarations.field527(),
+			declarations.field528(),
+			declarations.field529(),
+			declarations.field530(),
+			declarations.field531(),
+			declarations.field532(),
+			declarations.field533(),
+			declarations.field534(),
+			declarations.field535(),
+			declarations.field536(),
+			declarations.field537(),
+			declarations.field538(),
+			declarations.field539(),
+			declarations.field540(),
+			declarations.field541(),
+			declarations.field542(),
+			declarations.field543(),
+			declarations.field544(),
+			declarations.field545(),
+			declarations.field546(),
+			declarations.field547(),
+			declarations.field548(),
+			declarations.field549(),
+			declarations.field550(),
+		},
+	}
+}
+
+// field525 constructs one generated field declaration.
+func (registryDeclarations) field525() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field526 constructs one generated field declaration.
+func (registryDeclarations) field526() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Job name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field527 constructs one generated field declaration.
+func (registryDeclarations) field527() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)"
 	return &genregistry.ToolFieldMetadata{
@@ -6891,8 +7763,8 @@ func (registryDeclarations) field467() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field468 constructs one generated field declaration.
-func (registryDeclarations) field468() *genregistry.ToolFieldMetadata {
+// field528 constructs one generated field declaration.
+func (registryDeclarations) field528() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What the job does"
 	return &genregistry.ToolFieldMetadata{
@@ -6904,8 +7776,8 @@ func (registryDeclarations) field468() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field469 constructs one generated field declaration.
-func (registryDeclarations) field469() *genregistry.ToolFieldMetadata {
+// field529 constructs one generated field declaration.
+func (registryDeclarations) field529() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
 	return &genregistry.ToolFieldMetadata{
@@ -6917,8 +7789,8 @@ func (registryDeclarations) field469() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field470 constructs one generated field declaration.
-func (registryDeclarations) field470() *genregistry.ToolFieldMetadata {
+// field530 constructs one generated field declaration.
+func (registryDeclarations) field530() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
 	return &genregistry.ToolFieldMetadata{
@@ -6931,8 +7803,8 @@ func (registryDeclarations) field470() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field471 constructs one generated field declaration.
-func (registryDeclarations) field471() *genregistry.ToolFieldMetadata {
+// field531 constructs one generated field declaration.
+func (registryDeclarations) field531() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
 	return &genregistry.ToolFieldMetadata{
@@ -6945,8 +7817,8 @@ func (registryDeclarations) field471() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field472 constructs one generated field declaration.
-func (registryDeclarations) field472() *genregistry.ToolFieldMetadata {
+// field532 constructs one generated field declaration.
+func (registryDeclarations) field532() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
@@ -6959,8 +7831,8 @@ func (registryDeclarations) field472() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field473 constructs one generated field declaration.
-func (registryDeclarations) field473() *genregistry.ToolFieldMetadata {
+// field533 constructs one generated field declaration.
+func (registryDeclarations) field533() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
@@ -6974,8 +7846,8 @@ func (registryDeclarations) field473() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field474 constructs one generated field declaration.
-func (registryDeclarations) field474() *genregistry.ToolFieldMetadata {
+// field534 constructs one generated field declaration.
+func (registryDeclarations) field534() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -6988,8 +7860,8 @@ func (registryDeclarations) field474() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field475 constructs one generated field declaration.
-func (registryDeclarations) field475() *genregistry.ToolFieldMetadata {
+// field535 constructs one generated field declaration.
+func (registryDeclarations) field535() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -7003,8 +7875,8 @@ func (registryDeclarations) field475() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field476 constructs one generated field declaration.
-func (registryDeclarations) field476() *genregistry.ToolFieldMetadata {
+// field536 constructs one generated field declaration.
+func (registryDeclarations) field536() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "monthly: day of the month; months without that day are skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -7017,8 +7889,8 @@ func (registryDeclarations) field476() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field477 constructs one generated field declaration.
-func (registryDeclarations) field477() *genregistry.ToolFieldMetadata {
+// field537 constructs one generated field declaration.
+func (registryDeclarations) field537() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
 	return &genregistry.ToolFieldMetadata{
@@ -7031,8 +7903,8 @@ func (registryDeclarations) field477() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field478 constructs one generated field declaration.
-func (registryDeclarations) field478() *genregistry.ToolFieldMetadata {
+// field538 constructs one generated field declaration.
+func (registryDeclarations) field538() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
 	return &genregistry.ToolFieldMetadata{
@@ -7045,8 +7917,8 @@ func (registryDeclarations) field478() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field479 constructs one generated field declaration.
-func (registryDeclarations) field479() *genregistry.ToolFieldMetadata {
+// field539 constructs one generated field declaration.
+func (registryDeclarations) field539() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
 	return &genregistry.ToolFieldMetadata{
@@ -7058,8 +7930,8 @@ func (registryDeclarations) field479() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field480 constructs one generated field declaration.
-func (registryDeclarations) field480() *genregistry.ToolFieldMetadata {
+// field540 constructs one generated field declaration.
+func (registryDeclarations) field540() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
 	return &genregistry.ToolFieldMetadata{
@@ -7071,8 +7943,8 @@ func (registryDeclarations) field480() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field481 constructs one generated field declaration.
-func (registryDeclarations) field481() *genregistry.ToolFieldMetadata {
+// field541 constructs one generated field declaration.
+func (registryDeclarations) field541() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Absolute path of the working directory"
 	return &genregistry.ToolFieldMetadata{
@@ -7084,8 +7956,8 @@ func (registryDeclarations) field481() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field482 constructs one generated field declaration.
-func (registryDeclarations) field482() *genregistry.ToolFieldMetadata {
+// field542 constructs one generated field declaration.
+func (registryDeclarations) field542() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -7097,8 +7969,8 @@ func (registryDeclarations) field482() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field483 constructs one generated field declaration.
-func (registryDeclarations) field483() *genregistry.ToolFieldMetadata {
+// field543 constructs one generated field declaration.
+func (registryDeclarations) field543() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -7111,8 +7983,8 @@ func (registryDeclarations) field483() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field484 constructs one generated field declaration.
-func (registryDeclarations) field484() *genregistry.ToolFieldMetadata {
+// field544 constructs one generated field declaration.
+func (registryDeclarations) field544() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear"
 	return &genregistry.ToolFieldMetadata{
@@ -7124,8 +7996,8 @@ func (registryDeclarations) field484() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field485 constructs one generated field declaration.
-func (registryDeclarations) field485() *genregistry.ToolFieldMetadata {
+// field545 constructs one generated field declaration.
+func (registryDeclarations) field545() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --model; omit for the default; empty to clear"
 	return &genregistry.ToolFieldMetadata{
@@ -7137,8 +8009,8 @@ func (registryDeclarations) field485() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field486 constructs one generated field declaration.
-func (registryDeclarations) field486() *genregistry.ToolFieldMetadata {
+// field546 constructs one generated field declaration.
+func (registryDeclarations) field546() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Stop the run after this many minutes"
 	return &genregistry.ToolFieldMetadata{
@@ -7150,13 +8022,1137 @@ func (registryDeclarations) field486() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field487 constructs one generated field declaration.
-func (registryDeclarations) field487() *genregistry.ToolFieldMetadata {
+// field547 constructs one generated field declaration.
+func (registryDeclarations) field547() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("catch_up")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field548 constructs one generated field declaration.
+func (registryDeclarations) field548() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field549 constructs one generated field declaration.
+func (registryDeclarations) field549() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field550 constructs one generated field declaration.
+func (registryDeclarations) field550() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("weight")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata551 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata551() *genregistry.ToolTypeMetadata {
+	registryText1 := "UpdateJobResult"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual\",\"enum\":[\"schedule\",\"catchup\",\"manual\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run; absent when the job never ran\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)\",\"enum\":[\"failing\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field552(),
+			declarations.field553(),
+			declarations.field554(),
+			declarations.field555(),
+			declarations.field556(),
+			declarations.field557(),
+			declarations.field558(),
+			declarations.field559(),
+			declarations.field560(),
+			declarations.field561(),
+			declarations.field562(),
+			declarations.field563(),
+			declarations.field564(),
+			declarations.field565(),
+			declarations.field566(),
+			declarations.field567(),
+			declarations.field568(),
+			declarations.field569(),
+			declarations.field570(),
+			declarations.field571(),
+			declarations.field572(),
+			declarations.field573(),
+			declarations.field574(),
+			declarations.field575(),
+			declarations.field576(),
+			declarations.field577(),
+			declarations.field578(),
+			declarations.field579(),
+			declarations.field580(),
+			declarations.field581(),
+			declarations.field582(),
+			declarations.field583(),
+			declarations.field584(),
+			declarations.field585(),
+			declarations.field586(),
+			declarations.field587(),
+			declarations.field588(),
+			declarations.field589(),
+			declarations.field590(),
+			declarations.field591(),
+			declarations.field592(),
+			declarations.field593(),
+			declarations.field594(),
+			declarations.field595(),
+			declarations.field596(),
+			declarations.field597(),
+			declarations.field598(),
+			declarations.field599(),
+		},
+	}
+}
+
+// field552 constructs one generated field declaration.
+func (registryDeclarations) field552() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field553 constructs one generated field declaration.
+func (registryDeclarations) field553() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Unique job name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field554 constructs one generated field declaration.
+func (registryDeclarations) field554() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What the job does, shown in the dashboard"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("description")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field555 constructs one generated field declaration.
+func (registryDeclarations) field555() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field556 constructs one generated field declaration.
+func (registryDeclarations) field556() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("type")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field557 constructs one generated field declaration.
+func (registryDeclarations) field557() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("interval")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field558 constructs one generated field declaration.
+func (registryDeclarations) field558() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field559 constructs one generated field declaration.
+func (registryDeclarations) field559() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field560 constructs one generated field declaration.
+func (registryDeclarations) field560() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "weekly: days of the week"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("days")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field561 constructs one generated field declaration.
+func (registryDeclarations) field561() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "weekly: days of the week"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("days")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field562 constructs one generated field declaration.
+func (registryDeclarations) field562() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "monthly: day of the month; months without that day are skipped"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("day")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field563 constructs one generated field declaration.
+func (registryDeclarations) field563() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("expr")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field564 constructs one generated field declaration.
+func (registryDeclarations) field564() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("timezone")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field565 constructs one generated field declaration.
+func (registryDeclarations) field565() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("kind")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field566 constructs one generated field declaration.
+func (registryDeclarations) field566() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("prompt")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field567 constructs one generated field declaration.
+func (registryDeclarations) field567() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("command")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field568 constructs one generated field declaration.
+func (registryDeclarations) field568() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Absolute path of the working directory"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("workdir")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field569 constructs one generated field declaration.
+func (registryDeclarations) field569() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field570 constructs one generated field declaration.
+func (registryDeclarations) field570() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field571 constructs one generated field declaration.
+func (registryDeclarations) field571() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("permission_mode")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field572 constructs one generated field declaration.
+func (registryDeclarations) field572() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: claude --model; omit for the default"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("model")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field573 constructs one generated field declaration.
+func (registryDeclarations) field573() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field574 constructs one generated field declaration.
+func (registryDeclarations) field574() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field575 constructs one generated field declaration.
+func (registryDeclarations) field575() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule_text")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field576 constructs one generated field declaration.
+func (registryDeclarations) field576() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule_source")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field577 constructs one generated field declaration.
+func (registryDeclarations) field577() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "The next run times on schedule, up to 3; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field578 constructs one generated field declaration.
+func (registryDeclarations) field578() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The next run times on schedule, up to 3; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("next_runs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field579 constructs one generated field declaration.
+func (registryDeclarations) field579() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Stop the run after this many minutes"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("timeout_minutes")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field580 constructs one generated field declaration.
+func (registryDeclarations) field580() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("catch_up")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field581 constructs one generated field declaration.
+func (registryDeclarations) field581() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("weight")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field582 constructs one generated field declaration.
+func (registryDeclarations) field582() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why its queued run waits, while one does"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("queue_reason")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field583 constructs one generated field declaration.
+func (registryDeclarations) field583() *genregistry.ToolFieldMetadata {
+	registryText1 := "boolean"
+	registryText2 := "Whether the job runs on schedule; false while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("enabled")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field584 constructs one generated field declaration.
+func (registryDeclarations) field584() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("state")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field585 constructs one generated field declaration.
+func (registryDeclarations) field585() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the job runs next; absent while paused"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("next_run_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field586 constructs one generated field declaration.
+func (registryDeclarations) field586() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "The latest run; absent when the job never ran"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field587 constructs one generated field declaration.
+func (registryDeclarations) field587() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Run ID"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("id")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field588 constructs one generated field declaration.
+func (registryDeclarations) field588() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("trigger")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field589 constructs one generated field declaration.
+func (registryDeclarations) field589() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("status")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field590 constructs one generated field declaration.
+func (registryDeclarations) field590() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run was queued; absent for a run that started at once"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("queued_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field591 constructs one generated field declaration.
+func (registryDeclarations) field591() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run started, or for a queued run when it was queued"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("started_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field592 constructs one generated field declaration.
+func (registryDeclarations) field592() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the run finished; absent while it is running"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("finished_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field593 constructs one generated field declaration.
+func (registryDeclarations) field593() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "How long the run took, or has taken so far, in seconds"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("duration_sec")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field594 constructs one generated field declaration.
+func (registryDeclarations) field594() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Exit code of the process; absent when it did not run"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("exit_code")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field595 constructs one generated field declaration.
+func (registryDeclarations) field595() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why the run failed or was skipped"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("last_run")},
+			{Segment: genregistry.NewToolFieldSegmentField("error")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field596 constructs one generated field declaration.
+func (registryDeclarations) field596() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the job was created"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("created_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field597 constructs one generated field declaration.
+func (registryDeclarations) field597() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "When the definition of the job last changed"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("updated_at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field598 constructs one generated field declaration.
+func (registryDeclarations) field598() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("version")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field599 constructs one generated field declaration.
+func (registryDeclarations) field599() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("file_error")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// metadata600 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata600() *genregistry.ToolTypeMetadata {
+	registryText1 := "UpdateJobPayload"
+	return &genregistry.ToolTypeMetadata{
+		Name:                     &registryText1,
+		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\"],\"example\":\"weekdays\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"description\":{\"description\":\"What the job does\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
+		Fields: []*genregistry.ToolFieldMetadata{
+			declarations.field601(),
+			declarations.field602(),
+			declarations.field603(),
+			declarations.field604(),
+			declarations.field605(),
+			declarations.field606(),
+			declarations.field607(),
+			declarations.field608(),
+			declarations.field609(),
+			declarations.field610(),
+			declarations.field611(),
+			declarations.field612(),
+			declarations.field613(),
+			declarations.field614(),
+			declarations.field615(),
+			declarations.field616(),
+			declarations.field617(),
+			declarations.field618(),
+			declarations.field619(),
+			declarations.field620(),
+			declarations.field621(),
+			declarations.field622(),
+			declarations.field623(),
+			declarations.field624(),
+			declarations.field625(),
+			declarations.field626(),
+		},
+	}
+}
+
+// field601 constructs one generated field declaration.
+func (registryDeclarations) field601() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	return &genregistry.ToolFieldMetadata{
+		JSONType: &registryText1,
+	}
+}
+
+// field602 constructs one generated field declaration.
+func (registryDeclarations) field602() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Job name"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("name")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field603 constructs one generated field declaration.
+func (registryDeclarations) field603() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("version")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field604 constructs one generated field declaration.
+func (registryDeclarations) field604() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What the job does"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("description")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field605 constructs one generated field declaration.
+func (registryDeclarations) field605() *genregistry.ToolFieldMetadata {
+	registryText1 := "object"
+	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field606 constructs one generated field declaration.
+func (registryDeclarations) field606() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("type")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field607 constructs one generated field declaration.
+func (registryDeclarations) field607() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("interval")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field608 constructs one generated field declaration.
+func (registryDeclarations) field608() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field609 constructs one generated field declaration.
+func (registryDeclarations) field609() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field610 constructs one generated field declaration.
+func (registryDeclarations) field610() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "weekly: days of the week"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("days")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field611 constructs one generated field declaration.
+func (registryDeclarations) field611() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "weekly: days of the week"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("days")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field612 constructs one generated field declaration.
+func (registryDeclarations) field612() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "monthly: day of the month; months without that day are skipped"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("day")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field613 constructs one generated field declaration.
+func (registryDeclarations) field613() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("expr")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field614 constructs one generated field declaration.
+func (registryDeclarations) field614() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("timezone")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field615 constructs one generated field declaration.
+func (registryDeclarations) field615() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("prompt")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field616 constructs one generated field declaration.
+func (registryDeclarations) field616() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("command")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field617 constructs one generated field declaration.
+func (registryDeclarations) field617() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Absolute path of the working directory"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("workdir")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field618 constructs one generated field declaration.
+func (registryDeclarations) field618() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field619 constructs one generated field declaration.
+func (registryDeclarations) field619() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field620 constructs one generated field declaration.
+func (registryDeclarations) field620() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("permission_mode")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field621 constructs one generated field declaration.
+func (registryDeclarations) field621() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "kind=prompt: claude --model; omit for the default; empty to clear"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("model")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field622 constructs one generated field declaration.
+func (registryDeclarations) field622() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Stop the run after this many minutes"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("timeout_minutes")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field623 constructs one generated field declaration.
+func (registryDeclarations) field623() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("catch_up")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field624 constructs one generated field declaration.
+func (registryDeclarations) field624() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field625 constructs one generated field declaration.
+func (registryDeclarations) field625() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field626 constructs one generated field declaration.
+func (registryDeclarations) field626() *genregistry.ToolFieldMetadata {
+	registryText1 := "integer"
+	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("weight")},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,

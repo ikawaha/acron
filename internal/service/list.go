@@ -24,7 +24,7 @@ func WithMCP(ctx context.Context) context.Context { return context.WithValue(ctx
 func fromMCP(ctx context.Context) bool { v, _ := ctx.Value(mcpKey{}).(bool); return v }
 
 // stateRank is the order of sort=state: the states that need attention first.
-var stateRank = map[string]int{stateFailing: 0, stateRunning: 1, stateOK: 2, stateIdle: 3, statePaused: 4, stateDone: 5}
+var stateRank = map[string]int{stateFailing: 0, stateRunning: 1, stateQueued: 2, stateOK: 3, stateIdle: 4, statePaused: 5, stateDone: 6}
 
 // List lists jobs with their state, next run and latest run, sorted and in pages.
 //
@@ -43,7 +43,7 @@ func (s *Service) List(ctx context.Context, p *genjobs.ListPayload) (*genjobs.Jo
 	}
 	for _, e := range ferrs {
 		res.FileErrors = append(res.FileErrors, &genjobs.FileError{
-			Name: e.Name, File: s.catalog.Path(e.Name), Error: e.Error, At: formatTime(e.At),
+			Name: e.Name, File: s.catalog.ErrorPath(e.Name), Error: e.Error, At: formatTime(e.At),
 		})
 	}
 
@@ -94,6 +94,8 @@ func countStates(jobs []*genjobs.Job) *genjobs.StateCounts {
 		switch j.State {
 		case stateFailing:
 			c.Failing++
+		case stateQueued:
+			c.Queued++
 		case stateRunning:
 			c.Running++
 		case stateOK:

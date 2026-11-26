@@ -25,14 +25,22 @@ func NewMCPExecutor(caller mcpruntime.Caller) runtime.ToolCallExecutor {
 		switch call.Name {
 		case genacron.CancelJob:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "cancel_job", genacron.SpecCancelJob())
+		case genacron.CreateGroup:
+			return runtime.ExecuteMCPTool(ctx, caller, call, "create_group", genacron.SpecCreateGroup())
 		case genacron.CreateJob:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "create_job", genacron.SpecCreateJob())
+		case genacron.DeleteGroup:
+			return runtime.ExecuteMCPTool(ctx, caller, call, "delete_group", genacron.SpecDeleteGroup())
 		case genacron.DeleteJob:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "delete_job", genacron.SpecDeleteJob())
+		case genacron.GetGroup:
+			return runtime.ExecuteMCPTool(ctx, caller, call, "get_group", genacron.SpecGetGroup())
 		case genacron.GetJob:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "get_job", genacron.SpecGetJob())
 		case genacron.GetLog:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "get_log", genacron.SpecGetLog())
+		case genacron.ListGroups:
+			return runtime.ExecuteMCPTool(ctx, caller, call, "list_groups", genacron.SpecListGroups())
 		case genacron.ListJobs:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "list_jobs", genacron.SpecListJobs())
 		case genacron.PauseJob:
@@ -41,6 +49,8 @@ func NewMCPExecutor(caller mcpruntime.Caller) runtime.ToolCallExecutor {
 			return runtime.ExecuteMCPTool(ctx, caller, call, "resume_job", genacron.SpecResumeJob())
 		case genacron.RunJob:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "run_job", genacron.SpecRunJob())
+		case genacron.UpdateGroup:
+			return runtime.ExecuteMCPTool(ctx, caller, call, "update_group", genacron.SpecUpdateGroup())
 		case genacron.UpdateJob:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "update_job", genacron.SpecUpdateJob())
 		default:

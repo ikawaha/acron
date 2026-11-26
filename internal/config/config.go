@@ -65,6 +65,9 @@ func (c *Config) DBPath() string { return filepath.Join(c.Home, "acron.db") }
 // JobsDir is the directory of the job files, one YAML file per job.
 func (c *Config) JobsDir() string { return filepath.Join(c.Home, "jobs") }
 
+// GroupsDir is the directory of the group files, one YAML file per group.
+func (c *Config) GroupsDir() string { return filepath.Join(c.Home, "groups") }
+
 // LogDir is the directory holding the output of each run.
 func (c *Config) LogDir() string { return filepath.Join(c.Home, "logs") }
 
@@ -76,7 +79,7 @@ func (c *Config) BaseURL() string { return "http://" + c.Addr }
 
 // EnsureDirs creates the data directories.
 func (c *Config) EnsureDirs() error {
-	for _, d := range []string{c.Home, c.JobsDir(), c.LogDir()} {
+	for _, d := range []string{c.Home, c.JobsDir(), c.GroupsDir(), c.LogDir()} {
 		if err := os.MkdirAll(d, 0o700); err != nil {
 			return err
 		}

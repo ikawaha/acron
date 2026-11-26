@@ -65,8 +65,8 @@ func DecodeListRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.De
 		}
 		state = qp["state"]
 		for _, e := range state {
-			if !(e == "failing" || e == "running" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-				err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "running", "ok", "idle", "paused", "done"}))
+			if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
 			}
 		}
 		{
@@ -603,17 +603,28 @@ func DecodeRunRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Dec
 	return func(r *http.Request) (*jobs.RunPayload, error) {
 		var payload *jobs.RunPayload
 		var (
-			name string
-			err  error
+			name  string
+			force bool
+			err   error
 
 			params = mux.Vars(r)
 		)
 		name = params["name"]
 		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		{
+			forceRaw := r.URL.Query().Get("force")
+			if forceRaw != "" {
+				v, err2 := strconv.ParseBool(forceRaw)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("force", forceRaw, "boolean"))
+				}
+				force = v
+			}
+		}
 		if err != nil {
 			return payload, err
 		}
-		payload = NewRunPayload(name)
+		payload = NewRunPayload(name, force)
 
 		return payload, nil
 	}
@@ -828,6 +839,320 @@ func EncodeLogError(encoder func(context.Context, http.ResponseWriter) goahttp.E
 	}
 }
 
+// EncodeListGroupsResponse returns an encoder for responses returned by the
+// jobs list_groups endpoint.
+func EncodeListGroupsResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.GroupList)
+		enc := encoder(ctx, w)
+		body := NewListGroupsResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// EncodeGetGroupResponse returns an encoder for responses returned by the jobs
+// get_group endpoint.
+func EncodeGetGroupResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.Group)
+		enc := encoder(ctx, w)
+		body := NewGetGroupResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeGetGroupRequest returns a decoder for requests sent to the jobs
+// get_group endpoint.
+func DecodeGetGroupRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.GetGroupPayload, error) {
+	return func(r *http.Request) (*jobs.GetGroupPayload, error) {
+		var payload *jobs.GetGroupPayload
+		var (
+			name string
+			err  error
+
+			params = mux.Vars(r)
+		)
+		name = params["name"]
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		if err != nil {
+			return payload, err
+		}
+		payload = NewGetGroupPayload(name)
+
+		return payload, nil
+	}
+}
+
+// EncodeGetGroupError returns an encoder for errors returned by the get_group
+// jobs endpoint.
+func EncodeGetGroupError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "not_found":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewGetGroupNotFoundResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
+// EncodeCreateGroupResponse returns an encoder for responses returned by the
+// jobs create_group endpoint.
+func EncodeCreateGroupResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.Group)
+		enc := encoder(ctx, w)
+		body := NewCreateGroupResponseBody(res)
+		w.WriteHeader(http.StatusCreated)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeCreateGroupRequest returns a decoder for requests sent to the jobs
+// create_group endpoint.
+func DecodeCreateGroupRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.CreateGroupPayload, error) {
+	return func(r *http.Request) (*jobs.CreateGroupPayload, error) {
+		var payload *jobs.CreateGroupPayload
+		var (
+			body CreateGroupRequestBody
+			err  error
+		)
+		err = decoder(r).Decode(&body)
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return payload, goa.MissingPayloadError()
+			}
+			var gerr *goa.ServiceError
+			if errors.As(err, &gerr) {
+				return payload, gerr
+			}
+			return payload, goa.DecodePayloadError(err.Error())
+		}
+		err = ValidateCreateGroupRequestBody(&body)
+		if err != nil {
+			return payload, err
+		}
+		payload = NewCreateGroupPayload(&body)
+
+		return payload, nil
+	}
+}
+
+// EncodeCreateGroupError returns an encoder for errors returned by the
+// create_group jobs endpoint.
+func EncodeCreateGroupError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "conflict":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewCreateGroupConflictResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusConflict)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
+// EncodeUpdateGroupResponse returns an encoder for responses returned by the
+// jobs update_group endpoint.
+func EncodeUpdateGroupResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.Group)
+		enc := encoder(ctx, w)
+		body := NewUpdateGroupResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeUpdateGroupRequest returns a decoder for requests sent to the jobs
+// update_group endpoint.
+func DecodeUpdateGroupRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.UpdateGroupPayload, error) {
+	return func(r *http.Request) (*jobs.UpdateGroupPayload, error) {
+		var payload *jobs.UpdateGroupPayload
+		var (
+			body UpdateGroupRequestBody
+			err  error
+		)
+		err = decoder(r).Decode(&body)
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return payload, goa.MissingPayloadError()
+			}
+			var gerr *goa.ServiceError
+			if errors.As(err, &gerr) {
+				return payload, gerr
+			}
+			return payload, goa.DecodePayloadError(err.Error())
+		}
+		err = ValidateUpdateGroupRequestBody(&body)
+		if err != nil {
+			return payload, err
+		}
+
+		var (
+			name string
+
+			params = mux.Vars(r)
+		)
+		name = params["name"]
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		if err != nil {
+			return payload, err
+		}
+		payload = NewUpdateGroupPayload(&body, name)
+
+		return payload, nil
+	}
+}
+
+// EncodeUpdateGroupError returns an encoder for errors returned by the
+// update_group jobs endpoint.
+func EncodeUpdateGroupError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "not_found":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewUpdateGroupNotFoundResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		case "conflict":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewUpdateGroupConflictResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusConflict)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
+// EncodeDeleteGroupResponse returns an encoder for responses returned by the
+// jobs delete_group endpoint.
+func EncodeDeleteGroupResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	}
+}
+
+// DecodeDeleteGroupRequest returns a decoder for requests sent to the jobs
+// delete_group endpoint.
+func DecodeDeleteGroupRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.DeleteGroupPayload, error) {
+	return func(r *http.Request) (*jobs.DeleteGroupPayload, error) {
+		var payload *jobs.DeleteGroupPayload
+		var (
+			name string
+			err  error
+
+			params = mux.Vars(r)
+		)
+		name = params["name"]
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		if err != nil {
+			return payload, err
+		}
+		payload = NewDeleteGroupPayload(name)
+
+		return payload, nil
+	}
+}
+
+// EncodeDeleteGroupError returns an encoder for errors returned by the
+// delete_group jobs endpoint.
+func EncodeDeleteGroupError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "not_found":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewDeleteGroupNotFoundResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		case "conflict":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewDeleteGroupConflictResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusConflict)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
 // EncodePreviewScheduleResponse returns an encoder for responses returned by
 // the jobs preview_schedule endpoint.
 func EncodePreviewScheduleResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
@@ -927,6 +1252,8 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: v.TimeoutMinutes,
 		CatchUp:        v.CatchUp,
+		Weight:         v.Weight,
+		QueueReason:    v.QueueReason,
 		Enabled:        v.Enabled,
 		State:          v.State,
 		NextRunAt:      v.NextRunAt,
@@ -942,6 +1269,12 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
 		for i, val := range v.AllowedTools {
 			res.AllowedTools[i] = val
+		}
+	}
+	if v.Groups != nil {
+		res.Groups = make([]string, len(v.Groups))
+		for i, val := range v.Groups {
+			res.Groups[i] = val
 		}
 	}
 	if v.NextRuns != nil {
@@ -990,6 +1323,7 @@ func marshalJobsRunToRunResponseBody(v *jobs.Run) *RunResponseBody {
 		ID:          v.ID,
 		Trigger:     v.Trigger,
 		Status:      v.Status,
+		QueuedAt:    v.QueuedAt,
 		StartedAt:   v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: v.DurationSec,
@@ -1006,6 +1340,7 @@ func marshalJobsStateCountsToStateCountsResponseBody(v *jobs.StateCounts) *State
 	res := &StateCountsResponseBody{
 		Failing: v.Failing,
 		Running: v.Running,
+		Queued:  v.Queued,
 		OK:      v.OK,
 		Idle:    v.Idle,
 		Paused:  v.Paused,
@@ -1049,6 +1384,36 @@ func unmarshalScheduleRequestBodyToJobsSchedule(v *ScheduleRequestBody) *jobs.Sc
 		for i, val := range v.Days {
 			res.Days[i] = val
 		}
+	}
+
+	return res
+}
+
+// marshalJobsGroupToGroupResponseBody builds a value of type
+// *GroupResponseBody from a value of type *jobs.Group.
+func marshalJobsGroupToGroupResponseBody(v *jobs.Group) *GroupResponseBody {
+	res := &GroupResponseBody{
+		Name:          v.Name,
+		Description:   v.Description,
+		MaxConcurrent: v.MaxConcurrent,
+		InUse:         v.InUse,
+		Version:       v.Version,
+	}
+	if v.Jobs != nil {
+		res.Jobs = make([]string, len(v.Jobs))
+		for i, val := range v.Jobs {
+			res.Jobs[i] = val
+		}
+	} else {
+		res.Jobs = []string{}
+	}
+	if v.Waiting != nil {
+		res.Waiting = make([]string, len(v.Waiting))
+		for i, val := range v.Waiting {
+			res.Waiting[i] = val
+		}
+	} else {
+		res.Waiting = []string{}
 	}
 
 	return res

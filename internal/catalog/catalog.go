@@ -50,20 +50,22 @@ const (
 	rescan = time.Minute
 )
 
-// Catalog keeps the job files in a directory and their index in a store.
+// Catalog keeps the job files in a directory, the group files in another,
+// and their index in a store.
 type Catalog struct {
-	dir   string
-	store *store.Store
-	log   *slog.Logger
-	now   func() time.Time
+	dir       string // job files
+	groupsDir string // group files
+	store     *store.Store
+	log       *slog.Logger
+	now       func() time.Time
 
 	mu       sync.Mutex // serializes Sync and the writes
 	onChange func()
 }
 
-// New creates a catalog of the job files in dir.
-func New(dir string, st *store.Store, log *slog.Logger) *Catalog {
-	return &Catalog{dir: dir, store: st, log: log, now: func() time.Time { return time.Now().Round(0) }}
+// New creates a catalog of the job files in dir and the group files in groupsDir.
+func New(dir, groupsDir string, st *store.Store, log *slog.Logger) *Catalog {
+	return &Catalog{dir: dir, groupsDir: groupsDir, store: st, log: log, now: func() time.Time { return time.Now().Round(0) }}
 }
 
 // OnChange sets a function called after Sync changed a job, such as Wake of
@@ -95,6 +97,22 @@ func Validate(j *store.Job) error {
 		}
 	default:
 		return fmt.Errorf("kind %q: use prompt or command", j.Kind)
+	}
+	seen := map[string]bool{}
+	for _, g := range j.Groups {
+		if !ValidName(g) {
+			return fmt.Errorf("group %q: a group name uses a-z, 0-9, _ and -, up to 64 characters, starting with a letter or digit", g)
+		}
+		if seen[g] {
+			return fmt.Errorf("group %q is listed twice", g)
+		}
+		seen[g] = true
+	}
+	if j.Weight == 0 {
+		j.Weight = 1
+	}
+	if j.Weight < 1 {
+		return fmt.Errorf("weight %d: give 1 or more", j.Weight)
 	}
 	switch j.CatchUp {
 	case store.CatchUpOnce, store.CatchUpSkip:
@@ -159,6 +177,9 @@ func (c *Catalog) Watch(ctx context.Context) error {
 	if err == nil {
 		defer w.Close()
 		err = w.Add(c.dir)
+		if err == nil {
+			err = w.Add(c.groupsDir)
+		}
 		events, errs = w.Events, w.Errors
 	}
 	if err != nil {
@@ -214,6 +235,15 @@ type dirFile struct {
 }
 
 func (c *Catalog) sync(ctx context.Context) (bool, error) {
+	groupsChanged, err := c.syncGroups(ctx)
+	if err != nil {
+		return false, err
+	}
+	changed, err := c.syncJobs(ctx)
+	return changed || groupsChanged, err
+}
+
+func (c *Catalog) syncJobs(ctx context.Context) (bool, error) {
 	entries, err := os.ReadDir(c.dir)
 	if err != nil {
 		return false, err
@@ -300,7 +330,7 @@ func (c *Catalog) sync(ctx context.Context) (bool, error) {
 		return changed, err
 	}
 	for _, e := range ferrs {
-		if !present[e.Name] {
+		if !present[e.Name] && !isGroupError(e.Name) {
 			if err := c.store.ClearFileError(ctx, e.Name); err != nil {
 				return changed, err
 			}
@@ -443,29 +473,35 @@ func (c *Catalog) fileOf(name string, b []byte) (store.File, error) {
 // write replaces the file of a job with b at once: a reader sees the old
 // content or the new one, never a part.
 func (c *Catalog) write(name string, b []byte) (store.File, error) {
-	tmp, err := os.CreateTemp(c.dir, "."+name+".*.tmp")
-	if err != nil {
+	if err := writeFile(c.Path(name), b); err != nil {
 		return store.File{}, err
+	}
+	return c.fileOf(name, b)
+}
+
+// writeFile replaces a file with b at once.
+func writeFile(path string, b []byte) error {
+	dir, base := filepath.Split(path)
+	tmp, err := os.CreateTemp(dir, "."+strings.TrimSuffix(base, Ext)+".*.tmp")
+	if err != nil {
+		return err
 	}
 	defer os.Remove(tmp.Name())
 	if _, err := tmp.Write(b); err != nil {
 		tmp.Close()
-		return store.File{}, err
+		return err
 	}
 	if err := tmp.Sync(); err != nil {
 		tmp.Close()
-		return store.File{}, err
+		return err
 	}
 	if err := tmp.Close(); err != nil {
-		return store.File{}, err
+		return err
 	}
 	if err := os.Chmod(tmp.Name(), 0o600); err != nil {
-		return store.File{}, err
+		return err
 	}
-	if err := os.Rename(tmp.Name(), c.Path(name)); err != nil {
-		return store.File{}, err
-	}
-	return c.fileOf(name, b)
+	return os.Rename(tmp.Name(), path)
 }
 
 // Create writes the file of a new, validated job and indexes it with its

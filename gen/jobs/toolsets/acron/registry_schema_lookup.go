@@ -19,24 +19,34 @@ func ToolSchema(name tools.Ident) (*genregistry.ToolSchema, bool) {
 	switch name {
 	case "acron.cancel_job":
 		return declarations.schema1(), true
-	case "acron.create_job":
+	case "acron.create_group":
 		return declarations.schema8(), true
+	case "acron.create_job":
+		return declarations.schema30(), true
+	case "acron.delete_group":
+		return declarations.schema136(), true
 	case "acron.delete_job":
-		return declarations.schema103(), true
+		return declarations.schema143(), true
+	case "acron.get_group":
+		return declarations.schema150(), true
 	case "acron.get_job":
-		return declarations.schema110(), true
+		return declarations.schema168(), true
 	case "acron.get_log":
-		return declarations.schema174(), true
+		return declarations.schema238(), true
+	case "acron.list_groups":
+		return declarations.schema264(), true
 	case "acron.list_jobs":
-		return declarations.schema199(), true
+		return declarations.schema284(), true
 	case "acron.pause_job":
-		return declarations.schema276(), true
+		return declarations.schema367(), true
 	case "acron.resume_job":
-		return declarations.schema327(), true
+		return declarations.schema423(), true
 	case "acron.run_job":
-		return declarations.schema378(), true
+		return declarations.schema479(), true
+	case "acron.update_group":
+		return declarations.schema499(), true
 	case "acron.update_job":
-		return declarations.schema395(), true
+		return declarations.schema523(), true
 	default:
 		return nil, false
 	}

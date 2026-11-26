@@ -42,7 +42,8 @@ func newClient(cfg *config.Config) (*genjobs.Client, error) {
 	doer := bearer{token: token, doer: &http.Client{Timeout: 30 * time.Second}}
 	c := genjobsclient.NewClient("http", cfg.Addr, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
 	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.Run(),
-		c.Cancel(), c.Log(), c.PreviewSchedule(), c.Status()), nil
+		c.Cancel(), c.Log(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(),
+		c.PreviewSchedule(), c.Status()), nil
 }
 
 // explain turns connection errors into a hint to start the daemon.
@@ -250,6 +251,12 @@ func cmdShow(cfg *config.Config, args []string) error {
 		}
 		fmt.Fprintf(w, "%s\t%s\n", label, shortTime(t))
 	}
+	if j.QueueReason != nil {
+		fmt.Fprintf(w, "waiting\t%s\n", *j.QueueReason)
+	}
+	if len(j.Groups) > 0 {
+		fmt.Fprintf(w, "groups\t%s (weight %d)\n", strings.Join(j.Groups, ", "), j.Weight)
+	}
 	fmt.Fprintf(w, "kind\t%s\n", j.Kind)
 	fmt.Fprintf(w, "workdir\t%s\n", j.Workdir)
 	if len(j.AllowedTools) > 0 {
@@ -312,7 +319,12 @@ func cmdLogs(cfg *config.Config, args []string) error {
 
 func cmdAction(action string) func(*config.Config, []string) error {
 	return func(cfg *config.Config, args []string) error {
-		name, err := oneName(args)
+		fs := flag.NewFlagSet(action, flag.ContinueOnError)
+		force := fs.Bool("force", false, "run: start at once, even if the groups of the job have no free slots")
+		if err := fs.Parse(args); err != nil {
+			return err
+		}
+		name, err := oneName(fs.Args())
 		if err != nil {
 			return err
 		}
@@ -323,9 +335,13 @@ func cmdAction(action string) func(*config.Config, []string) error {
 		ctx := context.Background()
 		switch action {
 		case "run":
-			r, err := c.Run(ctx, &genjobs.RunPayload{Name: name})
+			r, err := c.Run(ctx, &genjobs.RunPayload{Name: name, Force: *force})
 			if err != nil {
 				return explain(err)
+			}
+			if r.Status == "queued" {
+				fmt.Printf("queued run #%d of %s: it waits for slots of its groups (see `acron show %s`; -force starts it at once)\n", r.ID, name, name)
+				return nil
 			}
 			fmt.Printf("started run #%d of %s; see `acron logs %s`\n", r.ID, name, name)
 			return nil
@@ -344,6 +360,34 @@ func cmdAction(action string) func(*config.Config, []string) error {
 		fmt.Printf("%s: %s\n", action, name)
 		return nil
 	}
+}
+
+func cmdGroups(cfg *config.Config, _ []string) error {
+	c, err := newClient(cfg)
+	if err != nil {
+		return err
+	}
+	res, err := c.ListGroups(context.Background())
+	if err != nil {
+		return explain(err)
+	}
+	if len(res.Groups) == 0 && len(res.Undefined) == 0 {
+		fmt.Println("no groups")
+		return nil
+	}
+	rows := [][]string{{"GROUP", "SLOTS", "JOBS", "WAITING"}}
+	for _, g := range res.Groups {
+		waiting := "-"
+		if len(g.Waiting) > 0 {
+			waiting = strings.Join(g.Waiting, ", ")
+		}
+		rows = append(rows, []string{g.Name, fmt.Sprintf("%d/%d", g.InUse, g.MaxConcurrent), strings.Join(g.Jobs, ", "), waiting})
+	}
+	printTable(rows)
+	if len(res.Undefined) > 0 {
+		fmt.Fprintf(os.Stderr, "\nnot defined (runs of their jobs wait until they are): %s\n", strings.Join(res.Undefined, ", "))
+	}
+	return nil
 }
 
 func cmdUI(cfg *config.Config, _ []string) error {

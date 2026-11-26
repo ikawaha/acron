@@ -13,10 +13,11 @@ var Run = Type("Run", func() {
 	RequiredAttribute("trigger", String, "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual", func() {
 		Enum("schedule", "catchup", "manual")
 	})
-	RequiredAttribute("status", String, "pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)", func() {
-		Enum("pending", "running", "success", "failed", "timeout", "skipped", "aborted")
+	RequiredAttribute("status", String, "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)", func() {
+		Enum("queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted")
 	})
-	RequiredAttribute("started_at", String, "When the run started", timeDSL)
+	Attribute("queued_at", String, "When the run was queued; absent for a run that started at once", timeDSL)
+	RequiredAttribute("started_at", String, "When the run started, or for a queued run when it was queued", timeDSL)
 	Attribute("finished_at", String, "When the run finished; absent while it is running", timeDSL)
 	RequiredAttribute("duration_sec", Int64, "How long the run took, or has taken so far, in seconds")
 	Attribute("exit_code", Int, "Exit code of the process; absent when it did not run")
@@ -75,6 +76,7 @@ var JobTrait = func() {
 	})
 	Attribute("permission_mode", String, permissionModeDesc)
 	Attribute("model", String, modelDesc)
+	Attribute("groups", ArrayOf(String, groupNameDSL), groupsDesc)
 }
 
 // Job is a job as shown to clients.
@@ -89,8 +91,12 @@ var Job = Type("Job", func() {
 	Attribute("next_runs", ArrayOf(String, timeDSL), "The next run times on schedule, up to 3; absent while paused")
 	RequiredAttribute("timeout_minutes", Int, timeoutDesc)
 	RequiredAttribute("catch_up", String, catchUpDesc, catchUpDSL)
+	RequiredAttribute("weight", Int, weightDesc)
+	Attribute("queue_reason", String, "Why its queued run waits, while one does", func() {
+		Example("group example-api: 1 of 1 slots in use")
+	})
 	RequiredAttribute("enabled", Boolean, "Whether the job runs on schedule; false while paused")
-	RequiredAttribute("state", String, "Summary for the dashboard: running (now), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)", stateDSL)
+	RequiredAttribute("state", String, "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)", stateDSL)
 	Attribute("next_run_at", String, "When the job runs next; absent while paused", timeDSL)
 	Attribute("last_run", Run, "The latest run; absent when the job never ran")
 	RequiredAttribute("created_at", String, "When the job was created", timeDSL)
@@ -109,6 +115,10 @@ var JobSpec = Type("JobSpec", func() {
 	Attribute("catch_up", String, catchUpDesc, func() {
 		catchUpDSL()
 		Default("once")
+	})
+	Attribute("weight", Int, weightDesc, func() {
+		Minimum(1)
+		Default(1)
 	})
 	Attribute("paused", Boolean, "Create the job paused", func() { Default(false) })
 })
@@ -131,10 +141,27 @@ var FileError = Type("FileError", func() {
 var StateCounts = Type("StateCounts", func() {
 	RequiredAttribute("failing", Int, "Jobs whose last run did not succeed")
 	RequiredAttribute("running", Int, "Jobs running now")
+	RequiredAttribute("queued", Int, "Jobs whose run waits for slots of its groups")
 	RequiredAttribute("ok", Int, "Jobs whose last run succeeded")
 	RequiredAttribute("idle", Int, "Jobs that never ran")
 	RequiredAttribute("paused", Int, "Paused jobs")
 	RequiredAttribute("done", Int, "Jobs with a once schedule whose last run succeeded")
+})
+
+// Group is a group of jobs as shown to clients.
+var Group = Type("Group", func() {
+	RequiredAttribute("name", String, "Group name", groupNameDSL)
+	Attribute("description", String, "What the jobs of the group share, such as a server")
+	RequiredAttribute("max_concurrent", Int, maxConcurrentDesc)
+	RequiredAttribute("in_use", Int, "Slots taken by the runs running now")
+	RequiredAttribute("jobs", ArrayOf(String), "Names of the jobs in the group")
+	RequiredAttribute("waiting", ArrayOf(String), "Names of the jobs whose run waits in the queue, in the order they wait")
+	RequiredAttribute("version", String, "Version of the definition of the group; it changes whenever its file changes")
+})
+
+var GroupList = Type("GroupList", func() {
+	RequiredAttribute("groups", ArrayOf(Group), "Groups, by name")
+	RequiredAttribute("undefined", ArrayOf(String), "Groups that jobs are in but that are not defined: runs of those jobs wait until they are")
 })
 
 var JobDetail = Type("JobDetail", func() {
@@ -164,6 +191,7 @@ var Status = Type("Status", func() {
 // scheduling built into the client, and does not repeat the tool descriptions.
 const mcpInstructions = `acron is the user's persistent job scheduler. Jobs run shell commands or claude prompts (claude -p) on a schedule from a daemon on this machine; they keep running after this session ends and do not expire.
 When the user asks for a recurring or scheduled task, create it with create_job instead of the scheduling built into the client (such as CronCreate or /loop), which is lost when the session ends, unless the user asks for something that lasts only for this session.
+Jobs that use the same resource, such as one server, can be put in a group (create_group, then groups on the jobs): runs of the group take at most max_concurrent slots at a time, and the others wait in a queue.
 For a task to do once at a later time ("check this tomorrow at 10"), create a job with a schedule of type once; it stays with its runs after it ran.
 A prompt job runs unattended in a new session: write a self-contained prompt, list the tools it needs in allowed_tools, and say where it should leave its result. Before creating a job, check list_jobs for one that already does the same. After creating a job or changing its schedule, tell the user the schedule_text and next_runs of the result, so that they can check the times.
 Each job is also kept as a YAML file in ~/.acron/jobs, which the user may edit; change jobs with these tools, not by writing those files, so that the user approves each change.`
@@ -279,6 +307,8 @@ var _ = Service("jobs", func() {
 			Attribute("model", String, modelDesc+"; empty to clear")
 			Attribute("timeout_minutes", Int, timeoutDesc, timeoutDSL)
 			Attribute("catch_up", String, catchUpDesc, catchUpDSL)
+			Attribute("groups", ArrayOf(String, groupNameDSL), groupsDesc+". Replaces the list; an empty list takes the job out of all groups")
+			Attribute("weight", Int, weightDesc, func() { Minimum(1) })
 		})
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")
@@ -347,35 +377,39 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("run", func() {
-		Description("Start a job now, whether or not it is paused. It returns when the run has started, not when it ends.")
-		Payload(nameDSL)
+		Description("Run a job now, whether or not it is paused. The run waits for slots of the groups of the job, as a scheduled one; force starts it at once. It returns when the run is queued or started, not when it ends.")
+		Payload(func() {
+			nameDSL()
+			Attribute("force", Boolean, "Start at once, even if the groups of the job have no free slots", func() { Default(false) })
+		})
 		Result(Run)
 		Error("not_found", ErrorResult, "No job has the name")
-		Error("conflict", ErrorResult, "The job is running")
+		Error("conflict", ErrorResult, "The job is running, or a run of it is queued")
 		HTTP(func() {
 			POST("/api/jobs/{name}/run")
+			Param("force")
 			Response(StatusAccepted)
 			Response("not_found", StatusNotFound)
 			Response("conflict", StatusConflict)
 		})
-		Tool("run_job", "Start a job now, e.g. to test it after creating it. It returns when the run starts; follow it with get_job and read the output with get_log", func() {
+		Tool("run_job", "Run a job now, e.g. to test it after creating it. The run waits for slots of the groups of the job unless force is given. It returns when the run is queued or starts; follow it with get_job and read the output with get_log", func() {
 			DestructiveHint(false)
 			OpenWorldHint(true)
 		})
 	})
 
 	Method("cancel", func() {
-		Description("Stop the running run of a job.")
+		Description("Stop the running run of a job, or take its run out of the queue.")
 		Payload(nameDSL)
 		Error("not_found", ErrorResult, "No job has the name")
-		Error("conflict", ErrorResult, "The job is not running")
+		Error("conflict", ErrorResult, "The job is not running and has no queued run")
 		HTTP(func() {
 			POST("/api/jobs/{name}/cancel")
 			Response(StatusNoContent)
 			Response("not_found", StatusNotFound)
 			Response("conflict", StatusConflict)
 		})
-		Tool("cancel_job", "Stop the running run of a job; its schedule is kept", func() {
+		Tool("cancel_job", "Stop the running run of a job, or take its run out of the queue; its schedule is kept", func() {
 			DestructiveHint(true)
 			OpenWorldHint(false)
 		})
@@ -402,6 +436,98 @@ var _ = Service("jobs", func() {
 		})
 		Tool("get_log", "Get the output (stdout and stderr) of a run of a job, the latest one unless run is given; long output is cut to its tail", func() {
 			ReadOnlyHint(true)
+			OpenWorldHint(false)
+		})
+	})
+
+	Method("list_groups", func() {
+		Description("List the groups of jobs with the slots in use and the jobs that wait.")
+		Result(GroupList)
+		HTTP(func() { GET("/api/groups") })
+		Tool("list_groups", "List the groups of jobs (jobs that share a resource, such as a server) with their slots, the slots in use, their jobs and the jobs that wait for them", func() {
+			ReadOnlyHint(true)
+			OpenWorldHint(false)
+		})
+	})
+
+	Method("get_group", func() {
+		Description("Get a group of jobs.")
+		Payload(func() {
+			RequiredAttribute("name", String, "Group name", groupNameDSL)
+		})
+		Result(Group)
+		Error("not_found", ErrorResult, "No group has the name")
+		HTTP(func() {
+			GET("/api/groups/{name}")
+			Response("not_found", StatusNotFound)
+		})
+		Tool("get_group", "Get a group of jobs with its slots, the slots in use, its jobs and the jobs that wait for it", func() {
+			ReadOnlyHint(true)
+			OpenWorldHint(false)
+		})
+	})
+
+	Method("create_group", func() {
+		Description("Create a group of jobs.")
+		Payload(func() {
+			RequiredAttribute("name", String, "Group name", groupNameDSL)
+			Attribute("description", String, "What the jobs of the group share, such as a server")
+			Attribute("max_concurrent", Int, maxConcurrentDesc, func() {
+				Minimum(1)
+				Default(1)
+			})
+		})
+		Result(Group)
+		Error("conflict", ErrorResult, "A group with the name exists")
+		HTTP(func() {
+			POST("/api/groups")
+			Response(StatusCreated)
+			Response("conflict", StatusConflict)
+		})
+		Tool("create_group", "Create a group for jobs that share a resource, such as a server, so that at most max_concurrent slots of their runs run at a time; then put jobs in it with their groups", func() {
+			DestructiveHint(false)
+			OpenWorldHint(false)
+		})
+	})
+
+	Method("update_group", func() {
+		Description("Change a group of jobs; the fields left out stay as they are.")
+		Payload(func() {
+			RequiredAttribute("name", String, "Group name", groupNameDSL)
+			Attribute("version", String, "The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read")
+			Attribute("description", String, "What the jobs of the group share")
+			Attribute("max_concurrent", Int, maxConcurrentDesc, func() { Minimum(1) })
+		})
+		Result(Group)
+		Error("not_found", ErrorResult, "No group has the name")
+		Error("conflict", ErrorResult, "The group changed since the given version was read, or its file changed on disk and was not read yet")
+		HTTP(func() {
+			PATCH("/api/groups/{name}")
+			Response("not_found", StatusNotFound)
+			Response("conflict", StatusConflict)
+		})
+		Tool("update_group", "Change a group of jobs, such as its number of slots", func() {
+			DestructiveHint(true)
+			IdempotentHint(true)
+			OpenWorldHint(false)
+		})
+	})
+
+	Method("delete_group", func() {
+		Description("Delete a group of jobs that no job is in.")
+		Payload(func() {
+			RequiredAttribute("name", String, "Group name", groupNameDSL)
+		})
+		Error("not_found", ErrorResult, "No group has the name")
+		Error("conflict", ErrorResult, "Jobs are in the group; take them out of it first")
+		HTTP(func() {
+			DELETE("/api/groups/{name}")
+			Response(StatusNoContent)
+			Response("not_found", StatusNotFound)
+			Response("conflict", StatusConflict)
+		})
+		Tool("delete_group", "Delete a group of jobs that no job is in", func() {
+			DestructiveHint(true)
 			OpenWorldHint(false)
 		})
 	})

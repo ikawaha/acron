@@ -32,6 +32,8 @@ type jobFile struct {
 	Description    string        `yaml:"description,omitempty"`
 	Kind           string        `yaml:"kind"`
 	Schedule       *fileSchedule `yaml:"schedule"`
+	Groups         []string      `yaml:"groups,omitempty,flow"`
+	Weight         int           `yaml:"weight,omitempty"`
 	CatchUp        string        `yaml:"catch_up,omitempty"`
 	Timeout        string        `yaml:"timeout,omitempty"`
 	Workdir        string        `yaml:"workdir"`
@@ -74,6 +76,13 @@ func decode(name string, b []byte) (*store.Job, error) {
 	if f.Schedule == nil {
 		return nil, errors.New("the job needs a schedule")
 	}
+	weight := 1
+	if f.Weight != 0 {
+		weight = f.Weight
+	}
+	if weight < 1 {
+		return nil, fmt.Errorf("weight %d: give the number of slots the job takes in each of its groups, 1 or more", f.Weight)
+	}
 	catchUp := f.CatchUp
 	if catchUp == "" {
 		catchUp = store.CatchUpOnce
@@ -93,6 +102,8 @@ func decode(name string, b []byte) (*store.Job, error) {
 		Model:          f.Model,
 		TimeoutSec:     int(timeout / time.Second),
 		CatchUp:        catchUp,
+		Groups:         f.Groups,
+		Weight:         weight,
 	}, nil
 }
 
@@ -109,8 +120,18 @@ func toFile(j *store.Job) jobFile {
 		Command:        j.Command,
 		Prompt:         j.Prompt,
 		CatchUp:        j.CatchUp,
+		Groups:         j.Groups,
+		Weight:         weightOf(j),
 		Timeout:        formatTimeout(time.Duration(j.TimeoutSec) * time.Second),
 	}
+}
+
+// weightOf is the weight of a job as a file writes it: left out when it is 1.
+func weightOf(j *store.Job) int {
+	if j.Weight > 1 {
+		return j.Weight
+	}
+	return 0
 }
 
 // formatTimeout writes a timeout of whole minutes as 30m, 2h or 1h30m.
@@ -128,9 +149,12 @@ func formatTimeout(d time.Duration) string {
 // encode writes a job as a file. Given the content of the file it replaces,
 // it changes only the fields that differ, so that comments and the order the
 // user gave stay.
-func encode(j *store.Job, old []byte) ([]byte, error) {
+func encode(j *store.Job, old []byte) ([]byte, error) { return encodeValue(toFile(j), old) }
+
+// encodeValue writes v, a struct of a file, as encode does.
+func encodeValue(v any, old []byte) ([]byte, error) {
 	var fresh yaml.Node
-	if err := fresh.Encode(toFile(j)); err != nil {
+	if err := fresh.Encode(v); err != nil {
 		return nil, err
 	}
 	doc := &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{&fresh}}

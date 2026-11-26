@@ -149,6 +149,10 @@ func TestMigrateFromV1(t *testing.T) {
 	// Make it an index of version 1: the schedule as a string, no source.
 	for _, q := range []string{
 		`ALTER TABLE jobs DROP COLUMN schedule_source`,
+		`ALTER TABLE jobs DROP COLUMN groups`,
+		`ALTER TABLE jobs DROP COLUMN weight`,
+		`ALTER TABLE runs DROP COLUMN queued_at`,
+		`DROP TABLE groups`,
 		`UPDATE jobs SET schedule='0 9 * * 1-5'`,
 		`PRAGMA user_version = 1`,
 	} {
@@ -162,6 +166,9 @@ func TestMigrateFromV1(t *testing.T) {
 	got, err := st.GetJob(ctx, j.ID)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if got.Groups != nil && len(got.Groups) != 0 || got.Weight != 1 {
+		t.Errorf("groups %v, weight %d after the upgrade", got.Groups, got.Weight)
 	}
 	if got.Schedule.Type != schedule.Weekdays || got.ScheduleSource != "0 9 * * 1-5" {
 		t.Errorf("schedule = %+v, source %q", got.Schedule, got.ScheduleSource)

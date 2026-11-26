@@ -101,7 +101,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 
 	// The job files are read before the scheduler starts, so that it sees
 	// the jobs as the files define them.
-	cat := catalog.New(cfg.JobsDir(), st, logger)
+	cat := catalog.New(cfg.JobsDir(), cfg.GroupsDir(), st, logger)
 	if n, err := cat.ImportLegacy(ctx); err != nil {
 		return fmt.Errorf("write the jobs of the database as files: %w", err)
 	} else if n > 0 {

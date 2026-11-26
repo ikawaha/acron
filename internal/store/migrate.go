@@ -15,7 +15,9 @@ import (
 //	   schedule_source the string the file gave, if any. The rows of version
 //	   1 hold the string in schedule; they are read as such until indexed
 //	   again.
-const schemaVersion = 2
+//	3: groups (the index of the group files), jobs.groups and jobs.weight,
+//	   and runs.queued_at for the runs that wait for their groups.
+const schemaVersion = 3
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -34,7 +36,8 @@ CREATE TABLE IF NOT EXISTS runs (
 	finished_at INTEGER,
 	exit_code   INTEGER,
 	error       TEXT NOT NULL DEFAULT '',
-	log_path    TEXT NOT NULL DEFAULT ''
+	log_path    TEXT NOT NULL DEFAULT '',
+	queued_at   INTEGER
 );
 CREATE INDEX IF NOT EXISTS runs_job_id ON runs(job_id, id DESC);
 `
@@ -57,11 +60,19 @@ CREATE TABLE IF NOT EXISTS jobs (
 	model           TEXT NOT NULL DEFAULT '',
 	timeout_sec     INTEGER NOT NULL,
 	catch_up        TEXT NOT NULL,
+	groups          TEXT NOT NULL DEFAULT '[]',
+	weight          INTEGER NOT NULL DEFAULT 1,
 	file_path       TEXT NOT NULL,
 	file_hash       TEXT NOT NULL,
 	file_size       INTEGER NOT NULL,
 	file_mtime      INTEGER NOT NULL,
 	updated_at      INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS groups (
+	name           TEXT PRIMARY KEY,
+	description    TEXT NOT NULL DEFAULT '',
+	max_concurrent INTEGER NOT NULL,
+	file_hash      TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS file_errors (
 	name  TEXT PRIMARY KEY,
@@ -84,20 +95,37 @@ func (s *Store) migrate() error {
 	case version > schemaVersion:
 		return fmt.Errorf("the database is of a newer acron (schema %d, this one knows %d)", version, schemaVersion)
 	}
-	if version == 1 {
-		_, err := s.db.Exec(`ALTER TABLE jobs ADD COLUMN schedule_source TEXT NOT NULL DEFAULT '';` +
-			fmt.Sprintf(`PRAGMA user_version = %d;`, schemaVersion))
-		return err
+	if version == 0 {
+		legacy, err := s.hasTable("jobs")
+		if err != nil {
+			return err
+		}
+		if !legacy {
+			_, err := s.db.Exec(stateSchema + indexSchema + fmt.Sprintf(`PRAGMA user_version = %d;`, schemaVersion))
+			return err
+		}
+		return s.migrateFromV0()
 	}
-	legacy, err := s.hasTable("jobs")
-	if err != nil {
-		return err
+	for ; version < schemaVersion; version++ {
+		if _, err := s.db.Exec(upgrades[version] + fmt.Sprintf(`PRAGMA user_version = %d;`, version+1)); err != nil {
+			return fmt.Errorf("upgrade schema %d: %w", version, err)
+		}
 	}
-	if !legacy {
-		_, err := s.db.Exec(stateSchema + indexSchema + fmt.Sprintf(`PRAGMA user_version = %d;`, schemaVersion))
-		return err
-	}
-	return s.migrateFromV0()
+	return nil
+}
+
+// upgrades[v] brings a database of version v (1 or more) to version v+1.
+var upgrades = map[int]string{
+	1: `ALTER TABLE jobs ADD COLUMN schedule_source TEXT NOT NULL DEFAULT '';`,
+	2: `ALTER TABLE jobs ADD COLUMN groups TEXT NOT NULL DEFAULT '[]';
+		ALTER TABLE jobs ADD COLUMN weight INTEGER NOT NULL DEFAULT 1;
+		ALTER TABLE runs ADD COLUMN queued_at INTEGER;
+		CREATE TABLE groups (
+			name           TEXT PRIMARY KEY,
+			description    TEXT NOT NULL DEFAULT '',
+			max_concurrent INTEGER NOT NULL,
+			file_hash      TEXT NOT NULL
+		);`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -129,8 +157,8 @@ func (s *Store) migrateFromV0() error {
 		stateSchema,
 		`INSERT INTO job_state (id, enabled, next_run_at, created_at)
 			SELECT id, enabled, next_run_at, created_at FROM legacy_jobs`,
-		`INSERT INTO runs SELECT id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path
-			FROM legacy_runs`,
+		`INSERT INTO runs (id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path)
+			SELECT id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path FROM legacy_runs`,
 		indexSchema,
 		fmt.Sprintf(`PRAGMA user_version = %d`, schemaVersion),
 	}
@@ -185,7 +213,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '',
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', 1, '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

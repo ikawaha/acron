@@ -14,12 +14,15 @@ import mcpruntime "goa.design/goa-ai/runtime/mcp"
 func mcpHTTPBindings() mcpruntime.HTTPBindings {
 	return mcpruntime.HTTPBindings{
 		Tools: map[string]mcpruntime.ToolBinding{
-			"get_job":    {ReadOnly: true},
-			"get_log":    {ReadOnly: true},
-			"list_jobs":  {ReadOnly: true},
-			"pause_job":  {Idempotent: true},
-			"resume_job": {Idempotent: true},
-			"update_job": {Idempotent: true},
+			"get_group":    {ReadOnly: true},
+			"get_job":      {ReadOnly: true},
+			"get_log":      {ReadOnly: true},
+			"list_groups":  {ReadOnly: true},
+			"list_jobs":    {ReadOnly: true},
+			"pause_job":    {Idempotent: true},
+			"resume_job":   {Idempotent: true},
+			"update_group": {Idempotent: true},
+			"update_job":   {Idempotent: true},
 		},
 	}
 }

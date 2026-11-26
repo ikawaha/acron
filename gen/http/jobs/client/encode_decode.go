@@ -776,6 +776,20 @@ func (c *Client) BuildRunRequest(ctx context.Context, v any) (*http.Request, err
 	return req, nil
 }
 
+// EncodeRunRequest returns an encoder for requests sent to the jobs run server.
+func EncodeRunRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.RunPayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "run", "*jobs.RunPayload", v)
+		}
+		values := req.URL.Query()
+		values.Add("force", strconv.FormatBool(p.Force))
+		req.URL.RawQuery = values.Encode()
+		return nil
+	}
+}
+
 // DecodeRunResponse returns a decoder for responses returned by the jobs run
 // endpoint. restoreBody controls whether the response body should be restored
 // after having been read.
@@ -1062,6 +1076,479 @@ func DecodeLogResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody
 	}
 }
 
+// BuildListGroupsRequest instantiates a HTTP request object with method and
+// path set to call the "jobs" service "list_groups" endpoint
+func (c *Client) BuildListGroupsRequest(ctx context.Context, v any) (*http.Request, error) {
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: ListGroupsJobsPath()}
+	req, err := http.NewRequest("GET", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "list_groups", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// DecodeListGroupsResponse returns a decoder for responses returned by the
+// jobs list_groups endpoint. restoreBody controls whether the response body
+// should be restored after having been read.
+func DecodeListGroupsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_groups", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "list_groups", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body ListGroupsResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_groups", err)
+			}
+			err = ValidateListGroupsResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_groups", err)
+			}
+			res := NewListGroupsGroupListOK(&body)
+			return res, nil
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_groups", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "list_groups", resp.StatusCode, string(body))
+		}
+	}
+}
+
+// BuildGetGroupRequest instantiates a HTTP request object with method and path
+// set to call the "jobs" service "get_group" endpoint
+func (c *Client) BuildGetGroupRequest(ctx context.Context, v any) (*http.Request, error) {
+	var (
+		name string
+	)
+	{
+		p, ok := v.(*jobs.GetGroupPayload)
+		if !ok {
+			return nil, goahttp.ErrInvalidType("jobs", "get_group", "*jobs.GetGroupPayload", v)
+		}
+		name = p.Name
+	}
+
+	rawPath := fmt.Sprintf("/api/groups/%v", url.PathEscape(fmt.Sprint(name)))
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: GetGroupJobsPath(name), RawPath: rawPath}
+	req, err := http.NewRequest("GET", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "get_group", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// DecodeGetGroupResponse returns a decoder for responses returned by the jobs
+// get_group endpoint. restoreBody controls whether the response body should be
+// restored after having been read.
+// DecodeGetGroupResponse may return the following errors:
+//   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - error: internal error
+func DecodeGetGroupResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "get_group", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "get_group", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body GetGroupResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "get_group", err)
+			}
+			err = ValidateGetGroupResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "get_group", err)
+			}
+			res := NewGetGroupGroupOK(&body)
+			return res, nil
+		case http.StatusNotFound:
+			var (
+				body GetGroupNotFoundResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "get_group", err)
+			}
+			err = ValidateGetGroupNotFoundResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "get_group", err)
+			}
+			return nil, NewGetGroupNotFound(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "get_group", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "get_group", resp.StatusCode, string(body))
+		}
+	}
+}
+
+// BuildCreateGroupRequest instantiates a HTTP request object with method and
+// path set to call the "jobs" service "create_group" endpoint
+func (c *Client) BuildCreateGroupRequest(ctx context.Context, v any) (*http.Request, error) {
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: CreateGroupJobsPath()}
+	req, err := http.NewRequest("POST", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "create_group", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodeCreateGroupRequest returns an encoder for requests sent to the jobs
+// create_group server.
+func EncodeCreateGroupRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.CreateGroupPayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "create_group", "*jobs.CreateGroupPayload", v)
+		}
+		body := NewCreateGroupRequestBody(p)
+		if err := encoder(req).Encode(&body); err != nil {
+			return goahttp.ErrEncodingError("jobs", "create_group", err)
+		}
+		return nil
+	}
+}
+
+// DecodeCreateGroupResponse returns a decoder for responses returned by the
+// jobs create_group endpoint. restoreBody controls whether the response body
+// should be restored after having been read.
+// DecodeCreateGroupResponse may return the following errors:
+//   - "conflict" (type *goa.ServiceError): http.StatusConflict
+//   - error: internal error
+func DecodeCreateGroupResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "create_group", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "create_group", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusCreated:
+			var (
+				body CreateGroupResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "create_group", err)
+			}
+			err = ValidateCreateGroupResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "create_group", err)
+			}
+			res := NewCreateGroupGroupCreated(&body)
+			return res, nil
+		case http.StatusConflict:
+			var (
+				body CreateGroupConflictResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "create_group", err)
+			}
+			err = ValidateCreateGroupConflictResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "create_group", err)
+			}
+			return nil, NewCreateGroupConflict(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "create_group", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "create_group", resp.StatusCode, string(body))
+		}
+	}
+}
+
+// BuildUpdateGroupRequest instantiates a HTTP request object with method and
+// path set to call the "jobs" service "update_group" endpoint
+func (c *Client) BuildUpdateGroupRequest(ctx context.Context, v any) (*http.Request, error) {
+	var (
+		name string
+	)
+	{
+		p, ok := v.(*jobs.UpdateGroupPayload)
+		if !ok {
+			return nil, goahttp.ErrInvalidType("jobs", "update_group", "*jobs.UpdateGroupPayload", v)
+		}
+		name = p.Name
+	}
+
+	rawPath := fmt.Sprintf("/api/groups/%v", url.PathEscape(fmt.Sprint(name)))
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: UpdateGroupJobsPath(name), RawPath: rawPath}
+	req, err := http.NewRequest("PATCH", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "update_group", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodeUpdateGroupRequest returns an encoder for requests sent to the jobs
+// update_group server.
+func EncodeUpdateGroupRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.UpdateGroupPayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "update_group", "*jobs.UpdateGroupPayload", v)
+		}
+		body := NewUpdateGroupRequestBody(p)
+		if err := encoder(req).Encode(&body); err != nil {
+			return goahttp.ErrEncodingError("jobs", "update_group", err)
+		}
+		return nil
+	}
+}
+
+// DecodeUpdateGroupResponse returns a decoder for responses returned by the
+// jobs update_group endpoint. restoreBody controls whether the response body
+// should be restored after having been read.
+// DecodeUpdateGroupResponse may return the following errors:
+//   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "conflict" (type *goa.ServiceError): http.StatusConflict
+//   - error: internal error
+func DecodeUpdateGroupResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "update_group", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "update_group", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body UpdateGroupResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "update_group", err)
+			}
+			err = ValidateUpdateGroupResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "update_group", err)
+			}
+			res := NewUpdateGroupGroupOK(&body)
+			return res, nil
+		case http.StatusNotFound:
+			var (
+				body UpdateGroupNotFoundResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "update_group", err)
+			}
+			err = ValidateUpdateGroupNotFoundResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "update_group", err)
+			}
+			return nil, NewUpdateGroupNotFound(&body)
+		case http.StatusConflict:
+			var (
+				body UpdateGroupConflictResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "update_group", err)
+			}
+			err = ValidateUpdateGroupConflictResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "update_group", err)
+			}
+			return nil, NewUpdateGroupConflict(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "update_group", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "update_group", resp.StatusCode, string(body))
+		}
+	}
+}
+
+// BuildDeleteGroupRequest instantiates a HTTP request object with method and
+// path set to call the "jobs" service "delete_group" endpoint
+func (c *Client) BuildDeleteGroupRequest(ctx context.Context, v any) (*http.Request, error) {
+	var (
+		name string
+	)
+	{
+		p, ok := v.(*jobs.DeleteGroupPayload)
+		if !ok {
+			return nil, goahttp.ErrInvalidType("jobs", "delete_group", "*jobs.DeleteGroupPayload", v)
+		}
+		name = p.Name
+	}
+
+	rawPath := fmt.Sprintf("/api/groups/%v", url.PathEscape(fmt.Sprint(name)))
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: DeleteGroupJobsPath(name), RawPath: rawPath}
+	req, err := http.NewRequest("DELETE", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "delete_group", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// DecodeDeleteGroupResponse returns a decoder for responses returned by the
+// jobs delete_group endpoint. restoreBody controls whether the response body
+// should be restored after having been read.
+// DecodeDeleteGroupResponse may return the following errors:
+//   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "conflict" (type *goa.ServiceError): http.StatusConflict
+//   - error: internal error
+func DecodeDeleteGroupResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "delete_group", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "delete_group", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusNoContent:
+			return nil, nil
+		case http.StatusNotFound:
+			var (
+				body DeleteGroupNotFoundResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "delete_group", err)
+			}
+			err = ValidateDeleteGroupNotFoundResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "delete_group", err)
+			}
+			return nil, NewDeleteGroupNotFound(&body)
+		case http.StatusConflict:
+			var (
+				body DeleteGroupConflictResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "delete_group", err)
+			}
+			err = ValidateDeleteGroupConflictResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "delete_group", err)
+			}
+			return nil, NewDeleteGroupConflict(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "delete_group", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "delete_group", resp.StatusCode, string(body))
+		}
+	}
+}
+
 // BuildPreviewScheduleRequest instantiates a HTTP request object with method
 // and path set to call the "jobs" service "preview_schedule" endpoint
 func (c *Client) BuildPreviewScheduleRequest(ctx context.Context, v any) (*http.Request, error) {
@@ -1239,6 +1726,8 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: *v.TimeoutMinutes,
 		CatchUp:        *v.CatchUp,
+		Weight:         *v.Weight,
+		QueueReason:    v.QueueReason,
 		Enabled:        *v.Enabled,
 		State:          *v.State,
 		NextRunAt:      v.NextRunAt,
@@ -1252,6 +1741,12 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
 		for i, val := range v.AllowedTools {
 			res.AllowedTools[i] = val
+		}
+	}
+	if v.Groups != nil {
+		res.Groups = make([]string, len(v.Groups))
+		for i, val := range v.Groups {
+			res.Groups[i] = val
 		}
 	}
 	if v.NextRuns != nil {
@@ -1300,6 +1795,7 @@ func unmarshalRunResponseBodyToJobsRun(v *RunResponseBody) *jobs.Run {
 		ID:          *v.ID,
 		Trigger:     *v.Trigger,
 		Status:      *v.Status,
+		QueuedAt:    v.QueuedAt,
 		StartedAt:   *v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: *v.DurationSec,
@@ -1316,6 +1812,7 @@ func unmarshalStateCountsResponseBodyToJobsStateCounts(v *StateCountsResponseBod
 	res := &jobs.StateCounts{
 		Failing: *v.Failing,
 		Running: *v.Running,
+		Queued:  *v.Queued,
 		OK:      *v.OK,
 		Idle:    *v.Idle,
 		Paused:  *v.Paused,
@@ -1385,6 +1882,28 @@ func marshalScheduleRequestBodyToJobsSchedule(v *ScheduleRequestBody) *jobs.Sche
 		for i, val := range v.Days {
 			res.Days[i] = val
 		}
+	}
+
+	return res
+}
+
+// unmarshalGroupResponseBodyToJobsGroup builds a value of type *jobs.Group
+// from a value of type *GroupResponseBody.
+func unmarshalGroupResponseBodyToJobsGroup(v *GroupResponseBody) *jobs.Group {
+	res := &jobs.Group{
+		Name:          *v.Name,
+		Description:   v.Description,
+		MaxConcurrent: *v.MaxConcurrent,
+		InUse:         *v.InUse,
+		Version:       *v.Version,
+	}
+	res.Jobs = make([]string, len(v.Jobs))
+	for i, val := range v.Jobs {
+		res.Jobs[i] = val
+	}
+	res.Waiting = make([]string, len(v.Waiting))
+	for i, val := range v.Waiting {
+		res.Waiting[i] = val
 	}
 
 	return res

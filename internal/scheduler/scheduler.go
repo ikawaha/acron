@@ -27,21 +27,49 @@ const (
 	keepRuns = 100
 )
 
-// ErrAlreadyRunning is returned by RunNow when the job is already running.
-var ErrAlreadyRunning = errors.New("job is already running")
+// Errors of RunNow and Cancel.
+var (
+	// ErrAlreadyRunning is returned by RunNow when the job is running.
+	ErrAlreadyRunning = errors.New("job is already running")
+	// ErrAlreadyQueued is returned by RunNow when a run of the job waits for its groups.
+	ErrAlreadyQueued = errors.New("a run of the job is already queued")
+)
+
+// Reasons for which a queued run is dropped.
+const (
+	reasonPaused      = "the job was paused while the run was queued"
+	reasonFileRemoved = "the job file was removed while the run was queued"
+	reasonCanceled    = "canceled before it started"
+)
 
 // Scheduler checks for due jobs and runs them.
+//
+// A due job is recorded as a queued run, and a run leaves the queue when it
+// can take its slots: Weight slots in each of the groups of its job, which
+// have MaxConcurrent slots each. A job without groups starts at once. Runs
+// leave the queue in the order they entered it; one that waits for a group
+// keeps the later runs of that group waiting too (no overtaking), while runs
+// of other groups go on.
 type Scheduler struct {
 	store  *store.Store
 	runner *Runner
 	log    *slog.Logger
 	now    func() time.Time
 
-	wake chan struct{}
+	wake    chan struct{}
+	admitMu sync.Mutex // one admit at a time
 
 	mu      sync.Mutex
-	running map[int64]context.CancelFunc // job ID -> cancel of its current run
+	running map[int64]*slot  // job ID -> its current run
+	waiting map[int64]string // job ID -> why its queued run waits, as of the last admit
 	wg      sync.WaitGroup
+}
+
+// slot is a running run: the slots it takes, and how to stop it.
+type slot struct {
+	cancel context.CancelFunc
+	groups []string
+	weight int
 }
 
 // New creates a scheduler.
@@ -52,11 +80,13 @@ func New(st *store.Store, runner *Runner, log *slog.Logger) *Scheduler {
 		log:     log,
 		now:     func() time.Time { return time.Now().Round(0) }, // wall clock only
 		wake:    make(chan struct{}, 1),
-		running: map[int64]context.CancelFunc{},
+		running: map[int64]*slot{},
+		waiting: map[int64]string{},
 	}
 }
 
-// Wake asks the scheduler to check for due jobs now, e.g. after a job changed.
+// Wake asks the scheduler to check for due jobs and the queue now, e.g.
+// after a job or a group changed, or a run ended.
 func (s *Scheduler) Wake() {
 	select {
 	case s.wake <- struct{}{}:
@@ -72,8 +102,35 @@ func (s *Scheduler) IsRunning(jobID int64) bool {
 	return ok
 }
 
+// Queued reports whether a run of the job waits in the queue, and why.
+func (s *Scheduler) Queued(jobID int64) (string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	reason, ok := s.waiting[jobID]
+	return reason, ok
+}
+
+// Usage returns the slots in use in each group.
+func (s *Scheduler) Usage() map[string]int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.usage()
+}
+
+func (s *Scheduler) usage() map[string]int {
+	u := map[string]int{}
+	for _, r := range s.running {
+		for _, g := range r.groups {
+			u[g] += r.weight
+		}
+	}
+	return u
+}
+
 // Run runs the scheduler until ctx is canceled, then cancels the running jobs and waits for them.
 func (s *Scheduler) Run(ctx context.Context) error {
+	// Runs left queued by a previous daemon did nothing yet: they stay in
+	// the queue. Those that left it did, or may have.
 	if n, err := s.store.AbortRunning(ctx); err != nil {
 		return fmt.Errorf("abort stale runs: %w", err)
 	} else if n > 0 {
@@ -83,10 +140,13 @@ func (s *Scheduler) Run(ctx context.Context) error {
 		return err
 	}
 
+	// Know the runs that wait before checking for due jobs, so that a due
+	// job whose run waits is not queued twice.
+	s.admit(ctx)
 	t := time.NewTicker(tick)
 	defer t.Stop()
 	for {
-		s.checkDue(ctx)
+		s.step(ctx)
 		select {
 		case <-ctx.Done():
 			s.shutdown()
@@ -95,6 +155,12 @@ func (s *Scheduler) Run(ctx context.Context) error {
 		case <-s.wake:
 		}
 	}
+}
+
+// step queues the due jobs and starts the queued runs that can.
+func (s *Scheduler) step(ctx context.Context) {
+	s.checkDue(ctx)
+	s.admit(ctx)
 }
 
 // initNextRuns sets the next run of enabled jobs that have none (e.g. jobs whose schedule was fixed by hand).
@@ -138,7 +204,7 @@ func (s *Scheduler) checkDue(ctx context.Context) {
 	}
 }
 
-// dispatch handles a due job: it starts it, or records why it was skipped, and advances its next run.
+// dispatch handles a due job: it queues a run, or records why it was skipped, and advances its next run.
 func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) {
 	next, err := schedule.Next(j.Schedule, now)
 	if err != nil {
@@ -154,34 +220,206 @@ func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) {
 	// this run (or its skip). If recording fails, the time stays due and the
 	// next check tries again. A schedule with no more runs (once) is paused
 	// in the same way, and the job stays with its runs.
+	adv := &advance{next}
 	trigger := store.TriggerSchedule
 	if late := now.Sub(*j.NextRunAt); late > grace {
 		if j.CatchUp == store.CatchUpSkip {
-			s.recordSkipped(ctx, j, store.TriggerCatchUp, &advance{next},
+			s.recordSkipped(ctx, j, store.TriggerCatchUp, adv,
 				fmt.Sprintf("missed the run due at %s (catch_up=skip)", j.NextRunAt.Format(time.RFC3339)))
 			return
 		}
 		trigger = store.TriggerCatchUp
 	}
-	if _, err := s.startRun(ctx, j, trigger, &advance{next}); errors.Is(err, ErrAlreadyRunning) {
-		s.recordSkipped(ctx, j, trigger, &advance{next}, "previous run is still running")
-	} else if err != nil {
-		s.log.Error("start job", "job", j.Name, "err", err)
+	s.mu.Lock()
+	_, running := s.running[j.ID]
+	_, queued := s.waiting[j.ID]
+	s.mu.Unlock()
+	switch {
+	case running:
+		s.recordSkipped(ctx, j, trigger, adv, "previous run is still running")
+	case queued:
+		s.recordSkipped(ctx, j, trigger, adv, "previous run is still queued")
+	default:
+		if _, err := s.enqueue(ctx, j, trigger, adv); err != nil {
+			s.log.Error("queue job", "job", j.Name, "err", err)
+		}
 	}
 }
 
-// RunNow starts a job immediately, regardless of its schedule and whether it is paused.
-func (s *Scheduler) RunNow(ctx context.Context, j *store.Job) (*store.Run, error) {
-	return s.startRun(ctx, j, store.TriggerManual, nil)
+// enqueue records a queued run of a job. A scheduled run passes adv, a
+// manual run nil.
+func (s *Scheduler) enqueue(ctx context.Context, j *store.Job, trigger string, adv *advance) (*store.Run, error) {
+	now := time.Unix(s.now().Unix(), 0)
+	run := &store.Run{JobID: j.ID, Trigger: trigger, Status: store.StatusQueued, StartedAt: now, QueuedAt: &now}
+	if err := s.createRun(ctx, run, adv); err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	s.waiting[j.ID] = ""
+	s.mu.Unlock()
+	return run, nil
+}
+
+// RunNow runs a job now, whether or not it is paused. The run waits for the
+// slots of its groups like a scheduled one; with force, it starts at once,
+// and takes its slots even if they are not free.
+func (s *Scheduler) RunNow(ctx context.Context, j *store.Job, force bool) (*store.Run, error) {
+	if force {
+		return s.startRun(ctx, j, store.TriggerManual)
+	}
+	s.mu.Lock()
+	_, running := s.running[j.ID]
+	_, queued := s.waiting[j.ID]
+	s.mu.Unlock()
+	switch {
+	case running:
+		return nil, ErrAlreadyRunning
+	case queued:
+		return nil, ErrAlreadyQueued
+	}
+	run, err := s.enqueue(ctx, j, store.TriggerManual, nil)
+	if err != nil {
+		return nil, err
+	}
+	s.admit(ctx)
+	if got, err := s.store.GetRun(ctx, run.ID); err == nil {
+		run = got
+	}
+	return run, nil
+}
+
+// admission is a queued run that leaves the queue.
+type admission struct {
+	job    *store.Job
+	run    *store.Run
+	runCtx context.Context
+}
+
+// admit starts the queued runs whose groups have free slots, in the order
+// they were queued, and drops those of jobs that were paused or removed.
+func (s *Scheduler) admit(ctx context.Context) {
+	s.admitMu.Lock()
+	defer s.admitMu.Unlock()
+	runs, err := s.store.QueuedRuns(ctx)
+	if err != nil {
+		s.log.Error("list queued runs", "err", err)
+		return
+	}
+	jobs, err := s.store.ListJobs(ctx)
+	if err != nil {
+		s.log.Error("list jobs", "err", err)
+		return
+	}
+	byID := make(map[int64]*store.Job, len(jobs))
+	for _, j := range jobs {
+		byID[j.ID] = j
+	}
+	list, err := s.store.ListGroups(ctx)
+	if err != nil {
+		s.log.Error("list groups", "err", err)
+		return
+	}
+	groups := make(map[string]*store.Group, len(list))
+	for _, g := range list {
+		groups[g.Name] = g
+	}
+
+	type drop struct {
+		run    *store.Run
+		reason string
+	}
+	var (
+		drops  []drop
+		starts []admission
+	)
+	s.mu.Lock()
+	usage := s.usage()
+	blocked := map[string]bool{} // groups in which an earlier run waits
+	waiting := map[int64]string{}
+	for _, r := range runs {
+		j, ok := byID[r.JobID]
+		if !ok {
+			drops = append(drops, drop{r, reasonFileRemoved})
+			continue
+		}
+		if _, busy := s.running[j.ID]; busy {
+			waiting[j.ID] = "the job is running" // started by hand with force
+			continue
+		}
+		if reason, stuck := fits(j, groups, usage, blocked); reason != "" {
+			waiting[j.ID] = reason
+			for _, g := range stuck {
+				blocked[g] = true
+			}
+			continue
+		}
+		for _, g := range j.Groups {
+			usage[g] += j.Weight
+		}
+		runCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+		s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight}
+		starts = append(starts, admission{j, r, runCtx})
+	}
+	s.waiting = waiting
+	s.mu.Unlock()
+
+	for _, d := range drops {
+		if err := s.store.DropQueuedRun(ctx, d.run.ID, store.StatusSkipped, d.reason); err != nil && !errors.Is(err, store.ErrNotQueued) {
+			s.log.Error("drop queued run", "run", d.run.ID, "err", err)
+			continue
+		}
+		s.log.Info("queued run dropped", "run", d.run.ID, "reason", d.reason)
+	}
+	for _, a := range starts {
+		if err := s.store.StartQueuedRun(ctx, a.run, s.now()); err != nil {
+			if !errors.Is(err, store.ErrNotQueued) {
+				s.log.Error("start queued run", "job", a.job.Name, "run", a.run.ID, "err", err)
+			}
+			s.release(a.job.ID)
+			continue
+		}
+		s.execute(a.job, a.run, a.runCtx)
+	}
+}
+
+// fits tells why a job cannot take its slots now, and the groups in which
+// it waits for slots; an empty reason means it can.
+func fits(j *store.Job, groups map[string]*store.Group, usage map[string]int, blocked map[string]bool) (string, []string) {
+	var (
+		reason string
+		stuck  []string
+	)
+	why := func(format string, args ...any) {
+		if reason == "" {
+			reason = fmt.Sprintf(format, args...)
+		}
+	}
+	for _, name := range j.Groups {
+		g, ok := groups[name]
+		switch {
+		case !ok:
+			why("group %s is not defined", name)
+		case j.Weight > g.MaxConcurrent:
+			// It never fits: it does not hold up the others.
+			why("the job takes %d slots, but group %s has %d", j.Weight, name, g.MaxConcurrent)
+		case blocked[name]:
+			why("an earlier run waits for group %s", name)
+			stuck = append(stuck, name)
+		case usage[name]+j.Weight > g.MaxConcurrent:
+			why("group %s: %d of %d slots in use", name, usage[name], g.MaxConcurrent)
+			stuck = append(stuck, name)
+		}
+	}
+	return reason, stuck
 }
 
 // advance is the move of a job to its next run time, saved together with a
 // scheduled run. A nil next means the schedule has no more runs.
 type advance struct{ next *time.Time }
 
-// startRun records a pending run and starts it. A scheduled run passes adv,
-// a manual run nil.
-func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string, adv *advance) (*store.Run, error) {
+// startRun records a manual run and starts it at once, whatever the slots
+// of its groups.
+func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string) (*store.Run, error) {
 	s.mu.Lock()
 	if _, ok := s.running[j.ID]; ok {
 		s.mu.Unlock()
@@ -189,19 +427,27 @@ func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string, 
 	}
 	// Runs outlive the request that started them; they stop only on timeout or shutdown.
 	runCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
-	s.running[j.ID] = cancel
+	s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight}
 	s.mu.Unlock()
 
 	run := &store.Run{JobID: j.ID, Trigger: trigger, Status: store.StatusPending, StartedAt: time.Unix(s.now().Unix(), 0)}
-	if err := s.createRun(ctx, run, adv); err != nil {
+	if err := s.store.CreateRun(ctx, run); err != nil {
 		s.release(j.ID)
 		return nil, err
 	}
-	s.log.Info("job started", "job", j.Name, "run", run.ID, "trigger", trigger)
+	// The run is the runner's from now on: the caller gets a copy.
+	started := *run
+	s.execute(j, run, runCtx)
+	return &started, nil
+}
 
+// execute runs a pending run, whose slot is taken, in the background.
+func (s *Scheduler) execute(j *store.Job, run *store.Run, runCtx context.Context) {
+	s.log.Info("job started", "job", j.Name, "run", run.ID, "trigger", run.Trigger)
 	s.wg.Add(1)
 	go func() {
 		defer s.wg.Done()
+		defer s.Wake() // its slots are free for the queue
 		defer s.release(j.ID)
 		s.runner.Run(runCtx, j, run, func() error {
 			// Mark the run running before the process starts: a run left
@@ -214,14 +460,13 @@ func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string, 
 		s.log.Info("job finished", "job", j.Name, "run", run.ID, "status", run.Status)
 		s.prune(j)
 	}()
-	return run, nil
 }
 
 func (s *Scheduler) release(jobID int64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if cancel, ok := s.running[jobID]; ok {
-		cancel()
+	if r, ok := s.running[jobID]; ok {
+		r.cancel()
 		delete(s.running, jobID)
 	}
 }
@@ -252,21 +497,59 @@ func (s *Scheduler) prune(j *store.Job) {
 	s.runner.RemoveLogs(paths)
 }
 
-// Cancel stops the current run of a job, if any.
-func (s *Scheduler) Cancel(jobID int64) bool {
+// Cancel stops the current run of a job, or takes its run out of the queue.
+// It reports whether there was one.
+func (s *Scheduler) Cancel(ctx context.Context, jobID int64) bool {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	cancel, ok := s.running[jobID]
-	if ok {
-		cancel()
+	r, running := s.running[jobID]
+	if running {
+		r.cancel()
 	}
-	return ok
+	s.mu.Unlock()
+	if running {
+		return true
+	}
+	return s.dropQueued(ctx, jobID, store.StatusAborted, reasonCanceled, true)
+}
+
+// Paused takes the scheduled run of a job that was paused out of the queue,
+// as skipped. A run started by hand stays: it is run whether or not the job
+// is paused.
+func (s *Scheduler) Paused(ctx context.Context, jobID int64) {
+	s.dropQueued(ctx, jobID, store.StatusSkipped, reasonPaused, false)
+}
+
+// dropQueued takes the queued runs of a job out of the queue, the manual
+// ones too if manual, and reports whether there were any.
+func (s *Scheduler) dropQueued(ctx context.Context, jobID int64, status, reason string, manual bool) bool {
+	runs, err := s.store.QueuedRuns(ctx)
+	if err != nil {
+		s.log.Error("list queued runs", "err", err)
+		return false
+	}
+	found := false
+	for _, q := range runs {
+		if q.JobID != jobID || (q.Trigger == store.TriggerManual && !manual) {
+			continue
+		}
+		if err := s.store.DropQueuedRun(ctx, q.ID, status, reason); err == nil {
+			found = true
+			s.log.Info("queued run dropped", "run", q.ID, "reason", reason)
+		}
+	}
+	if found {
+		s.mu.Lock()
+		delete(s.waiting, jobID)
+		s.mu.Unlock()
+		s.Wake()
+	}
+	return found
 }
 
 func (s *Scheduler) shutdown() {
 	s.mu.Lock()
-	for _, cancel := range s.running {
-		cancel()
+	for _, r := range s.running {
+		r.cancel()
 	}
 	s.mu.Unlock()
 	done := make(chan struct{})

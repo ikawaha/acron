@@ -30,7 +30,7 @@ func newTestCatalog(t *testing.T) (*Catalog, *store.Store) {
 	if err := os.Mkdir(jobs, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	c := New(jobs, st, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	c := New(jobs, filepath.Join(dir, "groups"), st, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	c.now = func() time.Time { return now }
 	return c, st
 }

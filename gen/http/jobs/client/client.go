@@ -47,6 +47,26 @@ type Client struct {
 	// Log Doer is the HTTP client used to make requests to the log endpoint.
 	LogDoer goahttp.Doer
 
+	// ListGroups Doer is the HTTP client used to make requests to the list_groups
+	// endpoint.
+	ListGroupsDoer goahttp.Doer
+
+	// GetGroup Doer is the HTTP client used to make requests to the get_group
+	// endpoint.
+	GetGroupDoer goahttp.Doer
+
+	// CreateGroup Doer is the HTTP client used to make requests to the
+	// create_group endpoint.
+	CreateGroupDoer goahttp.Doer
+
+	// UpdateGroup Doer is the HTTP client used to make requests to the
+	// update_group endpoint.
+	UpdateGroupDoer goahttp.Doer
+
+	// DeleteGroup Doer is the HTTP client used to make requests to the
+	// delete_group endpoint.
+	DeleteGroupDoer goahttp.Doer
+
 	// PreviewSchedule Doer is the HTTP client used to make requests to the
 	// preview_schedule endpoint.
 	PreviewScheduleDoer goahttp.Doer
@@ -84,6 +104,11 @@ func NewClient(
 		RunDoer:             doer,
 		CancelDoer:          doer,
 		LogDoer:             doer,
+		ListGroupsDoer:      doer,
+		GetGroupDoer:        doer,
+		CreateGroupDoer:     doer,
+		UpdateGroupDoer:     doer,
+		DeleteGroupDoer:     doer,
 		PreviewScheduleDoer: doer,
 		StatusDoer:          doer,
 		RestoreResponseBody: restoreBody,
@@ -251,10 +276,15 @@ func (c *Client) Resume() goa.Endpoint {
 // server.
 func (c *Client) Run() goa.Endpoint {
 	var (
+		encodeRequest  = EncodeRunRequest(c.encoder)
 		decodeResponse = DecodeRunResponse(c.decoder, c.RestoreResponseBody)
 	)
 	return func(ctx context.Context, v any) (any, error) {
 		req, err := c.BuildRunRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
 		if err != nil {
 			return nil, err
 		}
@@ -304,6 +334,111 @@ func (c *Client) Log() goa.Endpoint {
 		resp, err := c.LogDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("jobs", "log", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// ListGroups returns an endpoint that makes HTTP requests to the jobs service
+// list_groups server.
+func (c *Client) ListGroups() goa.Endpoint {
+	var (
+		decodeResponse = DecodeListGroupsResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildListGroupsRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.ListGroupsDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "list_groups", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// GetGroup returns an endpoint that makes HTTP requests to the jobs service
+// get_group server.
+func (c *Client) GetGroup() goa.Endpoint {
+	var (
+		decodeResponse = DecodeGetGroupResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildGetGroupRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.GetGroupDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "get_group", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// CreateGroup returns an endpoint that makes HTTP requests to the jobs service
+// create_group server.
+func (c *Client) CreateGroup() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeCreateGroupRequest(c.encoder)
+		decodeResponse = DecodeCreateGroupResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildCreateGroupRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.CreateGroupDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "create_group", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// UpdateGroup returns an endpoint that makes HTTP requests to the jobs service
+// update_group server.
+func (c *Client) UpdateGroup() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeUpdateGroupRequest(c.encoder)
+		decodeResponse = DecodeUpdateGroupResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildUpdateGroupRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.UpdateGroupDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "update_group", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// DeleteGroup returns an endpoint that makes HTTP requests to the jobs service
+// delete_group server.
+func (c *Client) DeleteGroup() goa.Endpoint {
+	var (
+		decodeResponse = DecodeDeleteGroupResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildDeleteGroupRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.DeleteGroupDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "delete_group", err)
 		}
 		return decodeResponse(resp)
 	}

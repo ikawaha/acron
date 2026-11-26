@@ -29,6 +29,11 @@ type Server struct {
 	Run             http.Handler
 	Cancel          http.Handler
 	Log             http.Handler
+	ListGroups      http.Handler
+	GetGroup        http.Handler
+	CreateGroup     http.Handler
+	UpdateGroup     http.Handler
+	DeleteGroup     http.Handler
 	PreviewSchedule http.Handler
 	Status          http.Handler
 }
@@ -70,6 +75,11 @@ func New(
 			{"Run", "POST", "/api/jobs/{name}/run"},
 			{"Cancel", "POST", "/api/jobs/{name}/cancel"},
 			{"Log", "GET", "/api/jobs/{name}/log"},
+			{"ListGroups", "GET", "/api/groups"},
+			{"GetGroup", "GET", "/api/groups/{name}"},
+			{"CreateGroup", "POST", "/api/groups"},
+			{"UpdateGroup", "PATCH", "/api/groups/{name}"},
+			{"DeleteGroup", "DELETE", "/api/groups/{name}"},
 			{"PreviewSchedule", "POST", "/api/schedule/preview"},
 			{"Status", "GET", "/api/status"},
 		},
@@ -83,6 +93,11 @@ func New(
 		Run:             NewRunHandler(e.Run, mux, decoder, encoder, errhandler, formatter),
 		Cancel:          NewCancelHandler(e.Cancel, mux, decoder, encoder, errhandler, formatter),
 		Log:             NewLogHandler(e.Log, mux, decoder, encoder, errhandler, formatter),
+		ListGroups:      NewListGroupsHandler(e.ListGroups, mux, decoder, encoder, errhandler, formatter),
+		GetGroup:        NewGetGroupHandler(e.GetGroup, mux, decoder, encoder, errhandler, formatter),
+		CreateGroup:     NewCreateGroupHandler(e.CreateGroup, mux, decoder, encoder, errhandler, formatter),
+		UpdateGroup:     NewUpdateGroupHandler(e.UpdateGroup, mux, decoder, encoder, errhandler, formatter),
+		DeleteGroup:     NewDeleteGroupHandler(e.DeleteGroup, mux, decoder, encoder, errhandler, formatter),
 		PreviewSchedule: NewPreviewScheduleHandler(e.PreviewSchedule, mux, decoder, encoder, errhandler, formatter),
 		Status:          NewStatusHandler(e.Status, mux, decoder, encoder, errhandler, formatter),
 	}
@@ -103,6 +118,11 @@ func (s *Server) Use(m func(http.Handler) http.Handler) {
 	s.Run = m(s.Run)
 	s.Cancel = m(s.Cancel)
 	s.Log = m(s.Log)
+	s.ListGroups = m(s.ListGroups)
+	s.GetGroup = m(s.GetGroup)
+	s.CreateGroup = m(s.CreateGroup)
+	s.UpdateGroup = m(s.UpdateGroup)
+	s.DeleteGroup = m(s.DeleteGroup)
 	s.PreviewSchedule = m(s.PreviewSchedule)
 	s.Status = m(s.Status)
 }
@@ -122,6 +142,11 @@ func Mount(mux goahttp.Muxer, h *Server) {
 	MountRunHandler(mux, h.Run)
 	MountCancelHandler(mux, h.Cancel)
 	MountLogHandler(mux, h.Log)
+	MountListGroupsHandler(mux, h.ListGroups)
+	MountGetGroupHandler(mux, h.GetGroup)
+	MountCreateGroupHandler(mux, h.CreateGroup)
+	MountUpdateGroupHandler(mux, h.UpdateGroup)
+	MountDeleteGroupHandler(mux, h.DeleteGroup)
 	MountPreviewScheduleHandler(mux, h.PreviewSchedule)
 	MountStatusHandler(mux, h.Status)
 }
@@ -638,6 +663,264 @@ func NewLogHandler(
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
 		ctx = context.WithValue(ctx, goa.MethodKey, "log")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountListGroupsHandler configures the mux to serve the "jobs" service
+// "list_groups" endpoint.
+func MountListGroupsHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("GET", "/api/groups", f)
+}
+
+// NewListGroupsHandler creates a HTTP handler which loads the HTTP request and
+// calls the "jobs" service "list_groups" endpoint.
+func NewListGroupsHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		encodeResponse = EncodeListGroupsResponse(encoder)
+		encodeError    = goahttp.ErrorEncoder(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "list_groups")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		var err error
+		res, err := endpoint(ctx, nil)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountGetGroupHandler configures the mux to serve the "jobs" service
+// "get_group" endpoint.
+func MountGetGroupHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("GET", "/api/groups/{name}", f)
+}
+
+// NewGetGroupHandler creates a HTTP handler which loads the HTTP request and
+// calls the "jobs" service "get_group" endpoint.
+func NewGetGroupHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeGetGroupRequest(mux, decoder)
+		encodeResponse = EncodeGetGroupResponse(encoder)
+		encodeError    = EncodeGetGroupError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "get_group")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountCreateGroupHandler configures the mux to serve the "jobs" service
+// "create_group" endpoint.
+func MountCreateGroupHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("POST", "/api/groups", f)
+}
+
+// NewCreateGroupHandler creates a HTTP handler which loads the HTTP request
+// and calls the "jobs" service "create_group" endpoint.
+func NewCreateGroupHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeCreateGroupRequest(mux, decoder)
+		encodeResponse = EncodeCreateGroupResponse(encoder)
+		encodeError    = EncodeCreateGroupError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "create_group")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountUpdateGroupHandler configures the mux to serve the "jobs" service
+// "update_group" endpoint.
+func MountUpdateGroupHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("PATCH", "/api/groups/{name}", f)
+}
+
+// NewUpdateGroupHandler creates a HTTP handler which loads the HTTP request
+// and calls the "jobs" service "update_group" endpoint.
+func NewUpdateGroupHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeUpdateGroupRequest(mux, decoder)
+		encodeResponse = EncodeUpdateGroupResponse(encoder)
+		encodeError    = EncodeUpdateGroupError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "update_group")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountDeleteGroupHandler configures the mux to serve the "jobs" service
+// "delete_group" endpoint.
+func MountDeleteGroupHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("DELETE", "/api/groups/{name}", f)
+}
+
+// NewDeleteGroupHandler creates a HTTP handler which loads the HTTP request
+// and calls the "jobs" service "delete_group" endpoint.
+func NewDeleteGroupHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeDeleteGroupRequest(mux, decoder)
+		encodeResponse = EncodeDeleteGroupResponse(encoder)
+		encodeError    = EncodeDeleteGroupError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "delete_group")
 		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 		payload, err := decodeRequest(r)
 		if err != nil {

@@ -25,6 +25,11 @@ type Endpoints struct {
 	Run             goa.Endpoint
 	Cancel          goa.Endpoint
 	Log             goa.Endpoint
+	ListGroups      goa.Endpoint
+	GetGroup        goa.Endpoint
+	CreateGroup     goa.Endpoint
+	UpdateGroup     goa.Endpoint
+	DeleteGroup     goa.Endpoint
 	PreviewSchedule goa.Endpoint
 	Status          goa.Endpoint
 }
@@ -42,6 +47,11 @@ func NewEndpoints(s Service) *Endpoints {
 		Run:             NewRunEndpoint(s),
 		Cancel:          NewCancelEndpoint(s),
 		Log:             NewLogEndpoint(s),
+		ListGroups:      NewListGroupsEndpoint(s),
+		GetGroup:        NewGetGroupEndpoint(s),
+		CreateGroup:     NewCreateGroupEndpoint(s),
+		UpdateGroup:     NewUpdateGroupEndpoint(s),
+		DeleteGroup:     NewDeleteGroupEndpoint(s),
 		PreviewSchedule: NewPreviewScheduleEndpoint(s),
 		Status:          NewStatusEndpoint(s),
 	}
@@ -59,6 +69,11 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.Run = m(e.Run)
 	e.Cancel = m(e.Cancel)
 	e.Log = m(e.Log)
+	e.ListGroups = m(e.ListGroups)
+	e.GetGroup = m(e.GetGroup)
+	e.CreateGroup = m(e.CreateGroup)
+	e.UpdateGroup = m(e.UpdateGroup)
+	e.DeleteGroup = m(e.DeleteGroup)
 	e.PreviewSchedule = m(e.PreviewSchedule)
 	e.Status = m(e.Status)
 }
@@ -150,6 +165,50 @@ func NewLogEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
 		p := req.(*LogPayload)
 		return s.Log(ctx, p)
+	}
+}
+
+// NewListGroupsEndpoint returns an endpoint function that calls the method
+// "list_groups" of service "jobs".
+func NewListGroupsEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		return s.ListGroups(ctx)
+	}
+}
+
+// NewGetGroupEndpoint returns an endpoint function that calls the method
+// "get_group" of service "jobs".
+func NewGetGroupEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*GetGroupPayload)
+		return s.GetGroup(ctx, p)
+	}
+}
+
+// NewCreateGroupEndpoint returns an endpoint function that calls the method
+// "create_group" of service "jobs".
+func NewCreateGroupEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*CreateGroupPayload)
+		return s.CreateGroup(ctx, p)
+	}
+}
+
+// NewUpdateGroupEndpoint returns an endpoint function that calls the method
+// "update_group" of service "jobs".
+func NewUpdateGroupEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*UpdateGroupPayload)
+		return s.UpdateGroup(ctx, p)
+	}
+}
+
+// NewDeleteGroupEndpoint returns an endpoint function that calls the method
+// "delete_group" of service "jobs".
+func NewDeleteGroupEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*DeleteGroupPayload)
+		return nil, s.DeleteGroup(ctx, p)
 	}
 }
 
