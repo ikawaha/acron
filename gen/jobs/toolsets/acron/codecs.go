@@ -1197,7 +1197,7 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("default_tools")},
 		JSONType:    "boolean",
-		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
@@ -1817,7 +1817,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("default_tools")},
 		JSONType:    "boolean",
-		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_reason")},
@@ -2667,7 +2667,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("default_tools")},
 		JSONType:    "boolean",
-		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_reason")},
@@ -3267,7 +3267,7 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("default_tools")},
 		JSONType:    "boolean",
-		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
@@ -3837,7 +3837,7 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("default_tools")},
 		JSONType:    "boolean",
-		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_reason")},
@@ -4332,7 +4332,7 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("default_tools")},
 		JSONType:    "boolean",
-		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
@@ -4897,7 +4897,7 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("default_tools")},
 		JSONType:    "boolean",
-		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_reason")},
@@ -5787,7 +5787,7 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("default_tools")},
 		JSONType:    "boolean",
-		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
@@ -7932,7 +7932,7 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		TimeoutMinutes:      &in.TimeoutMinutes,
 		CatchUp:             &in.CatchUp,
 		Weight:              &in.Weight,
-		DefaultTools:        &in.DefaultTools,
+		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             &in.Enabled,
@@ -8036,7 +8036,7 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		TimeoutMinutes:      *in.TimeoutMinutes,
 		CatchUp:             *in.CatchUp,
 		Weight:              *in.Weight,
-		DefaultTools:        *in.DefaultTools,
+		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             *in.Enabled,
@@ -8837,7 +8837,7 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		TimeoutMinutes:      &in.TimeoutMinutes,
 		CatchUp:             &in.CatchUp,
 		Weight:              &in.Weight,
-		DefaultTools:        &in.DefaultTools,
+		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             &in.Enabled,
@@ -8941,7 +8941,7 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		TimeoutMinutes:      *in.TimeoutMinutes,
 		CatchUp:             *in.CatchUp,
 		Weight:              *in.Weight,
-		DefaultTools:        *in.DefaultTools,
+		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             *in.Enabled,
@@ -9215,7 +9215,7 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		TimeoutMinutes:      &in.TimeoutMinutes,
 		CatchUp:             &in.CatchUp,
 		Weight:              &in.Weight,
-		DefaultTools:        &in.DefaultTools,
+		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             &in.Enabled,
@@ -9319,7 +9319,7 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		TimeoutMinutes:      *in.TimeoutMinutes,
 		CatchUp:             *in.CatchUp,
 		Weight:              *in.Weight,
-		DefaultTools:        *in.DefaultTools,
+		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             *in.Enabled,
@@ -9935,7 +9935,7 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		TimeoutMinutes:      &in.TimeoutMinutes,
 		CatchUp:             &in.CatchUp,
 		Weight:              &in.Weight,
-		DefaultTools:        &in.DefaultTools,
+		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             &in.Enabled,
@@ -10039,7 +10039,7 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		TimeoutMinutes:      *in.TimeoutMinutes,
 		CatchUp:             *in.CatchUp,
 		Weight:              *in.Weight,
-		DefaultTools:        *in.DefaultTools,
+		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             *in.Enabled,
@@ -10916,7 +10916,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 		case "default_tools":
 			if err := validateBooleanJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+				typed[key], "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job",
 			); err != nil {
 				return err
 			}
@@ -13216,7 +13216,7 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		TimeoutMinutes:      *v.TimeoutMinutes,
 		CatchUp:             *v.CatchUp,
 		Weight:              *v.Weight,
-		DefaultTools:        *v.DefaultTools,
+		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             *v.Enabled,
@@ -13301,7 +13301,7 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		TimeoutMinutes:      &v.TimeoutMinutes,
 		CatchUp:             &v.CatchUp,
 		Weight:              &v.Weight,
-		DefaultTools:        &v.DefaultTools,
+		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             &v.Enabled,

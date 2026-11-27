@@ -282,3 +282,42 @@ func TestStatusTimezone(t *testing.T) {
 		t.Errorf("timezone = %q", got.Timezone)
 	}
 }
+
+func TestAgentSettingsByKind(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newTestService(t, time.Date(2026, 11, 26, 12, 0, 0, 0, time.Local))
+	spec := onceSpec(t, "daily 09:00") // a command job
+	spec.Name = "cmd"
+	j, err := s.Create(ctx, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j.DefaultTools != nil {
+		t.Errorf("command job: default_tools = %v, want absent", *j.DefaultTools)
+	}
+	// Settings of claude on a command job are a bad request, not ignored.
+	if _, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "cmd", Tools: []string{}}); !isBadRequest(err) {
+		t.Errorf("tools on a command job: err = %v, want bad_request", err)
+	}
+	spec = onceSpec(t, "daily 09:00")
+	spec.Name, spec.Model = "cmd2", ptr("sonnet")
+	if _, err := s.Create(ctx, spec); !isBadRequest(err) {
+		t.Errorf("model on a command job: err = %v, want bad_request", err)
+	}
+
+	spec = onceSpec(t, "daily 09:00")
+	spec.Name, spec.Kind, spec.Command, spec.Prompt = "p", "prompt", nil, ptr("hi")
+	p, err := s.Create(ctx, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.DefaultTools == nil || !*p.DefaultTools {
+		t.Errorf("prompt job: default_tools = %v, want true", p.DefaultTools)
+	}
+	if p, err = s.Update(ctx, &genjobs.UpdatePayload{Name: "p", Tools: []string{}}); err != nil || *p.DefaultTools || len(p.Tools) != 0 {
+		t.Errorf("tools []: %+v, %v", p, err)
+	}
+	if p, err = s.Update(ctx, &genjobs.UpdatePayload{Name: "p", DefaultTools: ptr(true)}); err != nil || !*p.DefaultTools {
+		t.Errorf("back to the default: %+v, %v", p, err)
+	}
+}

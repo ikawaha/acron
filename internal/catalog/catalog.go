@@ -19,6 +19,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -96,6 +97,21 @@ func Validate(j *store.Job) error {
 	case store.KindCommand:
 		if j.Command == "" {
 			return errors.New("a job of kind command needs a command")
+		}
+		// The settings of claude would be ignored: say so rather than run
+		// without the limits the job seems to have.
+		var agent []string
+		for name, set := range map[string]bool{
+			"prompt": j.Prompt != "", "allowed_tools": len(j.AllowedTools) > 0, "disallowed_tools": len(j.DisallowedTools) > 0,
+			"tools": j.Tools != nil, "model": j.Model != "", "permission_mode": j.PermissionMode != "",
+		} {
+			if set {
+				agent = append(agent, name)
+			}
+		}
+		if len(agent) > 0 {
+			slices.Sort(agent)
+			return fmt.Errorf("%s: only a job of kind prompt (claude) takes these; a command job would ignore them", strings.Join(agent, ", "))
 		}
 	default:
 		return fmt.Errorf("kind %q: use prompt or command", j.Kind)

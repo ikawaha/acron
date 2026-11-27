@@ -105,7 +105,7 @@ var Job = Type("Job", func() {
 	RequiredAttribute("timeout_minutes", Int, timeoutDesc)
 	RequiredAttribute("catch_up", String, catchUpDesc, catchUpDSL)
 	RequiredAttribute("weight", Int, weightDesc)
-	RequiredAttribute("default_tools", Boolean, "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)")
+	Attribute("default_tools", Boolean, "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job")
 	Attribute("queue_reason", String, "Why its queued run waits, while one does", func() {
 		Example("group example-api: 1 of 1 slots in use")
 	})

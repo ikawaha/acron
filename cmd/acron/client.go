@@ -365,7 +365,7 @@ func cmdShow(cfg *config.Config, args []string) error {
 	if len(j.DisallowedTools) > 0 {
 		fmt.Fprintf(w, "disallowed_tools\t%s\n", strings.Join(j.DisallowedTools, ", "))
 	}
-	if j.Kind == "prompt" && !j.DefaultTools {
+	if j.DefaultTools != nil && !*j.DefaultTools {
 		tools := strings.Join(j.Tools, ", ")
 		if tools == "" {
 			tools = "(none: MCP tools only)"

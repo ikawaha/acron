@@ -226,8 +226,9 @@ type (
 		// Number of slots a run takes in each group of the job; give a heavy job more
 		Weight int
 		// kind=prompt: whether the run has the default set of built-in tools; when
-		// false, tools lists the only ones it has (none when absent)
-		DefaultTools bool
+		// false, tools lists the only ones it has (none when absent). Absent for a
+		// command job
+		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
 		// When its queued run is skipped for waiting longer than max_wait
@@ -482,8 +483,9 @@ type (
 		// Number of slots a run takes in each group of the job; give a heavy job more
 		Weight int
 		// kind=prompt: whether the run has the default set of built-in tools; when
-		// false, tools lists the only ones it has (none when absent)
-		DefaultTools bool
+		// false, tools lists the only ones it has (none when absent). Absent for a
+		// command job
+		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
 		// When its queued run is skipped for waiting longer than max_wait
@@ -625,8 +627,9 @@ type (
 		// Number of slots a run takes in each group of the job; give a heavy job more
 		Weight int
 		// kind=prompt: whether the run has the default set of built-in tools; when
-		// false, tools lists the only ones it has (none when absent)
-		DefaultTools bool
+		// false, tools lists the only ones it has (none when absent). Absent for a
+		// command job
+		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
 		// When its queued run is skipped for waiting longer than max_wait
@@ -946,8 +949,9 @@ type (
 		// Number of slots a run takes in each group of the job; give a heavy job more
 		Weight int
 		// kind=prompt: whether the run has the default set of built-in tools; when
-		// false, tools lists the only ones it has (none when absent)
-		DefaultTools bool
+		// false, tools lists the only ones it has (none when absent). Absent for a
+		// command job
+		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
 		// When its queued run is skipped for waiting longer than max_wait
@@ -1124,8 +1128,9 @@ type (
 		// Number of slots a run takes in each group of the job; give a heavy job more
 		Weight int
 		// kind=prompt: whether the run has the default set of built-in tools; when
-		// false, tools lists the only ones it has (none when absent)
-		DefaultTools bool
+		// false, tools lists the only ones it has (none when absent). Absent for a
+		// command job
+		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
 		// When its queued run is skipped for waiting longer than max_wait
