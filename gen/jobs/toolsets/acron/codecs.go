@@ -158,6 +158,22 @@ func ListGroupsResultCodec() tools.JSONCodec[*ListGroupsResult] {
 	}
 }
 
+// ListItemsPayloadCodec returns a fresh codec for *ListItemsPayload.
+func ListItemsPayloadCodec() tools.JSONCodec[*ListItemsPayload] {
+	return tools.JSONCodec[*ListItemsPayload]{
+		ToJSON:   MarshalListItemsPayload,
+		FromJSON: UnmarshalListItemsPayload,
+	}
+}
+
+// ListItemsResultCodec returns a fresh codec for *ListItemsResult.
+func ListItemsResultCodec() tools.JSONCodec[*ListItemsResult] {
+	return tools.JSONCodec[*ListItemsResult]{
+		ToJSON:   MarshalListItemsResult,
+		FromJSON: UnmarshalListItemsResult,
+	}
+}
+
 // ListJobsPayloadCodec returns a fresh codec for *ListJobsPayload.
 func ListJobsPayloadCodec() tools.JSONCodec[*ListJobsPayload] {
 	return tools.JSONCodec[*ListJobsPayload]{
@@ -219,6 +235,22 @@ func RerunJobResultCodec() tools.JSONCodec[*RerunJobResult] {
 	return tools.JSONCodec[*RerunJobResult]{
 		ToJSON:   MarshalRerunJobResult,
 		FromJSON: UnmarshalRerunJobResult,
+	}
+}
+
+// ResetItemsPayloadCodec returns a fresh codec for *ResetItemsPayload.
+func ResetItemsPayloadCodec() tools.JSONCodec[*ResetItemsPayload] {
+	return tools.JSONCodec[*ResetItemsPayload]{
+		ToJSON:   MarshalResetItemsPayload,
+		FromJSON: UnmarshalResetItemsPayload,
+	}
+}
+
+// ResetItemsResultCodec returns a fresh codec for *ResetItemsResult.
+func ResetItemsResultCodec() tools.JSONCodec[*ResetItemsResult] {
+	return tools.JSONCodec[*ResetItemsResult]{
+		ToJSON:   MarshalResetItemsResult,
+		FromJSON: UnmarshalResetItemsResult,
 	}
 }
 
@@ -524,6 +556,32 @@ var (
 			return UnmarshalListGroupsResult(data)
 		},
 	}
+	// listItemsPayloadCodec provides an untyped codec for *ListItemsPayload.
+	listItemsPayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ListItemsPayload); ok {
+				return MarshalListItemsPayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ListItemsPayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalListItemsPayload(data)
+		},
+	}
+	// listItemsResultCodec provides an untyped codec for *ListItemsResult.
+	listItemsResultCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ListItemsResult); ok {
+				return MarshalListItemsResult(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ListItemsResult: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalListItemsResult(data)
+		},
+	}
 	// listJobsPayloadCodec provides an untyped codec for *ListJobsPayload.
 	listJobsPayloadCodec = tools.JSONCodec[any]{
 		ToJSON: func(v any) ([]byte, error) {
@@ -626,6 +684,32 @@ var (
 		},
 		FromJSON: func(data []byte) (any, error) {
 			return UnmarshalRerunJobResult(data)
+		},
+	}
+	// resetItemsPayloadCodec provides an untyped codec for *ResetItemsPayload.
+	resetItemsPayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ResetItemsPayload); ok {
+				return MarshalResetItemsPayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ResetItemsPayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalResetItemsPayload(data)
+		},
+	}
+	// resetItemsResultCodec provides an untyped codec for *ResetItemsResult.
+	resetItemsResultCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ResetItemsResult); ok {
+				return MarshalResetItemsResult(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ResetItemsResult: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalResetItemsResult(data)
 		},
 	}
 	// resumeJobPayloadCodec provides an untyped codec for *ResumeJobPayload.
@@ -1149,6 +1233,41 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check")},
+		JSONType:    "object",
+		Description: "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("command")},
+		JSONType:    "string",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("timeout")},
+		JSONType:    "string",
+		Description: "How long the command may take, such as 30s; from 1s to 1h, 1m by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("dedupe")},
+		JSONType:    "boolean",
+		Description: "Leave out the items done (a run with them succeeded) and dead; true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("dedupe_ttl_days")},
+		JSONType:    "integer",
+		Description: "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("max_items")},
+		JSONType:    "integer",
+		Description: "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("max_item_attempts")},
+		JSONType:    "integer",
+		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -1399,6 +1518,41 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check")},
+		JSONType:    "object",
+		Description: "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("command")},
+		JSONType:    "string",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("timeout")},
+		JSONType:    "string",
+		Description: "How long the command may take, such as 30s; from 1s to 1h, 1m by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("dedupe")},
+		JSONType:    "boolean",
+		Description: "Leave out the items done (a run with them succeeded) and dead; true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("dedupe_ttl_days")},
+		JSONType:    "integer",
+		Description: "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("max_items")},
+		JSONType:    "integer",
+		Description: "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("max_item_attempts")},
+		JSONType:    "integer",
+		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -1516,7 +1670,12 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
@@ -1616,7 +1775,12 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error_kind")},
@@ -1726,7 +1890,12 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error_kind")},
@@ -2179,6 +2348,41 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("check")},
+		JSONType:    "object",
+		Description: "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("command")},
+		JSONType:    "string",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("timeout")},
+		JSONType:    "string",
+		Description: "How long the command may take, such as 30s; from 1s to 1h, 1m by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("dedupe")},
+		JSONType:    "boolean",
+		Description: "Leave out the items done (a run with them succeeded) and dead; true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("dedupe_ttl_days")},
+		JSONType:    "integer",
+		Description: "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("max_items")},
+		JSONType:    "integer",
+		Description: "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("max_item_attempts")},
+		JSONType:    "integer",
+		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -2296,7 +2500,12 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
@@ -2396,7 +2605,12 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error_kind")},
@@ -2506,7 +2720,12 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("error_kind")},
@@ -2631,7 +2850,12 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
@@ -2761,7 +2985,12 @@ var getLogResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("error_kind")},
@@ -2892,6 +3121,21 @@ var getLogResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("timeout_minutes")},
 		JSONType:    "integer",
 		Description: "Stop the run after this many minutes",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("check_command")},
+		JSONType:    "string",
+		Description: "The check of the job, if it had one",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("items")},
+		JSONType:    "array",
+		Description: "The items the check found for the run, a line each; the job got them (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in the file ACRON_ITEMS_FILE)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("items"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The items the check found for the run, a line each; the job got them (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in the file ACRON_ITEMS_FILE)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("output")},
@@ -3117,6 +3361,66 @@ var listGroupsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("undefined"), tools.DynamicField{}},
 		JSONType:    "string",
 		Description: "Groups that jobs are in but that are not defined: runs of those jobs wait until they are",
+	},
+}
+var listItemsPayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Job name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "Only the items of this status",
+	},
+}
+var listItemsResultFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("items")},
+		JSONType:    "array",
+		Description: "Items, the latest first",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("items"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "Items, the latest first",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("items"), tools.DynamicField{}, tools.FixedField("key")},
+		JSONType:    "string",
+		Description: "The key of the item, as the check wrote it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("items"), tools.DynamicField{}, tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "done (a run with it succeeded), failed (runs with it failed, fewer than max_item_attempts times) or dead (left out until reset)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("items"), tools.DynamicField{}, tools.FixedField("attempts")},
+		JSONType:    "integer",
+		Description: "Runs with it that failed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("items"), tools.DynamicField{}, tools.FixedField("first_seen")},
+		JSONType:    "string",
+		Description: "When a run first took it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("items"), tools.DynamicField{}, tools.FixedField("updated_at")},
+		JSONType:    "string",
+		Description: "When a run with it last ended",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("items"), tools.DynamicField{}, tools.FixedField("run")},
+		JSONType:    "integer",
+		Description: "The latest run with it",
 	},
 }
 var listJobsPayloadFields = []tools.FieldMetadata{
@@ -3404,6 +3708,41 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("check")},
+		JSONType:    "object",
+		Description: "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("check"), tools.FixedField("command")},
+		JSONType:    "string",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("check"), tools.FixedField("timeout")},
+		JSONType:    "string",
+		Description: "How long the command may take, such as 30s; from 1s to 1h, 1m by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("check"), tools.FixedField("dedupe")},
+		JSONType:    "boolean",
+		Description: "Leave out the items done (a run with them succeeded) and dead; true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("check"), tools.FixedField("dedupe_ttl_days")},
+		JSONType:    "integer",
+		Description: "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("check"), tools.FixedField("max_items")},
+		JSONType:    "integer",
+		Description: "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("check"), tools.FixedField("max_item_attempts")},
+		JSONType:    "integer",
+		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -3521,7 +3860,12 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
@@ -3621,7 +3965,12 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("error_kind")},
@@ -3731,7 +4080,12 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("error_kind")},
@@ -4154,6 +4508,41 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check")},
+		JSONType:    "object",
+		Description: "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("command")},
+		JSONType:    "string",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("timeout")},
+		JSONType:    "string",
+		Description: "How long the command may take, such as 30s; from 1s to 1h, 1m by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("dedupe")},
+		JSONType:    "boolean",
+		Description: "Leave out the items done (a run with them succeeded) and dead; true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("dedupe_ttl_days")},
+		JSONType:    "integer",
+		Description: "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("max_items")},
+		JSONType:    "integer",
+		Description: "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("max_item_attempts")},
+		JSONType:    "integer",
+		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -4271,7 +4660,12 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
@@ -4371,7 +4765,12 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error_kind")},
@@ -4481,7 +4880,12 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error_kind")},
@@ -4869,6 +5273,41 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check")},
+		JSONType:    "object",
+		Description: "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("command")},
+		JSONType:    "string",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("timeout")},
+		JSONType:    "string",
+		Description: "How long the command may take, such as 30s; from 1s to 1h, 1m by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("dedupe")},
+		JSONType:    "boolean",
+		Description: "Leave out the items done (a run with them succeeded) and dead; true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("dedupe_ttl_days")},
+		JSONType:    "integer",
+		Description: "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("max_items")},
+		JSONType:    "integer",
+		Description: "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("max_item_attempts")},
+		JSONType:    "integer",
+		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -4986,7 +5425,12 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
@@ -5086,7 +5530,12 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error_kind")},
@@ -5196,7 +5645,12 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("error_kind")},
@@ -5336,7 +5790,12 @@ var rerunJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("error_kind")},
@@ -5392,6 +5851,41 @@ var rerunJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+}
+var resetItemsPayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Job name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("keys")},
+		JSONType:    "array",
+		Description: "Keys of the items to forget",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("keys"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Keys of the items to forget",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "Forget the items of this status, such as dead",
+	},
+}
+var resetItemsResultFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("reset")},
+		JSONType:    "integer",
+		Description: "How many items were forgotten",
 	},
 }
 var resumeJobPayloadFields = []tools.FieldMetadata{
@@ -5629,6 +6123,41 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check")},
+		JSONType:    "object",
+		Description: "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("command")},
+		JSONType:    "string",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("timeout")},
+		JSONType:    "string",
+		Description: "How long the command may take, such as 30s; from 1s to 1h, 1m by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("dedupe")},
+		JSONType:    "boolean",
+		Description: "Leave out the items done (a run with them succeeded) and dead; true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("dedupe_ttl_days")},
+		JSONType:    "integer",
+		Description: "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("max_items")},
+		JSONType:    "integer",
+		Description: "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("max_item_attempts")},
+		JSONType:    "integer",
+		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -5746,7 +6275,12 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
@@ -5846,7 +6380,12 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error_kind")},
@@ -5956,7 +6495,12 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error_kind")},
@@ -6339,6 +6883,41 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check")},
+		JSONType:    "object",
+		Description: "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("command")},
+		JSONType:    "string",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("timeout")},
+		JSONType:    "string",
+		Description: "How long the command may take, such as 30s; from 1s to 1h, 1m by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("dedupe")},
+		JSONType:    "boolean",
+		Description: "Leave out the items done (a run with them succeeded) and dead; true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("dedupe_ttl_days")},
+		JSONType:    "integer",
+		Description: "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("max_items")},
+		JSONType:    "integer",
+		Description: "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("max_item_attempts")},
+		JSONType:    "integer",
+		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -6456,7 +7035,12 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
@@ -6556,7 +7140,12 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error_kind")},
@@ -6666,7 +7255,12 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("error_kind")},
@@ -6801,7 +7395,12 @@ var runJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("error_kind")},
@@ -7273,6 +7872,46 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		JSONType:    "string",
 		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. Replaces the list; an empty list clears it",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check")},
+		JSONType:    "object",
+		Description: "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none. Replaces the check; the fields left out take the defaults",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("command")},
+		JSONType:    "string",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("timeout")},
+		JSONType:    "string",
+		Description: "How long the command may take, such as 30s; from 1s to 1h, 1m by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("dedupe")},
+		JSONType:    "boolean",
+		Description: "Leave out the items done (a run with them succeeded) and dead; true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("dedupe_ttl_days")},
+		JSONType:    "integer",
+		Description: "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("max_items")},
+		JSONType:    "integer",
+		Description: "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("max_item_attempts")},
+		JSONType:    "integer",
+		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("no_check")},
+		JSONType:    "boolean",
+		Description: "true to run the job without a check, clearing check",
+	},
 }
 var updateJobResultFields = []tools.FieldMetadata{
 	{
@@ -7499,6 +8138,41 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check")},
+		JSONType:    "object",
+		Description: "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("command")},
+		JSONType:    "string",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("timeout")},
+		JSONType:    "string",
+		Description: "How long the command may take, such as 30s; from 1s to 1h, 1m by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("dedupe")},
+		JSONType:    "boolean",
+		Description: "Leave out the items done (a run with them succeeded) and dead; true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("dedupe_ttl_days")},
+		JSONType:    "integer",
+		Description: "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("max_items")},
+		JSONType:    "integer",
+		Description: "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("max_item_attempts")},
+		JSONType:    "integer",
+		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -7616,7 +8290,12 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
@@ -7716,7 +8395,12 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error_kind")},
@@ -7826,7 +8510,12 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error_kind")},
@@ -8208,6 +8897,40 @@ func enrichListGroupsResultValidationError(err error) error {
 	}
 	return tools.NewValidationError(ve.Error(), issues, m)
 }
+func enrichListItemsPayloadValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(listItemsPayloadFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichListItemsResultValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(listItemsResultFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
 func enrichListJobsPayloadValidationError(err error) error {
 	var ve *tools.ValidationError
 	if !errors.As(err, &ve) {
@@ -8339,6 +9062,40 @@ func enrichRerunJobResultValidationError(err error) error {
 	m := make(map[string]string)
 	for _, is := range issues {
 		if field, ok := tools.LookupFieldMetadata(rerunJobResultFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichResetItemsPayloadValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(resetItemsPayloadFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichResetItemsResultValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(resetItemsResultFields, is.Field); ok && field.Description != "" {
 			m[is.Field] = field.Description
 		}
 	}
@@ -9041,6 +9798,68 @@ func invalidListGroupsResultFieldTypeError(err error) error {
 		nil,
 	)
 }
+func invalidListItemsPayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ListItemsPayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(listItemsPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidListItemsResultFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ListItemsResultTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(listItemsResultFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
 func invalidListJobsPayloadFieldTypeError(err error) error {
 	var typeErr *json.UnmarshalTypeError
 	if !errors.As(err, &typeErr) {
@@ -9269,6 +10088,68 @@ func invalidRerunJobResultFieldTypeError(err error) error {
 		field = "$payload"
 	}
 	metadata, ok := tools.LookupFieldMetadata(rerunJobResultFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidResetItemsPayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ResetItemsPayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(resetItemsPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidResetItemsResultFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ResetItemsResultTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(resetItemsResultFields, field)
 	if !ok || metadata.JSONType == "" {
 		return err
 	}
@@ -9876,6 +10757,9 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 			out.Blackout[i] = val
 		}
 	}
+	if in.Check != nil {
+		out.Check = encodeCheckToCheckTransport(in.Check)
+	}
 	return json.Marshal(out)
 }
 
@@ -9966,6 +10850,9 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 		for i, val := range in.Blackout {
 			out.Blackout[i] = val
 		}
+	}
+	if in.Check != nil {
+		out.Check = decodeCheckTransportToCheck(in.Check)
 	}
 	if in.TimeoutMinutes == nil {
 		out.TimeoutMinutes = 30
@@ -10062,6 +10949,9 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		for i, val := range in.Blackout {
 			out.Blackout[i] = val
 		}
+	}
+	if in.Check != nil {
+		out.Check = encodeCheckToCheckTransport(in.Check)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -10178,6 +11068,9 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		for i, val := range in.Blackout {
 			out.Blackout[i] = val
 		}
+	}
+	if in.Check != nil {
+		out.Check = decodeCheckTransportToCheck(in.Check)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -10813,6 +11706,100 @@ func UnmarshalListGroupsResult(data []byte) (*ListGroupsResult, error) {
 	return out, nil
 }
 
+// MarshalListItemsPayload serializes *ListItemsPayload into JSON.
+func MarshalListItemsPayload(v *ListItemsPayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("listItemsPayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ListItemsPayloadTransport
+	out = &toolhttp.ListItemsPayloadTransport{
+		Name:   &in.Name,
+		Status: in.Status,
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalListItemsPayload deserializes JSON into *ListItemsPayload.
+func UnmarshalListItemsPayload(data []byte) (*ListItemsPayload, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("listItemsPayload JSON is empty")
+	}
+	var tv toolhttp.ListItemsPayloadTransport
+	if err := validateListItemsPayloadJSON(data); err != nil {
+		return nil, invalidListItemsPayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidListItemsPayloadFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateListItemsPayloadTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichListItemsPayloadValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *ListItemsPayload
+	out = &ListItemsPayload{
+		Name:   *in.Name,
+		Status: in.Status,
+	}
+	return out, nil
+}
+
+// MarshalListItemsResult serializes *ListItemsResult into JSON.
+func MarshalListItemsResult(v *ListItemsResult) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("listItemsResult is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ListItemsResultTransport
+	out = &toolhttp.ListItemsResultTransport{}
+	out.Items = make([]*toolhttp.SeenItemTransport, len(in.Items))
+	for i, val := range in.Items {
+		if val == nil {
+			out.Items[i] = nil
+			continue
+		}
+		out.Items[i] = encodeSeenItemToSeenItemTransport(val)
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalListItemsResult deserializes JSON into *ListItemsResult.
+func UnmarshalListItemsResult(data []byte) (*ListItemsResult, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("listItemsResult JSON is empty")
+	}
+	var tv toolhttp.ListItemsResultTransport
+	if err := validateListItemsResultJSON(data); err != nil {
+		return nil, invalidListItemsResultFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidListItemsResultFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateListItemsResultTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichListItemsResultValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *ListItemsResult
+	out = &ListItemsResult{}
+	out.Items = make([]*SeenItem, len(in.Items))
+	for i, val := range in.Items {
+		if val == nil {
+			out.Items[i] = nil
+			continue
+		}
+		out.Items[i] = decodeSeenItemTransportToSeenItem(val)
+	}
+	return out, nil
+}
+
 // MarshalListJobsPayload serializes *ListJobsPayload into JSON.
 func MarshalListJobsPayload(v *ListJobsPayload) ([]byte, error) {
 	if v == nil {
@@ -11117,6 +12104,9 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 			out.Blackout[i] = val
 		}
 	}
+	if in.Check != nil {
+		out.Check = encodeCheckToCheckTransport(in.Check)
+	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
 		for i, val := range in.NextRuns {
@@ -11232,6 +12222,9 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		for i, val := range in.Blackout {
 			out.Blackout[i] = val
 		}
+	}
+	if in.Check != nil {
+		out.Check = decodeCheckTransportToCheck(in.Check)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -11464,6 +12457,7 @@ func MarshalRerunJobResult(v *RerunJobResult) ([]byte, error) {
 		RetryOf:     in.RetryOf,
 		NotBefore:   in.NotBefore,
 		Status:      &in.Status,
+		Items:       in.Items,
 		ErrorKind:   in.ErrorKind,
 		CostUsd:     in.CostUsd,
 		NumTurns:    in.NumTurns,
@@ -11512,6 +12506,7 @@ func UnmarshalRerunJobResult(data []byte) (*RerunJobResult, error) {
 		RetryOf:     in.RetryOf,
 		NotBefore:   in.NotBefore,
 		Status:      *in.Status,
+		Items:       in.Items,
 		ErrorKind:   in.ErrorKind,
 		CostUsd:     in.CostUsd,
 		NumTurns:    in.NumTurns,
@@ -11527,6 +12522,100 @@ func UnmarshalRerunJobResult(data []byte) (*RerunJobResult, error) {
 		for i, val := range in.DeniedTools {
 			out.DeniedTools[i] = val
 		}
+	}
+	return out, nil
+}
+
+// MarshalResetItemsPayload serializes *ResetItemsPayload into JSON.
+func MarshalResetItemsPayload(v *ResetItemsPayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("resetItemsPayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ResetItemsPayloadTransport
+	out = &toolhttp.ResetItemsPayloadTransport{
+		Name:   &in.Name,
+		Status: in.Status,
+	}
+	if in.Keys != nil {
+		out.Keys = make([]string, len(in.Keys))
+		for i, val := range in.Keys {
+			out.Keys[i] = val
+		}
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalResetItemsPayload deserializes JSON into *ResetItemsPayload.
+func UnmarshalResetItemsPayload(data []byte) (*ResetItemsPayload, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("resetItemsPayload JSON is empty")
+	}
+	var tv toolhttp.ResetItemsPayloadTransport
+	if err := validateResetItemsPayloadJSON(data); err != nil {
+		return nil, invalidResetItemsPayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidResetItemsPayloadFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateResetItemsPayloadTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichResetItemsPayloadValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *ResetItemsPayload
+	out = &ResetItemsPayload{
+		Name:   *in.Name,
+		Status: in.Status,
+	}
+	if in.Keys != nil {
+		out.Keys = make([]string, len(in.Keys))
+		for i, val := range in.Keys {
+			out.Keys[i] = val
+		}
+	}
+	return out, nil
+}
+
+// MarshalResetItemsResult serializes *ResetItemsResult into JSON.
+func MarshalResetItemsResult(v *ResetItemsResult) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("resetItemsResult is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ResetItemsResultTransport
+	out = &toolhttp.ResetItemsResultTransport{
+		Reset: &in.Reset,
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalResetItemsResult deserializes JSON into *ResetItemsResult.
+func UnmarshalResetItemsResult(data []byte) (*ResetItemsResult, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("resetItemsResult JSON is empty")
+	}
+	var tv toolhttp.ResetItemsResultTransport
+	if err := validateResetItemsResultJSON(data); err != nil {
+		return nil, invalidResetItemsResultFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidResetItemsResultFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateResetItemsResultTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichResetItemsResultValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *ResetItemsResult
+	out = &ResetItemsResult{
+		Reset: *in.Reset,
 	}
 	return out, nil
 }
@@ -11652,6 +12741,9 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 			out.Blackout[i] = val
 		}
 	}
+	if in.Check != nil {
+		out.Check = encodeCheckToCheckTransport(in.Check)
+	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
 		for i, val := range in.NextRuns {
@@ -11767,6 +12859,9 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		for i, val := range in.Blackout {
 			out.Blackout[i] = val
 		}
+	}
+	if in.Check != nil {
+		out.Check = decodeCheckTransportToCheck(in.Check)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -11990,6 +13085,7 @@ func MarshalRunJobResult(v *RunJobResult) ([]byte, error) {
 		RetryOf:     in.RetryOf,
 		NotBefore:   in.NotBefore,
 		Status:      &in.Status,
+		Items:       in.Items,
 		ErrorKind:   in.ErrorKind,
 		CostUsd:     in.CostUsd,
 		NumTurns:    in.NumTurns,
@@ -12038,6 +13134,7 @@ func UnmarshalRunJobResult(data []byte) (*RunJobResult, error) {
 		RetryOf:     in.RetryOf,
 		NotBefore:   in.NotBefore,
 		Status:      *in.Status,
+		Items:       in.Items,
 		ErrorKind:   in.ErrorKind,
 		CostUsd:     in.CostUsd,
 		NumTurns:    in.NumTurns,
@@ -12245,6 +13342,7 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		Notify:         in.Notify,
 		NotifyCommand:  in.NotifyCommand,
 		NoRetry:        in.NoRetry,
+		NoCheck:        in.NoCheck,
 	}
 	if in.Schedule != nil {
 		out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
@@ -12287,6 +13385,9 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		for i, val := range in.Blackout {
 			out.Blackout[i] = val
 		}
+	}
+	if in.Check != nil {
+		out.Check = encodeCheckToCheckTransport(in.Check)
 	}
 	return json.Marshal(out)
 }
@@ -12331,6 +13432,7 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		Notify:         in.Notify,
 		NotifyCommand:  in.NotifyCommand,
 		NoRetry:        in.NoRetry,
+		NoCheck:        in.NoCheck,
 	}
 	if in.Schedule != nil {
 		out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
@@ -12373,6 +13475,9 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		for i, val := range in.Blackout {
 			out.Blackout[i] = val
 		}
+	}
+	if in.Check != nil {
+		out.Check = decodeCheckTransportToCheck(in.Check)
 	}
 	return out, nil
 }
@@ -12457,6 +13562,9 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		for i, val := range in.Blackout {
 			out.Blackout[i] = val
 		}
+	}
+	if in.Check != nil {
+		out.Check = encodeCheckToCheckTransport(in.Check)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -12573,6 +13681,9 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		for i, val := range in.Blackout {
 			out.Blackout[i] = val
 		}
+	}
+	if in.Check != nil {
+		out.Check = decodeCheckTransportToCheck(in.Check)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -12745,6 +13856,46 @@ func validateRerunJobPayloadJSON(data []byte) error {
 		return err
 	}
 	return validateRerunJobPayloadJSONValue("", root, "")
+}
+
+// validateListItemsPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateListItemsPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateListItemsPayloadJSONValue("", root, "")
+}
+
+// validateListItemsResultJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateListItemsResultJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateListItemsResultJSONValue("", root, "")
+}
+
+// validateResetItemsPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateResetItemsPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateResetItemsPayloadJSONValue("", root, "")
+}
+
+// validateResetItemsResultJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateResetItemsResultJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateResetItemsResultJSONValue("", root, "")
 }
 
 // validateGetLogPayloadJSON parses one JSON document and checks the exact value
@@ -13429,6 +14580,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "check":
+			if err := validateListJobsResultCheckTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none",
+			); err != nil {
+				return err
+			}
 		case "command":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -13714,6 +14872,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"allowed_tools",
 				"blackout",
 				"catch_up",
+				"check",
 				"command",
 				"consecutive_failures",
 				"created_at",
@@ -13754,6 +14913,82 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"version",
 				"weight",
 				"workdir",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListJobsResultCheckTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsResultCheckTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "command":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+			); err != nil {
+				return err
+			}
+		case "dedupe":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Leave out the items done (a run with them succeeded) and dead; true by default",
+			); err != nil {
+				return err
+			}
+		case "dedupe_ttl_days":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default",
+			); err != nil {
+				return err
+			}
+		case "max_item_attempts":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+			); err != nil {
+				return err
+			}
+		case "max_items":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run",
+			); err != nil {
+				return err
+			}
+		case "timeout":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long the command may take, such as 30s; from 1s to 1h, 1m by default",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"command",
+				"dedupe",
+				"dedupe_ttl_days",
+				"max_item_attempts",
+				"max_items",
+				"timeout",
 			})
 		}
 	}
@@ -13866,6 +15101,13 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "items":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How many items of the check the run took; absent for a job without a check",
+			); err != nil {
+				return err
+			}
 		case "not_before":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -13911,7 +15153,7 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 		case "status":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+				typed[key], "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
 			); err != nil {
 				return err
 			}
@@ -13934,6 +15176,7 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 				"finished_at",
 				"id",
 				"input_saved",
+				"items",
 				"not_before",
 				"num_turns",
 				"queued_at",
@@ -14372,6 +15615,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "check":
+			if err := validateListJobsResultCheckTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none",
+			); err != nil {
+				return err
+			}
 		case "command":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -14538,6 +15788,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"allowed_tools",
 				"blackout",
 				"catch_up",
+				"check",
 				"command",
 				"description",
 				"disallowed_tools",
@@ -14608,6 +15859,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "check":
+			if err := validateListJobsResultCheckTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none. Replaces the check; the fields left out take the defaults",
+			); err != nil {
+				return err
+			}
 		case "command":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -14675,6 +15933,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Job name",
+			); err != nil {
+				return err
+			}
+		case "no_check":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "true to run the job without a check, clearing check",
 			); err != nil {
 				return err
 			}
@@ -14781,6 +16046,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"allowed_tools",
 				"blackout",
 				"catch_up",
+				"check",
 				"command",
 				"default_tools",
 				"description",
@@ -14791,6 +16057,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"max_wait",
 				"model",
 				"name",
+				"no_check",
 				"no_retry",
 				"notify",
 				"notify_command",
@@ -15259,6 +16526,274 @@ func validateRerunJobPayloadJSONValue(path string, value any, description string
 	return nil
 }
 
+// validateListItemsPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListItemsPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "name":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Job name",
+			); err != nil {
+				return err
+			}
+		case "status":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the items of this status",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"name",
+				"status",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListItemsResultJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListItemsResultJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "items":
+			if err := validateListItemsResultRootItemsJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Items, the latest first",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"items",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListItemsResultRootItemsJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListItemsResultRootItemsJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateListItemsResultSeenItemTransportJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateListItemsResultSeenItemTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListItemsResultSeenItemTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "attempts":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Runs with it that failed",
+			); err != nil {
+				return err
+			}
+		case "first_seen":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When a run first took it",
+			); err != nil {
+				return err
+			}
+		case "key":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The key of the item, as the check wrote it",
+			); err != nil {
+				return err
+			}
+		case "run":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The latest run with it",
+			); err != nil {
+				return err
+			}
+		case "status":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "done (a run with it succeeded), failed (runs with it failed, fewer than max_item_attempts times) or dead (left out until reset)",
+			); err != nil {
+				return err
+			}
+		case "updated_at":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When a run with it last ended",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"attempts",
+				"first_seen",
+				"key",
+				"run",
+				"status",
+				"updated_at",
+			})
+		}
+	}
+	return nil
+}
+
+// validateResetItemsPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateResetItemsPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "keys":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Keys of the items to forget",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Job name",
+			); err != nil {
+				return err
+			}
+		case "status":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Forget the items of this status, such as dead",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"keys",
+				"name",
+				"status",
+			})
+		}
+	}
+	return nil
+}
+
+// validateResetItemsResultJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateResetItemsResultJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "reset":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How many items were forgotten",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"reset",
+			})
+		}
+	}
+	return nil
+}
+
 // validateGetLogPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
 func validateGetLogPayloadJSONValue(path string, value any, description string) error {
 	field := path
@@ -15406,6 +16941,13 @@ func validateGetLogResultRunInputTransportJSONValue(path string, value any, desc
 			); err != nil {
 				return err
 			}
+		case "check_command":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The check of the job, if it had one",
+			); err != nil {
+				return err
+			}
 		case "command":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -15424,6 +16966,13 @@ func validateGetLogResultRunInputTransportJSONValue(path string, value any, desc
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+			); err != nil {
+				return err
+			}
+		case "items":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The items the check found for the run, a line each; the job got them (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in the file ACRON_ITEMS_FILE)",
 			); err != nil {
 				return err
 			}
@@ -15479,9 +17028,11 @@ func validateGetLogResultRunInputTransportJSONValue(path string, value any, desc
 		default:
 			return unknownJSONFieldError(path, key, []string{
 				"allowed_tools",
+				"check_command",
 				"command",
 				"default_tools",
 				"disallowed_tools",
+				"items",
 				"kind",
 				"model",
 				"permission_mode",
@@ -16362,6 +17913,18 @@ func decodeRetryTransportToRetry(v *toolhttp.RetryTransport) *Retry {
 
 	return res
 }
+func decodeCheckTransportToCheck(v *toolhttp.CheckTransport) *Check {
+	res := &Check{
+		Command:         *v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
 func encodeScheduleToScheduleTransport(v *Schedule) *toolhttp.ScheduleTransport {
 	res := &toolhttp.ScheduleTransport{
 		Type:        &v.Type,
@@ -16403,6 +17966,18 @@ func encodeRetryToRetryTransport(v *Retry) *toolhttp.RetryTransport {
 
 	return res
 }
+func encodeCheckToCheckTransport(v *Check) *toolhttp.CheckTransport {
+	res := &toolhttp.CheckTransport{
+		Command:         &v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
 func decodeRunTransportToRun(v *toolhttp.RunTransport) *Run {
 	res := &Run{
 		ID:          *v.ID,
@@ -16413,6 +17988,7 @@ func decodeRunTransportToRun(v *toolhttp.RunTransport) *Run {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      *v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -16442,6 +18018,7 @@ func encodeRunToRunTransport(v *Run) *toolhttp.RunTransport {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -16534,6 +18111,9 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		for i, val := range v.Blackout {
 			res.Blackout[i] = val
 		}
+	}
+	if v.Check != nil {
+		res.Check = decodeCheckTransportToCheck(v.Check)
 	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
@@ -16632,6 +18212,9 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 			res.Blackout[i] = val
 		}
 	}
+	if v.Check != nil {
+		res.Check = encodeCheckToCheckTransport(v.Check)
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -16665,6 +18248,7 @@ func decodeRunInputTransportToRunInput(v *toolhttp.RunInputTransport) *RunInput 
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
 		TimeoutMinutes: *v.TimeoutMinutes,
+		CheckCommand:   v.CheckCommand,
 	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
@@ -16682,6 +18266,12 @@ func decodeRunInputTransportToRunInput(v *toolhttp.RunInputTransport) *RunInput 
 		res.Tools = make([]string, len(v.Tools))
 		for i, val := range v.Tools {
 			res.Tools[i] = val
+		}
+	}
+	if v.Items != nil {
+		res.Items = make([]string, len(v.Items))
+		for i, val := range v.Items {
+			res.Items[i] = val
 		}
 	}
 
@@ -16697,6 +18287,7 @@ func encodeRunInputToRunInputTransport(v *RunInput) *toolhttp.RunInputTransport 
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
 		TimeoutMinutes: &v.TimeoutMinutes,
+		CheckCommand:   v.CheckCommand,
 	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
@@ -16714,6 +18305,12 @@ func encodeRunInputToRunInputTransport(v *RunInput) *toolhttp.RunInputTransport 
 		res.Tools = make([]string, len(v.Tools))
 		for i, val := range v.Tools {
 			res.Tools[i] = val
+		}
+	}
+	if v.Items != nil {
+		res.Items = make([]string, len(v.Items))
+		for i, val := range v.Items {
+			res.Items[i] = val
 		}
 	}
 
@@ -16813,6 +18410,30 @@ func encodeGroupToGroupTransport(v *Group) *toolhttp.GroupTransport {
 	res.Waiting = make([]string, len(v.Waiting))
 	for i, val := range v.Waiting {
 		res.Waiting[i] = val
+	}
+
+	return res
+}
+func decodeSeenItemTransportToSeenItem(v *toolhttp.SeenItemTransport) *SeenItem {
+	res := &SeenItem{
+		Key:       *v.Key,
+		Status:    *v.Status,
+		Attempts:  *v.Attempts,
+		FirstSeen: *v.FirstSeen,
+		UpdatedAt: *v.UpdatedAt,
+		Run:       v.Run,
+	}
+
+	return res
+}
+func encodeSeenItemToSeenItemTransport(v *SeenItem) *toolhttp.SeenItemTransport {
+	res := &toolhttp.SeenItemTransport{
+		Key:       &v.Key,
+		Status:    &v.Status,
+		Attempts:  &v.Attempts,
+		FirstSeen: &v.FirstSeen,
+		UpdatedAt: &v.UpdatedAt,
+		Run:       v.Run,
 	}
 
 	return res

@@ -45,7 +45,7 @@ func newClient(cfg *config.Config) (*genjobs.Client, error) {
 	doer := bearer{token: token, doer: &http.Client{Timeout: 30 * time.Second}}
 	c := genjobsclient.NewClient("http", cfg.Addr, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
 	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.PauseJobs(), c.ResumeJobs(), c.Run(),
-		c.Rerun(), c.Cancel(), c.Log(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(),
+		c.Rerun(), c.ListItems(), c.ResetItems(), c.Cancel(), c.Log(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(),
 		c.PreviewSchedule(), c.Status()), nil
 }
 
@@ -354,6 +354,13 @@ func cmdShow(cfg *config.Config, args []string) error {
 	if len(j.Blackout) > 0 {
 		fmt.Fprintf(w, "blackout\t%s\n", strings.Join(j.Blackout, ", "))
 	}
+	if j.Check != nil {
+		dedupe := "keeps the items done"
+		if !*j.Check.Dedupe {
+			dedupe = "takes the items every time"
+		}
+		fmt.Fprintf(w, "check\t%s\n\tup to %d items a run, %s; see `acron items %s`\n", j.Check.Command, *j.Check.MaxItems, dedupe, j.Name)
+	}
 	if j.Retry != nil {
 		fmt.Fprintf(w, "retry\tup to %d runs, waiting %s and doubling, on %s\n", *j.Retry.MaxAttempts, *j.Retry.Backoff, strings.Join(j.Retry.On, ", "))
 	}
@@ -525,6 +532,60 @@ func cmdRerun(cfg *config.Config, args []string) error {
 		return nil
 	}
 	fmt.Printf("started run #%d of %s, again with the input of #%d; see `acron logs %s`\n", r.ID, name, id, name)
+	return nil
+}
+
+// cmdItems lists the items that runs of a job took, or forgets some.
+func cmdItems(cfg *config.Config, args []string) error {
+	fs := flag.NewFlagSet("items", flag.ContinueOnError)
+	status := fs.String("status", "", "only the items of this status: done, failed or dead")
+	reset := fs.Bool("reset", false, "forget the items (those of -status or -keys, or all), so that the check finds them new")
+	keys := fs.String("keys", "", "with -reset: the keys of the items, comma separated")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	name, err := oneName(fs.Args())
+	if err != nil {
+		return err
+	}
+	c, err := newClient(cfg)
+	if err != nil {
+		return err
+	}
+	ctx := context.Background()
+	var st *string
+	if *status != "" {
+		st = status
+	}
+	if *reset {
+		p := &genjobs.ResetItemsPayload{Name: name, Status: st}
+		if *keys != "" {
+			p.Keys = strings.Split(*keys, ",")
+		}
+		res, err := c.ResetItems(ctx, p)
+		if err != nil {
+			return explain(err)
+		}
+		fmt.Printf("forgot %d items of %s\n", res.Reset, name)
+		return nil
+	}
+	res, err := c.ListItems(ctx, &genjobs.ListItemsPayload{Name: name, Status: st})
+	if err != nil {
+		return explain(err)
+	}
+	if len(res.Items) == 0 {
+		fmt.Println("no items")
+		return nil
+	}
+	rows := [][]string{{"STATUS", "KEY", "FAILURES", "UPDATED", "RUN"}}
+	for _, it := range res.Items {
+		run := "-"
+		if it.Run != nil {
+			run = fmt.Sprintf("#%d", *it.Run)
+		}
+		rows = append(rows, []string{it.Status, it.Key, strconv.Itoa(it.Attempts), shortTime(it.UpdatedAt), run})
+	}
+	printTable(rows)
 	return nil
 }
 

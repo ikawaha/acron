@@ -19,6 +19,7 @@ import (
 // Runner executes a job and records its output.
 type Runner struct {
 	LogDir    string // directory for run logs
+	StateDir  string // directory of the state directories of the jobs (ACRON_STATE_DIR); empty for none
 	ClaudeBin string // path or name of the claude CLI
 	Log       *slog.Logger
 }
@@ -39,12 +40,13 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started 
 		run.Error = errMsg
 	}
 
-	logPath := filepath.Join(r.LogDir, strconv.FormatInt(j.ID, 10), strconv.FormatInt(run.ID, 10)+".log")
+	logPath := r.logPath(j, run)
 	if err := os.MkdirAll(filepath.Dir(logPath), 0o700); err != nil {
 		finish(store.StatusFailed, nil, "create log directory: "+err.Error())
 		return
 	}
-	f, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	// The check of the run, if any, wrote first: the run goes after it.
+	f, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
 		finish(store.StatusFailed, nil, "create log file: "+err.Error())
 		return
@@ -70,8 +72,22 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started 
 		defer result.Close()
 		cmd.Stdout = result
 	}
-	cmd.Env = append(os.Environ(), "ACRON_JOB="+j.Name, "ACRON_RUN_ID="+strconv.FormatInt(run.ID, 10),
-		"ACRON_ATTEMPT="+strconv.Itoa(max(run.Attempt, 1)))
+	cmd.Env = r.env(j, run)
+	// The items the check found: after the prompt, marked as data from
+	// outside, or on the stdin of a command; and in a file for both.
+	if items := run.Input.ItemList(); len(items) > 0 {
+		itemsPath := logPath + ".items"
+		if err := os.WriteFile(itemsPath, []byte(itemLines(items)), 0o600); err != nil {
+			finish(store.StatusFailed, nil, "write the items: "+err.Error())
+			return
+		}
+		cmd.Env = append(cmd.Env, "ACRON_ITEMS_FILE="+itemsPath, "ACRON_ITEMS="+strconv.Itoa(len(items)))
+		if j.Kind == store.KindPrompt {
+			cmd.Stdin = strings.NewReader(j.Prompt + itemsBlock(j.Name, items))
+		} else {
+			cmd.Stdin = strings.NewReader(itemLines(items))
+		}
+	}
 	if run.RerunOf != 0 {
 		cmd.Env = append(cmd.Env, "ACRON_RERUN_OF="+strconv.FormatInt(run.RerunOf, 10))
 	}
@@ -185,7 +201,7 @@ func ShellCommand(ctx context.Context, line string, grace time.Duration) *exec.C
 // RemoveLogs deletes log files of pruned runs.
 func (r *Runner) RemoveLogs(paths []string) {
 	for _, p := range paths {
-		for _, f := range []string{p, ResultPath(p)} {
+		for _, f := range []string{p, ResultPath(p), p + ".items"} {
 			if err := os.Remove(f); err != nil && !errors.Is(err, os.ErrNotExist) {
 				r.Log.Warn("remove log", "path", f, "err", err)
 			}

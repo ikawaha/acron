@@ -30,6 +30,8 @@ type Server struct {
 	ResumeJobs      http.Handler
 	Run             http.Handler
 	Rerun           http.Handler
+	ListItems       http.Handler
+	ResetItems      http.Handler
 	Cancel          http.Handler
 	Log             http.Handler
 	ListGroups      http.Handler
@@ -80,6 +82,8 @@ func New(
 			{"ResumeJobs", "POST", "/api/jobs/resume"},
 			{"Run", "POST", "/api/jobs/{name}/run"},
 			{"Rerun", "POST", "/api/jobs/{name}/runs/{run}/rerun"},
+			{"ListItems", "GET", "/api/jobs/{name}/items"},
+			{"ResetItems", "POST", "/api/jobs/{name}/items/reset"},
 			{"Cancel", "POST", "/api/jobs/{name}/cancel"},
 			{"Log", "GET", "/api/jobs/{name}/log"},
 			{"ListGroups", "GET", "/api/groups"},
@@ -102,6 +106,8 @@ func New(
 		ResumeJobs:      NewResumeJobsHandler(e.ResumeJobs, mux, decoder, encoder, errhandler, formatter),
 		Run:             NewRunHandler(e.Run, mux, decoder, encoder, errhandler, formatter),
 		Rerun:           NewRerunHandler(e.Rerun, mux, decoder, encoder, errhandler, formatter),
+		ListItems:       NewListItemsHandler(e.ListItems, mux, decoder, encoder, errhandler, formatter),
+		ResetItems:      NewResetItemsHandler(e.ResetItems, mux, decoder, encoder, errhandler, formatter),
 		Cancel:          NewCancelHandler(e.Cancel, mux, decoder, encoder, errhandler, formatter),
 		Log:             NewLogHandler(e.Log, mux, decoder, encoder, errhandler, formatter),
 		ListGroups:      NewListGroupsHandler(e.ListGroups, mux, decoder, encoder, errhandler, formatter),
@@ -131,6 +137,8 @@ func (s *Server) Use(m func(http.Handler) http.Handler) {
 	s.ResumeJobs = m(s.ResumeJobs)
 	s.Run = m(s.Run)
 	s.Rerun = m(s.Rerun)
+	s.ListItems = m(s.ListItems)
+	s.ResetItems = m(s.ResetItems)
 	s.Cancel = m(s.Cancel)
 	s.Log = m(s.Log)
 	s.ListGroups = m(s.ListGroups)
@@ -159,6 +167,8 @@ func Mount(mux goahttp.Muxer, h *Server) {
 	MountResumeJobsHandler(mux, h.ResumeJobs)
 	MountRunHandler(mux, h.Run)
 	MountRerunHandler(mux, h.Rerun)
+	MountListItemsHandler(mux, h.ListItems)
+	MountResetItemsHandler(mux, h.ResetItems)
 	MountCancelHandler(mux, h.Cancel)
 	MountLogHandler(mux, h.Log)
 	MountListGroupsHandler(mux, h.ListGroups)
@@ -736,6 +746,112 @@ func NewRerunHandler(
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
 		ctx = context.WithValue(ctx, goa.MethodKey, "rerun")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountListItemsHandler configures the mux to serve the "jobs" service
+// "list_items" endpoint.
+func MountListItemsHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("GET", "/api/jobs/{name}/items", f)
+}
+
+// NewListItemsHandler creates a HTTP handler which loads the HTTP request and
+// calls the "jobs" service "list_items" endpoint.
+func NewListItemsHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeListItemsRequest(mux, decoder)
+		encodeResponse = EncodeListItemsResponse(encoder)
+		encodeError    = EncodeListItemsError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "list_items")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountResetItemsHandler configures the mux to serve the "jobs" service
+// "reset_items" endpoint.
+func MountResetItemsHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("POST", "/api/jobs/{name}/items/reset", f)
+}
+
+// NewResetItemsHandler creates a HTTP handler which loads the HTTP request and
+// calls the "jobs" service "reset_items" endpoint.
+func NewResetItemsHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeResetItemsRequest(mux, decoder)
+		encodeResponse = EncodeResetItemsResponse(encoder)
+		encodeError    = EncodeResetItemsError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "reset_items")
 		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 		payload, err := decodeRequest(r)
 		if err != nil {

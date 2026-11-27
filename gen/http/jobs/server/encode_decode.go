@@ -944,6 +944,161 @@ func EncodeRerunError(encoder func(context.Context, http.ResponseWriter) goahttp
 	}
 }
 
+// EncodeListItemsResponse returns an encoder for responses returned by the
+// jobs list_items endpoint.
+func EncodeListItemsResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.ListItemsResult)
+		enc := encoder(ctx, w)
+		body := NewListItemsResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeListItemsRequest returns a decoder for requests sent to the jobs
+// list_items endpoint.
+func DecodeListItemsRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.ListItemsPayload, error) {
+	return func(r *http.Request) (*jobs.ListItemsPayload, error) {
+		var payload *jobs.ListItemsPayload
+		var (
+			name   string
+			status *string
+			err    error
+
+			params = mux.Vars(r)
+		)
+		name = params["name"]
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		statusRaw := r.URL.Query().Get("status")
+		if statusRaw != "" {
+			status = &statusRaw
+		}
+		if status != nil {
+			if !(*status == "done" || *status == "failed" || *status == "dead") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("status", *status, []any{"done", "failed", "dead"}))
+			}
+		}
+		if err != nil {
+			return payload, err
+		}
+		payload = NewListItemsPayload(name, status)
+
+		return payload, nil
+	}
+}
+
+// EncodeListItemsError returns an encoder for errors returned by the
+// list_items jobs endpoint.
+func EncodeListItemsError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "not_found":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewListItemsNotFoundResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
+// EncodeResetItemsResponse returns an encoder for responses returned by the
+// jobs reset_items endpoint.
+func EncodeResetItemsResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.ResetItemsResult)
+		enc := encoder(ctx, w)
+		body := NewResetItemsResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeResetItemsRequest returns a decoder for requests sent to the jobs
+// reset_items endpoint.
+func DecodeResetItemsRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.ResetItemsPayload, error) {
+	return func(r *http.Request) (*jobs.ResetItemsPayload, error) {
+		var payload *jobs.ResetItemsPayload
+		var (
+			body ResetItemsRequestBody
+			err  error
+		)
+		err = decoder(r).Decode(&body)
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return payload, goa.MissingPayloadError()
+			}
+			var gerr *goa.ServiceError
+			if errors.As(err, &gerr) {
+				return payload, gerr
+			}
+			return payload, goa.DecodePayloadError(err.Error())
+		}
+		err = ValidateResetItemsRequestBody(&body)
+		if err != nil {
+			return payload, err
+		}
+
+		var (
+			name string
+
+			params = mux.Vars(r)
+		)
+		name = params["name"]
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		if err != nil {
+			return payload, err
+		}
+		payload = NewResetItemsPayload(&body, name)
+
+		return payload, nil
+	}
+}
+
+// EncodeResetItemsError returns an encoder for errors returned by the
+// reset_items jobs endpoint.
+func EncodeResetItemsError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "not_found":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewResetItemsNotFoundResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
 // EncodeCancelResponse returns an encoder for responses returned by the jobs
 // cancel endpoint.
 func EncodeCancelResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
@@ -1711,6 +1866,9 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 			res.Blackout[i] = val
 		}
 	}
+	if v.Check != nil {
+		res.Check = marshalJobsCheckToCheckResponseBody(v.Check)
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -1786,6 +1944,21 @@ func marshalJobsRetryToRetryResponseBody(v *jobs.Retry) *RetryResponseBody {
 	return res
 }
 
+// marshalJobsCheckToCheckResponseBody builds a value of type
+// *CheckResponseBody from a value of type *jobs.Check.
+func marshalJobsCheckToCheckResponseBody(v *jobs.Check) *CheckResponseBody {
+	res := &CheckResponseBody{
+		Command:         v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
+
 // marshalJobsRunToRunResponseBody builds a value of type *RunResponseBody from
 // a value of type *jobs.Run.
 func marshalJobsRunToRunResponseBody(v *jobs.Run) *RunResponseBody {
@@ -1798,6 +1971,7 @@ func marshalJobsRunToRunResponseBody(v *jobs.Run) *RunResponseBody {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -1907,6 +2081,21 @@ func unmarshalRetryRequestBodyToJobsRetry(v *RetryRequestBody) *jobs.Retry {
 	return res
 }
 
+// unmarshalCheckRequestBodyToJobsCheck builds a value of type *jobs.Check from
+// a value of type *CheckRequestBody.
+func unmarshalCheckRequestBodyToJobsCheck(v *CheckRequestBody) *jobs.Check {
+	res := &jobs.Check{
+		Command:         *v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
+
 // marshalJobsBulkItemToBulkItemResponseBody builds a value of type
 // *BulkItemResponseBody from a value of type *jobs.BulkItem.
 func marshalJobsBulkItemToBulkItemResponseBody(v *jobs.BulkItem) *BulkItemResponseBody {
@@ -1918,6 +2107,21 @@ func marshalJobsBulkItemToBulkItemResponseBody(v *jobs.BulkItem) *BulkItemRespon
 	}
 	if v.Job != nil {
 		res.Job = marshalJobsJobToJobResponseBody(v.Job)
+	}
+
+	return res
+}
+
+// marshalJobsSeenItemToSeenItemResponseBody builds a value of type
+// *SeenItemResponseBody from a value of type *jobs.SeenItem.
+func marshalJobsSeenItemToSeenItemResponseBody(v *jobs.SeenItem) *SeenItemResponseBody {
+	res := &SeenItemResponseBody{
+		Key:       v.Key,
+		Status:    v.Status,
+		Attempts:  v.Attempts,
+		FirstSeen: v.FirstSeen,
+		UpdatedAt: v.UpdatedAt,
+		Run:       v.Run,
 	}
 
 	return res
@@ -1935,6 +2139,7 @@ func marshalJobsRunInputToRunInputResponseBody(v *jobs.RunInput) *RunInputRespon
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
 		TimeoutMinutes: v.TimeoutMinutes,
+		CheckCommand:   v.CheckCommand,
 	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
@@ -1952,6 +2157,12 @@ func marshalJobsRunInputToRunInputResponseBody(v *jobs.RunInput) *RunInputRespon
 		res.Tools = make([]string, len(v.Tools))
 		for i, val := range v.Tools {
 			res.Tools[i] = val
+		}
+	}
+	if v.Items != nil {
+		res.Items = make([]string, len(v.Items))
+		for i, val := range v.Items {
+			res.Items[i] = val
 		}
 	}
 

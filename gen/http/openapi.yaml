@@ -630,6 +630,90 @@ paths:
                             timeout: false
             schemes:
                 - http
+    /api/jobs/{name}/items:
+        get:
+            tags:
+                - jobs
+            summary: list_items jobs
+            description: 'List the items that runs of a job with a check took: done, failed and dead.'
+            operationId: jobs#list_items
+            parameters:
+                - name: status
+                  in: query
+                  description: Only the items of this status
+                  required: false
+                  type: string
+                  enum:
+                    - done
+                    - failed
+                    - dead
+                - name: name
+                  in: path
+                  description: Job name
+                  required: true
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+            responses:
+                "200":
+                    description: OK response.
+                    schema:
+                        $ref: '#/definitions/JobsListItemsResponseBody'
+                        required:
+                            - items
+                "404":
+                    description: 'not_found: No job has the name'
+                    schema:
+                        $ref: '#/definitions/JobsListItemsNotFoundResponseBody'
+                    examples:
+                        application/vnd.goa.error:
+                            fault: false
+                            id: 123abc
+                            message: parameter 'p' must be an integer
+                            name: not_found
+                            temporary: false
+                            timeout: false
+            schemes:
+                - http
+    /api/jobs/{name}/items/reset:
+        post:
+            tags:
+                - jobs
+            summary: reset_items jobs
+            description: 'Forget items of a job, so that its check finds them new: those of the keys, or else those of the status, or else all.'
+            operationId: jobs#reset_items
+            parameters:
+                - name: name
+                  in: path
+                  description: Job name
+                  required: true
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+                - name: reset_items_request_body
+                  in: body
+                  required: true
+                  schema:
+                    $ref: '#/definitions/JobsResetItemsRequestBody'
+            responses:
+                "200":
+                    description: OK response.
+                    schema:
+                        $ref: '#/definitions/JobsResetItemsResponseBody'
+                        required:
+                            - reset
+                "404":
+                    description: 'not_found: No job has the name'
+                    schema:
+                        $ref: '#/definitions/JobsResetItemsNotFoundResponseBody'
+                    examples:
+                        application/vnd.goa.error:
+                            fault: false
+                            id: 123abc
+                            message: parameter 'p' must be an integer
+                            name: not_found
+                            temporary: false
+                            timeout: false
+            schemes:
+                - http
     /api/jobs/{name}/log:
         get:
             tags:
@@ -1106,6 +1190,13 @@ definitions:
                     - Non vel qui sunt dolorum.
                     - Nesciunt possimus sed qui amet.
                 catch_up: once
+                check:
+                    command: Voluptatem sit tempora quia alias ipsa porro.
+                    dedupe: false
+                    dedupe_ttl_days: 5862467634967503001
+                    max_item_attempts: 2679073553664097714
+                    max_items: 641740773650428981
+                    timeout: Ea vero.
                 command: Voluptates exercitationem enim quia voluptatem omnis.
                 consecutive_failures: 5775816273116909052
                 created_at: "2026-11-26T09:00:00+09:00"
@@ -1137,13 +1228,14 @@ definitions:
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
                     input_saved: true
+                    items: 2015936006229911591
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     rerun_of: 1898841862539605792
                     retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: aborted
                     trigger: schedule
                 last_success:
                     attempt: 442729074156447483
@@ -1158,13 +1250,14 @@ definitions:
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
                     input_saved: true
+                    items: 2015936006229911591
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     rerun_of: 1898841862539605792
                     retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: aborted
                     trigger: schedule
                 max_wait: 20m
                 model: Rerum est natus reprehenderit et.
@@ -1192,13 +1285,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
@@ -1212,13 +1306,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
@@ -1232,13 +1327,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                 retry:
                     backoff: 1m
@@ -1307,6 +1403,13 @@ definitions:
                             - Non vel qui sunt dolorum.
                             - Nesciunt possimus sed qui amet.
                         catch_up: once
+                        check:
+                            command: Voluptatem sit tempora quia alias ipsa porro.
+                            dedupe: false
+                            dedupe_ttl_days: 5862467634967503001
+                            max_item_attempts: 2679073553664097714
+                            max_items: 641740773650428981
+                            timeout: Ea vero.
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
@@ -1338,13 +1441,14 @@ definitions:
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
                             input_saved: true
+                            items: 2015936006229911591
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: success
+                            status: aborted
                             trigger: schedule
                         last_success:
                             attempt: 442729074156447483
@@ -1359,13 +1463,14 @@ definitions:
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
                             input_saved: true
+                            items: 2015936006229911591
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: success
+                            status: aborted
                             trigger: schedule
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
@@ -1393,13 +1498,14 @@ definitions:
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
                               input_saved: true
+                              items: 2015936006229911591
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: success
+                              status: aborted
                               trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
@@ -1413,13 +1519,14 @@ definitions:
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
                               input_saved: true
+                              items: 2015936006229911591
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: success
+                              status: aborted
                               trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
@@ -1433,13 +1540,14 @@ definitions:
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
                               input_saved: true
+                              items: 2015936006229911591
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: success
+                              status: aborted
                               trigger: schedule
                         retry:
                             backoff: 1m
@@ -1494,6 +1602,13 @@ definitions:
                             - Non vel qui sunt dolorum.
                             - Nesciunt possimus sed qui amet.
                         catch_up: once
+                        check:
+                            command: Voluptatem sit tempora quia alias ipsa porro.
+                            dedupe: false
+                            dedupe_ttl_days: 5862467634967503001
+                            max_item_attempts: 2679073553664097714
+                            max_items: 641740773650428981
+                            timeout: Ea vero.
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
@@ -1525,13 +1640,14 @@ definitions:
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
                             input_saved: true
+                            items: 2015936006229911591
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: success
+                            status: aborted
                             trigger: schedule
                         last_success:
                             attempt: 442729074156447483
@@ -1546,13 +1662,14 @@ definitions:
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
                             input_saved: true
+                            items: 2015936006229911591
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: success
+                            status: aborted
                             trigger: schedule
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
@@ -1580,13 +1697,14 @@ definitions:
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
                               input_saved: true
+                              items: 2015936006229911591
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: success
+                              status: aborted
                               trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
@@ -1600,13 +1718,14 @@ definitions:
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
                               input_saved: true
+                              items: 2015936006229911591
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: success
+                              status: aborted
                               trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
@@ -1620,13 +1739,14 @@ definitions:
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
                               input_saved: true
+                              items: 2015936006229911591
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: success
+                              status: aborted
                               trigger: schedule
                         retry:
                             backoff: 1m
@@ -1681,6 +1801,13 @@ definitions:
                             - Non vel qui sunt dolorum.
                             - Nesciunt possimus sed qui amet.
                         catch_up: once
+                        check:
+                            command: Voluptatem sit tempora quia alias ipsa porro.
+                            dedupe: false
+                            dedupe_ttl_days: 5862467634967503001
+                            max_item_attempts: 2679073553664097714
+                            max_items: 641740773650428981
+                            timeout: Ea vero.
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
@@ -1712,13 +1839,14 @@ definitions:
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
                             input_saved: true
+                            items: 2015936006229911591
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: success
+                            status: aborted
                             trigger: schedule
                         last_success:
                             attempt: 442729074156447483
@@ -1733,13 +1861,14 @@ definitions:
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
                             input_saved: true
+                            items: 2015936006229911591
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: success
+                            status: aborted
                             trigger: schedule
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
@@ -1767,13 +1896,14 @@ definitions:
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
                               input_saved: true
+                              items: 2015936006229911591
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: success
+                              status: aborted
                               trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
@@ -1787,13 +1917,14 @@ definitions:
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
                               input_saved: true
+                              items: 2015936006229911591
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: success
+                              status: aborted
                               trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
@@ -1807,13 +1938,14 @@ definitions:
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
                               input_saved: true
+                              items: 2015936006229911591
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: success
+                              status: aborted
                               trigger: schedule
                         retry:
                             backoff: 1m
@@ -1868,6 +2000,13 @@ definitions:
                             - Non vel qui sunt dolorum.
                             - Nesciunt possimus sed qui amet.
                         catch_up: once
+                        check:
+                            command: Voluptatem sit tempora quia alias ipsa porro.
+                            dedupe: false
+                            dedupe_ttl_days: 5862467634967503001
+                            max_item_attempts: 2679073553664097714
+                            max_items: 641740773650428981
+                            timeout: Ea vero.
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
@@ -1899,13 +2038,14 @@ definitions:
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
                             input_saved: true
+                            items: 2015936006229911591
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: success
+                            status: aborted
                             trigger: schedule
                         last_success:
                             attempt: 442729074156447483
@@ -1920,13 +2060,14 @@ definitions:
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
                             input_saved: true
+                            items: 2015936006229911591
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: success
+                            status: aborted
                             trigger: schedule
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
@@ -1954,13 +2095,14 @@ definitions:
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
                               input_saved: true
+                              items: 2015936006229911591
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: success
+                              status: aborted
                               trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
@@ -1974,13 +2116,14 @@ definitions:
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
                               input_saved: true
+                              items: 2015936006229911591
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: success
+                              status: aborted
                               trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
@@ -1994,13 +2137,14 @@ definitions:
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
                               input_saved: true
+                              items: 2015936006229911591
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: success
+                              status: aborted
                               trigger: schedule
                         retry:
                             backoff: 1m
@@ -2057,6 +2201,13 @@ definitions:
                         - Non vel qui sunt dolorum.
                         - Nesciunt possimus sed qui amet.
                     catch_up: once
+                    check:
+                        command: Voluptatem sit tempora quia alias ipsa porro.
+                        dedupe: false
+                        dedupe_ttl_days: 5862467634967503001
+                        max_item_attempts: 2679073553664097714
+                        max_items: 641740773650428981
+                        timeout: Ea vero.
                     command: Voluptates exercitationem enim quia voluptatem omnis.
                     consecutive_failures: 5775816273116909052
                     created_at: "2026-11-26T09:00:00+09:00"
@@ -2088,13 +2239,14 @@ definitions:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         input_saved: true
+                        items: 2015936006229911591
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: aborted
                         trigger: schedule
                     last_success:
                         attempt: 442729074156447483
@@ -2109,13 +2261,14 @@ definitions:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         input_saved: true
+                        items: 2015936006229911591
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: aborted
                         trigger: schedule
                     max_wait: 20m
                     model: Rerum est natus reprehenderit et.
@@ -2143,13 +2296,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -2163,13 +2317,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -2183,13 +2338,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                     retry:
                         backoff: 1m
@@ -2244,6 +2400,13 @@ definitions:
                         - Non vel qui sunt dolorum.
                         - Nesciunt possimus sed qui amet.
                     catch_up: once
+                    check:
+                        command: Voluptatem sit tempora quia alias ipsa porro.
+                        dedupe: false
+                        dedupe_ttl_days: 5862467634967503001
+                        max_item_attempts: 2679073553664097714
+                        max_items: 641740773650428981
+                        timeout: Ea vero.
                     command: Voluptates exercitationem enim quia voluptatem omnis.
                     consecutive_failures: 5775816273116909052
                     created_at: "2026-11-26T09:00:00+09:00"
@@ -2275,13 +2438,14 @@ definitions:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         input_saved: true
+                        items: 2015936006229911591
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: aborted
                         trigger: schedule
                     last_success:
                         attempt: 442729074156447483
@@ -2296,13 +2460,14 @@ definitions:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         input_saved: true
+                        items: 2015936006229911591
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: aborted
                         trigger: schedule
                     max_wait: 20m
                     model: Rerum est natus reprehenderit et.
@@ -2330,13 +2495,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -2350,13 +2516,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -2370,13 +2537,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                     retry:
                         backoff: 1m
@@ -2431,6 +2599,13 @@ definitions:
                         - Non vel qui sunt dolorum.
                         - Nesciunt possimus sed qui amet.
                     catch_up: once
+                    check:
+                        command: Voluptatem sit tempora quia alias ipsa porro.
+                        dedupe: false
+                        dedupe_ttl_days: 5862467634967503001
+                        max_item_attempts: 2679073553664097714
+                        max_items: 641740773650428981
+                        timeout: Ea vero.
                     command: Voluptates exercitationem enim quia voluptatem omnis.
                     consecutive_failures: 5775816273116909052
                     created_at: "2026-11-26T09:00:00+09:00"
@@ -2462,13 +2637,14 @@ definitions:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         input_saved: true
+                        items: 2015936006229911591
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: aborted
                         trigger: schedule
                     last_success:
                         attempt: 442729074156447483
@@ -2483,13 +2659,14 @@ definitions:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         input_saved: true
+                        items: 2015936006229911591
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: aborted
                         trigger: schedule
                     max_wait: 20m
                     model: Rerum est natus reprehenderit et.
@@ -2517,13 +2694,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -2537,13 +2715,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -2557,13 +2736,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                     retry:
                         backoff: 1m
@@ -2618,6 +2798,13 @@ definitions:
                         - Non vel qui sunt dolorum.
                         - Nesciunt possimus sed qui amet.
                     catch_up: once
+                    check:
+                        command: Voluptatem sit tempora quia alias ipsa porro.
+                        dedupe: false
+                        dedupe_ttl_days: 5862467634967503001
+                        max_item_attempts: 2679073553664097714
+                        max_items: 641740773650428981
+                        timeout: Ea vero.
                     command: Voluptates exercitationem enim quia voluptatem omnis.
                     consecutive_failures: 5775816273116909052
                     created_at: "2026-11-26T09:00:00+09:00"
@@ -2649,13 +2836,14 @@ definitions:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         input_saved: true
+                        items: 2015936006229911591
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: aborted
                         trigger: schedule
                     last_success:
                         attempt: 442729074156447483
@@ -2670,13 +2858,14 @@ definitions:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         input_saved: true
+                        items: 2015936006229911591
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: aborted
                         trigger: schedule
                     max_wait: 20m
                     model: Rerum est natus reprehenderit et.
@@ -2704,13 +2893,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -2724,13 +2914,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -2744,13 +2935,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                     retry:
                         backoff: 1m
@@ -2797,6 +2989,46 @@ definitions:
                   run: running
         required:
             - jobs
+    Check:
+        title: Check
+        type: object
+        properties:
+            command:
+                type: string
+                description: Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR
+                example: Voluptatem sit tempora quia alias ipsa porro.
+            dedupe:
+                type: boolean
+                description: Leave out the items done (a run with them succeeded) and dead; true by default
+                example: false
+            dedupe_ttl_days:
+                type: integer
+                description: Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default
+                example: 5862467634967503001
+                format: int64
+            max_item_attempts:
+                type: integer
+                description: Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default
+                example: 2679073553664097714
+                format: int64
+            max_items:
+                type: integer
+                description: Items a run takes, from 1 to 100, 10 by default; the others wait for the next run
+                example: 641740773650428981
+                format: int64
+            timeout:
+                type: string
+                description: How long the command may take, such as 30s; from 1s to 1h, 1m by default
+                example: Ea vero.
+        example:
+            command: Voluptatem sit tempora quia alias ipsa porro.
+            dedupe: false
+            dedupe_ttl_days: 5862467634967503001
+            max_item_attempts: 2679073553664097714
+            max_items: 641740773650428981
+            timeout: Ea vero.
+        required:
+            - command
     Event:
         title: Event
         type: object
@@ -3282,6 +3514,8 @@ definitions:
                 enum:
                     - once
                     - skip
+            check:
+                $ref: '#/definitions/Check'
             command:
                 type: string
                 description: Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)
@@ -3430,13 +3664,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
@@ -3450,13 +3685,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
@@ -3470,13 +3706,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
             retry:
                 $ref: '#/definitions/Retry'
@@ -3559,6 +3796,13 @@ definitions:
                 - Non vel qui sunt dolorum.
                 - Nesciunt possimus sed qui amet.
             catch_up: once
+            check:
+                command: Voluptatem sit tempora quia alias ipsa porro.
+                dedupe: false
+                dedupe_ttl_days: 5862467634967503001
+                max_item_attempts: 2679073553664097714
+                max_items: 641740773650428981
+                timeout: Ea vero.
             command: Voluptates exercitationem enim quia voluptatem omnis.
             consecutive_failures: 5775816273116909052
             created_at: "2026-11-26T09:00:00+09:00"
@@ -3590,13 +3834,14 @@ definitions:
                 finished_at: "2026-11-26T09:00:00+09:00"
                 id: 59604969906299401
                 input_saved: true
+                items: 2015936006229911591
                 not_before: "2026-11-26T09:00:00+09:00"
                 num_turns: 6992777022483913561
                 queued_at: "2026-11-26T09:00:00+09:00"
                 rerun_of: 1898841862539605792
                 retry_of: 5449080332021717677
                 started_at: "2026-11-26T09:00:00+09:00"
-                status: success
+                status: aborted
                 trigger: schedule
             last_success:
                 attempt: 442729074156447483
@@ -3611,13 +3856,14 @@ definitions:
                 finished_at: "2026-11-26T09:00:00+09:00"
                 id: 59604969906299401
                 input_saved: true
+                items: 2015936006229911591
                 not_before: "2026-11-26T09:00:00+09:00"
                 num_turns: 6992777022483913561
                 queued_at: "2026-11-26T09:00:00+09:00"
                 rerun_of: 1898841862539605792
                 retry_of: 5449080332021717677
                 started_at: "2026-11-26T09:00:00+09:00"
-                status: success
+                status: aborted
                 trigger: schedule
             max_wait: 20m
             model: Rerum est natus reprehenderit et.
@@ -3645,13 +3891,14 @@ definitions:
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
                   input_saved: true
+                  items: 2015936006229911591
                   not_before: "2026-11-26T09:00:00+09:00"
                   num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
                   rerun_of: 1898841862539605792
                   retry_of: 5449080332021717677
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: aborted
                   trigger: schedule
                 - attempt: 442729074156447483
                   cost_usd: 0.8912258327441396
@@ -3665,13 +3912,14 @@ definitions:
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
                   input_saved: true
+                  items: 2015936006229911591
                   not_before: "2026-11-26T09:00:00+09:00"
                   num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
                   rerun_of: 1898841862539605792
                   retry_of: 5449080332021717677
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: aborted
                   trigger: schedule
                 - attempt: 442729074156447483
                   cost_usd: 0.8912258327441396
@@ -3685,13 +3933,14 @@ definitions:
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
                   input_saved: true
+                  items: 2015936006229911591
                   not_before: "2026-11-26T09:00:00+09:00"
                   num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
                   rerun_of: 1898841862539605792
                   retry_of: 5449080332021717677
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: aborted
                   trigger: schedule
             retry:
                 backoff: 1m
@@ -3773,13 +4022,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
@@ -3793,13 +4043,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
@@ -3813,13 +4064,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
@@ -3833,13 +4085,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
         example:
             job:
@@ -3851,6 +4104,13 @@ definitions:
                     - Non vel qui sunt dolorum.
                     - Nesciunt possimus sed qui amet.
                 catch_up: once
+                check:
+                    command: Voluptatem sit tempora quia alias ipsa porro.
+                    dedupe: false
+                    dedupe_ttl_days: 5862467634967503001
+                    max_item_attempts: 2679073553664097714
+                    max_items: 641740773650428981
+                    timeout: Ea vero.
                 command: Voluptates exercitationem enim quia voluptatem omnis.
                 consecutive_failures: 5775816273116909052
                 created_at: "2026-11-26T09:00:00+09:00"
@@ -3882,13 +4142,14 @@ definitions:
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
                     input_saved: true
+                    items: 2015936006229911591
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     rerun_of: 1898841862539605792
                     retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: aborted
                     trigger: schedule
                 last_success:
                     attempt: 442729074156447483
@@ -3903,13 +4164,14 @@ definitions:
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
                     input_saved: true
+                    items: 2015936006229911591
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     rerun_of: 1898841862539605792
                     retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: aborted
                     trigger: schedule
                 max_wait: 20m
                 model: Rerum est natus reprehenderit et.
@@ -3937,13 +4199,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
@@ -3957,13 +4220,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
@@ -3977,13 +4241,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                 retry:
                     backoff: 1m
@@ -4038,13 +4303,14 @@ definitions:
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
                   input_saved: true
+                  items: 2015936006229911591
                   not_before: "2026-11-26T09:00:00+09:00"
                   num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
                   rerun_of: 1898841862539605792
                   retry_of: 5449080332021717677
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: aborted
                   trigger: schedule
                 - attempt: 442729074156447483
                   cost_usd: 0.8912258327441396
@@ -4058,13 +4324,14 @@ definitions:
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
                   input_saved: true
+                  items: 2015936006229911591
                   not_before: "2026-11-26T09:00:00+09:00"
                   num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
                   rerun_of: 1898841862539605792
                   retry_of: 5449080332021717677
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: aborted
                   trigger: schedule
                 - attempt: 442729074156447483
                   cost_usd: 0.8912258327441396
@@ -4078,13 +4345,14 @@ definitions:
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
                   input_saved: true
+                  items: 2015936006229911591
                   not_before: "2026-11-26T09:00:00+09:00"
                   num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
                   rerun_of: 1898841862539605792
                   retry_of: 5449080332021717677
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: aborted
                   trigger: schedule
                 - attempt: 442729074156447483
                   cost_usd: 0.8912258327441396
@@ -4098,13 +4366,14 @@ definitions:
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
                   input_saved: true
+                  items: 2015936006229911591
                   not_before: "2026-11-26T09:00:00+09:00"
                   num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
                   rerun_of: 1898841862539605792
                   retry_of: 5449080332021717677
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: aborted
                   trigger: schedule
         required:
             - job
@@ -4143,6 +4412,13 @@ definitions:
                         - Non vel qui sunt dolorum.
                         - Nesciunt possimus sed qui amet.
                       catch_up: once
+                      check:
+                        command: Voluptatem sit tempora quia alias ipsa porro.
+                        dedupe: false
+                        dedupe_ttl_days: 5862467634967503001
+                        max_item_attempts: 2679073553664097714
+                        max_items: 641740773650428981
+                        timeout: Ea vero.
                       command: Voluptates exercitationem enim quia voluptatem omnis.
                       consecutive_failures: 5775816273116909052
                       created_at: "2026-11-26T09:00:00+09:00"
@@ -4174,13 +4450,14 @@ definitions:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         input_saved: true
+                        items: 2015936006229911591
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: aborted
                         trigger: schedule
                       last_success:
                         attempt: 442729074156447483
@@ -4195,13 +4472,14 @@ definitions:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         input_saved: true
+                        items: 2015936006229911591
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: aborted
                         trigger: schedule
                       max_wait: 20m
                       model: Rerum est natus reprehenderit et.
@@ -4229,13 +4507,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -4249,13 +4528,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -4269,13 +4549,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                       retry:
                         backoff: 1m
@@ -4325,6 +4606,13 @@ definitions:
                         - Non vel qui sunt dolorum.
                         - Nesciunt possimus sed qui amet.
                       catch_up: once
+                      check:
+                        command: Voluptatem sit tempora quia alias ipsa porro.
+                        dedupe: false
+                        dedupe_ttl_days: 5862467634967503001
+                        max_item_attempts: 2679073553664097714
+                        max_items: 641740773650428981
+                        timeout: Ea vero.
                       command: Voluptates exercitationem enim quia voluptatem omnis.
                       consecutive_failures: 5775816273116909052
                       created_at: "2026-11-26T09:00:00+09:00"
@@ -4356,13 +4644,14 @@ definitions:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         input_saved: true
+                        items: 2015936006229911591
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: aborted
                         trigger: schedule
                       last_success:
                         attempt: 442729074156447483
@@ -4377,13 +4666,14 @@ definitions:
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
                         input_saved: true
+                        items: 2015936006229911591
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: aborted
                         trigger: schedule
                       max_wait: 20m
                       model: Rerum est natus reprehenderit et.
@@ -4411,13 +4701,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -4431,13 +4722,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -4451,13 +4743,14 @@ definitions:
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
                           input_saved: true
+                          items: 2015936006229911591
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: success
+                          status: aborted
                           trigger: schedule
                       retry:
                         backoff: 1m
@@ -4543,6 +4836,13 @@ definitions:
                     - Non vel qui sunt dolorum.
                     - Nesciunt possimus sed qui amet.
                   catch_up: once
+                  check:
+                    command: Voluptatem sit tempora quia alias ipsa porro.
+                    dedupe: false
+                    dedupe_ttl_days: 5862467634967503001
+                    max_item_attempts: 2679073553664097714
+                    max_items: 641740773650428981
+                    timeout: Ea vero.
                   command: Voluptates exercitationem enim quia voluptatem omnis.
                   consecutive_failures: 5775816273116909052
                   created_at: "2026-11-26T09:00:00+09:00"
@@ -4574,13 +4874,14 @@ definitions:
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
                     input_saved: true
+                    items: 2015936006229911591
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     rerun_of: 1898841862539605792
                     retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: aborted
                     trigger: schedule
                   last_success:
                     attempt: 442729074156447483
@@ -4595,13 +4896,14 @@ definitions:
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
                     input_saved: true
+                    items: 2015936006229911591
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     rerun_of: 1898841862539605792
                     retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: aborted
                     trigger: schedule
                   max_wait: 20m
                   model: Rerum est natus reprehenderit et.
@@ -4629,13 +4931,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
@@ -4649,13 +4952,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
@@ -4669,13 +4973,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                   retry:
                     backoff: 1m
@@ -4725,6 +5030,13 @@ definitions:
                     - Non vel qui sunt dolorum.
                     - Nesciunt possimus sed qui amet.
                   catch_up: once
+                  check:
+                    command: Voluptatem sit tempora quia alias ipsa porro.
+                    dedupe: false
+                    dedupe_ttl_days: 5862467634967503001
+                    max_item_attempts: 2679073553664097714
+                    max_items: 641740773650428981
+                    timeout: Ea vero.
                   command: Voluptates exercitationem enim quia voluptatem omnis.
                   consecutive_failures: 5775816273116909052
                   created_at: "2026-11-26T09:00:00+09:00"
@@ -4756,13 +5068,14 @@ definitions:
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
                     input_saved: true
+                    items: 2015936006229911591
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     rerun_of: 1898841862539605792
                     retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: aborted
                     trigger: schedule
                   last_success:
                     attempt: 442729074156447483
@@ -4777,13 +5090,14 @@ definitions:
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
                     input_saved: true
+                    items: 2015936006229911591
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     rerun_of: 1898841862539605792
                     retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: aborted
                     trigger: schedule
                   max_wait: 20m
                   model: Rerum est natus reprehenderit et.
@@ -4811,13 +5125,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
@@ -4831,13 +5146,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
@@ -4851,13 +5167,14 @@ definitions:
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
                       input_saved: true
+                      items: 2015936006229911591
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                   retry:
                     backoff: 1m
@@ -5017,6 +5334,8 @@ definitions:
                 enum:
                     - once
                     - skip
+            check:
+                $ref: '#/definitions/Check'
             command:
                 type: string
                 description: Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)
@@ -5152,6 +5471,13 @@ definitions:
                 - Aperiam laboriosam eius omnis ut.
                 - Rerum quia nihil enim.
             catch_up: skip
+            check:
+                command: Voluptatem sit tempora quia alias ipsa porro.
+                dedupe: false
+                dedupe_ttl_days: 5862467634967503001
+                max_item_attempts: 2679073553664097714
+                max_items: 641740773650428981
+                timeout: Ea vero.
             command: Culpa sequi et qui.
             description: Nostrum delectus illo enim dignissimos doloremque.
             disallowed_tools:
@@ -5795,6 +6121,87 @@ definitions:
             - temporary
             - timeout
             - fault
+    JobsListItemsNotFoundResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: true
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: true
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: false
+        description: Error response result type (default view)
+        example:
+            fault: true
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: true
+            timeout: false
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
+    JobsListItemsResponseBody:
+        title: JobsListItemsResponseBody
+        type: object
+        properties:
+            items:
+                type: array
+                items:
+                    $ref: '#/definitions/SeenItem'
+                description: Items, the latest first
+                example:
+                    - attempts: 2270094208674317982
+                      first_seen: "2026-11-26T09:00:00+09:00"
+                      key: Expedita voluptate.
+                      run: 4409264115953562336
+                      status: failed
+                      updated_at: "2026-11-26T09:00:00+09:00"
+                    - attempts: 2270094208674317982
+                      first_seen: "2026-11-26T09:00:00+09:00"
+                      key: Expedita voluptate.
+                      run: 4409264115953562336
+                      status: failed
+                      updated_at: "2026-11-26T09:00:00+09:00"
+        example:
+            items:
+                - attempts: 2270094208674317982
+                  first_seen: "2026-11-26T09:00:00+09:00"
+                  key: Expedita voluptate.
+                  run: 4409264115953562336
+                  status: failed
+                  updated_at: "2026-11-26T09:00:00+09:00"
+                - attempts: 2270094208674317982
+                  first_seen: "2026-11-26T09:00:00+09:00"
+                  key: Expedita voluptate.
+                  run: 4409264115953562336
+                  status: failed
+                  updated_at: "2026-11-26T09:00:00+09:00"
+        required:
+            - items
     JobsLogNotFoundResponseBody:
         title: 'Mediatype identifier: application/vnd.goa.error; view=default'
         type: object
@@ -6168,6 +6575,92 @@ definitions:
             - temporary
             - timeout
             - fault
+    JobsResetItemsNotFoundResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: true
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: false
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: true
+        description: Error response result type (default view)
+        example:
+            fault: true
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: false
+            timeout: true
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
+    JobsResetItemsRequestBody:
+        title: JobsResetItemsRequestBody
+        type: object
+        properties:
+            keys:
+                type: array
+                items:
+                    type: string
+                    example: Hic voluptatibus in enim debitis.
+                description: Keys of the items to forget
+                example:
+                    - Hic voluptatibus in enim debitis.
+                    - Animi ducimus expedita est unde.
+                    - Nisi sint.
+                    - Quis ut.
+            status:
+                type: string
+                description: Forget the items of this status, such as dead
+                example: dead
+                enum:
+                    - done
+                    - failed
+                    - dead
+        example:
+            keys:
+                - Hic voluptatibus in enim debitis.
+                - Animi ducimus expedita est unde.
+                - Nisi sint.
+                - Quis ut.
+            status: dead
+    JobsResetItemsResponseBody:
+        title: JobsResetItemsResponseBody
+        type: object
+        properties:
+            reset:
+                type: integer
+                description: How many items were forgotten
+                example: 5930098145468083533
+                format: int64
+        example:
+            reset: 5930098145468083533
+        required:
+            - reset
     JobsResumeBadRequestResponseBody:
         title: 'Mediatype identifier: application/vnd.goa.error; view=default'
         type: object
@@ -6732,6 +7225,8 @@ definitions:
                 enum:
                     - once
                     - skip
+            check:
+                $ref: '#/definitions/Check'
             command:
                 type: string
                 description: Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)
@@ -6783,6 +7278,10 @@ definitions:
                 type: string
                 description: 'kind=prompt: claude --model; omit for the default; empty to clear'
                 example: Facilis maiores qui et ratione ut deleniti.
+            no_check:
+                type: boolean
+                description: true to run the job without a check, clearing check
+                example: true
             no_retry:
                 type: boolean
                 description: true to run a failed run no more again, clearing retry
@@ -6859,6 +7358,13 @@ definitions:
                 - Sit consequuntur perferendis.
                 - Corporis et velit vero perferendis.
             catch_up: skip
+            check:
+                command: Voluptatem sit tempora quia alias ipsa porro.
+                dedupe: false
+                dedupe_ttl_days: 5862467634967503001
+                max_item_attempts: 2679073553664097714
+                max_items: 641740773650428981
+                timeout: Ea vero.
             command: Magnam perferendis non.
             default_tools: false
             description: Suscipit aliquid reprehenderit id qui aliquam distinctio.
@@ -6873,6 +7379,7 @@ definitions:
             interruptible: true
             max_wait: 20m
             model: Facilis maiores qui et ratione ut deleniti.
+            no_check: true
             no_retry: true
             notify: true
             notify_command: ~/bin/notify-slack.sh
@@ -7011,6 +7518,11 @@ definitions:
                 type: boolean
                 description: 'Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot'
                 example: true
+            items:
+                type: integer
+                description: How many items of the check the run took; absent for a job without a check
+                example: 2015936006229911591
+                format: int64
             not_before:
                 type: string
                 description: A queued run again does not start before this time
@@ -7043,8 +7555,8 @@ definitions:
                 format: date-time
             status:
                 type: string
-                description: 'queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)'
-                example: success
+                description: 'queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)'
+                example: aborted
                 enum:
                     - queued
                     - pending
@@ -7056,6 +7568,7 @@ definitions:
                     - aborted
                     - stopped
                     - denied
+                    - no_items
             trigger:
                 type: string
                 description: 'What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)'
@@ -7079,13 +7592,14 @@ definitions:
             finished_at: "2026-11-26T09:00:00+09:00"
             id: 59604969906299401
             input_saved: true
+            items: 2015936006229911591
             not_before: "2026-11-26T09:00:00+09:00"
             num_turns: 6992777022483913561
             queued_at: "2026-11-26T09:00:00+09:00"
             rerun_of: 1898841862539605792
             retry_of: 5449080332021717677
             started_at: "2026-11-26T09:00:00+09:00"
-            status: success
+            status: aborted
             trigger: schedule
         required:
             - id
@@ -7109,6 +7623,10 @@ definitions:
                     - Enim aut velit sit dolorum expedita.
                     - Vel at veniam similique.
                     - Occaecati porro excepturi at ut aliquam.
+            check_command:
+                type: string
+                description: The check of the job, if it had one
+                example: Pariatur est dicta blanditiis recusandae.
             command:
                 type: string
                 description: 'kind=command: the command'
@@ -7126,6 +7644,17 @@ definitions:
                 example:
                     - Animi nostrum dolore dolores mollitia quisquam.
                     - Totam aut sapiente fugiat.
+            items:
+                type: array
+                items:
+                    type: string
+                    example: Excepturi qui quidem veniam quod itaque et.
+                description: The items the check found for the run, a line each; the job got them (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in the file ACRON_ITEMS_FILE)
+                example:
+                    - Excepturi qui quidem veniam quod itaque et.
+                    - Quia dolor et fugit quia.
+                    - Similique nam autem.
+                    - Maxime voluptatem aspernatur.
             kind:
                 type: string
                 description: prompt runs the prompt with the claude CLI (claude -p); command runs a shell command
@@ -7169,11 +7698,17 @@ definitions:
                 - Enim aut velit sit dolorum expedita.
                 - Vel at veniam similique.
                 - Occaecati porro excepturi at ut aliquam.
+            check_command: Pariatur est dicta blanditiis recusandae.
             command: Occaecati molestiae.
             default_tools: true
             disallowed_tools:
                 - Animi nostrum dolore dolores mollitia quisquam.
                 - Totam aut sapiente fugiat.
+            items:
+                - Excepturi qui quidem veniam quod itaque et.
+                - Quia dolor et fugit quia.
+                - Similique nam autem.
+                - Maxime voluptatem aspernatur.
             kind: command
             model: Rerum qui eveniet itaque repellat.
             permission_mode: Excepturi est sit laudantium minima ut.
@@ -7215,11 +7750,17 @@ definitions:
                     - Enim aut velit sit dolorum expedita.
                     - Vel at veniam similique.
                     - Occaecati porro excepturi at ut aliquam.
+                check_command: Pariatur est dicta blanditiis recusandae.
                 command: Occaecati molestiae.
                 default_tools: true
                 disallowed_tools:
                     - Animi nostrum dolore dolores mollitia quisquam.
                     - Totam aut sapiente fugiat.
+                items:
+                    - Excepturi qui quidem veniam quod itaque et.
+                    - Quia dolor et fugit quia.
+                    - Similique nam autem.
+                    - Maxime voluptatem aspernatur.
                 kind: command
                 model: Rerum qui eveniet itaque repellat.
                 permission_mode: Excepturi est sit laudantium minima ut.
@@ -7245,13 +7786,14 @@ definitions:
                 finished_at: "2026-11-26T09:00:00+09:00"
                 id: 59604969906299401
                 input_saved: true
+                items: 2015936006229911591
                 not_before: "2026-11-26T09:00:00+09:00"
                 num_turns: 6992777022483913561
                 queued_at: "2026-11-26T09:00:00+09:00"
                 rerun_of: 1898841862539605792
                 retry_of: 5449080332021717677
                 started_at: "2026-11-26T09:00:00+09:00"
-                status: success
+                status: aborted
                 trigger: schedule
             truncated: false
         required:
@@ -7403,6 +7945,55 @@ definitions:
             - schedule
             - schedule_text
             - next_runs
+    SeenItem:
+        title: SeenItem
+        type: object
+        properties:
+            attempts:
+                type: integer
+                description: Runs with it that failed
+                example: 2270094208674317982
+                format: int64
+            first_seen:
+                type: string
+                description: When a run first took it
+                example: "2026-11-26T09:00:00+09:00"
+                format: date-time
+            key:
+                type: string
+                description: The key of the item, as the check wrote it
+                example: Expedita voluptate.
+            run:
+                type: integer
+                description: The latest run with it
+                example: 4409264115953562336
+                format: int64
+            status:
+                type: string
+                description: done (a run with it succeeded), failed (runs with it failed, fewer than max_item_attempts times) or dead (left out until reset)
+                example: failed
+                enum:
+                    - done
+                    - failed
+                    - dead
+            updated_at:
+                type: string
+                description: When a run with it last ended
+                example: "2026-11-26T09:00:00+09:00"
+                format: date-time
+        example:
+            attempts: 2270094208674317982
+            first_seen: "2026-11-26T09:00:00+09:00"
+            key: Expedita voluptate.
+            run: 4409264115953562336
+            status: failed
+            updated_at: "2026-11-26T09:00:00+09:00"
+        required:
+            - key
+            - status
+            - attempts
+            - first_seen
+            - updated_at
     StateCounts:
         title: StateCounts
         type: object

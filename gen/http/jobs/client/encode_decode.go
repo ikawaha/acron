@@ -1226,6 +1226,225 @@ func DecodeRerunResponse(decoder func(*http.Response) goahttp.Decoder, restoreBo
 	}
 }
 
+// BuildListItemsRequest instantiates a HTTP request object with method and
+// path set to call the "jobs" service "list_items" endpoint
+func (c *Client) BuildListItemsRequest(ctx context.Context, v any) (*http.Request, error) {
+	var (
+		name string
+	)
+	{
+		p, ok := v.(*jobs.ListItemsPayload)
+		if !ok {
+			return nil, goahttp.ErrInvalidType("jobs", "list_items", "*jobs.ListItemsPayload", v)
+		}
+		name = p.Name
+	}
+
+	rawPath := fmt.Sprintf("/api/jobs/%v/items", url.PathEscape(fmt.Sprint(name)))
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: ListItemsJobsPath(name), RawPath: rawPath}
+	req, err := http.NewRequest("GET", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "list_items", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodeListItemsRequest returns an encoder for requests sent to the jobs
+// list_items server.
+func EncodeListItemsRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.ListItemsPayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "list_items", "*jobs.ListItemsPayload", v)
+		}
+		values := req.URL.Query()
+		if p.Status != nil {
+			values.Add("status", *p.Status)
+		}
+		req.URL.RawQuery = values.Encode()
+		return nil
+	}
+}
+
+// DecodeListItemsResponse returns a decoder for responses returned by the jobs
+// list_items endpoint. restoreBody controls whether the response body should
+// be restored after having been read.
+// DecodeListItemsResponse may return the following errors:
+//   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - error: internal error
+func DecodeListItemsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_items", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "list_items", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body ListItemsResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_items", err)
+			}
+			err = ValidateListItemsResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_items", err)
+			}
+			res := NewListItemsResultOK(&body)
+			return res, nil
+		case http.StatusNotFound:
+			var (
+				body ListItemsNotFoundResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_items", err)
+			}
+			err = ValidateListItemsNotFoundResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_items", err)
+			}
+			return nil, NewListItemsNotFound(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_items", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "list_items", resp.StatusCode, string(body))
+		}
+	}
+}
+
+// BuildResetItemsRequest instantiates a HTTP request object with method and
+// path set to call the "jobs" service "reset_items" endpoint
+func (c *Client) BuildResetItemsRequest(ctx context.Context, v any) (*http.Request, error) {
+	var (
+		name string
+	)
+	{
+		p, ok := v.(*jobs.ResetItemsPayload)
+		if !ok {
+			return nil, goahttp.ErrInvalidType("jobs", "reset_items", "*jobs.ResetItemsPayload", v)
+		}
+		name = p.Name
+	}
+
+	rawPath := fmt.Sprintf("/api/jobs/%v/items/reset", url.PathEscape(fmt.Sprint(name)))
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: ResetItemsJobsPath(name), RawPath: rawPath}
+	req, err := http.NewRequest("POST", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "reset_items", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodeResetItemsRequest returns an encoder for requests sent to the jobs
+// reset_items server.
+func EncodeResetItemsRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.ResetItemsPayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "reset_items", "*jobs.ResetItemsPayload", v)
+		}
+		body := NewResetItemsRequestBody(p)
+		if err := encoder(req).Encode(&body); err != nil {
+			return goahttp.ErrEncodingError("jobs", "reset_items", err)
+		}
+		return nil
+	}
+}
+
+// DecodeResetItemsResponse returns a decoder for responses returned by the
+// jobs reset_items endpoint. restoreBody controls whether the response body
+// should be restored after having been read.
+// DecodeResetItemsResponse may return the following errors:
+//   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - error: internal error
+func DecodeResetItemsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "reset_items", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "reset_items", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body ResetItemsResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "reset_items", err)
+			}
+			err = ValidateResetItemsResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "reset_items", err)
+			}
+			res := NewResetItemsResultOK(&body)
+			return res, nil
+		case http.StatusNotFound:
+			var (
+				body ResetItemsNotFoundResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "reset_items", err)
+			}
+			err = ValidateResetItemsNotFoundResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "reset_items", err)
+			}
+			return nil, NewResetItemsNotFound(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "reset_items", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "reset_items", resp.StatusCode, string(body))
+		}
+	}
+}
+
 // BuildCancelRequest instantiates a HTTP request object with method and path
 // set to call the "jobs" service "cancel" endpoint
 func (c *Client) BuildCancelRequest(ctx context.Context, v any) (*http.Request, error) {
@@ -2273,6 +2492,9 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 			res.Blackout[i] = val
 		}
 	}
+	if v.Check != nil {
+		res.Check = unmarshalCheckResponseBodyToJobsCheck(v.Check)
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -2344,6 +2566,21 @@ func unmarshalRetryResponseBodyToJobsRetry(v *RetryResponseBody) *jobs.Retry {
 	return res
 }
 
+// unmarshalCheckResponseBodyToJobsCheck builds a value of type *jobs.Check
+// from a value of type *CheckResponseBody.
+func unmarshalCheckResponseBodyToJobsCheck(v *CheckResponseBody) *jobs.Check {
+	res := &jobs.Check{
+		Command:         *v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
+
 // unmarshalRunResponseBodyToJobsRun builds a value of type *jobs.Run from a
 // value of type *RunResponseBody.
 func unmarshalRunResponseBodyToJobsRun(v *RunResponseBody) *jobs.Run {
@@ -2356,6 +2593,7 @@ func unmarshalRunResponseBodyToJobsRun(v *RunResponseBody) *jobs.Run {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      *v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -2465,6 +2703,21 @@ func marshalJobsRetryToRetryRequestBody(v *jobs.Retry) *RetryRequestBody {
 	return res
 }
 
+// marshalJobsCheckToCheckRequestBody builds a value of type *CheckRequestBody
+// from a value of type *jobs.Check.
+func marshalJobsCheckToCheckRequestBody(v *jobs.Check) *CheckRequestBody {
+	res := &CheckRequestBody{
+		Command:         v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
+
 // marshalScheduleRequestBodyToJobsSchedule builds a value of type
 // *jobs.Schedule from a value of type *ScheduleRequestBody.
 func marshalScheduleRequestBodyToJobsSchedule(v *ScheduleRequestBody) *jobs.Schedule {
@@ -2512,6 +2765,21 @@ func marshalRetryRequestBodyToJobsRetry(v *RetryRequestBody) *jobs.Retry {
 	return res
 }
 
+// marshalCheckRequestBodyToJobsCheck builds a value of type *jobs.Check from a
+// value of type *CheckRequestBody.
+func marshalCheckRequestBodyToJobsCheck(v *CheckRequestBody) *jobs.Check {
+	res := &jobs.Check{
+		Command:         v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
+
 // unmarshalBulkItemResponseBodyToJobsBulkItem builds a value of type
 // *jobs.BulkItem from a value of type *BulkItemResponseBody.
 func unmarshalBulkItemResponseBodyToJobsBulkItem(v *BulkItemResponseBody) *jobs.BulkItem {
@@ -2522,6 +2790,21 @@ func unmarshalBulkItemResponseBodyToJobsBulkItem(v *BulkItemResponseBody) *jobs.
 		Error:  v.Error,
 	}
 	res.Job = unmarshalJobResponseBodyToJobsJob(v.Job)
+
+	return res
+}
+
+// unmarshalSeenItemResponseBodyToJobsSeenItem builds a value of type
+// *jobs.SeenItem from a value of type *SeenItemResponseBody.
+func unmarshalSeenItemResponseBodyToJobsSeenItem(v *SeenItemResponseBody) *jobs.SeenItem {
+	res := &jobs.SeenItem{
+		Key:       *v.Key,
+		Status:    *v.Status,
+		Attempts:  *v.Attempts,
+		FirstSeen: *v.FirstSeen,
+		UpdatedAt: *v.UpdatedAt,
+		Run:       v.Run,
+	}
 
 	return res
 }
@@ -2538,6 +2821,7 @@ func unmarshalRunInputResponseBodyToJobsRunInput(v *RunInputResponseBody) *jobs.
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
 		TimeoutMinutes: *v.TimeoutMinutes,
+		CheckCommand:   v.CheckCommand,
 	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
@@ -2555,6 +2839,12 @@ func unmarshalRunInputResponseBodyToJobsRunInput(v *RunInputResponseBody) *jobs.
 		res.Tools = make([]string, len(v.Tools))
 		for i, val := range v.Tools {
 			res.Tools[i] = val
+		}
+	}
+	if v.Items != nil {
+		res.Items = make([]string, len(v.Items))
+		for i, val := range v.Items {
+			res.Items[i] = val
 		}
 	}
 

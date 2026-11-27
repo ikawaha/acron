@@ -33,6 +33,7 @@ type Job struct {
 	NotifyCommand   string   // runs on its events, instead of the notify.command of config.yaml
 	Retry           *Retry   // runs it again when a run fails; nil for never
 	Blackout        []string // windows in which no run of it starts, in the time zone of its schedule
+	Check           *Check   // finds what to do before a run; nil for none
 	PermissionMode  string
 	Model           string
 	TimeoutSec      int
@@ -116,7 +117,7 @@ type IndexedFile struct {
 }
 
 const jobColumns = `j.id, j.name, j.description, j.schedule, j.schedule_source, j.kind, j.prompt, j.command, j.workdir, j.allowed_tools,
-	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.history, j.disallowed_tools, j.tools, j.notify, j.notify_command, j.retry, j.blackout, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
+	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.history, j.disallowed_tools, j.tools, j.notify, j.notify_command, j.retry, j.blackout, j.check_spec, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
 
 const jobsFrom = ` FROM jobs j JOIN job_state st ON st.id = j.id`
 
@@ -133,6 +134,7 @@ func scanJob(row scanner) (*Job, error) {
 		notify     int
 		retry      string
 		blackout   string
+		check      string
 		intr       int
 		sched      string
 		enabled    int
@@ -141,7 +143,7 @@ func scanJob(row scanner) (*Job, error) {
 		updated    int64
 	)
 	err := row.Scan(&j.ID, &j.Name, &j.Description, &sched, &j.ScheduleSource, &j.Kind, &j.Prompt, &j.Command, &j.Workdir,
-		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &j.History, &disallowed, &tools2, &notify, &j.NotifyCommand, &retry, &blackout, &j.FileHash, &enabled, &next, &created, &updated)
+		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &j.History, &disallowed, &tools2, &notify, &j.NotifyCommand, &retry, &blackout, &check, &j.FileHash, &enabled, &next, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -172,6 +174,9 @@ func scanJob(row scanner) (*Job, error) {
 	}
 	if err := json.Unmarshal([]byte(blackout), &j.Blackout); err != nil {
 		return nil, fmt.Errorf("job %s: blackout: %w", j.Name, err)
+	}
+	if err := json.Unmarshal([]byte(check), &j.Check); err != nil { // null for nil
+		return nil, fmt.Errorf("job %s: check: %w", j.Name, err)
 	}
 	if err := json.Unmarshal([]byte(tools2), &j.Tools); err != nil { // null for nil
 		return nil, fmt.Errorf("job %s: tools: %w", j.Name, err)
@@ -276,14 +281,18 @@ func putIndex(ctx context.Context, tx *sql.Tx, j *Job, f File, now time.Time) er
 	if err != nil {
 		return err
 	}
+	check, err := json.Marshal(j.Check) // null for nil
+	if err != nil {
+		return err
+	}
 	_, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO jobs (id, name, description, schedule, schedule_source, kind,
 		prompt, command, workdir, allowed_tools, permission_mode, model, timeout_sec, catch_up, groups, tags, weight, max_wait_sec,
-		interruptible, stop_grace_sec, history, disallowed_tools, tools, notify, notify_command, retry, blackout, file_path, file_hash, file_size, file_mtime, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		interruptible, stop_grace_sec, history, disallowed_tools, tools, notify, notify_command, retry, blackout, check_spec, file_path, file_hash, file_size, file_mtime, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		j.ID, j.Name, j.Description, string(sched), j.ScheduleSource, j.Kind, j.Prompt, j.Command, j.Workdir, string(tools),
 		j.PermissionMode, j.Model, j.TimeoutSec, j.CatchUp, string(groups), string(tags), max(j.Weight, 1), int64(j.MaxWait/time.Second),
 		boolInt(j.Interruptible), int64(j.StopGrace/time.Second), j.History,
-		string(disallowed), string(builtin), boolInt(!j.Quiet), j.NotifyCommand, string(retry), string(blackout), f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
+		string(disallowed), string(builtin), boolInt(!j.Quiet), j.NotifyCommand, string(retry), string(blackout), string(check), f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
 	if err != nil {
 		return err
 	}

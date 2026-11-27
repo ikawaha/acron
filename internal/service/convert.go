@@ -113,6 +113,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 	}
 	res.Retry = toRetry(j.Retry)
 	res.Blackout = j.Blackout
+	res.Check = toCheck(j.Check)
 	res.Interruptible = &j.Interruptible
 	grace := catalog.FormatDuration(j.Grace())
 	res.StopGrace = &grace
@@ -181,6 +182,10 @@ func (s *Service) toRun(r *store.Run) *genjobs.Run {
 	}
 	res.Attempt = max(r.Attempt, 1)
 	res.InputSaved = r.Input != nil
+	if r.Input != nil && r.Input.CheckCommand != "" && r.Status != store.StatusQueued {
+		n := len(r.Input.Items)
+		res.Items = &n
+	}
 	if r.RerunOf != 0 {
 		res.RerunOf = &r.RerunOf
 	}
@@ -304,6 +309,10 @@ func toInput(in *store.Input) *genjobs.RunInput {
 		Kind: in.Kind, Prompt: optional(in.Prompt), Command: optional(in.Command), Workdir: in.Workdir,
 		AllowedTools: in.AllowedTools, DisallowedTools: in.DisallowedTools, Tools: in.Tools,
 		PermissionMode: optional(in.PermissionMode), Model: optional(in.Model), TimeoutMinutes: in.TimeoutSec / 60,
+		CheckCommand: optional(in.CheckCommand),
+	}
+	for _, it := range in.Items {
+		res.Items = append(res.Items, it.Line)
 	}
 	if in.Kind == store.KindPrompt {
 		def := in.Tools == nil

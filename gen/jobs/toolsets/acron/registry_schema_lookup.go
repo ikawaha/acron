@@ -24,37 +24,41 @@ func ToolSchema(name tools.Ident) (*genregistry.ToolSchema, bool) {
 	case "acron.create_job":
 		return declarations.schema54(), true
 	case "acron.delete_group":
-		return declarations.schema284(), true
+		return declarations.schema308(), true
 	case "acron.delete_job":
-		return declarations.schema291(), true
+		return declarations.schema315(), true
 	case "acron.get_group":
-		return declarations.schema298(), true
+		return declarations.schema322(), true
 	case "acron.get_job":
-		return declarations.schema326(), true
+		return declarations.schema350(), true
 	case "acron.get_log":
-		return declarations.schema484(), true
+		return declarations.schema519(), true
 	case "acron.list_events":
-		return declarations.schema535(), true
+		return declarations.schema574(), true
 	case "acron.list_groups":
-		return declarations.schema561(), true
+		return declarations.schema600(), true
+	case "acron.list_items":
+		return declarations.schema630(), true
 	case "acron.list_jobs":
-		return declarations.schema591(), true
+		return declarations.schema649(), true
 	case "acron.pause_job":
-		return declarations.schema764(), true
+		return declarations.schema832(), true
 	case "acron.pause_jobs":
-		return declarations.schema900(), true
+		return declarations.schema978(), true
 	case "acron.rerun_job":
-		return declarations.schema1057(), true
+		return declarations.schema1145(), true
+	case "acron.reset_items":
+		return declarations.schema1178(), true
 	case "acron.resume_job":
-		return declarations.schema1089(), true
+		return declarations.schema1194(), true
 	case "acron.resume_jobs":
-		return declarations.schema1223(), true
+		return declarations.schema1338(), true
 	case "acron.run_job":
-		return declarations.schema1378(), true
+		return declarations.schema1503(), true
 	case "acron.update_group":
-		return declarations.schema1408(), true
+		return declarations.schema1534(), true
 	case "acron.update_job":
-		return declarations.schema1456(), true
+		return declarations.schema1582(), true
 	default:
 		return nil, false
 	}

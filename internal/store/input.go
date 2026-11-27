@@ -17,6 +17,24 @@ type Input struct {
 	PermissionMode  string   `json:"permission_mode,omitempty"`
 	Model           string   `json:"model,omitempty"`
 	TimeoutSec      int      `json:"timeout_sec"`
+
+	// CheckCommand is the check of the job, if any. Items are what it
+	// found for the run, which the job gets; a run with items does not
+	// check again (a run again or a rerun of it).
+	CheckCommand string `json:"check_command,omitempty"`
+	Items        []Item `json:"items,omitempty"`
+}
+
+// ItemKeys returns the keys of the items.
+func (in *Input) ItemKeys() []string {
+	if in == nil {
+		return nil
+	}
+	keys := make([]string, len(in.Items))
+	for i, it := range in.Items {
+		keys[i] = it.Key
+	}
+	return keys
 }
 
 // InputOf is the input a run of the job gets now.
@@ -25,7 +43,15 @@ func InputOf(j *Job) *Input {
 		Kind: j.Kind, Prompt: j.Prompt, Command: j.Command, Workdir: j.Workdir,
 		AllowedTools: slices.Clone(j.AllowedTools), DisallowedTools: slices.Clone(j.DisallowedTools), Tools: slices.Clone(j.Tools),
 		PermissionMode: j.PermissionMode, Model: j.Model, TimeoutSec: j.TimeoutSec,
+		CheckCommand: checkCommand(j.Check),
 	}
+}
+
+func checkCommand(c *Check) string {
+	if c == nil {
+		return ""
+	}
+	return c.Command
 }
 
 // With returns a copy of the job that runs with the input.
@@ -35,4 +61,12 @@ func (in *Input) With(j *Job) *Job {
 	c.AllowedTools, c.DisallowedTools, c.Tools = in.AllowedTools, in.DisallowedTools, in.Tools
 	c.PermissionMode, c.Model, c.TimeoutSec = in.PermissionMode, in.Model, in.TimeoutSec
 	return &c
+}
+
+// ItemList returns the items; none for a nil input.
+func (in *Input) ItemList() []Item {
+	if in == nil {
+		return nil
+	}
+	return in.Items
 }

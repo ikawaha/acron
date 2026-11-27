@@ -52,6 +52,14 @@ type Client struct {
 	// Rerun Doer is the HTTP client used to make requests to the rerun endpoint.
 	RerunDoer goahttp.Doer
 
+	// ListItems Doer is the HTTP client used to make requests to the list_items
+	// endpoint.
+	ListItemsDoer goahttp.Doer
+
+	// ResetItems Doer is the HTTP client used to make requests to the reset_items
+	// endpoint.
+	ResetItemsDoer goahttp.Doer
+
 	// Cancel Doer is the HTTP client used to make requests to the cancel endpoint.
 	CancelDoer goahttp.Doer
 
@@ -120,6 +128,8 @@ func NewClient(
 		ResumeJobsDoer:      doer,
 		RunDoer:             doer,
 		RerunDoer:           doer,
+		ListItemsDoer:       doer,
+		ResetItemsDoer:      doer,
 		CancelDoer:          doer,
 		LogDoer:             doer,
 		ListGroupsDoer:      doer,
@@ -387,6 +397,54 @@ func (c *Client) Rerun() goa.Endpoint {
 		resp, err := c.RerunDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("jobs", "rerun", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// ListItems returns an endpoint that makes HTTP requests to the jobs service
+// list_items server.
+func (c *Client) ListItems() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeListItemsRequest(c.encoder)
+		decodeResponse = DecodeListItemsResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildListItemsRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.ListItemsDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "list_items", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// ResetItems returns an endpoint that makes HTTP requests to the jobs service
+// reset_items server.
+func (c *Client) ResetItems() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeResetItemsRequest(c.encoder)
+		decodeResponse = DecodeResetItemsResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildResetItemsRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.ResetItemsDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "reset_items", err)
 		}
 		return decodeResponse(resp)
 	}

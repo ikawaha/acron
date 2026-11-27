@@ -18,9 +18,10 @@ var Run = Type("Run", func() {
 	RequiredAttribute("attempt", Int, "1 for a run; 2 and on for its runs again (trigger retry)")
 	Attribute("retry_of", Int64, "The first run of the attempts of a run again; absent for a first run")
 	Attribute("not_before", String, "A queued run again does not start before this time", timeDSL)
-	RequiredAttribute("status", String, "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)", func() {
-		Enum("queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied")
+	RequiredAttribute("status", String, "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)", func() {
+		Enum("queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items")
 	})
+	Attribute("items", Int, "How many items of the check the run took; absent for a job without a check")
 	Attribute("error_kind", String, "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)", func() {
 		Enum("transient", "permanent", "config")
 	})
@@ -33,6 +34,28 @@ var Run = Type("Run", func() {
 	RequiredAttribute("duration_sec", Int64, "How long the run took, or has taken so far, in seconds")
 	Attribute("exit_code", Int, "Exit code of the process; absent when it did not run")
 	Attribute("error", String, "Why the run failed or was skipped")
+})
+
+// CheckSpec is how a job finds what to do before it runs.
+var CheckSpec = Type("Check", func() {
+	RequiredAttribute("command", String, "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR")
+	Attribute("timeout", String, "How long the command may take, such as 30s; from 1s to 1h, 1m by default")
+	Attribute("dedupe", Boolean, "Leave out the items done (a run with them succeeded) and dead; true by default")
+	Attribute("dedupe_ttl_days", Int, "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default")
+	Attribute("max_items", Int, "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run")
+	Attribute("max_item_attempts", Int, "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default")
+})
+
+// SeenItem is an item that runs of a job took.
+var SeenItem = Type("SeenItem", func() {
+	RequiredAttribute("key", String, "The key of the item, as the check wrote it")
+	RequiredAttribute("status", String, "done (a run with it succeeded), failed (runs with it failed, fewer than max_item_attempts times) or dead (left out until reset)", func() {
+		Enum("done", "failed", "dead")
+	})
+	RequiredAttribute("attempts", Int, "Runs with it that failed")
+	RequiredAttribute("first_seen", String, "When a run first took it", timeDSL)
+	RequiredAttribute("updated_at", String, "When a run with it last ended", timeDSL)
+	Attribute("run", Int64, "The latest run with it")
 })
 
 // RetrySpec is how a job runs again a run that failed.
@@ -124,6 +147,7 @@ var jobAttributes = func() {
 	Attribute("notify", Boolean, notifyDesc)
 	Attribute("retry", RetrySpec, retryDesc)
 	Attribute("blackout", ArrayOf(String), blackoutDesc+". In the time zone of the schedule of the job; the windows of its groups count too")
+	Attribute("check", CheckSpec, checkDesc)
 	Attribute("notify_command", String, notifyCommandDesc, func() { Example("~/bin/notify-slack.sh") })
 }
 
@@ -310,6 +334,8 @@ var RunInput = Type("RunInput", func() {
 	Attribute("permission_mode", String, permissionModeDesc)
 	Attribute("model", String, modelDesc)
 	RequiredAttribute("timeout_minutes", Int, timeoutDesc)
+	Attribute("check_command", String, "The check of the job, if it had one")
+	Attribute("items", ArrayOf(String), "The items the check found for the run, a line each; the job got them (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in the file ACRON_ITEMS_FILE)")
 })
 
 var RunLog = Type("RunLog", func() {
@@ -481,6 +507,8 @@ var _ = Service("jobs", func() {
 			Attribute("retry", func() { Description(retryDesc + ". Replaces the retry; the fields left out take the defaults") })
 			Attribute("no_retry", Boolean, "true to run a failed run no more again, clearing retry")
 			Attribute("blackout", func() { Description(blackoutDesc + ". Replaces the list; an empty list clears it") })
+			Attribute("check", func() { Description(checkDesc + ". Replaces the check; the fields left out take the defaults") })
+			Attribute("no_check", Boolean, "true to run the job without a check, clearing check")
 		})
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")
@@ -631,6 +659,49 @@ var _ = Service("jobs", func() {
 		Tool("rerun_job", "Run a past run of a job again with the same input (prompt or command, workdir, tools, model), e.g. after a failure that was not the fault of the job; use run_job to run the job as it is defined now. It returns when the run is queued or starts; follow it with get_job and get_log", func() {
 			DestructiveHint(false)
 			OpenWorldHint(true)
+		})
+	})
+
+	Method("list_items", func() {
+		Description("List the items that runs of a job with a check took: done, failed and dead.")
+		Payload(func() {
+			nameDSL()
+			Attribute("status", String, "Only the items of this status", func() { Enum("done", "failed", "dead") })
+		})
+		Result(func() {
+			RequiredAttribute("items", ArrayOf(SeenItem), "Items, the latest first")
+		})
+		Error("not_found", ErrorResult, "No job has the name")
+		HTTP(func() {
+			GET("/api/jobs/{name}/items")
+			Param("status")
+			Response("not_found", StatusNotFound)
+		})
+		Tool("list_items", "List the items that runs of a job with a check took: done (left out by the check), failed, or dead (failed max_item_attempts times; left out until reset_items)", func() {
+			ReadOnlyHint(true)
+			OpenWorldHint(false)
+		})
+	})
+
+	Method("reset_items", func() {
+		Description("Forget items of a job, so that its check finds them new: those of the keys, or else those of the status, or else all.")
+		Payload(func() {
+			nameDSL()
+			Attribute("keys", ArrayOf(String), "Keys of the items to forget")
+			Attribute("status", String, "Forget the items of this status, such as dead", func() { Enum("done", "failed", "dead") })
+		})
+		Result(func() {
+			RequiredAttribute("reset", Int64, "How many items were forgotten")
+		})
+		Error("not_found", ErrorResult, "No job has the name")
+		HTTP(func() {
+			POST("/api/jobs/{name}/items/reset")
+			Response("not_found", StatusNotFound)
+		})
+		Tool("reset_items", "Forget items of a job so that its check finds them new again, such as dead items after the cause was fixed: those of keys, or of a status, or all", func() {
+			DestructiveHint(true)
+			IdempotentHint(true)
+			OpenWorldHint(false)
 		})
 	})
 

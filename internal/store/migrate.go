@@ -33,7 +33,8 @@ import (
 //	   jobs.retry.
 //	13: runs.input (what the process of the run got) and rerun_of.
 //	14: jobs.blackout, groups.blackout and timezone.
-const schemaVersion = 14
+//	15: jobs.check_spec and seen_items (the items the checks of jobs found).
+const schemaVersion = 15
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -76,6 +77,16 @@ CREATE TABLE IF NOT EXISTS events (
 	at       INTEGER NOT NULL,
 	data     TEXT NOT NULL DEFAULT '{}'
 );
+CREATE TABLE IF NOT EXISTS seen_items (
+	job_id     INTEGER NOT NULL REFERENCES job_state(id) ON DELETE CASCADE,
+	key        TEXT NOT NULL,
+	status     TEXT NOT NULL,
+	attempts   INTEGER NOT NULL DEFAULT 0,
+	first_seen INTEGER NOT NULL,
+	updated_at INTEGER NOT NULL,
+	run_id     INTEGER,
+	PRIMARY KEY (job_id, key)
+);
 CREATE TABLE IF NOT EXISTS settings (
 	key   TEXT PRIMARY KEY,
 	value TEXT NOT NULL
@@ -113,6 +124,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 	notify_command  TEXT NOT NULL DEFAULT '',
 	retry           TEXT NOT NULL DEFAULT 'null',
 	blackout        TEXT NOT NULL DEFAULT '[]',
+	check_spec      TEXT NOT NULL DEFAULT 'null',
 	file_path       TEXT NOT NULL,
 	file_hash       TEXT NOT NULL,
 	file_size       INTEGER NOT NULL,
@@ -227,6 +239,17 @@ var upgrades = map[int]string{
 	13: `ALTER TABLE jobs ADD COLUMN blackout TEXT NOT NULL DEFAULT '[]';
 		ALTER TABLE groups ADD COLUMN blackout TEXT NOT NULL DEFAULT '[]';
 		ALTER TABLE groups ADD COLUMN timezone TEXT NOT NULL DEFAULT '';`,
+	14: `ALTER TABLE jobs ADD COLUMN check_spec TEXT NOT NULL DEFAULT 'null';
+		CREATE TABLE IF NOT EXISTS seen_items (
+			job_id     INTEGER NOT NULL REFERENCES job_state(id) ON DELETE CASCADE,
+			key        TEXT NOT NULL,
+			status     TEXT NOT NULL,
+			attempts   INTEGER NOT NULL DEFAULT 0,
+			first_seen INTEGER NOT NULL,
+			updated_at INTEGER NOT NULL,
+			run_id     INTEGER,
+			PRIMARY KEY (job_id, key)
+		);`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -314,7 +337,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, '[]', 'null', 1, '', 'null', '[]', '',
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, '[]', 'null', 1, '', 'null', '[]', 'null', '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

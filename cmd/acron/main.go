@@ -35,6 +35,7 @@ var commands = map[string]command{
 	"groups":    {"list the groups of jobs with their slots and the jobs that wait", cmdGroups},
 	"pause":     {"stop running jobs on schedule: pause [-stop] <name>... | -tag a,b | -group g | -state s | -all", cmdPauseResume("pause")},
 	"resume":    {"run paused jobs on schedule again: resume <name>... | -tag a,b | -group g | -state s | -all", cmdPauseResume("resume")},
+	"items":     {"the items the check of a job took: items [-status done|failed|dead] <name>; -reset [-keys a,b] forgets them", cmdItems},
 	"rerun":     {"run a past run of a job again, with its input: rerun [-force] <name> <run-id>", cmdRerun},
 	"cancel":    {"stop the running run of a job: cancel <name>", cmdAction("cancel")},
 	"rm":        {"delete a job with its runs and logs: rm <name>", cmdAction("rm")},

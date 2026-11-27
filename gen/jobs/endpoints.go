@@ -26,6 +26,8 @@ type Endpoints struct {
 	ResumeJobs      goa.Endpoint
 	Run             goa.Endpoint
 	Rerun           goa.Endpoint
+	ListItems       goa.Endpoint
+	ResetItems      goa.Endpoint
 	Cancel          goa.Endpoint
 	Log             goa.Endpoint
 	ListGroups      goa.Endpoint
@@ -52,6 +54,8 @@ func NewEndpoints(s Service) *Endpoints {
 		ResumeJobs:      NewResumeJobsEndpoint(s),
 		Run:             NewRunEndpoint(s),
 		Rerun:           NewRerunEndpoint(s),
+		ListItems:       NewListItemsEndpoint(s),
+		ResetItems:      NewResetItemsEndpoint(s),
 		Cancel:          NewCancelEndpoint(s),
 		Log:             NewLogEndpoint(s),
 		ListGroups:      NewListGroupsEndpoint(s),
@@ -78,6 +82,8 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.ResumeJobs = m(e.ResumeJobs)
 	e.Run = m(e.Run)
 	e.Rerun = m(e.Rerun)
+	e.ListItems = m(e.ListItems)
+	e.ResetItems = m(e.ResetItems)
 	e.Cancel = m(e.Cancel)
 	e.Log = m(e.Log)
 	e.ListGroups = m(e.ListGroups)
@@ -186,6 +192,24 @@ func NewRerunEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
 		p := req.(*RerunPayload)
 		return s.Rerun(ctx, p)
+	}
+}
+
+// NewListItemsEndpoint returns an endpoint function that calls the method
+// "list_items" of service "jobs".
+func NewListItemsEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*ListItemsPayload)
+		return s.ListItems(ctx, p)
+	}
+}
+
+// NewResetItemsEndpoint returns an endpoint function that calls the method
+// "reset_items" of service "jobs".
+func NewResetItemsEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*ResetItemsPayload)
+		return s.ResetItems(ctx, p)
 	}
 }
 

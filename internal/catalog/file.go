@@ -54,6 +54,7 @@ type jobFile struct {
 	NotifyCommand   string     `yaml:"notify_command,omitempty"`
 	Retry           *fileRetry `yaml:"retry,omitempty"`
 	Blackout        []string   `yaml:"blackout,omitempty,flow"`
+	Check           *fileCheck `yaml:"check,omitempty"`
 	Command         string     `yaml:"command,omitempty"`
 	Prompt          string     `yaml:"prompt,omitempty"`
 }
@@ -109,6 +110,10 @@ func decode(name string, b []byte) (*store.Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	check, err := f.Check.check()
+	if err != nil {
+		return nil, err
+	}
 	catchUp := f.CatchUp
 	if catchUp == "" {
 		catchUp = store.CatchUpOnce
@@ -130,6 +135,7 @@ func decode(name string, b []byte) (*store.Job, error) {
 		NotifyCommand:   f.NotifyCommand,
 		Retry:           retry,
 		Blackout:        f.Blackout,
+		Check:           check,
 		PermissionMode:  f.PermissionMode,
 		Model:           f.Model,
 		TimeoutSec:      int(timeout / time.Second),
@@ -160,6 +166,7 @@ func toFile(j *store.Job) jobFile {
 		NotifyCommand:   j.NotifyCommand,
 		Retry:           retryFile(j.Retry),
 		Blackout:        j.Blackout,
+		Check:           checkFile(j.Check),
 		Command:         j.Command,
 		Prompt:          j.Prompt,
 		CatchUp:         j.CatchUp,
@@ -211,6 +218,58 @@ func retryFile(r *store.Retry) *fileRetry {
 	}
 	if !slices.Equal(r.On, store.DefaultRetryOn) {
 		f.On = r.On
+	}
+	return f
+}
+
+// fileCheck is the check of a job as a file writes it; the fields left out
+// take the defaults.
+type fileCheck struct {
+	Command         string `yaml:"command"`
+	Timeout         string `yaml:"timeout,omitempty"`
+	Dedupe          *bool  `yaml:"dedupe,omitempty"`
+	DedupeTTLDays   int    `yaml:"dedupe_ttl_days,omitempty"`
+	MaxItems        int    `yaml:"max_items,omitempty"`
+	MaxItemAttempts int    `yaml:"max_item_attempts,omitempty"`
+}
+
+func (f *fileCheck) check() (*store.Check, error) {
+	if f == nil {
+		return nil, nil
+	}
+	c := &store.Check{Command: f.Command, Dedupe: f.Dedupe == nil || *f.Dedupe, MaxItems: f.MaxItems, MaxItemAttempts: f.MaxItemAttempts,
+		DedupeTTL: time.Duration(f.DedupeTTLDays) * 24 * time.Hour}
+	if f.Timeout != "" {
+		d, err := time.ParseDuration(f.Timeout)
+		if err != nil {
+			return nil, fmt.Errorf("check.timeout %q: write it as a duration such as 30s or 2m", f.Timeout)
+		}
+		c.Timeout = d
+	}
+	return c, nil
+}
+
+// checkFile writes a check, leaving out the defaults.
+func checkFile(c *store.Check) *fileCheck {
+	if c == nil {
+		return nil
+	}
+	f := &fileCheck{Command: c.Command}
+	if c.Timeout != store.DefaultCheckTimeout {
+		f.Timeout = FormatDuration(c.Timeout)
+	}
+	if !c.Dedupe {
+		no := false
+		f.Dedupe = &no
+	}
+	if c.DedupeTTL != store.DefaultDedupeTTL {
+		f.DedupeTTLDays = int(c.DedupeTTL / (24 * time.Hour))
+	}
+	if c.MaxItems != store.DefaultMaxItems {
+		f.MaxItems = c.MaxItems
+	}
+	if c.MaxItemAttempts != store.DefaultMaxItemAttempts {
+		f.MaxItemAttempts = c.MaxItemAttempts
 	}
 	return f
 }

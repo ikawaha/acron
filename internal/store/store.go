@@ -51,6 +51,10 @@ const (
 	// StatusDenied is a prompt run that finished, but a tool it asked for was
 	// denied: it did not do all its work. It counts as a failure.
 	StatusDenied = "denied"
+	// StatusNoItems is a run whose check found nothing to do: the job did
+	// not run. Like a skipped run, it does not count in the history or the
+	// state of the job.
+	StatusNoItems = "no_items"
 )
 
 // Run triggers.
@@ -324,7 +328,7 @@ func (s *Store) ListRuns(ctx context.Context, jobID int64, limit int) ([]*Run, e
 // not queued, by job ID.
 func (s *Store) LastRuns(ctx context.Context) (map[int64]*Run, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT `+runColumns+` FROM runs WHERE id IN
-		(SELECT MAX(id) FROM runs WHERE status NOT IN (?, ?) GROUP BY job_id)`, StatusSkipped, StatusQueued)
+		(SELECT MAX(id) FROM runs WHERE status NOT IN (?, ?, ?) GROUP BY job_id)`, StatusSkipped, StatusQueued, StatusNoItems)
 	if err != nil {
 		return nil, err
 	}
@@ -343,7 +347,7 @@ func (s *Store) LastRuns(ctx context.Context) (map[int64]*Run, error) {
 // LastRun is LastRuns for one job; nil when it has none.
 func (s *Store) LastRun(ctx context.Context, jobID int64) (*Run, error) {
 	r, err := scanRun(s.db.QueryRowContext(ctx, `SELECT `+runColumns+` FROM runs
-		WHERE job_id=? AND status NOT IN (?, ?) ORDER BY id DESC LIMIT 1`, jobID, StatusSkipped, StatusQueued))
+		WHERE job_id=? AND status NOT IN (?, ?, ?) ORDER BY id DESC LIMIT 1`, jobID, StatusSkipped, StatusQueued, StatusNoItems))
 	if errors.Is(err, ErrNotFound) || errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -455,6 +459,16 @@ func (s *Store) AbortRunning(ctx context.Context) (requeued int64, aborted []*Ru
 		return 0, nil, err
 	}
 	return requeued, aborted, tx.Commit()
+}
+
+// SetRunInput saves the input of a run, such as the items its check found.
+func (s *Store) SetRunInput(ctx context.Context, id int64, in *Input) error {
+	input, err := inputJSON(in)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, `UPDATE runs SET input=? WHERE id=?`, input, id)
+	return err
 }
 
 // inputJSON is the input of a run as the database keeps it: NULL for none.

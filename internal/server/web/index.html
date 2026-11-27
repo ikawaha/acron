@@ -138,7 +138,7 @@
 <div id="app"></div>
 <script>
 const $app = document.getElementById("app");
-let jobs = [], selected = null, detail = null, logRun = null, logText = null, logInput = null, lastError = null;
+let jobs = [], selected = null, detail = null, logRun = null, logText = null, logInput = null, lastError = null, detailItems = null;
 let showDone = false;
 // The job being edited: its form is kept while the list refreshes.
 let editing = null;
@@ -224,7 +224,7 @@ const scheduleFields = s => [
   s.anchor && `anchor: ${s.anchor}`,
   s.retry_after && `retry_after: ${s.retry_after}`,
 ].filter(Boolean).join(", ");
-const statusLabel = { queued: "待機中", pending: "開始待ち", running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断", stopped: "中止", denied: "拒否" };
+const statusLabel = { queued: "待機中", pending: "開始待ち", running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断", stopped: "中止", denied: "拒否", no_items: "対象なし" };
 const errorKindLabel = { transient: "一時的", permanent: "恒久的", config: "設定の問題" };
 const triggerLabel = { schedule: "定期", catchup: "取りこぼし", manual: "手動", retry: "再試行", rerun: "やり直し" };
 
@@ -321,6 +321,7 @@ async function refresh() {
 
 async function loadDetail(resetLog) {
   detail = await api(`/api/jobs/${encodeURIComponent(selected)}?runs=30`);
+  detailItems = detail.job.check ? (await api(`/api/jobs/${encodeURIComponent(selected)}/items`).catch(() => ({ items: [] }))).items : null;
   if (resetLog || logRun === null) logRun = detail.runs[0]?.id ?? null;
   if (logRun !== null) {
     try {
@@ -546,6 +547,7 @@ function render() {
   $app.querySelectorAll("tr[data-run]").forEach(tr => tr.onclick = e => { e.stopPropagation(); showLog(Number(tr.dataset.run)); });
   $app.querySelectorAll("button[data-act]").forEach(b => b.onclick = () => act(b.dataset.act));
   $app.querySelectorAll("button[data-rerun]").forEach(b => b.onclick = () => rerun(Number(b.dataset.rerun)));
+  $app.querySelectorAll("button[data-reset-items]").forEach(b => b.onclick = () => resetItems(b.dataset.resetItems));
   if (editing) bindEdit();
   const sd = document.getElementById("show-done");
   if (sd) sd.onchange = () => {
@@ -575,7 +577,7 @@ function renderDetail() {
     <tr data-run="${r.id}" class="${r.id === logRun ? "selected" : ""}" style="cursor:pointer">
       <td class="mono">#${r.id}</td><td>${fmtTime(r.started_at)}</td>
       <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && !["success", "stopped", "denied"].includes(r.status) ? ` (${r.exit_code})` : ""}</td>
-      <td>${r.status === "queued" ? "待機 " : ""}${dur(r.duration_sec)}${r.cost_usd != null ? `<div class="desc">$${r.cost_usd.toFixed(3)}${r.num_turns ? ` · ${r.num_turns} ターン` : ""}</div>` : ""}</td><td class="muted">${triggerLabel[r.trigger]}${r.attempt > 1 ? ` ${r.attempt}回目` : ""}${r.not_before ? `<div class="desc">${fmtTime(r.not_before)} から</div>` : ""}${r.rerun_of ? `<div class="desc">#${r.rerun_of} の入力で</div>` : ""}</td>
+      <td>${r.status === "queued" ? "待機 " : ""}${dur(r.duration_sec)}${r.items ? `<div class="desc">項目 ${r.items}</div>` : ""}${r.cost_usd != null ? `<div class="desc">$${r.cost_usd.toFixed(3)}${r.num_turns ? ` · ${r.num_turns} ターン` : ""}</div>` : ""}</td><td class="muted">${triggerLabel[r.trigger]}${r.attempt > 1 ? ` ${r.attempt}回目` : ""}${r.not_before ? `<div class="desc">${fmtTime(r.not_before)} から</div>` : ""}${r.rerun_of ? `<div class="desc">#${r.rerun_of} の入力で</div>` : ""}</td>
     </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc ${r.status === "stopped" || r.status === "skipped" ? "" : "error"}">${r.status === "denied" ? `拒否されたツール: ${esc((r.denied_tools || []).join(", "))}（allowed_tools に足すか、プロンプトを見直す）` : esc(r.error)}${r.error_kind ? `<span class="muted">（${errorKindLabel[r.error_kind]}）</span>` : ""}</td></tr>` : ""}`).join("");
   return `<section class="panel detail">
     <h2>${esc(j.name)}</h2>${j.description ? `<div class="muted">${esc(j.description)}</div>` : ""}
@@ -603,6 +605,7 @@ function renderDetail() {
       ${j.queue_reason ? `<dt>待機中</dt><dd class="queue-reason">${esc(j.queue_reason)}${j.queue_deadline && j.schedule.type !== "within" ? `<div class="desc">${fmtTime(j.queue_deadline)} までに起動しなければスキップ（max_wait）</div>` : ""}</dd>` : ""}
       ${j.max_wait ? `<dt>待ちの上限</dt><dd>${esc(j.max_wait)}</dd>` : ""}
       ${j.tags?.length ? `<dt>タグ</dt><dd>${tagsOf(j)}</dd>` : ""}
+      ${j.check ? `<dt>事前チェック</dt><dd class="mono">${esc(j.check.command)}<div class="desc">新しい項目があるときだけ、1 回に ${j.check.max_items} 件まで実行${j.check.dedupe ? `。済みの項目は ${j.check.dedupe_ttl_days} 日覚え、${j.check.max_item_attempts} 回失敗した項目は止める` : ""}</div></dd>` : ""}
       ${j.blackout?.length ? `<dt>起動しない時間帯</dt><dd>${j.blackout.map(esc).join("、")}${j.schedule.timezone ? `（${esc(j.schedule.timezone)}）` : ""}<div class="desc">この間に来た実行は、終わるまで待ちます。グループの時間帯も効きます</div></dd>` : ""}
       <dt>グループ</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? `（枠 ${j.weight}）` : ""}` : "—"}</dd>
       <dt>最後の成功</dt><dd>${j.last_success ? `<button class="last-ok" data-job="${esc(j.name)}" data-run="${j.last_success.id}">${fmtTime(j.last_success.started_at)}（${rel(j.last_success.started_at)}、#${j.last_success.id}）</button>` : "まだありません"}${j.consecutive_failures ? `<div class="desc error">${j.last_success ? "そのあと" : "これまで"} ${j.consecutive_failures} 回連続で失敗</div>` : ""}</dd>
@@ -614,10 +617,30 @@ function renderDetail() {
     </dl>
     <h3>${j.kind === "prompt" ? "プロンプト" : "コマンド"}</h3>
     <pre>${esc(j.kind === "prompt" ? j.prompt : j.command)}</pre>
+    ${detailItems ? renderItems() : ""}
     <h3>実行履歴</h3>
     ${detail.runs.length ? `<table class="runs"><tbody>${runs}</tbody></table>` : '<div class="muted">まだ実行されていません</div>'}
     ${logRun !== null ? renderLog() : ""}
   </section>`;
+}
+
+const itemLabel = { done: "済み", failed: "失敗", dead: "止めた" };
+
+// renderItems shows the items the runs of the job took.
+function renderItems() {
+  const dead = detailItems.filter(it => it.status === "dead").length;
+  return `<h3>項目 ${detailItems.length}${dead ? ` <button data-reset-items="dead">止めた ${dead} 件を戻す</button>` : ""}</h3>
+    ${detailItems.length ? `<table class="runs"><tbody>${detailItems.slice(0, 30).map(it => `<tr><td class="mono">${esc(it.key)}</td>
+      <td class="${it.status === "done" ? "st-success" : "st-failed"}">${itemLabel[it.status]}${it.attempts ? `（失敗 ${it.attempts}）` : ""}</td>
+      <td>${fmtTime(it.updated_at)}</td><td class="muted">${it.run ? `#${it.run}` : ""}</td></tr>`).join("")}</tbody></table>` : '<div class="muted">まだありません</div>'}`;
+}
+
+async function resetItems(status) {
+  if (!confirm(status === "dead" ? "止めた項目を戻します。次のチェックで、また対象になります。" : "項目を忘れます。")) return;
+  try {
+    await api(`/api/jobs/${encodeURIComponent(selected)}/items/reset`, { method: "POST", body: JSON.stringify({ status }) });
+  } catch (e) { alert(e.message); }
+  await refresh();
 }
 
 // renderLog shows the output of the selected run, what it ran, and a button

@@ -23,7 +23,7 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|rerun|cancel|log|list-groups|get-group|create-group|update-group|delete-group|list-events|preview-schedule|status)",
+		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|rerun|list-items|reset-items|cancel|log|list-groups|get-group|create-group|update-group|delete-group|list-events|preview-schedule|status)",
 	}
 }
 
@@ -109,6 +109,14 @@ func ParseEndpoint(
 		jobsRerunRunFlag   = new(cliStringFlag)
 		jobsRerunForceFlag = jobsRerunFlags.String("force", "false", "")
 
+		jobsListItemsFlags      = flag.NewFlagSet("list-items", flag.ExitOnError)
+		jobsListItemsNameFlag   = new(cliStringFlag)
+		jobsListItemsStatusFlag = new(cliStringFlag)
+
+		jobsResetItemsFlags    = flag.NewFlagSet("reset-items", flag.ExitOnError)
+		jobsResetItemsBodyFlag = new(cliStringFlag)
+		jobsResetItemsNameFlag = new(cliStringFlag)
+
 		jobsCancelFlags    = flag.NewFlagSet("cancel", flag.ExitOnError)
 		jobsCancelNameFlag = new(cliStringFlag)
 
@@ -159,6 +167,10 @@ func ParseEndpoint(
 	jobsRunFlags.Var(jobsRunNameFlag, "name", "Job name")
 	jobsRerunFlags.Var(jobsRerunNameFlag, "name", "Job name")
 	jobsRerunFlags.Var(jobsRerunRunFlag, "run", "ID of the past run, from get_job or get_log")
+	jobsListItemsFlags.Var(jobsListItemsNameFlag, "name", "Job name")
+	jobsListItemsFlags.Var(jobsListItemsStatusFlag, "status", "")
+	jobsResetItemsFlags.Var(jobsResetItemsBodyFlag, "body", "")
+	jobsResetItemsFlags.Var(jobsResetItemsNameFlag, "name", "Job name")
 	jobsCancelFlags.Var(jobsCancelNameFlag, "name", "Job name")
 	jobsLogFlags.Var(jobsLogNameFlag, "name", "Job name")
 	jobsLogFlags.Var(jobsLogRunFlag, "run", "")
@@ -183,6 +195,8 @@ func ParseEndpoint(
 	jobsResumeJobsFlags.Usage = jobsResumeJobsUsage
 	jobsRunFlags.Usage = jobsRunUsage
 	jobsRerunFlags.Usage = jobsRerunUsage
+	jobsListItemsFlags.Usage = jobsListItemsUsage
+	jobsResetItemsFlags.Usage = jobsResetItemsUsage
 	jobsCancelFlags.Usage = jobsCancelUsage
 	jobsLogFlags.Usage = jobsLogUsage
 	jobsListGroupsFlags.Usage = jobsListGroupsUsage
@@ -260,6 +274,12 @@ func ParseEndpoint(
 
 			case "rerun":
 				epf = jobsRerunFlags
+
+			case "list-items":
+				epf = jobsListItemsFlags
+
+			case "reset-items":
+				epf = jobsResetItemsFlags
 
 			case "cancel":
 				epf = jobsCancelFlags
@@ -349,6 +369,12 @@ func ParseEndpoint(
 			case "rerun":
 				endpoint = c.Rerun()
 				data, err = jobsc.BuildRerunPayload(jobsRerunNameFlag.value, jobsRerunRunFlag.value, *jobsRerunForceFlag)
+			case "list-items":
+				endpoint = c.ListItems()
+				data, err = jobsc.BuildListItemsPayload(jobsListItemsNameFlag.value, jobsListItemsStatusFlag.value)
+			case "reset-items":
+				endpoint = c.ResetItems()
+				data, err = jobsc.BuildResetItemsPayload(jobsResetItemsBodyFlag.value, jobsResetItemsNameFlag.value)
 			case "cancel":
 				endpoint = c.Cancel()
 				data, err = jobsc.BuildCancelPayload(jobsCancelNameFlag.value)
@@ -403,6 +429,8 @@ func jobsUsage() {
 	fmt.Fprintln(os.Stderr, `    resume-jobs: Resume the jobs that match all the conditions given (names, tag, group, state), or all jobs with all. A job with a once schedule whose time has passed is left paused.`)
 	fmt.Fprintln(os.Stderr, `    run: Run a job now, whether or not it is paused. The run waits for slots of the groups of the job, as a scheduled one; force starts it at once. It returns when the run is queued or started, not when it ends.`)
 	fmt.Fprintln(os.Stderr, `    rerun: Run a past run of a job again, with the input it had (its prompt or command, workdir, tools, model and timeout), whatever the job says now. The groups, retry and notifications of the job are those of now. The run waits for slots of the groups, as run does; force starts it at once.`)
+	fmt.Fprintln(os.Stderr, `    list-items: List the items that runs of a job with a check took: done, failed and dead.`)
+	fmt.Fprintln(os.Stderr, `    reset-items: Forget items of a job, so that its check finds them new: those of the keys, or else those of the status, or else all.`)
 	fmt.Fprintln(os.Stderr, `    cancel: Stop the running run of a job, or take its run out of the queue.`)
 	fmt.Fprintln(os.Stderr, `    log: Get the output of a run of a job.`)
 	fmt.Fprintln(os.Stderr, `    list-groups: List the groups of jobs with the slots in use and the jobs that wait.`)
@@ -482,7 +510,7 @@ func jobsCreateUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs create --body '{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"blackout\": [\n         \"Illum in consequatur cupiditate velit eveniet.\",\n         \"Aperiam laboriosam eius omnis ut.\",\n         \"Rerum quia nihil enim.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"disallowed_tools\": [\n         \"Consectetur placeat.\",\n         \"Voluptates labore sit esse enim fugit.\",\n         \"Cupiditate placeat magni unde.\"\n      ],\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"history\": 5198,\n      \"interruptible\": false,\n      \"kind\": \"command\",\n      \"max_wait\": \"20m\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"notify\": true,\n      \"notify_command\": \"~/bin/notify-slack.sh\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"retry\": {\n         \"backoff\": \"1m\",\n         \"max_attempts\": 7,\n         \"on\": [\n            \"timeout\",\n            \"failed\",\n            \"failed\",\n            \"aborted\"\n         ]\n      },\n      \"schedule\": {\n         \"anchor\": \"success\",\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"min_interval\": \"40m\",\n         \"retry_after\": \"5m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\",\n         \"within\": \"1h\"\n      },\n      \"stop_grace\": \"30s\",\n      \"tags\": [\n         \"backup\",\n         \"example\"\n      ],\n      \"timeout_minutes\": 2,\n      \"tools\": [\n         \"Qui ad.\",\n         \"Quia sapiente.\"\n      ],\n      \"weight\": 4565827898050561357,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs create --body '{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"blackout\": [\n         \"Illum in consequatur cupiditate velit eveniet.\",\n         \"Aperiam laboriosam eius omnis ut.\",\n         \"Rerum quia nihil enim.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"check\": {\n         \"command\": \"Voluptatem sit tempora quia alias ipsa porro.\",\n         \"dedupe\": false,\n         \"dedupe_ttl_days\": 5862467634967503001,\n         \"max_item_attempts\": 2679073553664097714,\n         \"max_items\": 641740773650428981,\n         \"timeout\": \"Ea vero.\"\n      },\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"disallowed_tools\": [\n         \"Consectetur placeat.\",\n         \"Voluptates labore sit esse enim fugit.\",\n         \"Cupiditate placeat magni unde.\"\n      ],\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"history\": 5198,\n      \"interruptible\": false,\n      \"kind\": \"command\",\n      \"max_wait\": \"20m\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"notify\": true,\n      \"notify_command\": \"~/bin/notify-slack.sh\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"retry\": {\n         \"backoff\": \"1m\",\n         \"max_attempts\": 7,\n         \"on\": [\n            \"timeout\",\n            \"failed\",\n            \"failed\",\n            \"aborted\"\n         ]\n      },\n      \"schedule\": {\n         \"anchor\": \"success\",\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"min_interval\": \"40m\",\n         \"retry_after\": \"5m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\",\n         \"within\": \"1h\"\n      },\n      \"stop_grace\": \"30s\",\n      \"tags\": [\n         \"backup\",\n         \"example\"\n      ],\n      \"timeout_minutes\": 2,\n      \"tools\": [\n         \"Qui ad.\",\n         \"Quia sapiente.\"\n      ],\n      \"weight\": 4565827898050561357,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
 }
 
 func jobsUpdateUsage() {
@@ -502,7 +530,7 @@ func jobsUpdateUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs update --body '{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"blackout\": [\n         \"Sit consequuntur perferendis.\",\n         \"Corporis et velit vero perferendis.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"default_tools\": false,\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"disallowed_tools\": [\n         \"Id et et est eveniet iure.\",\n         \"Reprehenderit et velit est laudantium.\"\n      ],\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"history\": 6051,\n      \"interruptible\": true,\n      \"max_wait\": \"20m\",\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"no_retry\": true,\n      \"notify\": true,\n      \"notify_command\": \"~/bin/notify-slack.sh\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"retry\": {\n         \"backoff\": \"1m\",\n         \"max_attempts\": 7,\n         \"on\": [\n            \"timeout\",\n            \"failed\",\n            \"failed\",\n            \"aborted\"\n         ]\n      },\n      \"schedule\": {\n         \"anchor\": \"success\",\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"min_interval\": \"40m\",\n         \"retry_after\": \"5m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\",\n         \"within\": \"1h\"\n      },\n      \"stop_grace\": \"30s\",\n      \"tags\": [\n         \"backup\",\n         \"example\"\n      ],\n      \"timeout_minutes\": 1121,\n      \"tools\": [\n         \"Est voluptates facere dolore.\",\n         \"Recusandae et natus aut enim ea.\",\n         \"Nesciunt dolore omnis perferendis deleniti blanditiis.\"\n      ],\n      \"version\": \"Explicabo quasi.\",\n      \"weight\": 5139969022670935866,\n      \"workdir\": \"/Users/me/src/project\"\n   }' --name \"daily-report\"")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs update --body '{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"blackout\": [\n         \"Sit consequuntur perferendis.\",\n         \"Corporis et velit vero perferendis.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"check\": {\n         \"command\": \"Voluptatem sit tempora quia alias ipsa porro.\",\n         \"dedupe\": false,\n         \"dedupe_ttl_days\": 5862467634967503001,\n         \"max_item_attempts\": 2679073553664097714,\n         \"max_items\": 641740773650428981,\n         \"timeout\": \"Ea vero.\"\n      },\n      \"command\": \"Magnam perferendis non.\",\n      \"default_tools\": false,\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"disallowed_tools\": [\n         \"Id et et est eveniet iure.\",\n         \"Reprehenderit et velit est laudantium.\"\n      ],\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"history\": 6051,\n      \"interruptible\": true,\n      \"max_wait\": \"20m\",\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"no_check\": true,\n      \"no_retry\": true,\n      \"notify\": true,\n      \"notify_command\": \"~/bin/notify-slack.sh\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"retry\": {\n         \"backoff\": \"1m\",\n         \"max_attempts\": 7,\n         \"on\": [\n            \"timeout\",\n            \"failed\",\n            \"failed\",\n            \"aborted\"\n         ]\n      },\n      \"schedule\": {\n         \"anchor\": \"success\",\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"min_interval\": \"40m\",\n         \"retry_after\": \"5m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\",\n         \"within\": \"1h\"\n      },\n      \"stop_grace\": \"30s\",\n      \"tags\": [\n         \"backup\",\n         \"example\"\n      ],\n      \"timeout_minutes\": 1121,\n      \"tools\": [\n         \"Est voluptates facere dolore.\",\n         \"Recusandae et natus aut enim ea.\",\n         \"Nesciunt dolore omnis perferendis deleniti blanditiis.\"\n      ],\n      \"version\": \"Explicabo quasi.\",\n      \"weight\": 5139969022670935866,\n      \"workdir\": \"/Users/me/src/project\"\n   }' --name \"daily-report\"")
 }
 
 func jobsDeleteUsage() {
@@ -637,6 +665,46 @@ func jobsRerunUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs rerun --name \"daily-report\" --run 7880638552922150987 --force false")
+}
+
+func jobsListItemsUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs list-items", os.Args[0])
+	fmt.Fprint(os.Stderr, " -name STRING")
+	fmt.Fprint(os.Stderr, " -status STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `List the items that runs of a job with a check took: done, failed and dead.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -name STRING: Job name`)
+	fmt.Fprintln(os.Stderr, `    -status STRING: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list-items --name \"daily-report\" --status \"done\"")
+}
+
+func jobsResetItemsUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs reset-items", os.Args[0])
+	fmt.Fprint(os.Stderr, " -body JSON")
+	fmt.Fprint(os.Stderr, " -name STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Forget items of a job, so that its check finds them new: those of the keys, or else those of the status, or else all.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -body JSON: `)
+	fmt.Fprintln(os.Stderr, `    -name STRING: Job name`)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs reset-items --body '{\n      \"keys\": [\n         \"Hic voluptatibus in enim debitis.\",\n         \"Animi ducimus expedita est unde.\",\n         \"Nisi sint.\",\n         \"Quis ut.\"\n      ],\n      \"status\": \"dead\"\n   }' --name \"daily-report\"")
 }
 
 func jobsCancelUsage() {

@@ -546,3 +546,39 @@ func TestBlackoutChecks(t *testing.T) {
 		t.Errorf("clear: %+v, %v", j, err)
 	}
 }
+
+func TestCheckAndItems(t *testing.T) {
+	ctx := context.Background()
+	s, st := newTestService(t, time.Date(2026, 11, 27, 12, 0, 0, 0, time.Local))
+	spec := onceSpec(t, "every 30m")
+	spec.Name, spec.Check = "c", &genjobs.Check{Command: "./find.sh", MaxItems: ptr(5)}
+	j, err := s.Create(ctx, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := j.Check; c == nil || c.Command != "./find.sh" || *c.MaxItems != 5 || !*c.Dedupe || *c.Timeout != "1m" || *c.DedupeTTLDays != 30 || *c.MaxItemAttempts != 3 {
+		t.Errorf("check %+v", j.Check)
+	}
+	if _, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "c", Check: &genjobs.Check{Command: " "}}); !isBadRequest(err) {
+		t.Errorf("an empty command: err = %v", err)
+	}
+	id := mustJob(t, st, "c").ID
+	if err := st.MarkItems(ctx, id, 1, []string{"a", "b"}, true, 3); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.MarkItems(ctx, id, 2, []string{"x"}, false, 1); err != nil {
+		t.Fatal(err)
+	}
+	if res, err := s.ListItems(ctx, &genjobs.ListItemsPayload{Name: "c", Status: ptr("dead")}); err != nil || len(res.Items) != 1 || res.Items[0].Key != "x" {
+		t.Errorf("dead items: %+v, %v", res, err)
+	}
+	if res, err := s.ResetItems(ctx, &genjobs.ResetItemsPayload{Name: "c", Keys: []string{"a"}}); err != nil || res.Reset != 1 {
+		t.Errorf("reset a: %+v, %v", res, err)
+	}
+	if res, _ := s.ListItems(ctx, &genjobs.ListItemsPayload{Name: "c"}); len(res.Items) != 2 {
+		t.Errorf("items after a reset: %+v", res.Items)
+	}
+	if j, err = s.Update(ctx, &genjobs.UpdatePayload{Name: "c", NoCheck: ptr(true)}); err != nil || j.Check != nil {
+		t.Errorf("no_check: %+v, %v", j, err)
+	}
+}

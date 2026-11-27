@@ -95,6 +95,13 @@ type CreateRequestBody struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CheckRequestBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -213,6 +220,16 @@ type UpdateRequestBody struct {
 	// the time, or on a within job go on as long as within, are rejected. Replaces
 	// the list; an empty list clears it
 	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none. Replaces the check; the
+	// fields left out take the defaults
+	Check *CheckRequestBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
+	// true to run the job without a check, clearing check
+	NoCheck *bool `form:"no_check,omitempty" json:"no_check,omitempty" xml:"no_check,omitempty"`
 }
 
 // PauseJobsRequestBody is the type of the "jobs" service "pause_jobs" endpoint
@@ -248,6 +265,15 @@ type ResumeJobsRequestBody struct {
 	// All jobs, when no other condition is given; a request with neither is
 	// refused, so that no one acts on all jobs by mistake
 	All bool `form:"all" json:"all" xml:"all"`
+}
+
+// ResetItemsRequestBody is the type of the "jobs" service "reset_items"
+// endpoint HTTP request body.
+type ResetItemsRequestBody struct {
+	// Keys of the items to forget
+	Keys []string `form:"keys,omitempty" json:"keys,omitempty" xml:"keys,omitempty"`
+	// Forget the items of this status, such as dead
+	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
 }
 
 // CreateGroupRequestBody is the type of the "jobs" service "create_group"
@@ -473,6 +499,13 @@ type CreateResponseBody struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -621,6 +654,13 @@ type UpdateResponseBody struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -769,6 +809,13 @@ type PauseResponseBody struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -917,6 +964,13 @@ type ResumeResponseBody struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1024,8 +1078,11 @@ type RunResponseBody2 struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `form:"items,omitempty" json:"items,omitempty" xml:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -1078,8 +1135,11 @@ type RerunResponseBody struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `form:"items,omitempty" json:"items,omitempty" xml:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -1102,6 +1162,20 @@ type RerunResponseBody struct {
 	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+}
+
+// ListItemsResponseBody is the type of the "jobs" service "list_items"
+// endpoint HTTP response body.
+type ListItemsResponseBody struct {
+	// Items, the latest first
+	Items []*SeenItemResponseBody `form:"items,omitempty" json:"items,omitempty" xml:"items,omitempty"`
+}
+
+// ResetItemsResponseBody is the type of the "jobs" service "reset_items"
+// endpoint HTTP response body.
+type ResetItemsResponseBody struct {
+	// How many items were forgotten
+	Reset *int64 `form:"reset,omitempty" json:"reset,omitempty" xml:"reset,omitempty"`
 }
 
 // LogResponseBody is the type of the "jobs" service "log" endpoint HTTP
@@ -1637,6 +1711,42 @@ type RerunConflictResponseBody struct {
 	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
 }
 
+// ListItemsNotFoundResponseBody is the type of the "jobs" service "list_items"
+// endpoint HTTP response body for the "not_found" error.
+type ListItemsNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// ResetItemsNotFoundResponseBody is the type of the "jobs" service
+// "reset_items" endpoint HTTP response body for the "not_found" error.
+type ResetItemsNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
 // CancelNotFoundResponseBody is the type of the "jobs" service "cancel"
 // endpoint HTTP response body for the "not_found" error.
 type CancelNotFoundResponseBody struct {
@@ -1953,6 +2063,13 @@ type JobResponseBody struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -2075,6 +2192,30 @@ type RetryResponseBody struct {
 	On []string `form:"on,omitempty" json:"on,omitempty" xml:"on,omitempty"`
 }
 
+// CheckResponseBody is used to define fields on response body types.
+type CheckResponseBody struct {
+	// Shell command, run in the workdir before the job, that writes the items to
+	// do, one a line; the key of an item is before the first tab (the whole line
+	// without one), the rest is for the job. A run with no new items ends as
+	// no_items without running the job. It is run up to 3 times while it fails; it
+	// gets ACRON_STATE_DIR
+	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
+	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+	Timeout *string `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Leave out the items done (a run with them succeeded) and dead; true by
+	// default
+	Dedupe *bool `form:"dedupe,omitempty" json:"dedupe,omitempty" xml:"dedupe,omitempty"`
+	// Days an item is kept as done, after which it is new again if the command
+	// writes it; from 1 to 365, 30 by default
+	DedupeTTLDays *int `form:"dedupe_ttl_days,omitempty" json:"dedupe_ttl_days,omitempty" xml:"dedupe_ttl_days,omitempty"`
+	// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+	// next run
+	MaxItems *int `form:"max_items,omitempty" json:"max_items,omitempty" xml:"max_items,omitempty"`
+	// Failed runs after which an item is dead, left out until reset_items, from 1
+	// to 10, 3 by default
+	MaxItemAttempts *int `form:"max_item_attempts,omitempty" json:"max_item_attempts,omitempty" xml:"max_item_attempts,omitempty"`
+}
+
 // RunResponseBody is used to define fields on response body types.
 type RunResponseBody struct {
 	// Run ID
@@ -2102,8 +2243,11 @@ type RunResponseBody struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `form:"items,omitempty" json:"items,omitempty" xml:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -2185,6 +2329,23 @@ type BulkItemResponseBody struct {
 	Job *JobResponseBody `form:"job,omitempty" json:"job,omitempty" xml:"job,omitempty"`
 }
 
+// SeenItemResponseBody is used to define fields on response body types.
+type SeenItemResponseBody struct {
+	// The key of the item, as the check wrote it
+	Key *string `form:"key,omitempty" json:"key,omitempty" xml:"key,omitempty"`
+	// done (a run with it succeeded), failed (runs with it failed, fewer than
+	// max_item_attempts times) or dead (left out until reset)
+	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
+	// Runs with it that failed
+	Attempts *int `form:"attempts,omitempty" json:"attempts,omitempty" xml:"attempts,omitempty"`
+	// When a run first took it
+	FirstSeen *string `form:"first_seen,omitempty" json:"first_seen,omitempty" xml:"first_seen,omitempty"`
+	// When a run with it last ended
+	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// The latest run with it
+	Run *int64 `form:"run,omitempty" json:"run,omitempty" xml:"run,omitempty"`
+}
+
 // RunInputResponseBody is used to define fields on response body types.
 type RunInputResponseBody struct {
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
@@ -2218,6 +2379,12 @@ type RunInputResponseBody struct {
 	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `form:"timeout_minutes,omitempty" json:"timeout_minutes,omitempty" xml:"timeout_minutes,omitempty"`
+	// The check of the job, if it had one
+	CheckCommand *string `form:"check_command,omitempty" json:"check_command,omitempty" xml:"check_command,omitempty"`
+	// The items the check found for the run, a line each; the job got them (a
+	// prompt job after its prompt, marked as data from outside; a command job on
+	// stdin; both in the file ACRON_ITEMS_FILE)
+	Items []string `form:"items,omitempty" json:"items,omitempty" xml:"items,omitempty"`
 }
 
 // GroupResponseBody is used to define fields on response body types.
@@ -2354,6 +2521,30 @@ type RetryRequestBody struct {
 	On []string `form:"on,omitempty" json:"on,omitempty" xml:"on,omitempty"`
 }
 
+// CheckRequestBody is used to define fields on request body types.
+type CheckRequestBody struct {
+	// Shell command, run in the workdir before the job, that writes the items to
+	// do, one a line; the key of an item is before the first tab (the whole line
+	// without one), the rest is for the job. A run with no new items ends as
+	// no_items without running the job. It is run up to 3 times while it fails; it
+	// gets ACRON_STATE_DIR
+	Command string `form:"command" json:"command" xml:"command"`
+	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+	Timeout *string `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Leave out the items done (a run with them succeeded) and dead; true by
+	// default
+	Dedupe *bool `form:"dedupe,omitempty" json:"dedupe,omitempty" xml:"dedupe,omitempty"`
+	// Days an item is kept as done, after which it is new again if the command
+	// writes it; from 1 to 365, 30 by default
+	DedupeTTLDays *int `form:"dedupe_ttl_days,omitempty" json:"dedupe_ttl_days,omitempty" xml:"dedupe_ttl_days,omitempty"`
+	// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+	// next run
+	MaxItems *int `form:"max_items,omitempty" json:"max_items,omitempty" xml:"max_items,omitempty"`
+	// Failed runs after which an item is dead, left out until reset_items, from 1
+	// to 10, 3 by default
+	MaxItemAttempts *int `form:"max_item_attempts,omitempty" json:"max_item_attempts,omitempty" xml:"max_item_attempts,omitempty"`
+}
+
 // NewCreateRequestBody builds the HTTP request body from the payload of the
 // "create" endpoint of the "jobs" service.
 func NewCreateRequestBody(p *jobs.JobSpec) *CreateRequestBody {
@@ -2419,6 +2610,9 @@ func NewCreateRequestBody(p *jobs.JobSpec) *CreateRequestBody {
 			body.Blackout[i] = val
 		}
 	}
+	if p.Check != nil {
+		body.Check = marshalJobsCheckToCheckRequestBody(p.Check)
+	}
 	{
 		var zero int
 		if body.TimeoutMinutes == zero {
@@ -2468,6 +2662,7 @@ func NewUpdateRequestBody(p *jobs.UpdatePayload) *UpdateRequestBody {
 		Notify:         p.Notify,
 		NotifyCommand:  p.NotifyCommand,
 		NoRetry:        p.NoRetry,
+		NoCheck:        p.NoCheck,
 	}
 	if p.Schedule != nil {
 		body.Schedule = marshalJobsScheduleToScheduleRequestBody(p.Schedule)
@@ -2510,6 +2705,9 @@ func NewUpdateRequestBody(p *jobs.UpdatePayload) *UpdateRequestBody {
 		for i, val := range p.Blackout {
 			body.Blackout[i] = val
 		}
+	}
+	if p.Check != nil {
+		body.Check = marshalJobsCheckToCheckRequestBody(p.Check)
 	}
 	return body
 }
@@ -2584,6 +2782,21 @@ func NewResumeJobsRequestBody(p *jobs.JobSelector) *ResumeJobsRequestBody {
 		var zero bool
 		if body.All == zero {
 			body.All = false
+		}
+	}
+	return body
+}
+
+// NewResetItemsRequestBody builds the HTTP request body from the payload of
+// the "reset_items" endpoint of the "jobs" service.
+func NewResetItemsRequestBody(p *jobs.ResetItemsPayload) *ResetItemsRequestBody {
+	body := &ResetItemsRequestBody{
+		Status: p.Status,
+	}
+	if p.Keys != nil {
+		body.Keys = make([]string, len(p.Keys))
+		for i, val := range p.Keys {
+			body.Keys[i] = val
 		}
 	}
 	return body
@@ -2818,6 +3031,9 @@ func NewCreateJobCreated(body *CreateResponseBody) *jobs.Job {
 			v.Blackout[i] = val
 		}
 	}
+	if body.Check != nil {
+		v.Check = unmarshalCheckResponseBodyToJobsCheck(body.Check)
+	}
 	if body.NextRuns != nil {
 		v.NextRuns = make([]string, len(body.NextRuns))
 		for i, val := range body.NextRuns {
@@ -2945,6 +3161,9 @@ func NewUpdateJobOK(body *UpdateResponseBody) *jobs.Job {
 		for i, val := range body.Blackout {
 			v.Blackout[i] = val
 		}
+	}
+	if body.Check != nil {
+		v.Check = unmarshalCheckResponseBodyToJobsCheck(body.Check)
 	}
 	if body.NextRuns != nil {
 		v.NextRuns = make([]string, len(body.NextRuns))
@@ -3102,6 +3321,9 @@ func NewPauseJobOK(body *PauseResponseBody) *jobs.Job {
 			v.Blackout[i] = val
 		}
 	}
+	if body.Check != nil {
+		v.Check = unmarshalCheckResponseBodyToJobsCheck(body.Check)
+	}
 	if body.NextRuns != nil {
 		v.NextRuns = make([]string, len(body.NextRuns))
 		for i, val := range body.NextRuns {
@@ -3215,6 +3437,9 @@ func NewResumeJobOK(body *ResumeResponseBody) *jobs.Job {
 		for i, val := range body.Blackout {
 			v.Blackout[i] = val
 		}
+	}
+	if body.Check != nil {
+		v.Check = unmarshalCheckResponseBodyToJobsCheck(body.Check)
 	}
 	if body.NextRuns != nil {
 		v.NextRuns = make([]string, len(body.NextRuns))
@@ -3342,6 +3567,7 @@ func NewRunRunAccepted(body *RunResponseBody2) *jobs.Run {
 		RetryOf:     body.RetryOf,
 		NotBefore:   body.NotBefore,
 		Status:      *body.Status,
+		Items:       body.Items,
 		ErrorKind:   body.ErrorKind,
 		CostUsd:     body.CostUsd,
 		NumTurns:    body.NumTurns,
@@ -3402,6 +3628,7 @@ func NewRerunRunAccepted(body *RerunResponseBody) *jobs.Run {
 		RetryOf:     body.RetryOf,
 		NotBefore:   body.NotBefore,
 		Status:      *body.Status,
+		Items:       body.Items,
 		ErrorKind:   body.ErrorKind,
 		CostUsd:     body.CostUsd,
 		NumTurns:    body.NumTurns,
@@ -3452,6 +3679,62 @@ func NewRerunBadRequest(body *RerunBadRequestResponseBody) *goa.ServiceError {
 
 // NewRerunConflict builds a jobs service rerun endpoint conflict error.
 func NewRerunConflict(body *RerunConflictResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewListItemsResultOK builds a "jobs" service "list_items" endpoint result
+// from a HTTP "OK" response.
+func NewListItemsResultOK(body *ListItemsResponseBody) *jobs.ListItemsResult {
+	v := &jobs.ListItemsResult{}
+	v.Items = make([]*jobs.SeenItem, len(body.Items))
+	for i, val := range body.Items {
+		if val == nil {
+			v.Items[i] = nil
+			continue
+		}
+		v.Items[i] = unmarshalSeenItemResponseBodyToJobsSeenItem(val)
+	}
+
+	return v
+}
+
+// NewListItemsNotFound builds a jobs service list_items endpoint not_found
+// error.
+func NewListItemsNotFound(body *ListItemsNotFoundResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewResetItemsResultOK builds a "jobs" service "reset_items" endpoint result
+// from a HTTP "OK" response.
+func NewResetItemsResultOK(body *ResetItemsResponseBody) *jobs.ResetItemsResult {
+	v := &jobs.ResetItemsResult{
+		Reset: *body.Reset,
+	}
+
+	return v
+}
+
+// NewResetItemsNotFound builds a jobs service reset_items endpoint not_found
+// error.
+func NewResetItemsNotFound(body *ResetItemsNotFoundResponseBody) *goa.ServiceError {
 	v := &goa.ServiceError{
 		Name:      *body.Name,
 		ID:        *body.ID,
@@ -3992,6 +4275,11 @@ func ValidateCreateResponseBody(body *CreateResponseBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Check != nil {
+		if err2 := validateCheckResponseBody(body.Check, "body.check"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range body.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -4113,6 +4401,11 @@ func ValidateUpdateResponseBody(body *UpdateResponseBody) (err error) {
 	}
 	if body.Retry != nil {
 		if err2 := validateRetryResponseBody(body.Retry, "body.retry"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Check != nil {
+		if err2 := validateCheckResponseBody(body.Check, "body.check"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -4240,6 +4533,11 @@ func ValidatePauseResponseBody(body *PauseResponseBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Check != nil {
+		if err2 := validateCheckResponseBody(body.Check, "body.check"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range body.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -4364,6 +4662,11 @@ func ValidateResumeResponseBody(body *ResumeResponseBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Check != nil {
+		if err2 := validateCheckResponseBody(body.Check, "body.check"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range body.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -4476,8 +4779,8 @@ func ValidateRunResponseBody2(body *RunResponseBody2) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *body.NotBefore, goa.FormatDateTime))
 	}
 	if body.Status != nil {
-		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied" || *body.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if body.ErrorKind != nil {
@@ -4529,8 +4832,8 @@ func ValidateRerunResponseBody(body *RerunResponseBody) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *body.NotBefore, goa.FormatDateTime))
 	}
 	if body.Status != nil {
-		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied" || *body.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if body.ErrorKind != nil {
@@ -4546,6 +4849,31 @@ func ValidateRerunResponseBody(body *RerunResponseBody) (err error) {
 	}
 	if body.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *body.FinishedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateListItemsResponseBody runs the validations defined on
+// ListItemsResponseBody
+func ValidateListItemsResponseBody(body *ListItemsResponseBody) (err error) {
+	if body.Items == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("items", "body"))
+	}
+	for _, e := range body.Items {
+		if e != nil {
+			if err2 := validateSeenItemResponseBody(e, "body.items[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
+// ValidateResetItemsResponseBody runs the validations defined on
+// ResetItemsResponseBody
+func ValidateResetItemsResponseBody(body *ResetItemsResponseBody) (err error) {
+	if body.Reset == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("reset", "body"))
 	}
 	return
 }
@@ -5225,6 +5553,54 @@ func ValidateRerunConflictResponseBody(body *RerunConflictResponseBody) (err err
 	return
 }
 
+// ValidateListItemsNotFoundResponseBody runs the validations defined on
+// ListItemsNotFoundResponseBody
+func ValidateListItemsNotFoundResponseBody(body *ListItemsNotFoundResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateResetItemsNotFoundResponseBody runs the validations defined on
+// ResetItemsNotFoundResponseBody
+func ValidateResetItemsNotFoundResponseBody(body *ResetItemsNotFoundResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
 // ValidateCancelNotFoundResponseBody runs the validations defined on
 // CancelNotFoundResponseBody
 func ValidateCancelNotFoundResponseBody(body *CancelNotFoundResponseBody) (err error) {
@@ -5613,6 +5989,11 @@ func ValidateJobResponseBody(body *JobResponseBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Check != nil {
+		if err2 := validateCheckResponseBody(body.Check, "body.check"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range body.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -5735,6 +6116,11 @@ func validateJobResponseBody(body *JobResponseBody, path string) (err error) {
 	}
 	if body.Retry != nil {
 		if err2 := validateRetryResponseBody(body.Retry, path+".retry"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Check != nil {
+		if err2 := validateCheckResponseBody(body.Check, path+".check"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -5886,6 +6272,23 @@ func validateRetryResponseBody(body *RetryResponseBody, path string) (err error)
 	return
 }
 
+// ValidateCheckResponseBody runs the validations defined on Check
+func ValidateCheckResponseBody(body *CheckResponseBody) (err error) {
+	if body.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	return
+}
+
+// validateCheckResponseBody checks Check and reports errors using the path
+// supplied by its caller
+func validateCheckResponseBody(body *CheckResponseBody, path string) (err error) {
+	if body.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", path))
+	}
+	return
+}
+
 // ValidateRunResponseBody runs the validations defined on Run
 func ValidateRunResponseBody(body *RunResponseBody) (err error) {
 	if body.ID == nil {
@@ -5918,8 +6321,8 @@ func ValidateRunResponseBody(body *RunResponseBody) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *body.NotBefore, goa.FormatDateTime))
 	}
 	if body.Status != nil {
-		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied" || *body.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if body.ErrorKind != nil {
@@ -5972,8 +6375,8 @@ func validateRunResponseBody(body *RunResponseBody, path string) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".not_before", *body.NotBefore, goa.FormatDateTime))
 	}
 	if body.Status != nil {
-		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied" || *body.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if body.ErrorKind != nil {
@@ -6177,6 +6580,69 @@ func validateBulkItemResponseBody(body *BulkItemResponseBody, path string) (err 
 		if err2 := validateJobResponseBody(body.Job, path+".job"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
+	}
+	return
+}
+
+// ValidateSeenItemResponseBody runs the validations defined on SeenItem
+func ValidateSeenItemResponseBody(body *SeenItemResponseBody) (err error) {
+	if body.Key == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("key", "body"))
+	}
+	if body.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if body.Attempts == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempts", "body"))
+	}
+	if body.FirstSeen == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("first_seen", "body"))
+	}
+	if body.UpdatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", "body"))
+	}
+	if body.Status != nil {
+		if !(*body.Status == "done" || *body.Status == "failed" || *body.Status == "dead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"done", "failed", "dead"}))
+		}
+	}
+	if body.FirstSeen != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.first_seen", *body.FirstSeen, goa.FormatDateTime))
+	}
+	if body.UpdatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// validateSeenItemResponseBody checks SeenItem and reports errors using the
+// path supplied by its caller
+func validateSeenItemResponseBody(body *SeenItemResponseBody, path string) (err error) {
+	if body.Key == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("key", path))
+	}
+	if body.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", path))
+	}
+	if body.Attempts == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempts", path))
+	}
+	if body.FirstSeen == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("first_seen", path))
+	}
+	if body.UpdatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", path))
+	}
+	if body.Status != nil {
+		if !(*body.Status == "done" || *body.Status == "failed" || *body.Status == "dead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".status", *body.Status, []any{"done", "failed", "dead"}))
+		}
+	}
+	if body.FirstSeen != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".first_seen", *body.FirstSeen, goa.FormatDateTime))
+	}
+	if body.UpdatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".updated_at", *body.UpdatedAt, goa.FormatDateTime))
 	}
 	return
 }
