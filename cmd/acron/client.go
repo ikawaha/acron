@@ -351,6 +351,9 @@ func cmdShow(cfg *config.Config, args []string) error {
 	if j.MaxWait != nil {
 		fmt.Fprintf(w, "max_wait\t%s\n", *j.MaxWait)
 	}
+	if len(j.Blackout) > 0 {
+		fmt.Fprintf(w, "blackout\t%s\n", strings.Join(j.Blackout, ", "))
+	}
 	if j.Retry != nil {
 		fmt.Fprintf(w, "retry\tup to %d runs, waiting %s and doubling, on %s\n", *j.Retry.MaxAttempts, *j.Retry.Backoff, strings.Join(j.Retry.On, ", "))
 	}
@@ -476,7 +479,7 @@ func cmdAction(action string) func(*config.Config, []string) error {
 				return explain(err)
 			}
 			if r.Status == "queued" {
-				fmt.Printf("queued run #%d of %s: it waits for slots of its groups (see `acron show %s`; -force starts it at once)\n", r.ID, name, name)
+				fmt.Printf("queued run #%d of %s: it waits (`acron show %s` tells why; -force starts it at once)\n", r.ID, name, name)
 				return nil
 			}
 			fmt.Printf("started run #%d of %s; see `acron logs %s`\n", r.ID, name, name)
@@ -518,7 +521,7 @@ func cmdRerun(cfg *config.Config, args []string) error {
 		return explain(err)
 	}
 	if r.Status == "queued" {
-		fmt.Printf("queued run #%d of %s, again with the input of #%d: it waits for slots of its groups\n", r.ID, name, id)
+		fmt.Printf("queued run #%d of %s, again with the input of #%d: it waits (`acron show %s` tells why; -force starts it at once)\n", r.ID, name, id, name)
 		return nil
 	}
 	fmt.Printf("started run #%d of %s, again with the input of #%d; see `acron logs %s`\n", r.ID, name, id, name)
@@ -550,6 +553,9 @@ func cmdGroups(cfg *config.Config, _ []string) error {
 		}
 		if g.Cooldown != nil {
 			rules = append(rules, "cooldown "+*g.Cooldown)
+		}
+		if len(g.Blackout) > 0 {
+			rules = append(rules, "blackout "+strings.Join(g.Blackout, " / "))
 		}
 		next := "-"
 		if g.NextStartAt != nil {

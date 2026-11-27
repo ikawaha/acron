@@ -734,3 +734,48 @@ func TestRetryFile(t *testing.T) {
 		t.Errorf("retry on a within job: %v", err)
 	}
 }
+
+func TestBlackoutFile(t *testing.T) {
+	base := "kind: command\nschedule: daily 09:00\nworkdir: " + t.TempDir() + "\ncommand: \"true\"\n"
+	j, err := decode("j", []byte(base+"blackout: [\" Mon-Fri 12:00-13:00\", 23:00-01:00]\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Validate(j); err != nil || !slices.Equal(j.Blackout, []string{"mon-fri 12:00-13:00", "23:00-01:00"}) {
+		t.Errorf("blackout %q, %v", j.Blackout, err)
+	}
+	b, _ := encode(j, nil)
+	if again, err := decode("j", b); err != nil || !slices.Equal(again.Blackout, j.Blackout) {
+		t.Errorf("round trip: %q, %v\n%s", again.Blackout, err, b)
+	}
+	if j, err := decode("j", []byte(base+"blackout: [noon]\n")); err != nil || Validate(j) == nil {
+		t.Errorf("a bad window: %v", err)
+	}
+
+	g, err := decodeGroup("api", []byte("max_concurrent: 1\nblackout: [02:00-04:00]\ntimezone: Asia/Tokyo\n"))
+	if err != nil || !slices.Equal(g.Blackout, []string{"02:00-04:00"}) || g.Timezone != "Asia/Tokyo" {
+		t.Errorf("group: %+v, %v", g, err)
+	}
+	for body, msg := range map[string]string{
+		"max_concurrent: 1\nblackout: [00:00-24:00]\n":                 "all the time",
+		"max_concurrent: 1\nblackout: [02:00-04:00]\ntimezone: Mars\n": "timezone",
+	} {
+		if _, err := decodeGroup("api", []byte(body)); err == nil || !strings.Contains(err.Error(), msg) {
+			t.Errorf("%q: err = %v, want %q", body, err, msg)
+		}
+	}
+
+	// A within job and the windows of its group together.
+	within := strings.Replace(base, "daily 09:00", "within 1h", 1)
+	j, _ = decode("j", []byte(within+"groups: [api]\nblackout: [01:30-02:00]\n"))
+	if err := Validate(j); err != nil {
+		t.Fatal(err)
+	}
+	g.Timezone = ""
+	if err := CheckBlackouts(j, map[string]*store.Group{"api": g}, time.Now()); err == nil || !strings.Contains(err.Error(), "within") {
+		t.Errorf("1h30m of windows on within 1h: err = %v", err)
+	}
+	if err := CheckBlackouts(j, nil, time.Now()); err != nil {
+		t.Errorf("its own window only: %v", err)
+	}
+}

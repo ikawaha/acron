@@ -1705,6 +1705,12 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 	if v.Retry != nil {
 		res.Retry = marshalJobsRetryToRetryResponseBody(v.Retry)
 	}
+	if v.Blackout != nil {
+		res.Blackout = make([]string, len(v.Blackout))
+		for i, val := range v.Blackout {
+			res.Blackout[i] = val
+		}
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -1963,11 +1969,18 @@ func marshalJobsGroupToGroupResponseBody(v *jobs.Group) *GroupResponseBody {
 		Cooldown:      v.Cooldown,
 		Queue:         v.Queue,
 		StarveAfter:   v.StarveAfter,
+		Timezone:      v.Timezone,
 		InUse:         v.InUse,
 		LastStartAt:   v.LastStartAt,
 		LastEndAt:     v.LastEndAt,
 		NextStartAt:   v.NextStartAt,
 		Version:       v.Version,
+	}
+	if v.Blackout != nil {
+		res.Blackout = make([]string, len(v.Blackout))
+		for i, val := range v.Blackout {
+			res.Blackout[i] = val
+		}
 	}
 	if v.Jobs != nil {
 		res.Jobs = make([]string, len(v.Jobs))

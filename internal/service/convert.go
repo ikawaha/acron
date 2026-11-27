@@ -112,6 +112,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 		res.NotifyCommand = &j.NotifyCommand
 	}
 	res.Retry = toRetry(j.Retry)
+	res.Blackout = j.Blackout
 	res.Interruptible = &j.Interruptible
 	grace := catalog.FormatDuration(j.Grace())
 	res.StopGrace = &grace

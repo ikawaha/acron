@@ -626,6 +626,17 @@ func (s *Scheduler) admit(ctx context.Context) {
 			soonest(dropAt)
 			continue
 		}
+		// No run starts in a blackout window of the job or of its groups.
+		// It does not keep the others waiting: they have windows of their own.
+		if bs, err := j.Blackouts(groups); err != nil {
+			s.log.Error("read the blackout", "job", j.Name, "err", err)
+		} else if bs.In(now) {
+			end := bs.End(now)
+			waiting[j.ID] = Wait{Kind: WaitBlackout, Until: end, Deadline: due}
+			soonest(end)
+			soonest(dropAt)
+			continue
+		}
 		if w, stuck := s.fits(j, groups, usage, blocked, now); w.Kind != "" {
 			w.Deadline = due
 			waiting[j.ID] = w

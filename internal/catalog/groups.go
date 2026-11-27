@@ -16,6 +16,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/store"
 )
 
@@ -30,17 +31,19 @@ import (
 
 // groupFile is the content of a group file.
 type groupFile struct {
-	Description   string `yaml:"description,omitempty"`
-	MaxConcurrent int    `yaml:"max_concurrent"`
-	MinGap        string `yaml:"min_gap,omitempty"`
-	Cooldown      string `yaml:"cooldown,omitempty"`
-	Queue         string `yaml:"queue,omitempty"`
-	StarveAfter   string `yaml:"starve_after,omitempty"`
+	Description   string   `yaml:"description,omitempty"`
+	MaxConcurrent int      `yaml:"max_concurrent"`
+	MinGap        string   `yaml:"min_gap,omitempty"`
+	Cooldown      string   `yaml:"cooldown,omitempty"`
+	Queue         string   `yaml:"queue,omitempty"`
+	StarveAfter   string   `yaml:"starve_after,omitempty"`
+	Blackout      []string `yaml:"blackout,omitempty,flow"`
+	Timezone      string   `yaml:"timezone,omitempty"`
 }
 
 // groupFileOf writes a group as its file does, leaving out the defaults.
 func groupFileOf(g *store.Group) groupFile {
-	f := groupFile{Description: g.Description, MaxConcurrent: g.MaxConcurrent}
+	f := groupFile{Description: g.Description, MaxConcurrent: g.MaxConcurrent, Blackout: g.Blackout, Timezone: g.Timezone}
 	if g.MinGap > 0 {
 		f.MinGap = FormatDuration(g.MinGap)
 	}
@@ -81,6 +84,17 @@ func ValidGroup(g *store.Group) error {
 	}
 	if g.StarveAfter < time.Minute || g.StarveAfter > 24*time.Hour || g.StarveAfter%time.Second != 0 {
 		return fmt.Errorf("starve_after %s: give whole seconds from 1m to 24h", g.StarveAfter)
+	}
+	var err error
+	if g.Blackout, err = schedule.NormalizeBlackout(g.Blackout); err != nil {
+		return err
+	}
+	b, err := schedule.ParseBlackout(g.Blackout, g.Timezone)
+	if err != nil {
+		return err
+	}
+	if _, all := (schedule.Blackouts{b}).Longest(time.Now()); all && len(g.Blackout) > 0 {
+		return errors.New("blackout: the windows cover all the time, so no run of the group would start")
 	}
 	return nil
 }
@@ -150,7 +164,8 @@ func decodeGroup(name string, b []byte) (*store.Group, error) {
 		}
 		return nil, err
 	}
-	g := &store.Group{Name: name, Description: f.Description, MaxConcurrent: f.MaxConcurrent, Queue: f.Queue}
+	g := &store.Group{Name: name, Description: f.Description, MaxConcurrent: f.MaxConcurrent, Queue: f.Queue,
+		Blackout: f.Blackout, Timezone: f.Timezone}
 	var err error
 	if g.MinGap, err = ParseDuration("min_gap", f.MinGap); err != nil {
 		return nil, err

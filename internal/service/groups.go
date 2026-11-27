@@ -52,12 +52,16 @@ func (s *Service) GetGroup(ctx context.Context, p *genjobs.GetGroupPayload) (*ge
 
 // CreateGroup creates a group of jobs.
 func (s *Service) CreateGroup(ctx context.Context, p *genjobs.CreateGroupPayload) (*genjobs.Group, error) {
-	g := &store.Group{Name: p.Name, Description: deref(p.Description), MaxConcurrent: p.MaxConcurrent, Queue: p.Queue}
+	g := &store.Group{Name: p.Name, Description: deref(p.Description), MaxConcurrent: p.MaxConcurrent, Queue: p.Queue,
+		Blackout: p.Blackout, Timezone: deref(p.Timezone)}
 	if err := setDurations(g, p.MinGap, p.Cooldown, p.StarveAfter); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
 	}
 	if err := catalog.ValidGroup(g); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
+	}
+	if err := s.checkGroupBlackout(ctx, g); err != nil {
+		return nil, err
 	}
 	if err := s.catalog.CreateGroup(ctx, g); errors.Is(err, catalog.ErrExists) {
 		return nil, genjobs.MakeConflict(fmt.Errorf("a group named %q exists, or a file %s", p.Name, s.catalog.GroupPath(p.Name)))
@@ -75,6 +79,10 @@ func (s *Service) UpdateGroup(ctx context.Context, p *genjobs.UpdateGroupPayload
 	}
 	set(&g.Description, p.Description)
 	set(&g.Queue, p.Queue)
+	set(&g.Timezone, p.Timezone)
+	if p.Blackout != nil {
+		g.Blackout = p.Blackout
+	}
 	if p.MaxConcurrent != nil {
 		g.MaxConcurrent = *p.MaxConcurrent
 	}
@@ -83,6 +91,9 @@ func (s *Service) UpdateGroup(ctx context.Context, p *genjobs.UpdateGroupPayload
 	}
 	if err := catalog.ValidGroup(g); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
+	}
+	if err := s.checkGroupBlackout(ctx, g); err != nil {
+		return nil, err
 	}
 	switch err := s.catalog.UpdateGroup(ctx, g, deref(p.Version)); {
 	case errors.Is(err, catalog.ErrNoGroup):
@@ -184,6 +195,8 @@ func (v *groupView) group(g *store.Group) *genjobs.Group {
 		Jobs:          nonNilStrings(v.jobs[g.Name]),
 		Waiting:       nonNilStrings(v.waiting[g.Name]),
 		Version:       g.FileHash,
+		Blackout:      g.Blackout,
+		Timezone:      optional(g.Timezone),
 	}
 	if g.MinGap > 0 {
 		d := catalog.FormatDuration(g.MinGap)
@@ -221,4 +234,32 @@ func nonNilStrings(s []string) []string {
 		return []string{}
 	}
 	return s
+}
+
+// checkGroupBlackout rejects a blackout of a group that, with those of a job
+// of the group, leaves the job no time to run.
+func (s *Service) checkGroupBlackout(ctx context.Context, g *store.Group) error {
+	if len(g.Blackout) == 0 {
+		return nil
+	}
+	list, err := s.store.ListGroups(ctx)
+	if err != nil {
+		return err
+	}
+	groups := store.GroupMap(list)
+	groups[g.Name] = g
+	names, err := s.store.JobsInGroup(ctx, g.Name)
+	if err != nil {
+		return err
+	}
+	for _, name := range names {
+		j, err := s.store.GetJobByName(ctx, name)
+		if err != nil {
+			return err
+		}
+		if err := catalog.CheckBlackouts(j, groups, s.now()); err != nil {
+			return genjobs.MakeBadRequest(fmt.Errorf("job %s: %w", name, err))
+		}
+	}
+	return nil
 }

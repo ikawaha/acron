@@ -518,3 +518,31 @@ func TestRerun(t *testing.T) {
 		t.Errorf("the rerun ran %+v, %v", l, err)
 	}
 }
+
+func TestBlackoutChecks(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newTestService(t, time.Date(2026, 11, 27, 12, 0, 0, 0, time.Local))
+	if _, err := s.CreateGroup(ctx, &genjobs.CreateGroupPayload{Name: "api", MaxConcurrent: 1}); err != nil {
+		t.Fatal(err)
+	}
+	spec := onceSpec(t, "within 1h")
+	spec.Name, spec.Groups, spec.Blackout = "w", []string{"api"}, []string{"01:30-02:00"}
+	j, err := s.Create(ctx, spec)
+	if err != nil || !slices.Equal(j.Blackout, []string{"01:30-02:00"}) {
+		t.Fatalf("create: %+v, %v", j, err)
+	}
+	// The window of the group makes one of 1h30m with the job's.
+	if _, err := s.UpdateGroup(ctx, &genjobs.UpdateGroupPayload{Name: "api", Blackout: []string{"00:30-01:30"}}); !isBadRequest(err) || !strings.Contains(err.Error(), "job w") {
+		t.Errorf("group window: err = %v, want bad_request for job w", err)
+	}
+	g, err := s.UpdateGroup(ctx, &genjobs.UpdateGroupPayload{Name: "api", Blackout: []string{"03:00-03:30"}, Timezone: ptr("Asia/Tokyo")})
+	if err != nil || !slices.Equal(g.Blackout, []string{"03:00-03:30"}) || *g.Timezone != "Asia/Tokyo" {
+		t.Errorf("group: %+v, %v", g, err)
+	}
+	if _, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "w", Blackout: []string{"01:00-02:00"}}); !isBadRequest(err) {
+		t.Errorf("a window as long as within: err = %v", err)
+	}
+	if j, err = s.Update(ctx, &genjobs.UpdatePayload{Name: "w", Blackout: []string{}}); err != nil || len(j.Blackout) != 0 {
+		t.Errorf("clear: %+v, %v", j, err)
+	}
+}

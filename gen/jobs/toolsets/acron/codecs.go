@@ -808,6 +808,21 @@ var createGroupPayloadFields = []tools.FieldMetadata{
 		JSONType:    "string",
 		Description: "backfill: a run that waited this long is no longer overtaken, such as 30m; 30m by default",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the blackout of the group, such as Asia/Tokyo; omit for the time zone of acron",
+	},
 }
 var createGroupResultFields = []tools.FieldMetadata{
 	{
@@ -847,6 +862,21 @@ var createGroupResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("starve_after")},
 		JSONType:    "string",
 		Description: "backfill: a run that waited this long is no longer overtaken, such as 30m",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the blackout of the group; absent for the time zone of acron",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("in_use")},
@@ -1109,6 +1139,16 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -1347,6 +1387,16 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
 		JSONType:    "string",
 		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
@@ -1824,6 +1874,21 @@ var getGroupResultFields = []tools.FieldMetadata{
 		Description: "backfill: a run that waited this long is no longer overtaken, such as 30m",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the blackout of the group; absent for the time zone of acron",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("in_use")},
 		JSONType:    "integer",
 		Description: "Slots taken by the runs running now",
@@ -2102,6 +2167,16 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
 		JSONType:    "string",
 		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("notify_command")},
@@ -2974,6 +3049,21 @@ var listGroupsResultFields = []tools.FieldMetadata{
 		Description: "backfill: a run that waited this long is no longer overtaken, such as 30m",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the blackout of the group; absent for the time zone of acron",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("in_use")},
 		JSONType:    "integer",
 		Description: "Slots taken by the runs running now",
@@ -3302,6 +3392,16 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
 		JSONType:    "string",
 		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("notify_command")},
@@ -4044,6 +4144,16 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -4747,6 +4857,16 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
 		JSONType:    "string",
 		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
@@ -5499,6 +5619,16 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -6199,6 +6329,16 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -6763,6 +6903,21 @@ var updateGroupPayloadFields = []tools.FieldMetadata{
 		JSONType:    "string",
 		Description: "backfill: a run that waited this long is no longer overtaken, such as 30m",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group. Replaces the list; an empty list clears it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group. Replaces the list; an empty list clears it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the blackout of the group; empty for the time zone of acron",
+	},
 }
 var updateGroupResultFields = []tools.FieldMetadata{
 	{
@@ -6802,6 +6957,21 @@ var updateGroupResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("starve_after")},
 		JSONType:    "string",
 		Description: "backfill: a run that waited this long is no longer overtaken, such as 30m",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the blackout of the group; absent for the time zone of acron",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("in_use")},
@@ -7093,6 +7263,16 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		JSONType:    "boolean",
 		Description: "true to run a failed run no more again, clearing retry",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. Replaces the list; an empty list clears it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. Replaces the list; an empty list clears it",
+	},
 }
 var updateJobResultFields = []tools.FieldMetadata{
 	{
@@ -7307,6 +7487,16 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
 		JSONType:    "string",
 		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
@@ -9466,6 +9656,13 @@ func MarshalCreateGroupPayload(v *CreateGroupPayload) ([]byte, error) {
 		Cooldown:      in.Cooldown,
 		Queue:         &in.Queue,
 		StarveAfter:   in.StarveAfter,
+		Timezone:      in.Timezone,
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	return json.Marshal(out)
 }
@@ -9496,6 +9693,7 @@ func UnmarshalCreateGroupPayload(data []byte) (*CreateGroupPayload, error) {
 		MinGap:      in.MinGap,
 		Cooldown:    in.Cooldown,
 		StarveAfter: in.StarveAfter,
+		Timezone:    in.Timezone,
 	}
 	if in.MaxConcurrent != nil {
 		out.MaxConcurrent = *in.MaxConcurrent
@@ -9508,6 +9706,12 @@ func UnmarshalCreateGroupPayload(data []byte) (*CreateGroupPayload, error) {
 	}
 	if in.Queue == nil {
 		out.Queue = "strict"
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	return out, nil
 }
@@ -9528,11 +9732,18 @@ func MarshalCreateGroupResult(v *CreateGroupResult) ([]byte, error) {
 		Cooldown:      in.Cooldown,
 		Queue:         &in.Queue,
 		StarveAfter:   &in.StarveAfter,
+		Timezone:      in.Timezone,
 		InUse:         &in.InUse,
 		LastStartAt:   in.LastStartAt,
 		LastEndAt:     in.LastEndAt,
 		NextStartAt:   in.NextStartAt,
 		Version:       &in.Version,
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	out.Jobs = make([]string, len(in.Jobs))
 	for i, val := range in.Jobs {
@@ -9573,11 +9784,18 @@ func UnmarshalCreateGroupResult(data []byte) (*CreateGroupResult, error) {
 		Cooldown:      in.Cooldown,
 		Queue:         *in.Queue,
 		StarveAfter:   *in.StarveAfter,
+		Timezone:      in.Timezone,
 		InUse:         *in.InUse,
 		LastStartAt:   in.LastStartAt,
 		LastEndAt:     in.LastEndAt,
 		NextStartAt:   in.NextStartAt,
 		Version:       *in.Version,
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	out.Jobs = make([]string, len(in.Jobs))
 	for i, val := range in.Jobs {
@@ -9651,6 +9869,12 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 	}
 	if in.Retry != nil {
 		out.Retry = encodeRetryToRetryTransport(in.Retry)
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	return json.Marshal(out)
 }
@@ -9736,6 +9960,12 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 	}
 	if in.Retry != nil {
 		out.Retry = decodeRetryTransportToRetry(in.Retry)
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	if in.TimeoutMinutes == nil {
 		out.TimeoutMinutes = 30
@@ -9826,6 +10056,12 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 	}
 	if in.Retry != nil {
 		out.Retry = encodeRetryToRetryTransport(in.Retry)
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -9936,6 +10172,12 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 	}
 	if in.Retry != nil {
 		out.Retry = decodeRetryTransportToRetry(in.Retry)
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -10096,11 +10338,18 @@ func MarshalGetGroupResult(v *GetGroupResult) ([]byte, error) {
 		Cooldown:      in.Cooldown,
 		Queue:         &in.Queue,
 		StarveAfter:   &in.StarveAfter,
+		Timezone:      in.Timezone,
 		InUse:         &in.InUse,
 		LastStartAt:   in.LastStartAt,
 		LastEndAt:     in.LastEndAt,
 		NextStartAt:   in.NextStartAt,
 		Version:       &in.Version,
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	out.Jobs = make([]string, len(in.Jobs))
 	for i, val := range in.Jobs {
@@ -10141,11 +10390,18 @@ func UnmarshalGetGroupResult(data []byte) (*GetGroupResult, error) {
 		Cooldown:      in.Cooldown,
 		Queue:         *in.Queue,
 		StarveAfter:   *in.StarveAfter,
+		Timezone:      in.Timezone,
 		InUse:         *in.InUse,
 		LastStartAt:   in.LastStartAt,
 		LastEndAt:     in.LastEndAt,
 		NextStartAt:   in.NextStartAt,
 		Version:       *in.Version,
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	out.Jobs = make([]string, len(in.Jobs))
 	for i, val := range in.Jobs {
@@ -10855,6 +11111,12 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 	if in.Retry != nil {
 		out.Retry = encodeRetryToRetryTransport(in.Retry)
 	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
+	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
 		for i, val := range in.NextRuns {
@@ -10964,6 +11226,12 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 	}
 	if in.Retry != nil {
 		out.Retry = decodeRetryTransportToRetry(in.Retry)
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -11378,6 +11646,12 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 	if in.Retry != nil {
 		out.Retry = encodeRetryToRetryTransport(in.Retry)
 	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
+	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
 		for i, val := range in.NextRuns {
@@ -11487,6 +11761,12 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 	}
 	if in.Retry != nil {
 		out.Retry = decodeRetryTransportToRetry(in.Retry)
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -11794,6 +12074,13 @@ func MarshalUpdateGroupPayload(v *UpdateGroupPayload) ([]byte, error) {
 		Cooldown:      in.Cooldown,
 		Queue:         in.Queue,
 		StarveAfter:   in.StarveAfter,
+		Timezone:      in.Timezone,
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	return json.Marshal(out)
 }
@@ -11827,6 +12114,13 @@ func UnmarshalUpdateGroupPayload(data []byte) (*UpdateGroupPayload, error) {
 		Cooldown:      in.Cooldown,
 		Queue:         in.Queue,
 		StarveAfter:   in.StarveAfter,
+		Timezone:      in.Timezone,
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	return out, nil
 }
@@ -11847,11 +12141,18 @@ func MarshalUpdateGroupResult(v *UpdateGroupResult) ([]byte, error) {
 		Cooldown:      in.Cooldown,
 		Queue:         &in.Queue,
 		StarveAfter:   &in.StarveAfter,
+		Timezone:      in.Timezone,
 		InUse:         &in.InUse,
 		LastStartAt:   in.LastStartAt,
 		LastEndAt:     in.LastEndAt,
 		NextStartAt:   in.NextStartAt,
 		Version:       &in.Version,
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	out.Jobs = make([]string, len(in.Jobs))
 	for i, val := range in.Jobs {
@@ -11892,11 +12193,18 @@ func UnmarshalUpdateGroupResult(data []byte) (*UpdateGroupResult, error) {
 		Cooldown:      in.Cooldown,
 		Queue:         *in.Queue,
 		StarveAfter:   *in.StarveAfter,
+		Timezone:      in.Timezone,
 		InUse:         *in.InUse,
 		LastStartAt:   in.LastStartAt,
 		LastEndAt:     in.LastEndAt,
 		NextStartAt:   in.NextStartAt,
 		Version:       *in.Version,
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	out.Jobs = make([]string, len(in.Jobs))
 	for i, val := range in.Jobs {
@@ -11973,6 +12281,12 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 	}
 	if in.Retry != nil {
 		out.Retry = encodeRetryToRetryTransport(in.Retry)
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	return json.Marshal(out)
 }
@@ -12054,6 +12368,12 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 	if in.Retry != nil {
 		out.Retry = decodeRetryTransportToRetry(in.Retry)
 	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
+	}
 	return out, nil
 }
 
@@ -12131,6 +12451,12 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 	}
 	if in.Retry != nil {
 		out.Retry = encodeRetryToRetryTransport(in.Retry)
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -12241,6 +12567,12 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 	}
 	if in.Retry != nil {
 		out.Retry = decodeRetryTransportToRetry(in.Retry)
+	}
+	if in.Blackout != nil {
+		out.Blackout = make([]string, len(in.Blackout))
+		for i, val := range in.Blackout {
+			out.Blackout[i] = val
+		}
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -13083,6 +13415,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "blackout":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+			); err != nil {
+				return err
+			}
 		case "catch_up":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -13373,6 +13712,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 		default:
 			return unknownJSONFieldError(path, key, []string{
 				"allowed_tools",
+				"blackout",
 				"catch_up",
 				"command",
 				"consecutive_failures",
@@ -14018,6 +14358,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "blackout":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too",
+			); err != nil {
+				return err
+			}
 		case "catch_up":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -14189,6 +14536,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 		default:
 			return unknownJSONFieldError(path, key, []string{
 				"allowed_tools",
+				"blackout",
 				"catch_up",
 				"command",
 				"description",
@@ -14243,6 +14591,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it",
+			); err != nil {
+				return err
+			}
+		case "blackout":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. Replaces the list; an empty list clears it",
 			); err != nil {
 				return err
 			}
@@ -14424,6 +14779,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 		default:
 			return unknownJSONFieldError(path, key, []string{
 				"allowed_tools",
+				"blackout",
 				"catch_up",
 				"command",
 				"default_tools",
@@ -15254,6 +15610,13 @@ func validateListGroupsResultGroupTransportJSONValue(path string, value any, des
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "blackout":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group",
+			); err != nil {
+				return err
+			}
 		case "cooldown":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -15338,6 +15701,13 @@ func validateListGroupsResultGroupTransportJSONValue(path string, value any, des
 			); err != nil {
 				return err
 			}
+		case "timezone":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "IANA time zone of the blackout of the group; absent for the time zone of acron",
+			); err != nil {
+				return err
+			}
 		case "version":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -15354,6 +15724,7 @@ func validateListGroupsResultGroupTransportJSONValue(path string, value any, des
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"blackout",
 				"cooldown",
 				"description",
 				"in_use",
@@ -15366,6 +15737,7 @@ func validateListGroupsResultGroupTransportJSONValue(path string, value any, des
 				"next_start_at",
 				"queue",
 				"starve_after",
+				"timezone",
 				"version",
 				"waiting",
 			})
@@ -15430,6 +15802,13 @@ func validateCreateGroupPayloadJSONValue(path string, value any, description str
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "blackout":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group",
+			); err != nil {
+				return err
+			}
 		case "cooldown":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -15479,8 +15858,16 @@ func validateCreateGroupPayloadJSONValue(path string, value any, description str
 			); err != nil {
 				return err
 			}
+		case "timezone":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "IANA time zone of the blackout of the group, such as Asia/Tokyo; omit for the time zone of acron",
+			); err != nil {
+				return err
+			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"blackout",
 				"cooldown",
 				"description",
 				"max_concurrent",
@@ -15488,6 +15875,7 @@ func validateCreateGroupPayloadJSONValue(path string, value any, description str
 				"name",
 				"queue",
 				"starve_after",
+				"timezone",
 			})
 		}
 	}
@@ -15514,6 +15902,13 @@ func validateUpdateGroupPayloadJSONValue(path string, value any, description str
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "blackout":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group. Replaces the list; an empty list clears it",
+			); err != nil {
+				return err
+			}
 		case "cooldown":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -15563,6 +15958,13 @@ func validateUpdateGroupPayloadJSONValue(path string, value any, description str
 			); err != nil {
 				return err
 			}
+		case "timezone":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "IANA time zone of the blackout of the group; empty for the time zone of acron",
+			); err != nil {
+				return err
+			}
 		case "version":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -15572,6 +15974,7 @@ func validateUpdateGroupPayloadJSONValue(path string, value any, description str
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"blackout",
 				"cooldown",
 				"description",
 				"max_concurrent",
@@ -15579,6 +15982,7 @@ func validateUpdateGroupPayloadJSONValue(path string, value any, description str
 				"name",
 				"queue",
 				"starve_after",
+				"timezone",
 				"version",
 			})
 		}
@@ -16125,6 +16529,12 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 	if v.Retry != nil {
 		res.Retry = decodeRetryTransportToRetry(v.Retry)
 	}
+	if v.Blackout != nil {
+		res.Blackout = make([]string, len(v.Blackout))
+		for i, val := range v.Blackout {
+			res.Blackout[i] = val
+		}
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -16215,6 +16625,12 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 	}
 	if v.Retry != nil {
 		res.Retry = encodeRetryToRetryTransport(v.Retry)
+	}
+	if v.Blackout != nil {
+		res.Blackout = make([]string, len(v.Blackout))
+		for i, val := range v.Blackout {
+			res.Blackout[i] = val
+		}
 	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
@@ -16344,11 +16760,18 @@ func decodeGroupTransportToGroup(v *toolhttp.GroupTransport) *Group {
 		Cooldown:      v.Cooldown,
 		Queue:         *v.Queue,
 		StarveAfter:   *v.StarveAfter,
+		Timezone:      v.Timezone,
 		InUse:         *v.InUse,
 		LastStartAt:   v.LastStartAt,
 		LastEndAt:     v.LastEndAt,
 		NextStartAt:   v.NextStartAt,
 		Version:       *v.Version,
+	}
+	if v.Blackout != nil {
+		res.Blackout = make([]string, len(v.Blackout))
+		for i, val := range v.Blackout {
+			res.Blackout[i] = val
+		}
 	}
 	res.Jobs = make([]string, len(v.Jobs))
 	for i, val := range v.Jobs {
@@ -16370,11 +16793,18 @@ func encodeGroupToGroupTransport(v *Group) *toolhttp.GroupTransport {
 		Cooldown:      v.Cooldown,
 		Queue:         &v.Queue,
 		StarveAfter:   &v.StarveAfter,
+		Timezone:      v.Timezone,
 		InUse:         &v.InUse,
 		LastStartAt:   v.LastStartAt,
 		LastEndAt:     v.LastEndAt,
 		NextStartAt:   v.NextStartAt,
 		Version:       &v.Version,
+	}
+	if v.Blackout != nil {
+		res.Blackout = make([]string, len(v.Blackout))
+		for i, val := range v.Blackout {
+			res.Blackout[i] = val
+		}
 	}
 	res.Jobs = make([]string, len(v.Jobs))
 	for i, val := range v.Jobs {

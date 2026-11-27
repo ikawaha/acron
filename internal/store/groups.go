@@ -3,7 +3,9 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 )
 
@@ -18,6 +20,8 @@ type Group struct {
 	Cooldown      time.Duration // at least this long from an end in the group to the next start
 	Queue         string        // QueueStrict or QueueBackfill
 	StarveAfter   time.Duration // backfill: a run that waited this long is no longer overtaken
+	Blackout      []string      // windows in which no run of the group starts, such as "mon-fri 12:00-13:00"
+	Timezone      string        // of the blackout; empty for the time zone of acron
 	FileHash      string        // SHA-256 of the content of the file: the version of the definition
 }
 
@@ -34,14 +38,15 @@ const (
 // DefaultStarveAfter is the StarveAfter of a group that gives none.
 const DefaultStarveAfter = 30 * time.Minute
 
-const groupColumns = `name, description, max_concurrent, min_gap_sec, cooldown_sec, queue, starve_after_sec, file_hash`
+const groupColumns = `name, description, max_concurrent, min_gap_sec, cooldown_sec, queue, starve_after_sec, blackout, timezone, file_hash`
 
 func scanGroup(row scanner) (*Group, error) {
 	var (
 		g                        Group
 		minGap, cooldown, starve int64
+		blackout                 string
 	)
-	err := row.Scan(&g.Name, &g.Description, &g.MaxConcurrent, &minGap, &cooldown, &g.Queue, &starve, &g.FileHash)
+	err := row.Scan(&g.Name, &g.Description, &g.MaxConcurrent, &minGap, &cooldown, &g.Queue, &starve, &blackout, &g.Timezone, &g.FileHash)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -51,6 +56,9 @@ func scanGroup(row scanner) (*Group, error) {
 	g.MinGap = time.Duration(minGap) * time.Second
 	g.Cooldown = time.Duration(cooldown) * time.Second
 	g.StarveAfter = time.Duration(starve) * time.Second
+	if err := json.Unmarshal([]byte(blackout), &g.Blackout); err != nil {
+		return nil, fmt.Errorf("group %s: blackout: %w", g.Name, err)
+	}
 	return &g, nil
 }
 
@@ -73,9 +81,13 @@ func (s *Store) ReplaceGroups(ctx context.Context, groups []*Group) error {
 		if starve == 0 {
 			starve = DefaultStarveAfter
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO groups (`+groupColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		blackout, err := json.Marshal(nonNil(g.Blackout))
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO groups (`+groupColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			g.Name, g.Description, g.MaxConcurrent, int64(g.MinGap/time.Second), int64(g.Cooldown/time.Second),
-			queue, int64(starve/time.Second), g.FileHash); err != nil {
+			queue, int64(starve/time.Second), string(blackout), g.Timezone, g.FileHash); err != nil {
 			return err
 		}
 	}
