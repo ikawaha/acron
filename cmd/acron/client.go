@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"flag"
@@ -42,7 +43,7 @@ func newClient(cfg *config.Config) (*genjobs.Client, error) {
 	}
 	doer := bearer{token: token, doer: &http.Client{Timeout: 30 * time.Second}}
 	c := genjobsclient.NewClient("http", cfg.Addr, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
-	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.Run(),
+	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.PauseJobs(), c.ResumeJobs(), c.Run(),
 		c.Cancel(), c.Log(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(),
 		c.PreviewSchedule(), c.Status()), nil
 }
@@ -337,6 +338,13 @@ func cmdShow(cfg *config.Config, args []string) error {
 	if len(j.Groups) > 0 {
 		fmt.Fprintf(w, "groups\t%s (weight %d)\n", strings.Join(j.Groups, ", "), j.Weight)
 	}
+	if j.Interruptible != nil && *j.Interruptible {
+		grace := ""
+		if j.StopGrace != nil {
+			grace = ", stop_grace " + *j.StopGrace
+		}
+		fmt.Fprintf(w, "interruptible\ta pause with -stop stops its running run%s\n", grace)
+	}
 	if len(j.Tags) > 0 {
 		fmt.Fprintf(w, "tags\t%s\n", strings.Join(j.Tags, ", "))
 	}
@@ -428,10 +436,6 @@ func cmdAction(action string) func(*config.Config, []string) error {
 			}
 			fmt.Printf("started run #%d of %s; see `acron logs %s`\n", r.ID, name, name)
 			return nil
-		case "pause":
-			_, err = c.Pause(ctx, &genjobs.PausePayload{Name: name})
-		case "resume":
-			_, err = c.Resume(ctx, &genjobs.ResumePayload{Name: name})
 		case "cancel":
 			err = c.Cancel(ctx, &genjobs.CancelPayload{Name: name})
 		case "rm":
@@ -552,4 +556,126 @@ func shortTime(s string) string {
 
 func indent(s string) string {
 	return "  " + strings.ReplaceAll(strings.TrimRight(s, "\n"), "\n", "\n  ")
+}
+
+// cmdPauseResume pauses or resumes one job by name, or the jobs that match
+// the filters (as ls takes them) and the names given, after a confirmation.
+func cmdPauseResume(action string) func(*config.Config, []string) error {
+	return func(cfg *config.Config, args []string) error {
+		fs := flag.NewFlagSet(action, flag.ContinueOnError)
+		tag := fs.String("tag", "", "the jobs with all these tags, comma separated")
+		group := fs.String("group", "", "the jobs in this group")
+		state := fs.String("state", "", "the jobs in these states, comma separated (failing,running,queued,ok,idle,paused,done)")
+		all := fs.Bool("all", false, "all jobs")
+		yes := fs.Bool("y", false, "do not ask for a confirmation")
+		var stop *bool
+		if action == "pause" {
+			stop = fs.Bool("stop", false, "also stop the running runs of interruptible jobs")
+		}
+		if err := fs.Parse(args); err != nil {
+			return err
+		}
+		sel := &genjobs.JobSelector{Names: fs.Args(), All: *all}
+		if *tag != "" {
+			sel.Tag = strings.Split(*tag, ",")
+		}
+		if *group != "" {
+			sel.Group = group
+		}
+		if *state != "" {
+			sel.State = strings.Split(*state, ",")
+		}
+		filtered := len(sel.Tag) > 0 || sel.Group != nil || len(sel.State) > 0 || *all
+		if !filtered && len(sel.Names) == 0 {
+			return errors.New("give job names, or the jobs to act on with -tag, -group, -state or -all")
+		}
+		c, err := newClient(cfg)
+		if err != nil {
+			return err
+		}
+		ctx := context.Background()
+		stopRunning := stop != nil && *stop
+
+		// One job by name: as before, with no confirmation.
+		if !filtered && len(sel.Names) == 1 {
+			name := sel.Names[0]
+			var j *genjobs.Job
+			if action == "pause" {
+				j, err = c.Pause(ctx, &genjobs.PausePayload{Name: name, StopRunning: stopRunning})
+			} else {
+				j, err = c.Resume(ctx, &genjobs.ResumePayload{Name: name})
+			}
+			if err != nil {
+				return explain(err)
+			}
+			fmt.Printf("%s: %s\n", action, name)
+			if action == "pause" && j.State == "running" {
+				if stopRunning && j.Interruptible != nil && *j.Interruptible {
+					fmt.Println("its running run is being stopped")
+				} else {
+					fmt.Println("its running run goes on")
+				}
+			}
+			return nil
+		}
+
+		if !*yes {
+			lp := &genjobs.ListPayload{Sort: "name", Tag: sel.Tag, Group: sel.Group, State: sel.State}
+			jobs, _, err := listAll(c, lp)
+			if err != nil {
+				return explain(err)
+			}
+			var names []string
+			for _, j := range jobs {
+				if len(sel.Names) == 0 || slices.Contains(sel.Names, j.Name) {
+					names = append(names, j.Name)
+				}
+			}
+			if len(names) == 0 {
+				fmt.Println("no jobs match")
+				return nil
+			}
+			fmt.Printf("%s %d job(s): %s\n", action, len(names), strings.Join(names, ", "))
+			if !confirm("go on? [y/N] ") {
+				return errors.New("canceled")
+			}
+		}
+		var res *genjobs.BulkResult
+		if action == "pause" {
+			res, err = c.PauseJobs(ctx, &genjobs.PauseJobsPayload{Names: sel.Names, Tag: sel.Tag, Group: sel.Group,
+				State: sel.State, All: sel.All, StopRunning: stopRunning})
+		} else {
+			res, err = c.ResumeJobs(ctx, sel)
+		}
+		if err != nil {
+			return explain(err)
+		}
+		w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+		fmt.Fprintln(w, "JOB\tRESULT\tRUN\tERROR")
+		failed := 0
+		for _, it := range res.Jobs {
+			run, msg := "", ""
+			if it.Run != nil {
+				run = *it.Run
+			}
+			if it.Error != nil {
+				msg = *it.Error
+				failed++
+			}
+			fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", it.Name, it.Result, run, msg)
+		}
+		w.Flush()
+		if failed > 0 {
+			return fmt.Errorf("%d of %d job(s) failed", failed, len(res.Jobs))
+		}
+		return nil
+	}
+}
+
+// confirm asks a yes or no question on the terminal.
+func confirm(q string) bool {
+	fmt.Print(q)
+	line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+	v := strings.ToLower(strings.TrimSpace(line))
+	return v == "y" || v == "yes"
 }

@@ -48,15 +48,7 @@ func (s *Service) List(ctx context.Context, p *genjobs.ListPayload) (*genjobs.Jo
 	}
 
 	jobs := slices.DeleteFunc(slices.Clone(all), func(j *genjobs.Job) bool {
-		if len(p.State) > 0 && !slices.Contains(p.State, j.State) {
-			return true
-		}
-		for _, t := range p.Tag {
-			if !slices.Contains(j.Tags, t) {
-				return true // all the tags are needed
-			}
-		}
-		return p.Group != nil && !slices.Contains(j.Groups, *p.Group)
+		return !matches(j, nil, p.State, p.Tag, p.Group)
 	})
 	sortJobs(jobs, p.Sort, p.Order)
 	res.Total = len(jobs)
@@ -72,6 +64,23 @@ func (s *Service) List(ctx context.Context, p *genjobs.ListPayload) (*genjobs.Jo
 	end := min(start+limit, len(jobs))
 	res.Jobs = jobs[start:end]
 	return res, nil
+}
+
+// matches reports whether a job meets all the conditions given: one of
+// names, one of states, all the tags, the group.
+func matches(j *genjobs.Job, names, states, tags []string, group *string) bool {
+	if len(names) > 0 && !slices.Contains(names, j.Name) {
+		return false
+	}
+	if len(states) > 0 && !slices.Contains(states, j.State) {
+		return false
+	}
+	for _, t := range tags {
+		if !slices.Contains(j.Tags, t) {
+			return false // all the tags are needed
+		}
+	}
+	return group == nil || slices.Contains(j.Groups, *group)
 }
 
 // countTags counts the jobs that have each tag, by tag.
@@ -100,13 +109,17 @@ func (s *Service) allJobs(ctx context.Context) ([]*genjobs.Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	results, err := s.store.LastResults(ctx)
+	if err != nil {
+		return nil, err
+	}
 	ferrs, err := s.fileErrors(ctx)
 	if err != nil {
 		return nil, err
 	}
 	res := make([]*genjobs.Job, 0, len(jobs))
 	for _, j := range jobs {
-		res = append(res, s.toJob(j, last[j.ID], ferrs))
+		res = append(res, s.toJob(j, last[j.ID], results[j.ID], ferrs))
 	}
 	return res, nil
 }

@@ -126,6 +126,14 @@ type (
 		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 		// for no limit
 		MaxWait *string `json:"max_wait,omitempty"`
+		// Whether a pause with stop_running may stop its running run (SIGTERM, then
+		// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+		// cancel_job stops a run whatever this says
+		Interruptible *bool `json:"interruptible,omitempty"`
+		// How long a run that is stopped (canceled, paused with stop_running, timed
+		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+		// 30s; from 1s to 1m, 10s by default
+		StopGrace *string `json:"stop_grace,omitempty"`
 		// Stop the run after this many minutes
 		TimeoutMinutes *int `json:"timeout_minutes,omitempty"`
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -180,6 +188,14 @@ type (
 		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 		// for no limit
 		MaxWait *string `json:"max_wait,omitempty"`
+		// Whether a pause with stop_running may stop its running run (SIGTERM, then
+		// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+		// cancel_job stops a run whatever this says
+		Interruptible *bool `json:"interruptible,omitempty"`
+		// How long a run that is stopped (canceled, paused with stop_running, timed
+		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+		// 30s; from 1s to 1m, 10s by default
+		StopGrace *string `json:"stop_grace,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -396,6 +412,9 @@ type (
 	PauseJobPayloadTransport struct {
 		// Job name
 		Name *string `json:"name"`
+		// Also stop the running run of an interruptible job (SIGTERM, then SIGKILL
+		// after its stop_grace), recorded as aborted; the runs of the other jobs go on
+		StopRunning *bool `json:"stop_running,omitempty"`
 	}
 	// PauseJobResultTransport is the internal JSON transport type for PauseJobResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -441,6 +460,14 @@ type (
 		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 		// for no limit
 		MaxWait *string `json:"max_wait,omitempty"`
+		// Whether a pause with stop_running may stop its running run (SIGTERM, then
+		// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+		// cancel_job stops a run whatever this says
+		Interruptible *bool `json:"interruptible,omitempty"`
+		// How long a run that is stopped (canceled, paused with stop_running, timed
+		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+		// 30s; from 1s to 1m, 10s by default
+		StopGrace *string `json:"stop_grace,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -481,6 +508,34 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
+	}
+	// PauseJobsPayloadTransport is the internal JSON transport type for PauseJobsPayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	PauseJobsPayloadTransport struct {
+		// Also stop the running run of an interruptible job (SIGTERM, then SIGKILL
+		// after its stop_grace), recorded as aborted; the runs of the other jobs go on
+		StopRunning *bool `json:"stop_running,omitempty"`
+		// Only the jobs of these names
+		Names []string `json:"names,omitempty"`
+		// Only the jobs that have all these tags
+		Tag []string `json:"tag,omitempty"`
+		// Only the jobs in this group
+		Group *string `json:"group,omitempty"`
+		// Only the jobs in these states
+		State []string `json:"state,omitempty"`
+		// All jobs, when no other condition is given; a request with neither is
+		// refused, so that no one acts on all jobs by mistake
+		All *bool `json:"all,omitempty"`
+	}
+	// PauseJobsResultTransport is the internal JSON transport type for PauseJobsResult.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	PauseJobsResultTransport struct {
+		// The jobs that matched, by name
+		Jobs []*BulkItemTransport `json:"jobs"`
 	}
 	// ResumeJobPayloadTransport is the internal JSON transport type for ResumeJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -534,6 +589,14 @@ type (
 		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 		// for no limit
 		MaxWait *string `json:"max_wait,omitempty"`
+		// Whether a pause with stop_running may stop its running run (SIGTERM, then
+		// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+		// cancel_job stops a run whatever this says
+		Interruptible *bool `json:"interruptible,omitempty"`
+		// How long a run that is stopped (canceled, paused with stop_running, timed
+		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+		// 30s; from 1s to 1m, 10s by default
+		StopGrace *string `json:"stop_grace,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -575,6 +638,31 @@ type (
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
 	}
+	// ResumeJobsPayloadTransport is the internal JSON transport type for ResumeJobsPayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ResumeJobsPayloadTransport struct {
+		// Only the jobs of these names
+		Names []string `json:"names,omitempty"`
+		// Only the jobs that have all these tags
+		Tag []string `json:"tag,omitempty"`
+		// Only the jobs in this group
+		Group *string `json:"group,omitempty"`
+		// Only the jobs in these states
+		State []string `json:"state,omitempty"`
+		// All jobs, when no other condition is given; a request with neither is
+		// refused, so that no one acts on all jobs by mistake
+		All *bool `json:"all,omitempty"`
+	}
+	// ResumeJobsResultTransport is the internal JSON transport type for ResumeJobsResult.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ResumeJobsResultTransport struct {
+		// The jobs that matched, by name
+		Jobs []*BulkItemTransport `json:"jobs"`
+	}
 	// RunJobPayloadTransport is the internal JSON transport type for RunJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
 	// decode + validation (missing-field detection) before transforming into
@@ -598,8 +686,9 @@ type (
 		// queued (waiting for slots of its groups); pending (recorded, process not
 		// started yet); running; success; failed (non-zero exit or could not start);
 		// timeout; skipped (not started: the previous run was still running, or it was
-		// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-		// or while it ran)
+		// missed with catch_up=skip); aborted (the daemon stopped before or while it
+		// ran); stopped (stopped on purpose, by cancel_job or a pause with
+		// stop_running; the state of the job comes from the run before)
 		Status *string `json:"status"`
 		// When the run was queued; absent for a run that started at once
 		QueuedAt *string `json:"queued_at,omitempty"`
@@ -736,6 +825,14 @@ type (
 		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 		// for no limit; empty to clear
 		MaxWait *string `json:"max_wait,omitempty"`
+		// Whether a pause with stop_running may stop its running run (SIGTERM, then
+		// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+		// cancel_job stops a run whatever this says
+		Interruptible *bool `json:"interruptible,omitempty"`
+		// How long a run that is stopped (canceled, paused with stop_running, timed
+		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+		// 30s; from 1s to 1m, 10s by default; empty for the default
+		StopGrace *string `json:"stop_grace,omitempty"`
 	}
 	// UpdateJobResultTransport is the internal JSON transport type for UpdateJobResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -781,6 +878,14 @@ type (
 		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 		// for no limit
 		MaxWait *string `json:"max_wait,omitempty"`
+		// Whether a pause with stop_running may stop its running run (SIGTERM, then
+		// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+		// cancel_job stops a run whatever this says
+		Interruptible *bool `json:"interruptible,omitempty"`
+		// How long a run that is stopped (canceled, paused with stop_running, timed
+		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+		// 30s; from 1s to 1m, 10s by default
+		StopGrace *string `json:"stop_grace,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -821,6 +926,23 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
+	}
+	// BulkItemTransport is the internal JSON transport type for BulkItemTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	BulkItemTransport struct {
+		// Job name
+		Name *string `json:"name"`
+		// paused or resumed: done; unchanged: it was so already; failed: see error
+		Result *string `json:"result"`
+		// After a pause, its run that was running: stopped (stop_running, and the job
+		// is interruptible) or running (it goes on)
+		Run *string `json:"run,omitempty"`
+		// Why it failed
+		Error *string `json:"error,omitempty"`
+		// The job after the operation
+		Job *JobTransport `json:"job"`
 	}
 	// FileErrorTransport is the internal JSON transport type for FileErrorTransport.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -920,6 +1042,14 @@ type (
 		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 		// for no limit
 		MaxWait *string `json:"max_wait,omitempty"`
+		// Whether a pause with stop_running may stop its running run (SIGTERM, then
+		// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+		// cancel_job stops a run whatever this says
+		Interruptible *bool `json:"interruptible,omitempty"`
+		// How long a run that is stopped (canceled, paused with stop_running, timed
+		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+		// 30s; from 1s to 1m, 10s by default
+		StopGrace *string `json:"stop_grace,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -974,8 +1104,9 @@ type (
 		// queued (waiting for slots of its groups); pending (recorded, process not
 		// started yet); running; success; failed (non-zero exit or could not start);
 		// timeout; skipped (not started: the previous run was still running, or it was
-		// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-		// or while it ran)
+		// missed with catch_up=skip); aborted (the daemon stopped before or while it
+		// ran); stopped (stopped on purpose, by cancel_job or a pause with
+		// stop_running; the state of the job comes from the run before)
 		Status *string `json:"status"`
 		// When the run was queued; absent for a run that started at once
 		QueuedAt *string `json:"queued_at,omitempty"`
@@ -1014,8 +1145,8 @@ type (
 		// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 		// such as @every 45m
 		Expr *string `json:"expr,omitempty"`
-		// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-		// this machine
+		// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+		// acron (timezone in ~/.acron/config.yaml)
 		Timezone *string `json:"timezone,omitempty"`
 	}
 	// StateCountsTransport is the internal JSON transport type for StateCountsTransport.

@@ -581,6 +581,21 @@ func (c *Client) BuildPauseRequest(ctx context.Context, v any) (*http.Request, e
 	return req, nil
 }
 
+// EncodePauseRequest returns an encoder for requests sent to the jobs pause
+// server.
+func EncodePauseRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.PausePayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "pause", "*jobs.PausePayload", v)
+		}
+		values := req.URL.Query()
+		values.Add("stop_running", strconv.FormatBool(p.StopRunning))
+		req.URL.RawQuery = values.Encode()
+		return nil
+	}
+}
+
 // DecodePauseResponse returns a decoder for responses returned by the jobs
 // pause endpoint. restoreBody controls whether the response body should be
 // restored after having been read.
@@ -751,6 +766,200 @@ func DecodeResumeResponse(decoder func(*http.Response) goahttp.Decoder, restoreB
 				return nil, goahttp.ErrDecodingError("jobs", "resume", err)
 			}
 			return nil, goahttp.ErrInvalidResponse("jobs", "resume", resp.StatusCode, string(body))
+		}
+	}
+}
+
+// BuildPauseJobsRequest instantiates a HTTP request object with method and
+// path set to call the "jobs" service "pause_jobs" endpoint
+func (c *Client) BuildPauseJobsRequest(ctx context.Context, v any) (*http.Request, error) {
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: PauseJobsJobsPath()}
+	req, err := http.NewRequest("POST", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "pause_jobs", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodePauseJobsRequest returns an encoder for requests sent to the jobs
+// pause_jobs server.
+func EncodePauseJobsRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.PauseJobsPayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "pause_jobs", "*jobs.PauseJobsPayload", v)
+		}
+		body := NewPauseJobsRequestBody(p)
+		if err := encoder(req).Encode(&body); err != nil {
+			return goahttp.ErrEncodingError("jobs", "pause_jobs", err)
+		}
+		return nil
+	}
+}
+
+// DecodePauseJobsResponse returns a decoder for responses returned by the jobs
+// pause_jobs endpoint. restoreBody controls whether the response body should
+// be restored after having been read.
+// DecodePauseJobsResponse may return the following errors:
+//   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
+//   - error: internal error
+func DecodePauseJobsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "pause_jobs", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "pause_jobs", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body PauseJobsResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "pause_jobs", err)
+			}
+			err = ValidatePauseJobsResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "pause_jobs", err)
+			}
+			res := NewPauseJobsBulkResultOK(&body)
+			return res, nil
+		case http.StatusBadRequest:
+			var (
+				body PauseJobsBadRequestResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "pause_jobs", err)
+			}
+			err = ValidatePauseJobsBadRequestResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "pause_jobs", err)
+			}
+			return nil, NewPauseJobsBadRequest(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "pause_jobs", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "pause_jobs", resp.StatusCode, string(body))
+		}
+	}
+}
+
+// BuildResumeJobsRequest instantiates a HTTP request object with method and
+// path set to call the "jobs" service "resume_jobs" endpoint
+func (c *Client) BuildResumeJobsRequest(ctx context.Context, v any) (*http.Request, error) {
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: ResumeJobsJobsPath()}
+	req, err := http.NewRequest("POST", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "resume_jobs", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodeResumeJobsRequest returns an encoder for requests sent to the jobs
+// resume_jobs server.
+func EncodeResumeJobsRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.JobSelector)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "resume_jobs", "*jobs.JobSelector", v)
+		}
+		body := NewResumeJobsRequestBody(p)
+		if err := encoder(req).Encode(&body); err != nil {
+			return goahttp.ErrEncodingError("jobs", "resume_jobs", err)
+		}
+		return nil
+	}
+}
+
+// DecodeResumeJobsResponse returns a decoder for responses returned by the
+// jobs resume_jobs endpoint. restoreBody controls whether the response body
+// should be restored after having been read.
+// DecodeResumeJobsResponse may return the following errors:
+//   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
+//   - error: internal error
+func DecodeResumeJobsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "resume_jobs", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "resume_jobs", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body ResumeJobsResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "resume_jobs", err)
+			}
+			err = ValidateResumeJobsResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "resume_jobs", err)
+			}
+			res := NewResumeJobsBulkResultOK(&body)
+			return res, nil
+		case http.StatusBadRequest:
+			var (
+				body ResumeJobsBadRequestResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "resume_jobs", err)
+			}
+			err = ValidateResumeJobsBadRequestResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "resume_jobs", err)
+			}
+			return nil, NewResumeJobsBadRequest(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "resume_jobs", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "resume_jobs", resp.StatusCode, string(body))
 		}
 	}
 }
@@ -1759,6 +1968,8 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
 		MaxWait:        v.MaxWait,
+		Interruptible:  v.Interruptible,
+		StopGrace:      v.StopGrace,
 		ScheduleText:   *v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: *v.TimeoutMinutes,
@@ -1938,6 +2149,20 @@ func marshalScheduleRequestBodyToJobsSchedule(v *ScheduleRequestBody) *jobs.Sche
 			res.Days[i] = val
 		}
 	}
+
+	return res
+}
+
+// unmarshalBulkItemResponseBodyToJobsBulkItem builds a value of type
+// *jobs.BulkItem from a value of type *BulkItemResponseBody.
+func unmarshalBulkItemResponseBodyToJobsBulkItem(v *BulkItemResponseBody) *jobs.BulkItem {
+	res := &jobs.BulkItem{
+		Name:   *v.Name,
+		Result: *v.Result,
+		Run:    v.Run,
+		Error:  v.Error,
+	}
+	res.Job = unmarshalJobResponseBodyToJobsJob(v.Job)
 
 	return res
 }

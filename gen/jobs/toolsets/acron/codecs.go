@@ -174,6 +174,22 @@ func PauseJobResultCodec() tools.JSONCodec[*PauseJobResult] {
 	}
 }
 
+// PauseJobsPayloadCodec returns a fresh codec for *PauseJobsPayload.
+func PauseJobsPayloadCodec() tools.JSONCodec[*PauseJobsPayload] {
+	return tools.JSONCodec[*PauseJobsPayload]{
+		ToJSON:   MarshalPauseJobsPayload,
+		FromJSON: UnmarshalPauseJobsPayload,
+	}
+}
+
+// PauseJobsResultCodec returns a fresh codec for *PauseJobsResult.
+func PauseJobsResultCodec() tools.JSONCodec[*PauseJobsResult] {
+	return tools.JSONCodec[*PauseJobsResult]{
+		ToJSON:   MarshalPauseJobsResult,
+		FromJSON: UnmarshalPauseJobsResult,
+	}
+}
+
 // ResumeJobPayloadCodec returns a fresh codec for *ResumeJobPayload.
 func ResumeJobPayloadCodec() tools.JSONCodec[*ResumeJobPayload] {
 	return tools.JSONCodec[*ResumeJobPayload]{
@@ -187,6 +203,22 @@ func ResumeJobResultCodec() tools.JSONCodec[*ResumeJobResult] {
 	return tools.JSONCodec[*ResumeJobResult]{
 		ToJSON:   MarshalResumeJobResult,
 		FromJSON: UnmarshalResumeJobResult,
+	}
+}
+
+// ResumeJobsPayloadCodec returns a fresh codec for *ResumeJobsPayload.
+func ResumeJobsPayloadCodec() tools.JSONCodec[*ResumeJobsPayload] {
+	return tools.JSONCodec[*ResumeJobsPayload]{
+		ToJSON:   MarshalResumeJobsPayload,
+		FromJSON: UnmarshalResumeJobsPayload,
+	}
+}
+
+// ResumeJobsResultCodec returns a fresh codec for *ResumeJobsResult.
+func ResumeJobsResultCodec() tools.JSONCodec[*ResumeJobsResult] {
+	return tools.JSONCodec[*ResumeJobsResult]{
+		ToJSON:   MarshalResumeJobsResult,
+		FromJSON: UnmarshalResumeJobsResult,
 	}
 }
 
@@ -486,6 +518,32 @@ var (
 			return UnmarshalPauseJobResult(data)
 		},
 	}
+	// pauseJobsPayloadCodec provides an untyped codec for *PauseJobsPayload.
+	pauseJobsPayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*PauseJobsPayload); ok {
+				return MarshalPauseJobsPayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *PauseJobsPayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalPauseJobsPayload(data)
+		},
+	}
+	// pauseJobsResultCodec provides an untyped codec for *PauseJobsResult.
+	pauseJobsResultCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*PauseJobsResult); ok {
+				return MarshalPauseJobsResult(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *PauseJobsResult: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalPauseJobsResult(data)
+		},
+	}
 	// resumeJobPayloadCodec provides an untyped codec for *ResumeJobPayload.
 	resumeJobPayloadCodec = tools.JSONCodec[any]{
 		ToJSON: func(v any) ([]byte, error) {
@@ -510,6 +568,32 @@ var (
 		},
 		FromJSON: func(data []byte) (any, error) {
 			return UnmarshalResumeJobResult(data)
+		},
+	}
+	// resumeJobsPayloadCodec provides an untyped codec for *ResumeJobsPayload.
+	resumeJobsPayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ResumeJobsPayload); ok {
+				return MarshalResumeJobsPayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ResumeJobsPayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalResumeJobsPayload(data)
+		},
+	}
+	// resumeJobsResultCodec provides an untyped codec for *ResumeJobsResult.
+	resumeJobsResultCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ResumeJobsResult); ok {
+				return MarshalResumeJobsResult(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ResumeJobsResult: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalResumeJobsResult(data)
 		},
 	}
 	// runJobPayloadCodec provides an untyped codec for *RunJobPayload.
@@ -788,7 +872,7 @@ var createJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
-		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -854,6 +938,16 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("max_wait")},
 		JSONType:    "string",
 		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("interruptible")},
+		JSONType:    "boolean",
+		Description: "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("stop_grace")},
+		JSONType:    "string",
+		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("timeout_minutes")},
@@ -938,7 +1032,7 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
-		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -1004,6 +1098,16 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("max_wait")},
 		JSONType:    "string",
 		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("interruptible")},
+		JSONType:    "boolean",
+		Description: "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("stop_grace")},
+		JSONType:    "string",
+		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -1083,7 +1187,7 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("queued_at")},
@@ -1333,7 +1437,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
-		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("kind")},
@@ -1399,6 +1503,16 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("max_wait")},
 		JSONType:    "string",
 		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("interruptible")},
+		JSONType:    "boolean",
+		Description: "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("stop_grace")},
+		JSONType:    "string",
+		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule_text")},
@@ -1478,7 +1592,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("queued_at")},
@@ -1553,7 +1667,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
@@ -1633,7 +1747,7 @@ var getLogResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("queued_at")},
@@ -1908,7 +2022,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
-		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("kind")},
@@ -1974,6 +2088,16 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("max_wait")},
 		JSONType:    "string",
 		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("interruptible")},
+		JSONType:    "boolean",
+		Description: "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("stop_grace")},
+		JSONType:    "string",
+		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule_text")},
@@ -2053,7 +2177,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("queued_at")},
@@ -2210,6 +2334,11 @@ var pauseJobPayloadFields = []tools.FieldMetadata{
 		JSONType:    "string",
 		Description: "Job name",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("stop_running")},
+		JSONType:    "boolean",
+		Description: "Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on",
+	},
 }
 var pauseJobResultFields = []tools.FieldMetadata{
 	{
@@ -2273,7 +2402,7 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
-		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -2339,6 +2468,16 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("max_wait")},
 		JSONType:    "string",
 		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("interruptible")},
+		JSONType:    "boolean",
+		Description: "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("stop_grace")},
+		JSONType:    "string",
+		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -2418,7 +2557,7 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("queued_at")},
@@ -2467,6 +2606,361 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("file_error")},
+		JSONType:    "string",
+		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
+	},
+}
+var pauseJobsPayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("stop_running")},
+		JSONType:    "boolean",
+		Description: "Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("names")},
+		JSONType:    "array",
+		Description: "Only the jobs of these names",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("names"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Only the jobs of these names",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tag")},
+		JSONType:    "array",
+		Description: "Only the jobs that have all these tags",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tag"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Only the jobs that have all these tags",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("group")},
+		JSONType:    "string",
+		Description: "Only the jobs in this group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
+		JSONType:    "array",
+		Description: "Only the jobs in these states",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("state"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Only the jobs in these states",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("all")},
+		JSONType:    "boolean",
+		Description: "All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake",
+	},
+}
+var pauseJobsResultFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs")},
+		JSONType:    "array",
+		Description: "The jobs that matched, by name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The jobs that matched, by name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Job name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("result")},
+		JSONType:    "string",
+		Description: "paused or resumed: done; unchanged: it was so already; failed: see error",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("run")},
+		JSONType:    "string",
+		Description: "After a pause, its run that was running: stopped (stop_running, and the job is interruptible) or running (it goes on)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why it failed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job")},
+		JSONType:    "object",
+		Description: "The job after the operation",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Unique job name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("description")},
+		JSONType:    "string",
+		Description: "What the job does, shown in the dashboard",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule")},
+		JSONType:    "object",
+		Description: "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("type")},
+		JSONType:    "string",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("interval")},
+		JSONType:    "string",
+		Description: "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("at")},
+		JSONType:    "array",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("at"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("days")},
+		JSONType:    "array",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("days"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("day")},
+		JSONType:    "integer",
+		Description: "monthly: day of the month; months without that day are skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("expr")},
+		JSONType:    "string",
+		Description: "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("kind")},
+		JSONType:    "string",
+		Description: "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("prompt")},
+		JSONType:    "string",
+		Description: "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("command")},
+		JSONType:    "string",
+		Description: "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("workdir")},
+		JSONType:    "string",
+		Description: "Absolute path of the working directory",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("allowed_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("allowed_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("permission_mode")},
+		JSONType:    "string",
+		Description: "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("model")},
+		JSONType:    "string",
+		Description: "kind=prompt: claude --model; omit for the default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("groups")},
+		JSONType:    "array",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("groups"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("tags")},
+		JSONType:    "array",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("tags"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("max_wait")},
+		JSONType:    "string",
+		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("interruptible")},
+		JSONType:    "boolean",
+		Description: "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("stop_grace")},
+		JSONType:    "string",
+		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule_text")},
+		JSONType:    "string",
+		Description: "The schedule in words, such as 'weekdays at 9:00'",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule_source")},
+		JSONType:    "string",
+		Description: "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("next_runs")},
+		JSONType:    "array",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("next_runs"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("timeout_minutes")},
+		JSONType:    "integer",
+		Description: "Stop the run after this many minutes",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("catch_up")},
+		JSONType:    "string",
+		Description: "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_reason")},
+		JSONType:    "string",
+		Description: "Why its queued run waits, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_deadline")},
+		JSONType:    "string",
+		Description: "When its queued run is skipped for waiting longer than max_wait",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("enabled")},
+		JSONType:    "boolean",
+		Description: "Whether the job runs on schedule; false while paused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("state")},
+		JSONType:    "string",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("next_run_at")},
+		JSONType:    "string",
+		Description: "When the job runs next; absent while paused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run")},
+		JSONType:    "object",
+		Description: "The latest run; absent when the job never ran",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("created_at")},
+		JSONType:    "string",
+		Description: "When the job was created",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("updated_at")},
+		JSONType:    "string",
+		Description: "When the definition of the job last changed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("file_error")},
 		JSONType:    "string",
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
 	},
@@ -2543,7 +3037,7 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
-		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -2609,6 +3103,16 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("max_wait")},
 		JSONType:    "string",
 		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("interruptible")},
+		JSONType:    "boolean",
+		Description: "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("stop_grace")},
+		JSONType:    "string",
+		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -2688,7 +3192,7 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("queued_at")},
@@ -2741,6 +3245,356 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
 	},
 }
+var resumeJobsPayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("names")},
+		JSONType:    "array",
+		Description: "Only the jobs of these names",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("names"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Only the jobs of these names",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tag")},
+		JSONType:    "array",
+		Description: "Only the jobs that have all these tags",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tag"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Only the jobs that have all these tags",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("group")},
+		JSONType:    "string",
+		Description: "Only the jobs in this group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
+		JSONType:    "array",
+		Description: "Only the jobs in these states",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("state"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Only the jobs in these states",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("all")},
+		JSONType:    "boolean",
+		Description: "All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake",
+	},
+}
+var resumeJobsResultFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs")},
+		JSONType:    "array",
+		Description: "The jobs that matched, by name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The jobs that matched, by name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Job name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("result")},
+		JSONType:    "string",
+		Description: "paused or resumed: done; unchanged: it was so already; failed: see error",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("run")},
+		JSONType:    "string",
+		Description: "After a pause, its run that was running: stopped (stop_running, and the job is interruptible) or running (it goes on)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why it failed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job")},
+		JSONType:    "object",
+		Description: "The job after the operation",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Unique job name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("description")},
+		JSONType:    "string",
+		Description: "What the job does, shown in the dashboard",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule")},
+		JSONType:    "object",
+		Description: "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("type")},
+		JSONType:    "string",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("interval")},
+		JSONType:    "string",
+		Description: "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("at")},
+		JSONType:    "array",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("at"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("days")},
+		JSONType:    "array",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("days"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "weekly: days of the week",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("day")},
+		JSONType:    "integer",
+		Description: "monthly: day of the month; months without that day are skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("expr")},
+		JSONType:    "string",
+		Description: "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("kind")},
+		JSONType:    "string",
+		Description: "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("prompt")},
+		JSONType:    "string",
+		Description: "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("command")},
+		JSONType:    "string",
+		Description: "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("workdir")},
+		JSONType:    "string",
+		Description: "Absolute path of the working directory",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("allowed_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("allowed_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("permission_mode")},
+		JSONType:    "string",
+		Description: "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("model")},
+		JSONType:    "string",
+		Description: "kind=prompt: claude --model; omit for the default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("groups")},
+		JSONType:    "array",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("groups"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("tags")},
+		JSONType:    "array",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("tags"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("max_wait")},
+		JSONType:    "string",
+		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("interruptible")},
+		JSONType:    "boolean",
+		Description: "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("stop_grace")},
+		JSONType:    "string",
+		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule_text")},
+		JSONType:    "string",
+		Description: "The schedule in words, such as 'weekdays at 9:00'",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule_source")},
+		JSONType:    "string",
+		Description: "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("next_runs")},
+		JSONType:    "array",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("next_runs"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The next run times on schedule, up to 3; absent while paused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("timeout_minutes")},
+		JSONType:    "integer",
+		Description: "Stop the run after this many minutes",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("catch_up")},
+		JSONType:    "string",
+		Description: "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_reason")},
+		JSONType:    "string",
+		Description: "Why its queued run waits, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_deadline")},
+		JSONType:    "string",
+		Description: "When its queued run is skipped for waiting longer than max_wait",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("enabled")},
+		JSONType:    "boolean",
+		Description: "Whether the job runs on schedule; false while paused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("state")},
+		JSONType:    "string",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("next_run_at")},
+		JSONType:    "string",
+		Description: "When the job runs next; absent while paused",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run")},
+		JSONType:    "object",
+		Description: "The latest run; absent when the job never ran",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("created_at")},
+		JSONType:    "string",
+		Description: "When the job was created",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("updated_at")},
+		JSONType:    "string",
+		Description: "When the definition of the job last changed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("file_error")},
+		JSONType:    "string",
+		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
+	},
+}
 var runJobPayloadFields = []tools.FieldMetadata{
 	{
 		JSONType: "object",
@@ -2773,7 +3627,7 @@ var runJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queued_at")},
@@ -3003,7 +3857,7 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
-		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("prompt")},
@@ -3080,6 +3934,16 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		JSONType:    "string",
 		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit; empty to clear",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("interruptible")},
+		JSONType:    "boolean",
+		Description: "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("stop_grace")},
+		JSONType:    "string",
+		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default; empty for the default",
+	},
 }
 var updateJobResultFields = []tools.FieldMetadata{
 	{
@@ -3143,7 +4007,7 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
-		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
+		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -3209,6 +4073,16 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("max_wait")},
 		JSONType:    "string",
 		Description: "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("interruptible")},
+		JSONType:    "boolean",
+		Description: "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("stop_grace")},
+		JSONType:    "string",
+		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -3288,7 +4162,7 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("queued_at")},
@@ -3679,6 +4553,40 @@ func enrichPauseJobResultValidationError(err error) error {
 	}
 	return tools.NewValidationError(ve.Error(), issues, m)
 }
+func enrichPauseJobsPayloadValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(pauseJobsPayloadFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichPauseJobsResultValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(pauseJobsResultFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
 func enrichResumeJobPayloadValidationError(err error) error {
 	var ve *tools.ValidationError
 	if !errors.As(err, &ve) {
@@ -3708,6 +4616,40 @@ func enrichResumeJobResultValidationError(err error) error {
 	m := make(map[string]string)
 	for _, is := range issues {
 		if field, ok := tools.LookupFieldMetadata(resumeJobResultFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichResumeJobsPayloadValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(resumeJobsPayloadFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichResumeJobsResultValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(resumeJobsResultFields, is.Field); ok && field.Description != "" {
 			m[is.Field] = field.Description
 		}
 	}
@@ -4404,6 +5346,68 @@ func invalidPauseJobResultFieldTypeError(err error) error {
 		nil,
 	)
 }
+func invalidPauseJobsPayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "PauseJobsPayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(pauseJobsPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidPauseJobsResultFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "PauseJobsResultTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(pauseJobsResultFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
 func invalidResumeJobPayloadFieldTypeError(err error) error {
 	var typeErr *json.UnmarshalTypeError
 	if !errors.As(err, &typeErr) {
@@ -4446,6 +5450,68 @@ func invalidResumeJobResultFieldTypeError(err error) error {
 		field = "$payload"
 	}
 	metadata, ok := tools.LookupFieldMetadata(resumeJobResultFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidResumeJobsPayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ResumeJobsPayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(resumeJobsPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidResumeJobsResultFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ResumeJobsResultTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(resumeJobsResultFields, field)
 	if !ok || metadata.JSONType == "" {
 		return err
 	}
@@ -4851,6 +5917,8 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
 		MaxWait:        in.MaxWait,
+		Interruptible:  in.Interruptible,
+		StopGrace:      in.StopGrace,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
 		Weight:         &in.Weight,
@@ -4908,6 +5976,8 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
 		MaxWait:        in.MaxWait,
+		Interruptible:  in.Interruptible,
+		StopGrace:      in.StopGrace,
 	}
 	if in.TimeoutMinutes != nil {
 		out.TimeoutMinutes = *in.TimeoutMinutes
@@ -4973,6 +6043,8 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
 		MaxWait:        in.MaxWait,
+		Interruptible:  in.Interruptible,
+		StopGrace:      in.StopGrace,
 		ScheduleText:   &in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
@@ -5049,6 +6121,8 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
 		MaxWait:        in.MaxWait,
+		Interruptible:  in.Interruptible,
+		StopGrace:      in.StopGrace,
 		ScheduleText:   *in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
@@ -5766,7 +6840,8 @@ func MarshalPauseJobPayload(v *PauseJobPayload) ([]byte, error) {
 	_ = in
 	var out *toolhttp.PauseJobPayloadTransport
 	out = &toolhttp.PauseJobPayloadTransport{
-		Name: &in.Name,
+		Name:        &in.Name,
+		StopRunning: &in.StopRunning,
 	}
 	return json.Marshal(out)
 }
@@ -5777,7 +6852,7 @@ func UnmarshalPauseJobPayload(data []byte) (*PauseJobPayload, error) {
 		return nil, fmt.Errorf("pauseJobPayload JSON is empty")
 	}
 	var tv toolhttp.PauseJobPayloadTransport
-	if err := validateDeleteJobPayloadJSON(data); err != nil {
+	if err := validatePauseJobPayloadJSON(data); err != nil {
 		return nil, invalidPauseJobPayloadFieldTypeError(err)
 	}
 	if err := json.Unmarshal(data, &tv); err != nil {
@@ -5793,6 +6868,12 @@ func UnmarshalPauseJobPayload(data []byte) (*PauseJobPayload, error) {
 	var out *PauseJobPayload
 	out = &PauseJobPayload{
 		Name: *in.Name,
+	}
+	if in.StopRunning != nil {
+		out.StopRunning = *in.StopRunning
+	}
+	if in.StopRunning == nil {
+		out.StopRunning = false
 	}
 	return out, nil
 }
@@ -5815,6 +6896,8 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
 		MaxWait:        in.MaxWait,
+		Interruptible:  in.Interruptible,
+		StopGrace:      in.StopGrace,
 		ScheduleText:   &in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
@@ -5891,6 +6974,8 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
 		MaxWait:        in.MaxWait,
+		Interruptible:  in.Interruptible,
+		StopGrace:      in.StopGrace,
 		ScheduleText:   *in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
@@ -5933,6 +7018,148 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
+	}
+	return out, nil
+}
+
+// MarshalPauseJobsPayload serializes *PauseJobsPayload into JSON.
+func MarshalPauseJobsPayload(v *PauseJobsPayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("pauseJobsPayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.PauseJobsPayloadTransport
+	out = &toolhttp.PauseJobsPayloadTransport{
+		StopRunning: &in.StopRunning,
+		Group:       in.Group,
+		All:         &in.All,
+	}
+	if in.Names != nil {
+		out.Names = make([]string, len(in.Names))
+		for i, val := range in.Names {
+			out.Names[i] = val
+		}
+	}
+	if in.Tag != nil {
+		out.Tag = make([]string, len(in.Tag))
+		for i, val := range in.Tag {
+			out.Tag[i] = val
+		}
+	}
+	if in.State != nil {
+		out.State = make([]string, len(in.State))
+		for i, val := range in.State {
+			out.State[i] = val
+		}
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalPauseJobsPayload deserializes JSON into *PauseJobsPayload.
+func UnmarshalPauseJobsPayload(data []byte) (*PauseJobsPayload, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("pauseJobsPayload JSON is empty")
+	}
+	var tv toolhttp.PauseJobsPayloadTransport
+	if err := validatePauseJobsPayloadJSON(data); err != nil {
+		return nil, invalidPauseJobsPayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidPauseJobsPayloadFieldTypeError(err)
+	}
+	if err := toolhttp.ValidatePauseJobsPayloadTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichPauseJobsPayloadValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *PauseJobsPayload
+	out = &PauseJobsPayload{
+		Group: in.Group,
+	}
+	if in.StopRunning != nil {
+		out.StopRunning = *in.StopRunning
+	}
+	if in.All != nil {
+		out.All = *in.All
+	}
+	if in.StopRunning == nil {
+		out.StopRunning = false
+	}
+	if in.Names != nil {
+		out.Names = make([]string, len(in.Names))
+		for i, val := range in.Names {
+			out.Names[i] = val
+		}
+	}
+	if in.Tag != nil {
+		out.Tag = make([]string, len(in.Tag))
+		for i, val := range in.Tag {
+			out.Tag[i] = val
+		}
+	}
+	if in.State != nil {
+		out.State = make([]string, len(in.State))
+		for i, val := range in.State {
+			out.State[i] = val
+		}
+	}
+	if in.All == nil {
+		out.All = false
+	}
+	return out, nil
+}
+
+// MarshalPauseJobsResult serializes *PauseJobsResult into JSON.
+func MarshalPauseJobsResult(v *PauseJobsResult) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("pauseJobsResult is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.PauseJobsResultTransport
+	out = &toolhttp.PauseJobsResultTransport{}
+	out.Jobs = make([]*toolhttp.BulkItemTransport, len(in.Jobs))
+	for i, val := range in.Jobs {
+		if val == nil {
+			out.Jobs[i] = nil
+			continue
+		}
+		out.Jobs[i] = encodeBulkItemToBulkItemTransport(val)
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalPauseJobsResult deserializes JSON into *PauseJobsResult.
+func UnmarshalPauseJobsResult(data []byte) (*PauseJobsResult, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("pauseJobsResult JSON is empty")
+	}
+	var tv toolhttp.PauseJobsResultTransport
+	if err := validatePauseJobsResultJSON(data); err != nil {
+		return nil, invalidPauseJobsResultFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidPauseJobsResultFieldTypeError(err)
+	}
+	if err := toolhttp.ValidatePauseJobsResultTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichPauseJobsResultValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *PauseJobsResult
+	out = &PauseJobsResult{}
+	out.Jobs = make([]*BulkItem, len(in.Jobs))
+	for i, val := range in.Jobs {
+		if val == nil {
+			out.Jobs[i] = nil
+			continue
+		}
+		out.Jobs[i] = decodeBulkItemTransportToBulkItem(val)
 	}
 	return out, nil
 }
@@ -5995,6 +7222,8 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
 		MaxWait:        in.MaxWait,
+		Interruptible:  in.Interruptible,
+		StopGrace:      in.StopGrace,
 		ScheduleText:   &in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
@@ -6071,6 +7300,8 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
 		MaxWait:        in.MaxWait,
+		Interruptible:  in.Interruptible,
+		StopGrace:      in.StopGrace,
 		ScheduleText:   *in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
@@ -6113,6 +7344,141 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
+	}
+	return out, nil
+}
+
+// MarshalResumeJobsPayload serializes *ResumeJobsPayload into JSON.
+func MarshalResumeJobsPayload(v *ResumeJobsPayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("resumeJobsPayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ResumeJobsPayloadTransport
+	out = &toolhttp.ResumeJobsPayloadTransport{
+		Group: in.Group,
+		All:   &in.All,
+	}
+	if in.Names != nil {
+		out.Names = make([]string, len(in.Names))
+		for i, val := range in.Names {
+			out.Names[i] = val
+		}
+	}
+	if in.Tag != nil {
+		out.Tag = make([]string, len(in.Tag))
+		for i, val := range in.Tag {
+			out.Tag[i] = val
+		}
+	}
+	if in.State != nil {
+		out.State = make([]string, len(in.State))
+		for i, val := range in.State {
+			out.State[i] = val
+		}
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalResumeJobsPayload deserializes JSON into *ResumeJobsPayload.
+func UnmarshalResumeJobsPayload(data []byte) (*ResumeJobsPayload, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("resumeJobsPayload JSON is empty")
+	}
+	var tv toolhttp.ResumeJobsPayloadTransport
+	if err := validateResumeJobsPayloadJSON(data); err != nil {
+		return nil, invalidResumeJobsPayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidResumeJobsPayloadFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateResumeJobsPayloadTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichResumeJobsPayloadValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *ResumeJobsPayload
+	out = &ResumeJobsPayload{
+		Group: in.Group,
+	}
+	if in.All != nil {
+		out.All = *in.All
+	}
+	if in.Names != nil {
+		out.Names = make([]string, len(in.Names))
+		for i, val := range in.Names {
+			out.Names[i] = val
+		}
+	}
+	if in.Tag != nil {
+		out.Tag = make([]string, len(in.Tag))
+		for i, val := range in.Tag {
+			out.Tag[i] = val
+		}
+	}
+	if in.State != nil {
+		out.State = make([]string, len(in.State))
+		for i, val := range in.State {
+			out.State[i] = val
+		}
+	}
+	if in.All == nil {
+		out.All = false
+	}
+	return out, nil
+}
+
+// MarshalResumeJobsResult serializes *ResumeJobsResult into JSON.
+func MarshalResumeJobsResult(v *ResumeJobsResult) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("resumeJobsResult is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ResumeJobsResultTransport
+	out = &toolhttp.ResumeJobsResultTransport{}
+	out.Jobs = make([]*toolhttp.BulkItemTransport, len(in.Jobs))
+	for i, val := range in.Jobs {
+		if val == nil {
+			out.Jobs[i] = nil
+			continue
+		}
+		out.Jobs[i] = encodeBulkItemToBulkItemTransport(val)
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalResumeJobsResult deserializes JSON into *ResumeJobsResult.
+func UnmarshalResumeJobsResult(data []byte) (*ResumeJobsResult, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("resumeJobsResult JSON is empty")
+	}
+	var tv toolhttp.ResumeJobsResultTransport
+	if err := validatePauseJobsResultJSON(data); err != nil {
+		return nil, invalidResumeJobsResultFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidResumeJobsResultFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateResumeJobsResultTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichResumeJobsResultValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *ResumeJobsResult
+	out = &ResumeJobsResult{}
+	out.Jobs = make([]*BulkItem, len(in.Jobs))
+	for i, val := range in.Jobs {
+		if val == nil {
+			out.Jobs[i] = nil
+			continue
+		}
+		out.Jobs[i] = decodeBulkItemTransportToBulkItem(val)
 	}
 	return out, nil
 }
@@ -6373,6 +7739,8 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		CatchUp:        in.CatchUp,
 		Weight:         in.Weight,
 		MaxWait:        in.MaxWait,
+		Interruptible:  in.Interruptible,
+		StopGrace:      in.StopGrace,
 	}
 	if in.Schedule != nil {
 		out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
@@ -6431,6 +7799,8 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		CatchUp:        in.CatchUp,
 		Weight:         in.Weight,
 		MaxWait:        in.MaxWait,
+		Interruptible:  in.Interruptible,
+		StopGrace:      in.StopGrace,
 	}
 	if in.Schedule != nil {
 		out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
@@ -6474,6 +7844,8 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
 		MaxWait:        in.MaxWait,
+		Interruptible:  in.Interruptible,
+		StopGrace:      in.StopGrace,
 		ScheduleText:   &in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: &in.TimeoutMinutes,
@@ -6550,6 +7922,8 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
 		MaxWait:        in.MaxWait,
+		Interruptible:  in.Interruptible,
+		StopGrace:      in.StopGrace,
 		ScheduleText:   *in.ScheduleText,
 		ScheduleSource: in.ScheduleSource,
 		TimeoutMinutes: *in.TimeoutMinutes,
@@ -6674,6 +8048,46 @@ func validateDeleteJobPayloadJSON(data []byte) error {
 		return err
 	}
 	return validateDeleteJobPayloadJSONValue("", root, "")
+}
+
+// validatePauseJobPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validatePauseJobPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validatePauseJobPayloadJSONValue("", root, "")
+}
+
+// validatePauseJobsPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validatePauseJobsPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validatePauseJobsPayloadJSONValue("", root, "")
+}
+
+// validatePauseJobsResultJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validatePauseJobsResultJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validatePauseJobsResultJSONValue("", root, "")
+}
+
+// validateResumeJobsPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateResumeJobsPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateResumeJobsPayloadJSONValue("", root, "")
 }
 
 // validateRunJobPayloadJSON parses one JSON document and checks the exact value
@@ -7377,6 +8791,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "interruptible":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+			); err != nil {
+				return err
+			}
 		case "kind":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -7482,6 +8903,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "stop_grace":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
+			); err != nil {
+				return err
+			}
 		case "tags":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -7534,6 +8962,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"enabled",
 				"file_error",
 				"groups",
+				"interruptible",
 				"kind",
 				"last_run",
 				"max_wait",
@@ -7549,6 +8978,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"schedule_source",
 				"schedule_text",
 				"state",
+				"stop_grace",
 				"tags",
 				"timeout_minutes",
 				"updated_at",
@@ -7649,7 +9079,7 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 		case "status":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
+				typed[key], "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
 			); err != nil {
 				return err
 			}
@@ -7754,7 +9184,7 @@ func validateListJobsResultScheduleTransportJSONValue(path string, value any, de
 		case "timezone":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
+				typed[key], "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
 			); err != nil {
 				return err
 			}
@@ -8015,6 +9445,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "interruptible":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+			); err != nil {
+				return err
+			}
 		case "kind":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -8071,6 +9508,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "stop_grace":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
+			); err != nil {
+				return err
+			}
 		case "tags":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -8106,6 +9550,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"command",
 				"description",
 				"groups",
+				"interruptible",
 				"kind",
 				"max_wait",
 				"model",
@@ -8114,6 +9559,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"permission_mode",
 				"prompt",
 				"schedule",
+				"stop_grace",
 				"tags",
 				"timeout_minutes",
 				"weight",
@@ -8179,6 +9625,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "interruptible":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+			); err != nil {
+				return err
+			}
 		case "max_wait":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -8218,6 +9671,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			if err := validateListJobsResultScheduleTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+			); err != nil {
+				return err
+			}
+		case "stop_grace":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default; empty for the default",
 			); err != nil {
 				return err
 			}
@@ -8263,12 +9723,14 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"command",
 				"description",
 				"groups",
+				"interruptible",
 				"max_wait",
 				"model",
 				"name",
 				"permission_mode",
 				"prompt",
 				"schedule",
+				"stop_grace",
 				"tags",
 				"timeout_minutes",
 				"version",
@@ -8310,6 +9772,322 @@ func validateDeleteJobPayloadJSONValue(path string, value any, description strin
 		default:
 			return unknownJSONFieldError(path, key, []string{
 				"name",
+			})
+		}
+	}
+	return nil
+}
+
+// validatePauseJobPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validatePauseJobPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "name":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Job name",
+			); err != nil {
+				return err
+			}
+		case "stop_running":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"name",
+				"stop_running",
+			})
+		}
+	}
+	return nil
+}
+
+// validatePauseJobsPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validatePauseJobsPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "all":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake",
+			); err != nil {
+				return err
+			}
+		case "group":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the jobs in this group",
+			); err != nil {
+				return err
+			}
+		case "names":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the jobs of these names",
+			); err != nil {
+				return err
+			}
+		case "state":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the jobs in these states",
+			); err != nil {
+				return err
+			}
+		case "stop_running":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on",
+			); err != nil {
+				return err
+			}
+		case "tag":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the jobs that have all these tags",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"all",
+				"group",
+				"names",
+				"state",
+				"stop_running",
+				"tag",
+			})
+		}
+	}
+	return nil
+}
+
+// validatePauseJobsResultJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validatePauseJobsResultJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "jobs":
+			if err := validatePauseJobsResultRootJobsJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The jobs that matched, by name",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"jobs",
+			})
+		}
+	}
+	return nil
+}
+
+// validatePauseJobsResultRootJobsJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validatePauseJobsResultRootJobsJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validatePauseJobsResultBulkItemTransportJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validatePauseJobsResultBulkItemTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validatePauseJobsResultBulkItemTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "error":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why it failed",
+			); err != nil {
+				return err
+			}
+		case "job":
+			if err := validateListJobsResultJobTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The job after the operation",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Job name",
+			); err != nil {
+				return err
+			}
+		case "result":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "paused or resumed: done; unchanged: it was so already; failed: see error",
+			); err != nil {
+				return err
+			}
+		case "run":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "After a pause, its run that was running: stopped (stop_running, and the job is interruptible) or running (it goes on)",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"error",
+				"job",
+				"name",
+				"result",
+				"run",
+			})
+		}
+	}
+	return nil
+}
+
+// validateResumeJobsPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateResumeJobsPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "all":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake",
+			); err != nil {
+				return err
+			}
+		case "group":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the jobs in this group",
+			); err != nil {
+				return err
+			}
+		case "names":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the jobs of these names",
+			); err != nil {
+				return err
+			}
+		case "state":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the jobs in these states",
+			); err != nil {
+				return err
+			}
+		case "tag":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the jobs that have all these tags",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"all",
+				"group",
+				"names",
+				"state",
+				"tag",
 			})
 		}
 	}
@@ -9109,6 +10887,8 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
 		MaxWait:        v.MaxWait,
+		Interruptible:  v.Interruptible,
+		StopGrace:      v.StopGrace,
 		ScheduleText:   *v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: *v.TimeoutMinutes,
@@ -9166,6 +10946,8 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
 		MaxWait:        v.MaxWait,
+		Interruptible:  v.Interruptible,
+		StopGrace:      v.StopGrace,
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: &v.TimeoutMinutes,
@@ -9323,6 +11105,28 @@ func encodeTagCountToTagCountTransport(v *TagCount) *toolhttp.TagCountTransport 
 		Name: &v.Name,
 		Jobs: &v.Jobs,
 	}
+
+	return res
+}
+func decodeBulkItemTransportToBulkItem(v *toolhttp.BulkItemTransport) *BulkItem {
+	res := &BulkItem{
+		Name:   *v.Name,
+		Result: *v.Result,
+		Run:    v.Run,
+		Error:  v.Error,
+	}
+	res.Job = decodeJobTransportToJob(v.Job)
+
+	return res
+}
+func encodeBulkItemToBulkItemTransport(v *BulkItem) *toolhttp.BulkItemTransport {
+	res := &toolhttp.BulkItemTransport{
+		Name:   &v.Name,
+		Result: &v.Result,
+		Run:    v.Run,
+		Error:  v.Error,
+	}
+	res.Job = encodeJobToJobTransport(v.Job)
 
 	return res
 }

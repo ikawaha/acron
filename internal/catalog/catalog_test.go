@@ -510,3 +510,34 @@ func TestWatch(t *testing.T) {
 	}
 	job(t, st, "weather")
 }
+
+func TestStopSettings(t *testing.T) {
+	j, err := decode("j", []byte("kind: command\nschedule: daily 09:00\nworkdir: /tmp\ncommand: \"true\"\ninterruptible: true\nstop_grace: 30s\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !j.Interruptible || j.StopGrace != 30*time.Second || j.Grace() != 30*time.Second {
+		t.Errorf("job = interruptible %v, stop_grace %s", j.Interruptible, j.StopGrace)
+	}
+	b, err := encode(j, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := string(b); !strings.Contains(s, "interruptible: true\n") || !strings.Contains(s, "stop_grace: 30s\n") {
+		t.Errorf("file:\n%s", b)
+	}
+
+	// The defaults are left out of the file.
+	j.Interruptible, j.StopGrace = false, store.DefaultStopGrace
+	b, _ = encode(j, nil)
+	if s := string(b); strings.Contains(s, "interruptible") || strings.Contains(s, "stop_grace") {
+		t.Errorf("defaults written:\n%s", b)
+	}
+
+	for _, d := range []time.Duration{500 * time.Millisecond, 2 * time.Minute, 1500 * time.Millisecond} {
+		j.StopGrace = d
+		if err := Validate(j); err == nil || !strings.Contains(err.Error(), "stop_grace") {
+			t.Errorf("stop_grace %s: err = %v", d, err)
+		}
+	}
+}

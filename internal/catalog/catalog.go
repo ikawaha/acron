@@ -116,6 +116,9 @@ func Validate(j *store.Job) error {
 	if j.MaxWait != 0 && (j.MaxWait < time.Minute || j.MaxWait > 7*24*time.Hour || j.MaxWait%time.Second != 0) {
 		return fmt.Errorf("max_wait %s: give whole seconds from 1m to 168h (7 days)", FormatDuration(j.MaxWait))
 	}
+	if j.StopGrace != 0 && (j.StopGrace < time.Second || j.StopGrace > MaxStopGrace || j.StopGrace%time.Second != 0) {
+		return fmt.Errorf("stop_grace %s: give whole seconds from 1s to %s", FormatDuration(j.StopGrace), FormatDuration(MaxStopGrace))
+	}
 	if j.Weight == 0 {
 		j.Weight = 1
 	}
@@ -628,3 +631,7 @@ func (c *Catalog) reload(ctx context.Context, j *store.Job) error {
 	*j = *got
 	return nil
 }
+
+// MaxStopGrace is the longest stop_grace: the daemon waits for the runs it
+// stops when it stops, and a service manager does not wait long.
+const MaxStopGrace = time.Minute

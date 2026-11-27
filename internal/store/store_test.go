@@ -122,6 +122,7 @@ func TestGroupActivities(t *testing.T) {
 		// None of these started a process: they do not count.
 		{Status: StatusSkipped, StartedAt: *at(900), FinishedAt: at(900)},
 		{Status: StatusAborted, StartedAt: *at(910), FinishedAt: at(910), Error: ErrorCanceledBeforeStart},
+		{Status: StatusStopped, StartedAt: *at(915), FinishedAt: at(915), Error: ErrorCanceledBeforeStart},
 		{Status: StatusAborted, StartedAt: *at(920), FinishedAt: at(920), Error: ErrorAbortedBeforeStart},
 		{Status: StatusQueued, StartedAt: *at(930), QueuedAt: at(930)},
 	} {
@@ -152,5 +153,29 @@ func TestSettings(t *testing.T) {
 		if got, err := st.Setting(ctx, SettingTimezone); err != nil || got != v {
 			t.Errorf("got %q, %v, want %q", got, err, v)
 		}
+	}
+}
+
+func TestLastResults(t *testing.T) {
+	ctx := context.Background()
+	st := openTest(t)
+	j := newJob(t, st, time.Now())
+	if r, err := st.LastResult(ctx, j.ID); r != nil || err != nil {
+		t.Fatalf("no runs: %v, %v", r, err)
+	}
+	for i, status := range []string{StatusFailed, StatusStopped, StatusStopped} {
+		r := &Run{JobID: j.ID, Trigger: TriggerManual, Status: status, StartedAt: time.Unix(int64(100+i), 0)}
+		if err := st.CreateRun(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	last, _ := st.LastRuns(ctx)
+	results, _ := st.LastResults(ctx)
+	one, err := st.LastResult(ctx, j.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if last[j.ID].Status != StatusStopped || results[j.ID].Status != StatusFailed || one.Status != StatusFailed {
+		t.Errorf("last = %s, result = %s, one = %s", last[j.ID].Status, results[j.ID].Status, one.Status)
 	}
 }

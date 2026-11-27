@@ -153,6 +153,8 @@ func TestMigrateFromV1(t *testing.T) {
 		`ALTER TABLE jobs DROP COLUMN tags`,
 		`ALTER TABLE jobs DROP COLUMN weight`,
 		`ALTER TABLE jobs DROP COLUMN max_wait_sec`,
+		`ALTER TABLE jobs DROP COLUMN interruptible`,
+		`ALTER TABLE jobs DROP COLUMN stop_grace_sec`,
 		`ALTER TABLE runs DROP COLUMN queued_at`,
 		`DROP TABLE groups`,
 		`UPDATE jobs SET schedule='0 9 * * 1-5'`,

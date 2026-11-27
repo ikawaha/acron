@@ -114,6 +114,14 @@ type (
 		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 		// for no limit
 		MaxWait *string
+		// Whether a pause with stop_running may stop its running run (SIGTERM, then
+		// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+		// cancel_job stops a run whatever this says
+		Interruptible *bool
+		// How long a run that is stopped (canceled, paused with stop_running, timed
+		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+		// 30s; from 1s to 1m, 10s by default
+		StopGrace *string
 		// Stop the run after this many minutes
 		TimeoutMinutes int
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -165,6 +173,14 @@ type (
 		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 		// for no limit
 		MaxWait *string
+		// Whether a pause with stop_running may stop its running run (SIGTERM, then
+		// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+		// cancel_job stops a run whatever this says
+		Interruptible *bool
+		// How long a run that is stopped (canceled, paused with stop_running, timed
+		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+		// 30s; from 1s to 1m, 10s by default
+		StopGrace *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -342,6 +358,9 @@ type (
 	PauseJobPayload = struct {
 		// Job name
 		Name string
+		// Also stop the running run of an interruptible job (SIGTERM, then SIGKILL
+		// after its stop_grace), recorded as aborted; the runs of the other jobs go on
+		StopRunning bool
 	}
 	// PauseJobResult defines the JSON result for the acron.pause_job tool.
 	PauseJobResult = struct {
@@ -384,6 +403,14 @@ type (
 		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 		// for no limit
 		MaxWait *string
+		// Whether a pause with stop_running may stop its running run (SIGTERM, then
+		// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+		// cancel_job stops a run whatever this says
+		Interruptible *bool
+		// How long a run that is stopped (canceled, paused with stop_running, timed
+		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+		// 30s; from 1s to 1m, 10s by default
+		StopGrace *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -424,6 +451,28 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string
+	}
+	// PauseJobsPayload defines the JSON payload for the acron.pause_jobs tool.
+	PauseJobsPayload = struct {
+		// Also stop the running run of an interruptible job (SIGTERM, then SIGKILL
+		// after its stop_grace), recorded as aborted; the runs of the other jobs go on
+		StopRunning bool
+		// Only the jobs of these names
+		Names []string
+		// Only the jobs that have all these tags
+		Tag []string
+		// Only the jobs in this group
+		Group *string
+		// Only the jobs in these states
+		State []string
+		// All jobs, when no other condition is given; a request with neither is
+		// refused, so that no one acts on all jobs by mistake
+		All bool
+	}
+	// PauseJobsResult defines the JSON result for the acron.pause_jobs tool.
+	PauseJobsResult = struct {
+		// The jobs that matched, by name
+		Jobs []*BulkItem
 	}
 	// ResumeJobPayload defines the JSON payload for the acron.resume_job tool.
 	ResumeJobPayload = struct {
@@ -471,6 +520,14 @@ type (
 		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 		// for no limit
 		MaxWait *string
+		// Whether a pause with stop_running may stop its running run (SIGTERM, then
+		// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+		// cancel_job stops a run whatever this says
+		Interruptible *bool
+		// How long a run that is stopped (canceled, paused with stop_running, timed
+		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+		// 30s; from 1s to 1m, 10s by default
+		StopGrace *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -512,6 +569,25 @@ type (
 		// good definition until the file is fixed
 		FileError *string
 	}
+	// ResumeJobsPayload defines the JSON payload for the acron.resume_jobs tool.
+	ResumeJobsPayload = struct {
+		// Only the jobs of these names
+		Names []string
+		// Only the jobs that have all these tags
+		Tag []string
+		// Only the jobs in this group
+		Group *string
+		// Only the jobs in these states
+		State []string
+		// All jobs, when no other condition is given; a request with neither is
+		// refused, so that no one acts on all jobs by mistake
+		All bool
+	}
+	// ResumeJobsResult defines the JSON result for the acron.resume_jobs tool.
+	ResumeJobsResult = struct {
+		// The jobs that matched, by name
+		Jobs []*BulkItem
+	}
 	// RunJobPayload defines the JSON payload for the acron.run_job tool.
 	RunJobPayload = struct {
 		// Job name
@@ -529,8 +605,9 @@ type (
 		// queued (waiting for slots of its groups); pending (recorded, process not
 		// started yet); running; success; failed (non-zero exit or could not start);
 		// timeout; skipped (not started: the previous run was still running, or it was
-		// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-		// or while it ran)
+		// missed with catch_up=skip); aborted (the daemon stopped before or while it
+		// ran); stopped (stopped on purpose, by cancel_job or a pause with
+		// stop_running; the state of the job comes from the run before)
 		Status string
 		// When the run was queued; absent for a run that started at once
 		QueuedAt *string
@@ -658,6 +735,14 @@ type (
 		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 		// for no limit; empty to clear
 		MaxWait *string
+		// Whether a pause with stop_running may stop its running run (SIGTERM, then
+		// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+		// cancel_job stops a run whatever this says
+		Interruptible *bool
+		// How long a run that is stopped (canceled, paused with stop_running, timed
+		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+		// 30s; from 1s to 1m, 10s by default; empty for the default
+		StopGrace *string
 	}
 	// UpdateJobResult defines the JSON result for the acron.update_job tool.
 	UpdateJobResult = struct {
@@ -700,6 +785,14 @@ type (
 		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 		// for no limit
 		MaxWait *string
+		// Whether a pause with stop_running may stop its running run (SIGTERM, then
+		// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+		// cancel_job stops a run whatever this says
+		Interruptible *bool
+		// How long a run that is stopped (canceled, paused with stop_running, timed
+		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+		// 30s; from 1s to 1m, 10s by default
+		StopGrace *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -740,6 +833,20 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string
+	}
+	// BulkItem is a nested type used by the generated JSON contract.
+	BulkItem = struct {
+		// Job name
+		Name string
+		// paused or resumed: done; unchanged: it was so already; failed: see error
+		Result string
+		// After a pause, its run that was running: stopped (stop_running, and the job
+		// is interruptible) or running (it goes on)
+		Run *string
+		// Why it failed
+		Error *string
+		// The job after the operation
+		Job *Job
 	}
 	// FileError is a nested type used by the generated JSON contract.
 	FileError = struct {
@@ -830,6 +937,14 @@ type (
 		// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 		// for no limit
 		MaxWait *string
+		// Whether a pause with stop_running may stop its running run (SIGTERM, then
+		// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+		// cancel_job stops a run whatever this says
+		Interruptible *bool
+		// How long a run that is stopped (canceled, paused with stop_running, timed
+		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+		// 30s; from 1s to 1m, 10s by default
+		StopGrace *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -881,8 +996,9 @@ type (
 		// queued (waiting for slots of its groups); pending (recorded, process not
 		// started yet); running; success; failed (non-zero exit or could not start);
 		// timeout; skipped (not started: the previous run was still running, or it was
-		// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-		// or while it ran)
+		// missed with catch_up=skip); aborted (the daemon stopped before or while it
+		// ran); stopped (stopped on purpose, by cancel_job or a pause with
+		// stop_running; the state of the job comes from the run before)
 		Status string
 		// When the run was queued; absent for a run that started at once
 		QueuedAt *string
@@ -918,8 +1034,8 @@ type (
 		// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 		// such as @every 45m
 		Expr *string
-		// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-		// this machine
+		// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+		// acron (timezone in ~/.acron/config.yaml)
 		Timezone *string
 	}
 	// StateCounts is a nested type used by the generated JSON contract.

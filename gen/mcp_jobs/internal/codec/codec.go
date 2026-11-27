@@ -234,8 +234,8 @@ type CreatePayloadScheduleTransport struct {
 	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 	// such as @every 45m
 	Expr *string `json:"expr,omitempty"`
-	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-	// this machine
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
 }
 
@@ -309,6 +309,14 @@ type CreatePayloadTransport struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `json:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `json:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `json:"stop_grace,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *CreatePayloadIntTransport `json:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -384,8 +392,9 @@ type CreateResultRunTransport struct {
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
-	// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-	// or while it ran)
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running; the state of the job comes from the run before)
 	Status *string `json:"status"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
@@ -427,8 +436,8 @@ func ValidateCreateResultRunTransport(value *CreateResultRunTransport) (err erro
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -464,8 +473,8 @@ type CreateResultScheduleTransport struct {
 	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 	// such as @every 45m
 	Expr *string `json:"expr,omitempty"`
-	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-	// this machine
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
 }
 
@@ -539,6 +548,14 @@ type CreateResultTransport struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `json:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `json:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `json:"stop_grace,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -912,6 +929,14 @@ type GetResultJobTransport struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `json:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `json:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `json:"stop_grace,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1057,8 +1082,9 @@ type GetResultRunTransport struct {
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
-	// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-	// or while it ran)
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running; the state of the job comes from the run before)
 	Status *string `json:"status"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
@@ -1100,8 +1126,8 @@ func ValidateGetResultRunTransport(value *GetResultRunTransport) (err error) {
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -1137,8 +1163,8 @@ type GetResultScheduleTransport struct {
 	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 	// such as @every 45m
 	Expr *string `json:"expr,omitempty"`
-	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-	// this machine
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
 }
 
@@ -1480,6 +1506,14 @@ type ListResultJobTransport struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `json:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `json:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `json:"stop_grace,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1625,8 +1659,9 @@ type ListResultRunTransport struct {
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
-	// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-	// or while it ran)
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running; the state of the job comes from the run before)
 	Status *string `json:"status"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
@@ -1668,8 +1703,8 @@ func ValidateListResultRunTransport(value *ListResultRunTransport) (err error) {
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -1705,8 +1740,8 @@ type ListResultScheduleTransport struct {
 	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 	// such as @every 45m
 	Expr *string `json:"expr,omitempty"`
-	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-	// this machine
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
 }
 
@@ -1950,8 +1985,9 @@ type LogResultRunTransport struct {
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
-	// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-	// or while it ran)
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running; the state of the job comes from the run before)
 	Status *string `json:"status"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
@@ -1993,8 +2029,8 @@ func ValidateLogResultRunTransport(value *LogResultRunTransport) (err error) {
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -2049,10 +2085,430 @@ func ValidateLogResultTransport(value *LogResultTransport) (err error) {
 	return err
 }
 
+// PauseJobsPayloadTransport stores JSON fields until they have been validated.
+type PauseJobsPayloadTransport struct {
+	// Also stop the running run of an interruptible job (SIGTERM, then SIGKILL
+	// after its stop_grace), recorded as aborted; the runs of the other jobs go on
+	StopRunning *bool `json:"stop_running,omitempty"`
+	// Only the jobs of these names
+	Names []string `json:"names,omitempty"`
+	// Only the jobs that have all these tags
+	Tag []string `json:"tag,omitempty"`
+	// Only the jobs in this group
+	Group *string `json:"group,omitempty"`
+	// Only the jobs in these states
+	State []string `json:"state,omitempty"`
+	// All jobs, when no other condition is given; a request with neither is
+	// refused, so that no one acts on all jobs by mistake
+	All *bool `json:"all,omitempty"`
+}
+
+// ValidatePauseJobsPayloadTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseJobsPayloadTransport(value *PauseJobsPayloadTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	for _, e := range value.Names {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.names[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if value.Group != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *value.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	for _, e := range value.State {
+		if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	return err
+}
+
+// PauseJobsResultBulkItemTransport stores JSON fields until they have been validated.
+type PauseJobsResultBulkItemTransport struct {
+	// Job name
+	Name *string `json:"name"`
+	// paused or resumed: done; unchanged: it was so already; failed: see error
+	Result *string `json:"result"`
+	// After a pause, its run that was running: stopped (stop_running, and the job
+	// is interruptible) or running (it goes on)
+	Run *string `json:"run,omitempty"`
+	// Why it failed
+	Error *string `json:"error,omitempty"`
+	// The job after the operation
+	Job *PauseJobsResultJobTransport `json:"job"`
+}
+
+// ValidatePauseJobsResultBulkItemTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseJobsResultBulkItemTransport(value *PauseJobsResultBulkItemTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.Result == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("result", "body"))
+	}
+	if value.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", "body"))
+	}
+	if value.Result != nil {
+		if !(*value.Result == "paused" || *value.Result == "resumed" || *value.Result == "unchanged" || *value.Result == "failed") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.result", *value.Result, []any{"paused", "resumed", "unchanged", "failed"}))
+		}
+	}
+	if value.Run != nil {
+		if !(*value.Run == "stopped" || *value.Run == "running") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.run", *value.Run, []any{"stopped", "running"}))
+		}
+	}
+	if value.Job != nil {
+		if err2 := ValidatePauseJobsResultJobTransport(value.Job); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return err
+}
+
+// PauseJobsResultJobTransport stores JSON fields until they have been validated.
+type PauseJobsResultJobTransport struct {
+	// Unique job name
+	Name *string `json:"name"`
+	// What the job does, shown in the dashboard
+	Description *string `json:"description,omitempty"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *PauseJobsResultScheduleTransport `json:"schedule"`
+	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
+	// command
+	Kind *string `json:"kind"`
+	// Prompt for kind=prompt. It runs unattended in a new session, so make it
+	// self-contained: say what to do, where, and where to write the result
+	Prompt *string `json:"prompt,omitempty"`
+	// Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)
+	Command *string `json:"command,omitempty"`
+	// Absolute path of the working directory
+	Workdir *string `json:"workdir"`
+	// kind=prompt: tools the run may use without asking, as for claude
+	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
+	// permission prompts in an unattended run, so a tool not listed here fails
+	AllowedTools []string `json:"allowed_tools,omitempty"`
+	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
+	// omit for the default
+	PermissionMode *string `json:"permission_mode,omitempty"`
+	// kind=prompt: claude --model; omit for the default
+	Model *string `json:"model,omitempty"`
+	// Groups the job is in, e.g. the server it calls: a run waits until it can
+	// take weight slots in each of them
+	Groups []string `json:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `json:"tags,omitempty"`
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit
+	MaxWait *string `json:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `json:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `json:"stop_grace,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText *string `json:"schedule_text"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `json:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `json:"next_runs,omitempty"`
+	// Stop the run after this many minutes
+	TimeoutMinutes *int `json:"timeout_minutes"`
+	// What to do with runs missed while the machine slept or the daemon was down:
+	// once runs once on recovery, skip skips them
+	CatchUp *string `json:"catch_up"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight *int `json:"weight"`
+	// Why its queued run waits, while one does
+	QueueReason *string `json:"queue_reason,omitempty"`
+	// When its queued run is skipped for waiting longer than max_wait
+	QueueDeadline *string `json:"queue_deadline,omitempty"`
+	// Whether the job runs on schedule; false while paused
+	Enabled *bool `json:"enabled"`
+	// Summary for the dashboard: running (now), queued (a run waits for slots of
+	// its groups), paused, failing (the last run did not succeed), ok (the last
+	// run succeeded), idle (never ran) or done (a job with a once schedule whose
+	// last run succeeded)
+	State *string `json:"state"`
+	// When the job runs next; absent while paused
+	NextRunAt *string `json:"next_run_at,omitempty"`
+	// The latest run; absent when the job never ran
+	LastRun *PauseJobsResultRunTransport `json:"last_run,omitempty"`
+	// When the job was created
+	CreatedAt *string `json:"created_at"`
+	// When the definition of the job last changed
+	UpdatedAt *string `json:"updated_at"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version *string `json:"version"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `json:"file_error,omitempty"`
+}
+
+// ValidatePauseJobsResultJobTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.Schedule == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule", "body"))
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Workdir == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
+	}
+	if value.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
+	if value.TimeoutMinutes == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
+	}
+	if value.CatchUp == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("catch_up", "body"))
+	}
+	if value.Weight == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if value.Enabled == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
+	}
+	if value.State == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
+	}
+	if value.CreatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("created_at", "body"))
+	}
+	if value.UpdatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", "body"))
+	}
+	if value.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
+	}
+	if value.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if value.Schedule != nil {
+		if err2 := ValidatePauseJobsResultScheduleTransport(value.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "prompt" || *value.Kind == "command") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"prompt", "command"}))
+		}
+	}
+	for _, e := range value.Groups {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	for _, e := range value.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
+	}
+	if value.CatchUp != nil {
+		if !(*value.CatchUp == "once" || *value.CatchUp == "skip") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *value.CatchUp, []any{"once", "skip"}))
+		}
+	}
+	if value.QueueDeadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
+	}
+	if value.State != nil {
+		if !(*value.State == "failing" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	if value.NextRunAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *value.NextRunAt, goa.FormatDateTime))
+	}
+	if value.LastRun != nil {
+		if err2 := ValidatePauseJobsResultRunTransport(value.LastRun); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.created_at", *value.CreatedAt, goa.FormatDateTime))
+	}
+	if value.UpdatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// PauseJobsResultRunTransport stores JSON fields until they have been validated.
+type PauseJobsResultRunTransport struct {
+	// Run ID
+	ID *int64 `json:"id"`
+	// What started the run: schedule, catchup (a run missed while the machine
+	// slept or the daemon was down) or manual
+	Trigger *string `json:"trigger"`
+	// queued (waiting for slots of its groups); pending (recorded, process not
+	// started yet); running; success; failed (non-zero exit or could not start);
+	// timeout; skipped (not started: the previous run was still running, or it was
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running; the state of the job comes from the run before)
+	Status *string `json:"status"`
+	// When the run was queued; absent for a run that started at once
+	QueuedAt *string `json:"queued_at,omitempty"`
+	// When the run started, or for a queued run when it was queued
+	StartedAt *string `json:"started_at"`
+	// When the run finished; absent while it is running
+	FinishedAt *string `json:"finished_at,omitempty"`
+	// How long the run took, or has taken so far, in seconds
+	DurationSec *int64 `json:"duration_sec"`
+	// Exit code of the process; absent when it did not run
+	ExitCode *int `json:"exit_code,omitempty"`
+	// Why the run failed or was skipped
+	Error *string `json:"error,omitempty"`
+}
+
+// ValidatePauseJobsResultRunTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseJobsResultRunTransport(value *PauseJobsResultRunTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if value.Trigger == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
+	}
+	if value.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if value.StartedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("started_at", "body"))
+	}
+	if value.DurationSec == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
+	}
+	if value.Trigger != nil {
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual"}))
+		}
+	}
+	if value.Status != nil {
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		}
+	}
+	if value.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queued_at", *value.QueuedAt, goa.FormatDateTime))
+	}
+	if value.StartedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *value.StartedAt, goa.FormatDateTime))
+	}
+	if value.FinishedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// PauseJobsResultScheduleTransport stores JSON fields until they have been validated.
+type PauseJobsResultScheduleTransport struct {
+	// every: every interval; daily: every day at the times; weekdays: Monday to
+	// Friday at the times; weekly: on the days at the times; monthly: on the day
+	// of the month at the times; once: one time; cron: a cron expression, for what
+	// the others cannot say
+	Type *string `json:"type"`
+	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
+	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
+	// another runs that long after the previous run
+	Interval *string `json:"interval,omitempty"`
+	// daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and
+	// time as YYYY-MM-DDTHH:MM
+	At []string `json:"at,omitempty"`
+	// weekly: days of the week
+	Days []string `json:"days,omitempty"`
+	// monthly: day of the month; months without that day are skipped
+	Day *int `json:"day,omitempty"`
+	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
+	// such as @every 45m
+	Expr *string `json:"expr,omitempty"`
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
+	Timezone *string `json:"timezone,omitempty"`
+}
+
+// ValidatePauseJobsResultScheduleTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseJobsResultScheduleTransport(value *PauseJobsResultScheduleTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if value.Type != nil {
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+	}
+	for _, e := range value.Days {
+		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+		}
+	}
+	if value.Day != nil {
+		if *value.Day < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 1, true))
+		}
+		if *value.Day > 31 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
+	}
+	return err
+}
+
+// PauseJobsResultTransport stores JSON fields until they have been validated.
+type PauseJobsResultTransport struct {
+	// The jobs that matched, by name
+	Jobs []*PauseJobsResultBulkItemTransport `json:"jobs"`
+}
+
+// ValidatePauseJobsResultTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseJobsResultTransport(value *PauseJobsResultTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	for _, e := range value.Jobs {
+		if e != nil {
+			if err2 := ValidatePauseJobsResultBulkItemTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
 // PausePayloadTransport stores JSON fields until they have been validated.
 type PausePayloadTransport struct {
 	// Job name
 	Name *string `json:"name"`
+	// Also stop the running run of an interruptible job (SIGTERM, then SIGKILL
+	// after its stop_grace), recorded as aborted; the runs of the other jobs go on
+	StopRunning *bool `json:"stop_running,omitempty"`
 }
 
 // ValidatePausePayloadTransport checks decoded JSON before it becomes a service value.
@@ -2079,8 +2535,9 @@ type PauseResultRunTransport struct {
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
-	// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-	// or while it ran)
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running; the state of the job comes from the run before)
 	Status *string `json:"status"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
@@ -2122,8 +2579,8 @@ func ValidatePauseResultRunTransport(value *PauseResultRunTransport) (err error)
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -2159,8 +2616,8 @@ type PauseResultScheduleTransport struct {
 	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 	// such as @every 45m
 	Expr *string `json:"expr,omitempty"`
-	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-	// this machine
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
 }
 
@@ -2234,6 +2691,14 @@ type PauseResultTransport struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `json:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `json:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `json:"stop_grace,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -2369,6 +2834,420 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 	return err
 }
 
+// ResumeJobsPayloadTransport stores JSON fields until they have been validated.
+type ResumeJobsPayloadTransport struct {
+	// Only the jobs of these names
+	Names []string `json:"names,omitempty"`
+	// Only the jobs that have all these tags
+	Tag []string `json:"tag,omitempty"`
+	// Only the jobs in this group
+	Group *string `json:"group,omitempty"`
+	// Only the jobs in these states
+	State []string `json:"state,omitempty"`
+	// All jobs, when no other condition is given; a request with neither is
+	// refused, so that no one acts on all jobs by mistake
+	All *bool `json:"all,omitempty"`
+}
+
+// ValidateResumeJobsPayloadTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeJobsPayloadTransport(value *ResumeJobsPayloadTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	for _, e := range value.Names {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.names[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if value.Group != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *value.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	for _, e := range value.State {
+		if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	return err
+}
+
+// ResumeJobsResultBulkItemTransport stores JSON fields until they have been validated.
+type ResumeJobsResultBulkItemTransport struct {
+	// Job name
+	Name *string `json:"name"`
+	// paused or resumed: done; unchanged: it was so already; failed: see error
+	Result *string `json:"result"`
+	// After a pause, its run that was running: stopped (stop_running, and the job
+	// is interruptible) or running (it goes on)
+	Run *string `json:"run,omitempty"`
+	// Why it failed
+	Error *string `json:"error,omitempty"`
+	// The job after the operation
+	Job *ResumeJobsResultJobTransport `json:"job"`
+}
+
+// ValidateResumeJobsResultBulkItemTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeJobsResultBulkItemTransport(value *ResumeJobsResultBulkItemTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.Result == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("result", "body"))
+	}
+	if value.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", "body"))
+	}
+	if value.Result != nil {
+		if !(*value.Result == "paused" || *value.Result == "resumed" || *value.Result == "unchanged" || *value.Result == "failed") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.result", *value.Result, []any{"paused", "resumed", "unchanged", "failed"}))
+		}
+	}
+	if value.Run != nil {
+		if !(*value.Run == "stopped" || *value.Run == "running") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.run", *value.Run, []any{"stopped", "running"}))
+		}
+	}
+	if value.Job != nil {
+		if err2 := ValidateResumeJobsResultJobTransport(value.Job); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return err
+}
+
+// ResumeJobsResultJobTransport stores JSON fields until they have been validated.
+type ResumeJobsResultJobTransport struct {
+	// Unique job name
+	Name *string `json:"name"`
+	// What the job does, shown in the dashboard
+	Description *string `json:"description,omitempty"`
+	// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
+	// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
+	// then paused and kept with its runs, so it can be run again with run_job, or
+	// given a new time with update_job and then resume_job
+	Schedule *ResumeJobsResultScheduleTransport `json:"schedule"`
+	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
+	// command
+	Kind *string `json:"kind"`
+	// Prompt for kind=prompt. It runs unattended in a new session, so make it
+	// self-contained: say what to do, where, and where to write the result
+	Prompt *string `json:"prompt,omitempty"`
+	// Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)
+	Command *string `json:"command,omitempty"`
+	// Absolute path of the working directory
+	Workdir *string `json:"workdir"`
+	// kind=prompt: tools the run may use without asking, as for claude
+	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
+	// permission prompts in an unattended run, so a tool not listed here fails
+	AllowedTools []string `json:"allowed_tools,omitempty"`
+	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
+	// omit for the default
+	PermissionMode *string `json:"permission_mode,omitempty"`
+	// kind=prompt: claude --model; omit for the default
+	Model *string `json:"model,omitempty"`
+	// Groups the job is in, e.g. the server it calls: a run waits until it can
+	// take weight slots in each of them
+	Groups []string `json:"groups,omitempty"`
+	// Labels to find the job by, such as backup or a project; each 1 to 64
+	// characters of any script, without spaces or commas. They do not change how
+	// the job runs
+	Tags []string `json:"tags,omitempty"`
+	// How long a run may wait for the slots of its groups, such as 20m; past it,
+	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
+	// for no limit
+	MaxWait *string `json:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `json:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `json:"stop_grace,omitempty"`
+	// The schedule in words, such as 'weekdays at 9:00'
+	ScheduleText *string `json:"schedule_text"`
+	// The schedule as the job file writes it, when the file gives a string such as
+	// a cron expression rather than a type and its fields
+	ScheduleSource *string `json:"schedule_source,omitempty"`
+	// The next run times on schedule, up to 3; absent while paused
+	NextRuns []string `json:"next_runs,omitempty"`
+	// Stop the run after this many minutes
+	TimeoutMinutes *int `json:"timeout_minutes"`
+	// What to do with runs missed while the machine slept or the daemon was down:
+	// once runs once on recovery, skip skips them
+	CatchUp *string `json:"catch_up"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight *int `json:"weight"`
+	// Why its queued run waits, while one does
+	QueueReason *string `json:"queue_reason,omitempty"`
+	// When its queued run is skipped for waiting longer than max_wait
+	QueueDeadline *string `json:"queue_deadline,omitempty"`
+	// Whether the job runs on schedule; false while paused
+	Enabled *bool `json:"enabled"`
+	// Summary for the dashboard: running (now), queued (a run waits for slots of
+	// its groups), paused, failing (the last run did not succeed), ok (the last
+	// run succeeded), idle (never ran) or done (a job with a once schedule whose
+	// last run succeeded)
+	State *string `json:"state"`
+	// When the job runs next; absent while paused
+	NextRunAt *string `json:"next_run_at,omitempty"`
+	// The latest run; absent when the job never ran
+	LastRun *ResumeJobsResultRunTransport `json:"last_run,omitempty"`
+	// When the job was created
+	CreatedAt *string `json:"created_at"`
+	// When the definition of the job last changed
+	UpdatedAt *string `json:"updated_at"`
+	// Version of the definition of the job; it changes whenever the definition
+	// changes, also by an edit of its file. Give it to update to make sure the
+	// change is based on what was read
+	Version *string `json:"version"`
+	// Why the job file, as it is now, cannot be used; the job runs with its last
+	// good definition until the file is fixed
+	FileError *string `json:"file_error,omitempty"`
+}
+
+// ValidateResumeJobsResultJobTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.Schedule == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule", "body"))
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Workdir == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
+	}
+	if value.ScheduleText == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("schedule_text", "body"))
+	}
+	if value.TimeoutMinutes == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
+	}
+	if value.CatchUp == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("catch_up", "body"))
+	}
+	if value.Weight == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if value.Enabled == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
+	}
+	if value.State == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
+	}
+	if value.CreatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("created_at", "body"))
+	}
+	if value.UpdatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", "body"))
+	}
+	if value.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
+	}
+	if value.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if value.Schedule != nil {
+		if err2 := ValidateResumeJobsResultScheduleTransport(value.Schedule); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "prompt" || *value.Kind == "command") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"prompt", "command"}))
+		}
+	}
+	for _, e := range value.Groups {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	for _, e := range value.NextRuns {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
+	}
+	if value.CatchUp != nil {
+		if !(*value.CatchUp == "once" || *value.CatchUp == "skip") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *value.CatchUp, []any{"once", "skip"}))
+		}
+	}
+	if value.QueueDeadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
+	}
+	if value.State != nil {
+		if !(*value.State == "failing" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	if value.NextRunAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *value.NextRunAt, goa.FormatDateTime))
+	}
+	if value.LastRun != nil {
+		if err2 := ValidateResumeJobsResultRunTransport(value.LastRun); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.created_at", *value.CreatedAt, goa.FormatDateTime))
+	}
+	if value.UpdatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// ResumeJobsResultRunTransport stores JSON fields until they have been validated.
+type ResumeJobsResultRunTransport struct {
+	// Run ID
+	ID *int64 `json:"id"`
+	// What started the run: schedule, catchup (a run missed while the machine
+	// slept or the daemon was down) or manual
+	Trigger *string `json:"trigger"`
+	// queued (waiting for slots of its groups); pending (recorded, process not
+	// started yet); running; success; failed (non-zero exit or could not start);
+	// timeout; skipped (not started: the previous run was still running, or it was
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running; the state of the job comes from the run before)
+	Status *string `json:"status"`
+	// When the run was queued; absent for a run that started at once
+	QueuedAt *string `json:"queued_at,omitempty"`
+	// When the run started, or for a queued run when it was queued
+	StartedAt *string `json:"started_at"`
+	// When the run finished; absent while it is running
+	FinishedAt *string `json:"finished_at,omitempty"`
+	// How long the run took, or has taken so far, in seconds
+	DurationSec *int64 `json:"duration_sec"`
+	// Exit code of the process; absent when it did not run
+	ExitCode *int `json:"exit_code,omitempty"`
+	// Why the run failed or was skipped
+	Error *string `json:"error,omitempty"`
+}
+
+// ValidateResumeJobsResultRunTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeJobsResultRunTransport(value *ResumeJobsResultRunTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if value.Trigger == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
+	}
+	if value.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if value.StartedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("started_at", "body"))
+	}
+	if value.DurationSec == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
+	}
+	if value.Trigger != nil {
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual"}))
+		}
+	}
+	if value.Status != nil {
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		}
+	}
+	if value.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queued_at", *value.QueuedAt, goa.FormatDateTime))
+	}
+	if value.StartedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *value.StartedAt, goa.FormatDateTime))
+	}
+	if value.FinishedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// ResumeJobsResultScheduleTransport stores JSON fields until they have been validated.
+type ResumeJobsResultScheduleTransport struct {
+	// every: every interval; daily: every day at the times; weekdays: Monday to
+	// Friday at the times; weekly: on the days at the times; monthly: on the day
+	// of the month at the times; once: one time; cron: a cron expression, for what
+	// the others cannot say
+	Type *string `json:"type"`
+	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
+	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
+	// another runs that long after the previous run
+	Interval *string `json:"interval,omitempty"`
+	// daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and
+	// time as YYYY-MM-DDTHH:MM
+	At []string `json:"at,omitempty"`
+	// weekly: days of the week
+	Days []string `json:"days,omitempty"`
+	// monthly: day of the month; months without that day are skipped
+	Day *int `json:"day,omitempty"`
+	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
+	// such as @every 45m
+	Expr *string `json:"expr,omitempty"`
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
+	Timezone *string `json:"timezone,omitempty"`
+}
+
+// ValidateResumeJobsResultScheduleTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeJobsResultScheduleTransport(value *ResumeJobsResultScheduleTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if value.Type != nil {
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		}
+	}
+	for _, e := range value.Days {
+		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.days[*]", e, []any{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}))
+		}
+	}
+	if value.Day != nil {
+		if *value.Day < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 1, true))
+		}
+		if *value.Day > 31 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
+	}
+	return err
+}
+
+// ResumeJobsResultTransport stores JSON fields until they have been validated.
+type ResumeJobsResultTransport struct {
+	// The jobs that matched, by name
+	Jobs []*ResumeJobsResultBulkItemTransport `json:"jobs"`
+}
+
+// ValidateResumeJobsResultTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeJobsResultTransport(value *ResumeJobsResultTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	for _, e := range value.Jobs {
+		if e != nil {
+			if err2 := ValidateResumeJobsResultBulkItemTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
 // ResumePayloadTransport stores JSON fields until they have been validated.
 type ResumePayloadTransport struct {
 	// Job name
@@ -2399,8 +3278,9 @@ type ResumeResultRunTransport struct {
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
-	// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-	// or while it ran)
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running; the state of the job comes from the run before)
 	Status *string `json:"status"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
@@ -2442,8 +3322,8 @@ func ValidateResumeResultRunTransport(value *ResumeResultRunTransport) (err erro
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -2479,8 +3359,8 @@ type ResumeResultScheduleTransport struct {
 	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 	// such as @every 45m
 	Expr *string `json:"expr,omitempty"`
-	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-	// this machine
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
 }
 
@@ -2554,6 +3434,14 @@ type ResumeResultTransport struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `json:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `json:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `json:"stop_grace,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -2721,8 +3609,9 @@ type RunResultTransport struct {
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
-	// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-	// or while it ran)
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running; the state of the job comes from the run before)
 	Status *string `json:"status"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
@@ -2764,8 +3653,8 @@ func ValidateRunResultTransport(value *RunResultTransport) (err error) {
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -2978,8 +3867,8 @@ type UpdatePayloadScheduleTransport struct {
 	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 	// such as @every 45m
 	Expr *string `json:"expr,omitempty"`
-	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-	// this machine
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
 }
 
@@ -3063,6 +3952,14 @@ type UpdatePayloadTransport struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit; empty to clear
 	MaxWait *string `json:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `json:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default; empty for the default
+	StopGrace *string `json:"stop_grace,omitempty"`
 }
 
 // ValidateUpdatePayloadTransport checks decoded JSON before it becomes a service value.
@@ -3115,8 +4012,9 @@ type UpdateResultRunTransport struct {
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
-	// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-	// or while it ran)
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running; the state of the job comes from the run before)
 	Status *string `json:"status"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
@@ -3158,8 +4056,8 @@ func ValidateUpdateResultRunTransport(value *UpdateResultRunTransport) (err erro
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -3195,8 +4093,8 @@ type UpdateResultScheduleTransport struct {
 	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 	// such as @every 45m
 	Expr *string `json:"expr,omitempty"`
-	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-	// this machine
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
 }
 
@@ -3270,6 +4168,14 @@ type UpdateResultTransport struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `json:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `json:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `json:"stop_grace,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -3536,6 +4442,8 @@ func DecodeCreatePayload(data []byte) (out *jobs.JobSpec, err error) {
 			PermissionMode: body.PermissionMode,
 			Model:          body.Model,
 			MaxWait:        body.MaxWait,
+			Interruptible:  body.Interruptible,
+			StopGrace:      body.StopGrace,
 		}
 		if body.TimeoutMinutes != nil {
 			out.TimeoutMinutes = int(*body.TimeoutMinutes)
@@ -3598,6 +4506,8 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
 			MaxWait:        in.MaxWait,
+			Interruptible:  in.Interruptible,
+			StopGrace:      in.StopGrace,
 			ScheduleText:   &in.ScheduleText,
 			ScheduleSource: in.ScheduleSource,
 			TimeoutMinutes: &in.TimeoutMinutes,
@@ -4003,6 +4913,85 @@ func EncodeLogResult(in *jobs.RunLog) ([]byte, error) {
 	return data, nil
 }
 
+// DecodePauseJobsPayload checks JSON field names from the Goa design and returns a service value.
+func DecodePauseJobsPayload(data []byte) (out *jobs.PauseJobsPayload, err error) {
+	var body *PauseJobsPayloadTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode PauseJobsPayload JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode PauseJobsPayload JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode PauseJobsPayload JSON after first value: %w", err)
+	}
+	if err := ValidatePauseJobsPayloadTransport(body); err != nil {
+		return out, fmt.Errorf("validate PauseJobsPayload JSON: %w", err)
+	}
+	{
+		out = &jobs.PauseJobsPayload{
+			Group: body.Group,
+		}
+		if body.StopRunning != nil {
+			out.StopRunning = *body.StopRunning
+		}
+		if body.All != nil {
+			out.All = *body.All
+		}
+		if body.StopRunning == nil {
+			out.StopRunning = false
+		}
+		if body.Names != nil {
+			out.Names = make([]string, len(body.Names))
+			for i, val := range body.Names {
+				out.Names[i] = val
+			}
+		}
+		if body.Tag != nil {
+			out.Tag = make([]string, len(body.Tag))
+			for i, val := range body.Tag {
+				out.Tag[i] = val
+			}
+		}
+		if body.State != nil {
+			out.State = make([]string, len(body.State))
+			for i, val := range body.State {
+				out.State[i] = val
+			}
+		}
+		if body.All == nil {
+			out.All = false
+		}
+	}
+	return out, nil
+}
+
+// EncodePauseJobsResult turns a service value into JSON using the field names in the Goa design.
+func EncodePauseJobsResult(in *jobs.BulkResult) ([]byte, error) {
+	var body *PauseJobsResultTransport
+	{
+		body = &PauseJobsResultTransport{}
+		body.Jobs = make([]*PauseJobsResultBulkItemTransport, len(in.Jobs))
+		for i, val := range in.Jobs {
+			if val == nil {
+				body.Jobs[i] = nil
+				continue
+			}
+			body.Jobs[i] = encodeBulkItemToPauseJobsResultBulkItemTransport(val)
+		}
+	}
+	if err := ValidatePauseJobsResultTransport(body); err != nil {
+		return nil, fmt.Errorf("validate PauseJobsResult JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode PauseJobsResult JSON: %w", err)
+	}
+	return data, nil
+}
+
 // DecodePausePayload checks JSON field names from the Goa design and returns a service value.
 func DecodePausePayload(data []byte) (out *jobs.PausePayload, err error) {
 	var body *PausePayloadTransport
@@ -4024,6 +5013,12 @@ func DecodePausePayload(data []byte) (out *jobs.PausePayload, err error) {
 		out = &jobs.PausePayload{
 			Name: *body.Name,
 		}
+		if body.StopRunning != nil {
+			out.StopRunning = *body.StopRunning
+		}
+		if body.StopRunning == nil {
+			out.StopRunning = false
+		}
 	}
 	return out, nil
 }
@@ -4042,6 +5037,8 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
 			MaxWait:        in.MaxWait,
+			Interruptible:  in.Interruptible,
+			StopGrace:      in.StopGrace,
 			ScheduleText:   &in.ScheduleText,
 			ScheduleSource: in.ScheduleSource,
 			TimeoutMinutes: &in.TimeoutMinutes,
@@ -4096,6 +5093,79 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 	return data, nil
 }
 
+// DecodeResumeJobsPayload checks JSON field names from the Goa design and returns a service value.
+func DecodeResumeJobsPayload(data []byte) (out *jobs.JobSelector, err error) {
+	var body *ResumeJobsPayloadTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode ResumeJobsPayload JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode ResumeJobsPayload JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode ResumeJobsPayload JSON after first value: %w", err)
+	}
+	if err := ValidateResumeJobsPayloadTransport(body); err != nil {
+		return out, fmt.Errorf("validate ResumeJobsPayload JSON: %w", err)
+	}
+	{
+		out = &jobs.JobSelector{
+			Group: body.Group,
+		}
+		if body.All != nil {
+			out.All = *body.All
+		}
+		if body.Names != nil {
+			out.Names = make([]string, len(body.Names))
+			for i, val := range body.Names {
+				out.Names[i] = val
+			}
+		}
+		if body.Tag != nil {
+			out.Tag = make([]string, len(body.Tag))
+			for i, val := range body.Tag {
+				out.Tag[i] = val
+			}
+		}
+		if body.State != nil {
+			out.State = make([]string, len(body.State))
+			for i, val := range body.State {
+				out.State[i] = val
+			}
+		}
+		if body.All == nil {
+			out.All = false
+		}
+	}
+	return out, nil
+}
+
+// EncodeResumeJobsResult turns a service value into JSON using the field names in the Goa design.
+func EncodeResumeJobsResult(in *jobs.BulkResult) ([]byte, error) {
+	var body *ResumeJobsResultTransport
+	{
+		body = &ResumeJobsResultTransport{}
+		body.Jobs = make([]*ResumeJobsResultBulkItemTransport, len(in.Jobs))
+		for i, val := range in.Jobs {
+			if val == nil {
+				body.Jobs[i] = nil
+				continue
+			}
+			body.Jobs[i] = encodeBulkItemToResumeJobsResultBulkItemTransport(val)
+		}
+	}
+	if err := ValidateResumeJobsResultTransport(body); err != nil {
+		return nil, fmt.Errorf("validate ResumeJobsResult JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode ResumeJobsResult JSON: %w", err)
+	}
+	return data, nil
+}
+
 // DecodeResumePayload checks JSON field names from the Goa design and returns a service value.
 func DecodeResumePayload(data []byte) (out *jobs.ResumePayload, err error) {
 	var body *ResumePayloadTransport
@@ -4135,6 +5205,8 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
 			MaxWait:        in.MaxWait,
+			Interruptible:  in.Interruptible,
+			StopGrace:      in.StopGrace,
 			ScheduleText:   &in.ScheduleText,
 			ScheduleSource: in.ScheduleSource,
 			TimeoutMinutes: &in.TimeoutMinutes,
@@ -4347,6 +5419,8 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 			Model:          body.Model,
 			CatchUp:        body.CatchUp,
 			MaxWait:        body.MaxWait,
+			Interruptible:  body.Interruptible,
+			StopGrace:      body.StopGrace,
 		}
 		if body.TimeoutMinutes != nil {
 			timeoutMinutes := int(*body.TimeoutMinutes)
@@ -4395,6 +5469,8 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
 			MaxWait:        in.MaxWait,
+			Interruptible:  in.Interruptible,
+			StopGrace:      in.StopGrace,
 			ScheduleText:   &in.ScheduleText,
 			ScheduleSource: in.ScheduleSource,
 			TimeoutMinutes: &in.TimeoutMinutes,
@@ -4503,6 +5579,30 @@ func decodeUpdatePayloadScheduleTransportToSchedule(v *UpdatePayloadScheduleTran
 	return res
 }
 
+func encodeBulkItemToPauseJobsResultBulkItemTransport(v *jobs.BulkItem) *PauseJobsResultBulkItemTransport {
+	res := &PauseJobsResultBulkItemTransport{
+		Name:   &v.Name,
+		Result: &v.Result,
+		Run:    v.Run,
+		Error:  v.Error,
+	}
+	res.Job = encodeJobToPauseJobsResultJobTransport(v.Job)
+
+	return res
+}
+
+func encodeBulkItemToResumeJobsResultBulkItemTransport(v *jobs.BulkItem) *ResumeJobsResultBulkItemTransport {
+	res := &ResumeJobsResultBulkItemTransport{
+		Name:   &v.Name,
+		Result: &v.Result,
+		Run:    v.Run,
+		Error:  v.Error,
+	}
+	res.Job = encodeJobToResumeJobsResultJobTransport(v.Job)
+
+	return res
+}
+
 func encodeFileErrorToListResultFileErrorTransport(v *jobs.FileError) *ListResultFileErrorTransport {
 	res := &ListResultFileErrorTransport{
 		Name:  &v.Name,
@@ -4552,6 +5652,8 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
 		MaxWait:        v.MaxWait,
+		Interruptible:  v.Interruptible,
+		StopGrace:      v.StopGrace,
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: &v.TimeoutMinutes,
@@ -4610,6 +5712,8 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
 		MaxWait:        v.MaxWait,
+		Interruptible:  v.Interruptible,
+		StopGrace:      v.StopGrace,
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: &v.TimeoutMinutes,
@@ -4652,6 +5756,126 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 	}
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToListResultRunTransport(v.LastRun)
+	}
+
+	return res
+}
+
+func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTransport {
+	res := &PauseJobsResultJobTransport{
+		Name:           &v.Name,
+		Description:    v.Description,
+		Kind:           &v.Kind,
+		Prompt:         v.Prompt,
+		Command:        v.Command,
+		Workdir:        &v.Workdir,
+		PermissionMode: v.PermissionMode,
+		Model:          v.Model,
+		MaxWait:        v.MaxWait,
+		Interruptible:  v.Interruptible,
+		StopGrace:      v.StopGrace,
+		ScheduleText:   &v.ScheduleText,
+		ScheduleSource: v.ScheduleSource,
+		TimeoutMinutes: &v.TimeoutMinutes,
+		CatchUp:        &v.CatchUp,
+		Weight:         &v.Weight,
+		QueueReason:    v.QueueReason,
+		QueueDeadline:  v.QueueDeadline,
+		Enabled:        &v.Enabled,
+		State:          &v.State,
+		NextRunAt:      v.NextRunAt,
+		CreatedAt:      &v.CreatedAt,
+		UpdatedAt:      &v.UpdatedAt,
+		Version:        &v.Version,
+		FileError:      v.FileError,
+	}
+	res.Schedule = encodeScheduleToPauseJobsResultScheduleTransport(v.Schedule)
+	if v.AllowedTools != nil {
+		res.AllowedTools = make([]string, len(v.AllowedTools))
+		for i, val := range v.AllowedTools {
+			res.AllowedTools[i] = val
+		}
+	}
+	if v.Groups != nil {
+		res.Groups = make([]string, len(v.Groups))
+		for i, val := range v.Groups {
+			res.Groups[i] = val
+		}
+	}
+	if v.Tags != nil {
+		res.Tags = make([]string, len(v.Tags))
+		for i, val := range v.Tags {
+			res.Tags[i] = val
+		}
+	}
+	if v.NextRuns != nil {
+		res.NextRuns = make([]string, len(v.NextRuns))
+		for i, val := range v.NextRuns {
+			res.NextRuns[i] = val
+		}
+	}
+	if v.LastRun != nil {
+		res.LastRun = encodeRunToPauseJobsResultRunTransport(v.LastRun)
+	}
+
+	return res
+}
+
+func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTransport {
+	res := &ResumeJobsResultJobTransport{
+		Name:           &v.Name,
+		Description:    v.Description,
+		Kind:           &v.Kind,
+		Prompt:         v.Prompt,
+		Command:        v.Command,
+		Workdir:        &v.Workdir,
+		PermissionMode: v.PermissionMode,
+		Model:          v.Model,
+		MaxWait:        v.MaxWait,
+		Interruptible:  v.Interruptible,
+		StopGrace:      v.StopGrace,
+		ScheduleText:   &v.ScheduleText,
+		ScheduleSource: v.ScheduleSource,
+		TimeoutMinutes: &v.TimeoutMinutes,
+		CatchUp:        &v.CatchUp,
+		Weight:         &v.Weight,
+		QueueReason:    v.QueueReason,
+		QueueDeadline:  v.QueueDeadline,
+		Enabled:        &v.Enabled,
+		State:          &v.State,
+		NextRunAt:      v.NextRunAt,
+		CreatedAt:      &v.CreatedAt,
+		UpdatedAt:      &v.UpdatedAt,
+		Version:        &v.Version,
+		FileError:      v.FileError,
+	}
+	res.Schedule = encodeScheduleToResumeJobsResultScheduleTransport(v.Schedule)
+	if v.AllowedTools != nil {
+		res.AllowedTools = make([]string, len(v.AllowedTools))
+		for i, val := range v.AllowedTools {
+			res.AllowedTools[i] = val
+		}
+	}
+	if v.Groups != nil {
+		res.Groups = make([]string, len(v.Groups))
+		for i, val := range v.Groups {
+			res.Groups[i] = val
+		}
+	}
+	if v.Tags != nil {
+		res.Tags = make([]string, len(v.Tags))
+		for i, val := range v.Tags {
+			res.Tags[i] = val
+		}
+	}
+	if v.NextRuns != nil {
+		res.NextRuns = make([]string, len(v.NextRuns))
+		for i, val := range v.NextRuns {
+			res.NextRuns[i] = val
+		}
+	}
+	if v.LastRun != nil {
+		res.LastRun = encodeRunToResumeJobsResultRunTransport(v.LastRun)
 	}
 
 	return res
@@ -4737,8 +5961,40 @@ func encodeRunToLogResultRunTransport(v *jobs.Run) *LogResultRunTransport {
 	return res
 }
 
+func encodeRunToPauseJobsResultRunTransport(v *jobs.Run) *PauseJobsResultRunTransport {
+	res := &PauseJobsResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
 func encodeRunToPauseResultRunTransport(v *jobs.Run) *PauseResultRunTransport {
 	res := &PauseResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeRunToResumeJobsResultRunTransport(v *jobs.Run) *ResumeJobsResultRunTransport {
+	res := &ResumeJobsResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
@@ -4857,8 +6113,56 @@ func encodeScheduleToListResultScheduleTransport(v *jobs.Schedule) *ListResultSc
 	return res
 }
 
+func encodeScheduleToPauseJobsResultScheduleTransport(v *jobs.Schedule) *PauseJobsResultScheduleTransport {
+	res := &PauseJobsResultScheduleTransport{
+		Type:     &v.Type,
+		Interval: v.Interval,
+		Day:      v.Day,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
+	}
+
+	return res
+}
+
 func encodeScheduleToPauseResultScheduleTransport(v *jobs.Schedule) *PauseResultScheduleTransport {
 	res := &PauseResultScheduleTransport{
+		Type:     &v.Type,
+		Interval: v.Interval,
+		Day:      v.Day,
+		Expr:     v.Expr,
+		Timezone: v.Timezone,
+	}
+	if v.At != nil {
+		res.At = make([]string, len(v.At))
+		for i, val := range v.At {
+			res.At[i] = val
+		}
+	}
+	if v.Days != nil {
+		res.Days = make([]string, len(v.Days))
+		for i, val := range v.Days {
+			res.Days[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeScheduleToResumeJobsResultScheduleTransport(v *jobs.Schedule) *ResumeJobsResultScheduleTransport {
+	res := &ResumeJobsResultScheduleTransport{
 		Type:     &v.Type,
 		Interval: v.Interval,
 		Day:      v.Day,

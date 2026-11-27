@@ -21,7 +21,8 @@ import (
 //	5: groups.min_gap_sec, cooldown_sec, queue and starve_after_sec, and
 //	   jobs.max_wait_sec.
 //	6: settings, such as the time zone the next runs were computed in.
-const schemaVersion = 6
+//	7: jobs.interruptible and stop_grace_sec.
+const schemaVersion = 7
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -72,6 +73,8 @@ CREATE TABLE IF NOT EXISTS jobs (
 	tags            TEXT NOT NULL DEFAULT '[]',
 	weight          INTEGER NOT NULL DEFAULT 1,
 	max_wait_sec    INTEGER NOT NULL DEFAULT 0,
+	interruptible   INTEGER NOT NULL DEFAULT 0,
+	stop_grace_sec  INTEGER NOT NULL DEFAULT 0,
 	file_path       TEXT NOT NULL,
 	file_hash       TEXT NOT NULL,
 	file_size       INTEGER NOT NULL,
@@ -150,6 +153,8 @@ var upgrades = map[int]string{
 			key   TEXT PRIMARY KEY,
 			value TEXT NOT NULL
 		);`,
+	6: `ALTER TABLE jobs ADD COLUMN interruptible INTEGER NOT NULL DEFAULT 0;
+		ALTER TABLE jobs ADD COLUMN stop_grace_sec INTEGER NOT NULL DEFAULT 0;`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -237,7 +242,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, '',
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

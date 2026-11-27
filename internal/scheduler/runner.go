@@ -60,8 +60,8 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started 
 	cmd.Stdout = f
 	cmd.Stderr = f
 	cmd.Env = append(os.Environ(), "ACRON_JOB="+j.Name, "ACRON_RUN_ID="+strconv.FormatInt(run.ID, 10))
-	setProcessGroup(cmd)
-	cmd.WaitDelay = 10 * time.Second
+	setProcessGroup(cmd, j.Grace())
+	cmd.WaitDelay = j.Grace() + 5*time.Second // in case the group outlives its SIGKILL
 
 	if started != nil {
 		if err := started(); err != nil {
@@ -81,7 +81,14 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started 
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		finish(store.StatusTimeout, codePtr, fmt.Sprintf("timed out after %s", timeout))
 	case ctx.Err() != nil:
-		finish(store.StatusAborted, codePtr, "canceled")
+		// Why it was stopped: canceled or stopped by a pause, on purpose, or
+		// the daemon stopped.
+		why := context.Cause(ctx)
+		status := store.StatusAborted
+		if errors.Is(why, ErrCanceled) || errors.Is(why, ErrStoppedByPause) {
+			status = store.StatusStopped
+		}
+		finish(status, codePtr, why.Error())
 	case err != nil:
 		finish(store.StatusFailed, codePtr, err.Error())
 	default:

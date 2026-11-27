@@ -13,8 +13,8 @@ var Run = Type("Run", func() {
 	RequiredAttribute("trigger", String, "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual", func() {
 		Enum("schedule", "catchup", "manual")
 	})
-	RequiredAttribute("status", String, "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)", func() {
-		Enum("queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted")
+	RequiredAttribute("status", String, "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)", func() {
+		Enum("queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped")
 	})
 	Attribute("queued_at", String, "When the run was queued; absent for a run that started at once", timeDSL)
 	RequiredAttribute("started_at", String, "When the run started, or for a queued run when it was queued", timeDSL)
@@ -79,6 +79,8 @@ var JobTrait = func() {
 	Attribute("groups", ArrayOf(String, groupNameDSL), groupsDesc)
 	Attribute("tags", ArrayOf(String), tagsDesc, func() { Example([]string{"backup", "example"}) })
 	Attribute("max_wait", String, maxWaitDesc, func() { Example("20m") })
+	Attribute("interruptible", Boolean, interruptibleDesc)
+	Attribute("stop_grace", String, stopGraceDesc, func() { Example("30s") })
 }
 
 // Job is a job as shown to clients.
@@ -124,6 +126,33 @@ var JobSpec = Type("JobSpec", func() {
 		Default(1)
 	})
 	Attribute("paused", Boolean, "Create the job paused", func() { Default(false) })
+})
+
+// JobSelector picks jobs for an operation on many: those that match all the
+// conditions given.
+var JobSelector = Type("JobSelector", func() {
+	Attribute("names", ArrayOf(String, jobNameDSL), "Only the jobs of these names")
+	Attribute("tag", ArrayOf(String), "Only the jobs that have all these tags")
+	Attribute("group", String, "Only the jobs in this group", groupNameDSL)
+	Attribute("state", ArrayOf(String, stateDSL), "Only the jobs in these states")
+	Attribute("all", Boolean, "All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake", func() { Default(false) })
+})
+
+// BulkResult tells what an operation on many jobs did to each.
+var BulkResult = Type("BulkResult", func() {
+	RequiredAttribute("jobs", ArrayOf(BulkItem), "The jobs that matched, by name")
+})
+
+var BulkItem = Type("BulkItem", func() {
+	RequiredAttribute("name", String, "Job name")
+	RequiredAttribute("result", String, "paused or resumed: done; unchanged: it was so already; failed: see error", func() {
+		Enum("paused", "resumed", "unchanged", "failed")
+	})
+	Attribute("run", String, "After a pause, its run that was running: stopped (stop_running, and the job is interruptible) or running (it goes on)", func() {
+		Enum("stopped", "running")
+	})
+	Attribute("error", String, "Why it failed")
+	RequiredAttribute("job", Job, "The job after the operation")
 })
 
 var JobList = Type("JobList", func() {
@@ -211,6 +240,7 @@ var Status = Type("Status", func() {
 const mcpInstructions = `acron is the user's persistent job scheduler. Jobs run shell commands or claude prompts (claude -p) on a schedule from a daemon on this machine; they keep running after this session ends and do not expire.
 When the user asks for a recurring or scheduled task, create it with create_job instead of the scheduling built into the client (such as CronCreate or /loop), which is lost when the session ends, unless the user asks for something that lasts only for this session.
 Jobs that use the same resource, such as one server, can be put in a group (create_group, then groups on the jobs): runs of the group take at most max_concurrent slots at a time, and the others wait in a queue.
+To pause or resume many jobs at once, such as all the jobs with a tag, use pause_jobs and resume_jobs with the filters of list_jobs.
 For a task to do once at a later time ("check this tomorrow at 10"), create a job with a schedule of type once; it stays with its runs after it ran.
 A prompt job runs unattended in a new session: write a self-contained prompt, list the tools it needs in allowed_tools, and say where it should leave its result. Before creating a job, check list_jobs for one that already does the same. After creating a job or changing its schedule, tell the user the schedule_text and next_runs of the result, so that they can check the times.
 Each job is also kept as a YAML file in ~/.acron/jobs, which the user may edit; change jobs with these tools, not by writing those files, so that the user approves each change.`
@@ -334,6 +364,8 @@ var _ = Service("jobs", func() {
 			Attribute("weight", Int, weightDesc, func() { Minimum(1) })
 			Attribute("tags", ArrayOf(String), tagsDesc+". Replaces the list; an empty list clears it")
 			Attribute("max_wait", String, maxWaitDesc+"; empty to clear")
+			Attribute("interruptible", Boolean, interruptibleDesc)
+			Attribute("stop_grace", String, stopGraceDesc+"; empty for the default")
 		})
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")
@@ -368,15 +400,19 @@ var _ = Service("jobs", func() {
 	})
 
 	Method("pause", func() {
-		Description("Stop running a job on schedule. A running run goes on.")
-		Payload(nameDSL)
+		Description("Stop running a job on schedule. A running run goes on, unless stop_running is given and the job is interruptible.")
+		Payload(func() {
+			nameDSL()
+			Attribute("stop_running", Boolean, stopRunningDesc, func() { Default(false) })
+		})
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")
 		HTTP(func() {
 			POST("/api/jobs/{name}/pause")
+			Param("stop_running")
 			Response("not_found", StatusNotFound)
 		})
-		Tool("pause_job", "Stop running a job on schedule, keeping its definition and history; resume_job starts it again", func() {
+		Tool("pause_job", "Stop running a job on schedule, keeping its definition and history; resume_job starts it again. A running run goes on, unless stop_running is given and the job is interruptible", func() {
 			DestructiveHint(false)
 			IdempotentHint(true)
 			OpenWorldHint(false)
@@ -395,6 +431,41 @@ var _ = Service("jobs", func() {
 			Response("bad_request", StatusBadRequest)
 		})
 		Tool("resume_job", "Run a paused job on schedule again, from its next scheduled time; runs missed while it was paused are not made up. A job with a once schedule whose time has passed needs a new time from update_job first", func() {
+			DestructiveHint(false)
+			IdempotentHint(true)
+			OpenWorldHint(true)
+		})
+	})
+
+	Method("pause_jobs", func() {
+		Description("Pause the jobs that match all the conditions given (names, tag, group, state), or all jobs with all. A running run goes on, unless stop_running is given and its job is interruptible.")
+		Payload(func() {
+			Extend(JobSelector)
+			Attribute("stop_running", Boolean, stopRunningDesc, func() { Default(false) })
+		})
+		Result(BulkResult)
+		Error("bad_request", ErrorResult, "No condition was given, and all was not either")
+		HTTP(func() {
+			POST("/api/jobs/pause")
+			Response("bad_request", StatusBadRequest)
+		})
+		Tool("pause_jobs", "Pause at once the jobs that match the conditions, such as all the jobs with a tag or in a group (see list_jobs for the filters); the result tells what happened to each. Give all to pause every job", func() {
+			DestructiveHint(false)
+			IdempotentHint(true)
+			OpenWorldHint(false)
+		})
+	})
+
+	Method("resume_jobs", func() {
+		Description("Resume the jobs that match all the conditions given (names, tag, group, state), or all jobs with all. A job with a once schedule whose time has passed is left paused.")
+		Payload(JobSelector)
+		Result(BulkResult)
+		Error("bad_request", ErrorResult, "No condition was given, and all was not either")
+		HTTP(func() {
+			POST("/api/jobs/resume")
+			Response("bad_request", StatusBadRequest)
+		})
+		Tool("resume_jobs", "Resume at once the paused jobs that match the conditions, such as all the jobs with a tag or in a group (see list_jobs for the filters); the result tells what happened to each. Give all to resume every job", func() {
 			DestructiveHint(false)
 			IdempotentHint(true)
 			OpenWorldHint(true)

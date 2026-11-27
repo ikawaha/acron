@@ -26,6 +26,8 @@ type Server struct {
 	Delete          http.Handler
 	Pause           http.Handler
 	Resume          http.Handler
+	PauseJobs       http.Handler
+	ResumeJobs      http.Handler
 	Run             http.Handler
 	Cancel          http.Handler
 	Log             http.Handler
@@ -72,6 +74,8 @@ func New(
 			{"Delete", "DELETE", "/api/jobs/{name}"},
 			{"Pause", "POST", "/api/jobs/{name}/pause"},
 			{"Resume", "POST", "/api/jobs/{name}/resume"},
+			{"PauseJobs", "POST", "/api/jobs/pause"},
+			{"ResumeJobs", "POST", "/api/jobs/resume"},
 			{"Run", "POST", "/api/jobs/{name}/run"},
 			{"Cancel", "POST", "/api/jobs/{name}/cancel"},
 			{"Log", "GET", "/api/jobs/{name}/log"},
@@ -90,6 +94,8 @@ func New(
 		Delete:          NewDeleteHandler(e.Delete, mux, decoder, encoder, errhandler, formatter),
 		Pause:           NewPauseHandler(e.Pause, mux, decoder, encoder, errhandler, formatter),
 		Resume:          NewResumeHandler(e.Resume, mux, decoder, encoder, errhandler, formatter),
+		PauseJobs:       NewPauseJobsHandler(e.PauseJobs, mux, decoder, encoder, errhandler, formatter),
+		ResumeJobs:      NewResumeJobsHandler(e.ResumeJobs, mux, decoder, encoder, errhandler, formatter),
 		Run:             NewRunHandler(e.Run, mux, decoder, encoder, errhandler, formatter),
 		Cancel:          NewCancelHandler(e.Cancel, mux, decoder, encoder, errhandler, formatter),
 		Log:             NewLogHandler(e.Log, mux, decoder, encoder, errhandler, formatter),
@@ -115,6 +121,8 @@ func (s *Server) Use(m func(http.Handler) http.Handler) {
 	s.Delete = m(s.Delete)
 	s.Pause = m(s.Pause)
 	s.Resume = m(s.Resume)
+	s.PauseJobs = m(s.PauseJobs)
+	s.ResumeJobs = m(s.ResumeJobs)
 	s.Run = m(s.Run)
 	s.Cancel = m(s.Cancel)
 	s.Log = m(s.Log)
@@ -139,6 +147,8 @@ func Mount(mux goahttp.Muxer, h *Server) {
 	MountDeleteHandler(mux, h.Delete)
 	MountPauseHandler(mux, h.Pause)
 	MountResumeHandler(mux, h.Resume)
+	MountPauseJobsHandler(mux, h.PauseJobs)
+	MountResumeJobsHandler(mux, h.ResumeJobs)
 	MountRunHandler(mux, h.Run)
 	MountCancelHandler(mux, h.Cancel)
 	MountLogHandler(mux, h.Log)
@@ -504,6 +514,112 @@ func NewResumeHandler(
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
 		ctx = context.WithValue(ctx, goa.MethodKey, "resume")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountPauseJobsHandler configures the mux to serve the "jobs" service
+// "pause_jobs" endpoint.
+func MountPauseJobsHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("POST", "/api/jobs/pause", f)
+}
+
+// NewPauseJobsHandler creates a HTTP handler which loads the HTTP request and
+// calls the "jobs" service "pause_jobs" endpoint.
+func NewPauseJobsHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodePauseJobsRequest(mux, decoder)
+		encodeResponse = EncodePauseJobsResponse(encoder)
+		encodeError    = EncodePauseJobsError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "pause_jobs")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountResumeJobsHandler configures the mux to serve the "jobs" service
+// "resume_jobs" endpoint.
+func MountResumeJobsHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("POST", "/api/jobs/resume", f)
+}
+
+// NewResumeJobsHandler creates a HTTP handler which loads the HTTP request and
+// calls the "jobs" service "resume_jobs" endpoint.
+func NewResumeJobsHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeResumeJobsRequest(mux, decoder)
+		encodeResponse = EncodeResumeJobsResponse(encoder)
+		encodeError    = EncodeResumeJobsError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "resume_jobs")
 		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 		payload, err := decodeRequest(r)
 		if err != nil {

@@ -474,17 +474,28 @@ func DecodePauseRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.D
 	return func(r *http.Request) (*jobs.PausePayload, error) {
 		var payload *jobs.PausePayload
 		var (
-			name string
-			err  error
+			name        string
+			stopRunning bool
+			err         error
 
 			params = mux.Vars(r)
 		)
 		name = params["name"]
 		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		{
+			stopRunningRaw := r.URL.Query().Get("stop_running")
+			if stopRunningRaw != "" {
+				v, err2 := strconv.ParseBool(stopRunningRaw)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("stop_running", stopRunningRaw, "boolean"))
+				}
+				stopRunning = v
+			}
+		}
 		if err != nil {
 			return payload, err
 		}
-		payload = NewPausePayload(name)
+		payload = NewPausePayload(name, stopRunning)
 
 		return payload, nil
 	}
@@ -585,6 +596,148 @@ func EncodeResumeError(encoder func(context.Context, http.ResponseWriter) goahtt
 				body = formatter(ctx, res)
 			} else {
 				body = NewResumeBadRequestResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusBadRequest)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
+// EncodePauseJobsResponse returns an encoder for responses returned by the
+// jobs pause_jobs endpoint.
+func EncodePauseJobsResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.BulkResult)
+		enc := encoder(ctx, w)
+		body := NewPauseJobsResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// DecodePauseJobsRequest returns a decoder for requests sent to the jobs
+// pause_jobs endpoint.
+func DecodePauseJobsRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.PauseJobsPayload, error) {
+	return func(r *http.Request) (*jobs.PauseJobsPayload, error) {
+		var payload *jobs.PauseJobsPayload
+		var (
+			body PauseJobsRequestBody
+			err  error
+		)
+		err = decoder(r).Decode(&body)
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return payload, goa.MissingPayloadError()
+			}
+			var gerr *goa.ServiceError
+			if errors.As(err, &gerr) {
+				return payload, gerr
+			}
+			return payload, goa.DecodePayloadError(err.Error())
+		}
+		err = ValidatePauseJobsRequestBody(&body)
+		if err != nil {
+			return payload, err
+		}
+		payload = NewPauseJobsPayload(&body)
+
+		return payload, nil
+	}
+}
+
+// EncodePauseJobsError returns an encoder for errors returned by the
+// pause_jobs jobs endpoint.
+func EncodePauseJobsError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "bad_request":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewPauseJobsBadRequestResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusBadRequest)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
+// EncodeResumeJobsResponse returns an encoder for responses returned by the
+// jobs resume_jobs endpoint.
+func EncodeResumeJobsResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.BulkResult)
+		enc := encoder(ctx, w)
+		body := NewResumeJobsResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeResumeJobsRequest returns a decoder for requests sent to the jobs
+// resume_jobs endpoint.
+func DecodeResumeJobsRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.JobSelector, error) {
+	return func(r *http.Request) (*jobs.JobSelector, error) {
+		var payload *jobs.JobSelector
+		var (
+			body ResumeJobsRequestBody
+			err  error
+		)
+		err = decoder(r).Decode(&body)
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return payload, goa.MissingPayloadError()
+			}
+			var gerr *goa.ServiceError
+			if errors.As(err, &gerr) {
+				return payload, gerr
+			}
+			return payload, goa.DecodePayloadError(err.Error())
+		}
+		err = ValidateResumeJobsRequestBody(&body)
+		if err != nil {
+			return payload, err
+		}
+		payload = NewResumeJobsJobSelector(&body)
+
+		return payload, nil
+	}
+}
+
+// EncodeResumeJobsError returns an encoder for errors returned by the
+// resume_jobs jobs endpoint.
+func EncodeResumeJobsError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "bad_request":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewResumeJobsBadRequestResponseBody(res)
 			}
 			w.Header().Set("goa-error", res.GoaErrorName())
 			w.WriteHeader(http.StatusBadRequest)
@@ -1285,6 +1438,8 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
 		MaxWait:        v.MaxWait,
+		Interruptible:  v.Interruptible,
+		StopGrace:      v.StopGrace,
 		ScheduleText:   v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: v.TimeoutMinutes,
@@ -1439,6 +1594,22 @@ func unmarshalScheduleRequestBodyToJobsSchedule(v *ScheduleRequestBody) *jobs.Sc
 		for i, val := range v.Days {
 			res.Days[i] = val
 		}
+	}
+
+	return res
+}
+
+// marshalJobsBulkItemToBulkItemResponseBody builds a value of type
+// *BulkItemResponseBody from a value of type *jobs.BulkItem.
+func marshalJobsBulkItemToBulkItemResponseBody(v *jobs.BulkItem) *BulkItemResponseBody {
+	res := &BulkItemResponseBody{
+		Name:   v.Name,
+		Result: v.Result,
+		Run:    v.Run,
+		Error:  v.Error,
+	}
+	if v.Job != nil {
+		res.Job = marshalJobsJobToJobResponseBody(v.Job)
 	}
 
 	return res

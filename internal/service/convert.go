@@ -22,7 +22,9 @@ const (
 
 // toJob describes a job with its latest run and the error of its file, if
 // ferrs (by job name) has one.
-func (s *Service) toJob(j *store.Job, last *store.Run, ferrs map[string]store.FileError) *genjobs.Job {
+// toJob shows a job with its latest run, last, and the latest run that tells
+// how it does (not stopped from outside), result, from which its state comes.
+func (s *Service) toJob(j *store.Job, last, result *store.Run, ferrs map[string]store.FileError) *genjobs.Job {
 	res := &genjobs.Job{
 		Name:           j.Name,
 		Description:    optional(j.Description),
@@ -42,7 +44,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, ferrs map[string]store.Fi
 		Tags:           j.Tags,
 		Weight:         max(j.Weight, 1),
 		Enabled:        j.Enabled,
-		State:          s.state(j, last),
+		State:          s.state(j, result),
 		CreatedAt:      formatTime(j.CreatedAt),
 		UpdatedAt:      formatTime(j.UpdatedAt),
 		Version:        j.FileHash,
@@ -72,6 +74,9 @@ func (s *Service) toJob(j *store.Job, last *store.Run, ferrs map[string]store.Fi
 		v := catalog.FormatDuration(j.MaxWait)
 		res.MaxWait = &v
 	}
+	res.Interruptible = &j.Interruptible
+	grace := catalog.FormatDuration(j.Grace())
+	res.StopGrace = &grace
 	if last != nil {
 		res.LastRun = s.toRun(last)
 	}
@@ -81,6 +86,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, ferrs map[string]store.Fi
 	return res
 }
 
+// state sums up a job from its latest run that tells how it does, last.
 func (s *Service) state(j *store.Job, last *store.Run) string {
 	switch {
 	case s.sched.IsRunning(j.ID):
