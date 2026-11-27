@@ -119,11 +119,7 @@ func (r *Runner) command(ctx context.Context, j *store.Job) (*exec.Cmd, error) {
 	var cmd *exec.Cmd
 	switch j.Kind {
 	case store.KindCommand:
-		if runtime.GOOS == "windows" {
-			cmd = exec.CommandContext(ctx, "cmd", "/C", j.Command)
-		} else {
-			cmd = exec.CommandContext(ctx, "/bin/sh", "-c", j.Command)
-		}
+		cmd = shell(ctx, j.Command)
 	case store.KindPrompt:
 		bin := r.ClaudeBin
 		if bin == "" {
@@ -157,6 +153,25 @@ func (r *Runner) command(ctx context.Context, j *store.Job) (*exec.Cmd, error) {
 	}
 	cmd.Dir = j.Workdir
 	return cmd, nil
+}
+
+// shell builds the process that runs line in the shell: /bin/sh -c, or
+// cmd /C on Windows.
+func shell(ctx context.Context, line string) *exec.Cmd {
+	if runtime.GOOS == "windows" {
+		return exec.CommandContext(ctx, "cmd", "/C", line)
+	}
+	return exec.CommandContext(ctx, "/bin/sh", "-c", line)
+}
+
+// ShellCommand builds the process that runs line in the shell, as a command
+// job runs, in its own process group: when ctx ends, it gets SIGTERM, and
+// SIGKILL after grace.
+func ShellCommand(ctx context.Context, line string, grace time.Duration) *exec.Cmd {
+	cmd := shell(ctx, line)
+	setProcessGroup(cmd, grace)
+	cmd.WaitDelay = grace + 5*time.Second
+	return cmd
 }
 
 // RemoveLogs deletes log files of pruned runs.

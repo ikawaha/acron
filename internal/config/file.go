@@ -24,14 +24,16 @@ type file struct {
 }
 
 type notifyFile struct {
-	OS     *bool  `yaml:"os"`
-	Repeat string `yaml:"repeat"`
+	OS      *bool  `yaml:"os"`
+	Repeat  string `yaml:"repeat"`
+	Command string `yaml:"command"`
 }
 
 // Notify is how acron tells of the failures of jobs.
 type Notify struct {
-	OS     bool          // show notifications of the OS
-	Repeat time.Duration // tell of failures that go on again after this; 0 for never
+	OS      bool          // show notifications of the OS
+	Repeat  time.Duration // tell of failures that go on again after this; 0 for never
+	Command string        // a shell command to run on each event; empty for none
 }
 
 // DefaultRepeat is how often failures that go on are told of again, unless
@@ -56,6 +58,7 @@ func (c *Config) Notify() (Notify, error) {
 		}
 		n.Repeat = d
 	}
+	n.Command = strings.TrimSpace(f.Notify.Command)
 	return n, nil
 }
 

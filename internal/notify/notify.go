@@ -1,6 +1,6 @@
 // Package notify tells the user of the failures of jobs: it decides which
-// runs are worth telling of, records them as events, and shows them as
-// notifications of the OS.
+// runs are worth telling of, records them as events, shows them as
+// notifications of the OS, and runs the notify commands on them.
 package notify
 
 import (
@@ -27,6 +27,13 @@ type Notifier struct {
 	// Show shows a notification of the OS; nil for none. ShowOS by default.
 	Show func(title, subtitle, message string) error
 	Now  func() time.Time
+
+	// The notify commands, which Start starts running.
+	Command        string        // notify.command of config.yaml; empty for none
+	Home           string        // the directory the command of config.yaml runs in
+	BaseURL        string        // of the dashboard, for ACRON_URL
+	CommandTimeout time.Duration // 0 for DefaultCommandTimeout
+	commands       chan store.Event
 }
 
 func (n *Notifier) now() time.Time {
@@ -74,9 +81,17 @@ func (n *Notifier) RunFinished(ctx context.Context, j *store.Job, run *store.Run
 	}
 }
 
-// Notify shows an event as a notification of the OS. It is the listener of
-// the store's events (store.OnEvent).
+// Notify shows an event as a notification of the OS, and has the notify
+// command run on it, once Start started them. It is the listener of the
+// store's events (store.OnEvent).
 func (n *Notifier) Notify(e store.Event) {
+	if n.commands != nil {
+		select {
+		case n.commands <- e:
+		default:
+			n.Log.Warn("too many events wait for the notify command; dropped one", "event", e.ID, "kind", e.Kind, "job", e.JobName)
+		}
+	}
 	if n.Show == nil {
 		return
 	}

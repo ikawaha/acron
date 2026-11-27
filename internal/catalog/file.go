@@ -50,6 +50,7 @@ type jobFile struct {
 	DisallowedTools []string  `yaml:"disallowed_tools,omitempty"`
 	Tools           *[]string `yaml:"tools,omitempty,flow"`
 	Notify          *bool     `yaml:"notify,omitempty"` // false: do not tell of its failures
+	NotifyCommand   string    `yaml:"notify_command,omitempty"`
 	Command         string    `yaml:"command,omitempty"`
 	Prompt          string    `yaml:"prompt,omitempty"`
 }
@@ -119,6 +120,7 @@ func decode(name string, b []byte) (*store.Job, error) {
 		DisallowedTools: f.DisallowedTools,
 		Tools:           toolsOf(f.Tools),
 		Quiet:           f.Notify != nil && !*f.Notify,
+		NotifyCommand:   f.NotifyCommand,
 		PermissionMode:  f.PermissionMode,
 		Model:           f.Model,
 		TimeoutSec:      int(timeout / time.Second),
@@ -146,6 +148,7 @@ func toFile(j *store.Job) jobFile {
 		DisallowedTools: j.DisallowedTools,
 		Tools:           toolsPtr(j.Tools),
 		Notify:          notifyOf(j),
+		NotifyCommand:   j.NotifyCommand,
 		Command:         j.Command,
 		Prompt:          j.Prompt,
 		CatchUp:         j.CatchUp,

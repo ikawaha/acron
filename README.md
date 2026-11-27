@@ -133,6 +133,40 @@ notify:        # 失敗の知らせ（下の「失敗の知らせ」）
 notify:
   os: true      # OS の通知（既定 true）
   repeat: 24h   # 失敗が続くときの念押しの間隔（0 で念押しなし）
+  command: ~/bin/acron-to-slack.sh   # 出来事ごとに動かすコマンド（省略でなし）
+```
+
+### 通知のコマンド
+
+出来事（上の表）が記録されるたびに、コマンドを動かせます。Slack やメールに送るなど、知らせ方を足すのに使います。
+
+- `config.yaml` の `notify.command` は、全部のジョブに効きます。ジョブに `notify_command` と書くと、そのジョブはそちらを動かします。`notify: false` のジョブは出来事がないので、どちらも動きません（`notify: false` と `notify_command` をいっしょに書くと、使えないジョブファイルとして扱います）
+- ファイルを使えないとき（`file_error`）は、`config.yaml` のコマンドだけを動かします
+- コマンドは `/bin/sh -c`（Windows は `cmd /C`）で、1 つずつ順に動かします。作業ディレクトリは、ジョブの `notify_command` ならジョブの `workdir`、`config.yaml` のコマンドならホームディレクトリです
+- 1 分を過ぎたら止めます。失敗してもやり直さず、出力の先頭といっしょにデーモンのログ（`~/.acron/daemon.log`）に残します
+- 出来事は環境変数で受け取ります
+
+| 環境変数 | 中身 |
+|---|---|
+| `ACRON_EVENT` | `failed`、`still_failing`、`recovered`、`file_error` |
+| `ACRON_EVENT_ID` | 出来事の ID（`list_events` の `after` に使えます） |
+| `ACRON_TEXT` | 出来事を言葉にした 1 行（OS の通知と同じ文） |
+| `ACRON_JOB` | ジョブ名（`file_error` では渡しません） |
+| `ACRON_FILE` | `file_error` のファイル（ジョブやグループの名前） |
+| `ACRON_STATUS`、`ACRON_ERROR_KIND`、`ACRON_FAILURES` | 実行の状態、失敗の種類、連続の失敗の回数 |
+| `ACRON_RUN_ID`、`ACRON_LOG` | 実行の ID と、出力のファイルのパス |
+| `ACRON_URL` | ダッシュボードでそのジョブを開く URL |
+| `ACRON_AT` | 出来事の時刻（RFC 3339） |
+
+- 実行のエラーの文とジョブの出力は、外部の文を含みうるので渡しません。要るときは `ACRON_LOG` を読んでください
+
+```sh
+#!/bin/sh
+# ~/bin/acron-to-slack.sh: Slack の Incoming Webhook に送る
+# デーモンの環境には Webhook の URL がないので、ファイルから読む
+url=$(cat ~/.config/acron/slack-webhook) || exit 1
+text=$(printf '%s: %s %s' "${ACRON_JOB:-$ACRON_FILE}" "$ACRON_TEXT" "$ACRON_URL" | jq -Rs '{text: .}')
+curl -fsS -X POST -H 'Content-Type: application/json' -d "$text" "$url"
 ```
 
 ## タグ

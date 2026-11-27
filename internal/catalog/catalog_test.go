@@ -631,3 +631,29 @@ func TestNotifySetting(t *testing.T) {
 		}
 	}
 }
+
+func TestNotifyCommand(t *testing.T) {
+	base := "kind: command\nschedule: daily 09:00\nworkdir: /tmp\ncommand: \"true\"\n"
+	j, err := decode("j", []byte(base+"notify_command: ~/bin/page.sh\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Validate(j); err != nil || j.NotifyCommand != "~/bin/page.sh" {
+		t.Errorf("notify_command = %q, %v", j.NotifyCommand, err)
+	}
+	if b, _ := encode(j, nil); !strings.Contains(string(b), "notify_command: ~/bin/page.sh") {
+		t.Errorf("file:\n%s", b)
+	}
+	j.NotifyCommand = ""
+	if b, _ := encode(j, nil); strings.Contains(string(b), "notify_command") {
+		t.Errorf("an empty notify_command is written:\n%s", b)
+	}
+	// It would never run.
+	j, err = decode("j", []byte(base+"notify: false\nnotify_command: ~/bin/page.sh\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Validate(j); err == nil || !strings.Contains(err.Error(), "notify_command") {
+		t.Errorf("notify: false with notify_command: err = %v", err)
+	}
+}

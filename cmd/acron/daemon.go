@@ -118,6 +118,11 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	if nset.OS {
 		notifier.Show = notify.ShowOS
 	}
+	notifier.Command, notifier.BaseURL = nset.Command, cfg.BaseURL()
+	if notifier.Home, err = os.UserHomeDir(); err != nil {
+		notifier.Home = cfg.Home
+	}
+	notifier.Start(ctx)
 	st.OnEvent(notifier.Notify)
 
 	// The job files are read before the scheduler starts, so that it sees

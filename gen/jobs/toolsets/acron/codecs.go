@@ -1019,7 +1019,12 @@ var createJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
 		JSONType:    "boolean",
-		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
+		JSONType:    "string",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("timeout_minutes")},
@@ -1209,7 +1214,12 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
 		JSONType:    "boolean",
-		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
+		JSONType:    "string",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -1834,7 +1844,12 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("notify")},
 		JSONType:    "boolean",
-		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("notify_command")},
+		JSONType:    "string",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule_text")},
@@ -2779,7 +2794,12 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("notify")},
 		JSONType:    "boolean",
-		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("notify_command")},
+		JSONType:    "string",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule_text")},
@@ -3384,7 +3404,12 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
 		JSONType:    "boolean",
-		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
+		JSONType:    "string",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -3959,7 +3984,12 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify")},
 		JSONType:    "boolean",
-		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
+		JSONType:    "string",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule_text")},
@@ -4459,7 +4489,12 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
 		JSONType:    "boolean",
-		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
+		JSONType:    "string",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -5029,7 +5064,12 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify")},
 		JSONType:    "boolean",
-		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
+		JSONType:    "string",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule_text")},
@@ -5759,7 +5799,12 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
 		JSONType:    "boolean",
-		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
+		JSONType:    "string",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml; empty to clear",
 	},
 }
 var updateJobResultFields = []tools.FieldMetadata{
@@ -5929,7 +5974,12 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
 		JSONType:    "boolean",
-		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
+		JSONType:    "string",
+		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -8054,6 +8104,7 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 		StopGrace:      in.StopGrace,
 		History:        in.History,
 		Notify:         in.Notify,
+		NotifyCommand:  in.NotifyCommand,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
 		Weight:         &in.Weight,
@@ -8127,6 +8178,7 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 		StopGrace:      in.StopGrace,
 		History:        in.History,
 		Notify:         in.Notify,
+		NotifyCommand:  in.NotifyCommand,
 	}
 	if in.TimeoutMinutes != nil {
 		out.TimeoutMinutes = *in.TimeoutMinutes
@@ -8208,6 +8260,7 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		StopGrace:           in.StopGrace,
 		History:             in.History,
 		Notify:              in.Notify,
+		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        &in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      &in.TimeoutMinutes,
@@ -8313,6 +8366,7 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		StopGrace:           in.StopGrace,
 		History:             in.History,
 		Notify:              in.Notify,
+		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        *in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      *in.TimeoutMinutes,
@@ -9220,6 +9274,7 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		StopGrace:           in.StopGrace,
 		History:             in.History,
 		Notify:              in.Notify,
+		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        &in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      &in.TimeoutMinutes,
@@ -9325,6 +9380,7 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		StopGrace:           in.StopGrace,
 		History:             in.History,
 		Notify:              in.Notify,
+		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        *in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      *in.TimeoutMinutes,
@@ -9600,6 +9656,7 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		StopGrace:           in.StopGrace,
 		History:             in.History,
 		Notify:              in.Notify,
+		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        &in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      &in.TimeoutMinutes,
@@ -9705,6 +9762,7 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		StopGrace:           in.StopGrace,
 		History:             in.History,
 		Notify:              in.Notify,
+		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        *in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      *in.TimeoutMinutes,
@@ -10190,6 +10248,7 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		StopGrace:      in.StopGrace,
 		History:        in.History,
 		Notify:         in.Notify,
+		NotifyCommand:  in.NotifyCommand,
 	}
 	if in.Schedule != nil {
 		out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
@@ -10265,6 +10324,7 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		StopGrace:      in.StopGrace,
 		History:        in.History,
 		Notify:         in.Notify,
+		NotifyCommand:  in.NotifyCommand,
 	}
 	if in.Schedule != nil {
 		out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
@@ -10324,6 +10384,7 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		StopGrace:           in.StopGrace,
 		History:             in.History,
 		Notify:              in.Notify,
+		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        &in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      &in.TimeoutMinutes,
@@ -10429,6 +10490,7 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		StopGrace:           in.StopGrace,
 		History:             in.History,
 		Notify:              in.Notify,
+		NotifyCommand:       in.NotifyCommand,
 		ScheduleText:        *in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      *in.TimeoutMinutes,
@@ -11443,7 +11505,14 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 		case "notify":
 			if err := validateBooleanJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+				typed[key], "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+			); err != nil {
+				return err
+			}
+		case "notify_command":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
 			); err != nil {
 				return err
 			}
@@ -11590,6 +11659,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"next_run_at",
 				"next_runs",
 				"notify",
+				"notify_command",
 				"permission_mode",
 				"prompt",
 				"queue_deadline",
@@ -12167,7 +12237,14 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 		case "notify":
 			if err := validateBooleanJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+				typed[key], "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+			); err != nil {
+				return err
+			}
+		case "notify_command":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
 			); err != nil {
 				return err
 			}
@@ -12256,6 +12333,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"model",
 				"name",
 				"notify",
+				"notify_command",
 				"paused",
 				"permission_mode",
 				"prompt",
@@ -12379,7 +12457,14 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 		case "notify":
 			if err := validateBooleanJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+				typed[key], "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+			); err != nil {
+				return err
+			}
+		case "notify_command":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml; empty to clear",
 			); err != nil {
 				return err
 			}
@@ -12468,6 +12553,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"model",
 				"name",
 				"notify",
+				"notify_command",
 				"permission_mode",
 				"prompt",
 				"schedule",
@@ -13879,6 +13965,7 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		StopGrace:           v.StopGrace,
 		History:             v.History,
 		Notify:              v.Notify,
+		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        *v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
 		TimeoutMinutes:      *v.TimeoutMinutes,
@@ -13965,6 +14052,7 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		StopGrace:           v.StopGrace,
 		History:             v.History,
 		Notify:              v.Notify,
+		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        &v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
 		TimeoutMinutes:      &v.TimeoutMinutes,

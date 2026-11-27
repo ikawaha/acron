@@ -137,9 +137,14 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int
-		// Whether acron tells of the failures of the job (a notification of the OS,
-		// the SessionStart hook, the dashboard); true by default
+		// Whether acron tells of the failures of the job (an event in list_events, a
+		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
+		// A shell command run when the job begins to fail, keeps failing (a reminder)
+		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+		// ACRON_TEXT. Omit to use the one of config.yaml
+		NotifyCommand *string
 		// Stop the run after this many minutes
 		TimeoutMinutes int
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -214,9 +219,14 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int
-		// Whether acron tells of the failures of the job (a notification of the OS,
-		// the SessionStart hook, the dashboard); true by default
+		// Whether acron tells of the failures of the job (an event in list_events, a
+		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
+		// A shell command run when the job begins to fail, keeps failing (a reminder)
+		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+		// ACRON_TEXT. Omit to use the one of config.yaml
+		NotifyCommand *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -491,9 +501,14 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int
-		// Whether acron tells of the failures of the job (a notification of the OS,
-		// the SessionStart hook, the dashboard); true by default
+		// Whether acron tells of the failures of the job (an event in list_events, a
+		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
+		// A shell command run when the job begins to fail, keeps failing (a reminder)
+		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+		// ACRON_TEXT. Omit to use the one of config.yaml
+		NotifyCommand *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -638,9 +653,14 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int
-		// Whether acron tells of the failures of the job (a notification of the OS,
-		// the SessionStart hook, the dashboard); true by default
+		// Whether acron tells of the failures of the job (an event in list_events, a
+		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
+		// A shell command run when the job begins to fail, keeps failing (a reminder)
+		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+		// ACRON_TEXT. Omit to use the one of config.yaml
+		NotifyCommand *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -898,9 +918,14 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
 		History *int
-		// Whether acron tells of the failures of the job (a notification of the OS,
-		// the SessionStart hook, the dashboard); true by default
+		// Whether acron tells of the failures of the job (an event in list_events, a
+		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
+		// A shell command run when the job begins to fail, keeps failing (a reminder)
+		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+		// ACRON_TEXT. Omit to use the one of config.yaml; empty to clear
+		NotifyCommand *string
 	}
 	// UpdateJobResult defines the JSON result for the acron.update_job tool.
 	UpdateJobResult = struct {
@@ -966,9 +991,14 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int
-		// Whether acron tells of the failures of the job (a notification of the OS,
-		// the SessionStart hook, the dashboard); true by default
+		// Whether acron tells of the failures of the job (an event in list_events, a
+		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
+		// A shell command run when the job begins to fail, keeps failing (a reminder)
+		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+		// ACRON_TEXT. Omit to use the one of config.yaml
+		NotifyCommand *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -1174,9 +1204,14 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int
-		// Whether acron tells of the failures of the job (a notification of the OS,
-		// the SessionStart hook, the dashboard); true by default
+		// Whether acron tells of the failures of the job (an event in list_events, a
+		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
+		// A shell command run when the job begins to fail, keeps failing (a reminder)
+		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+		// ACRON_TEXT. Omit to use the one of config.yaml
+		NotifyCommand *string
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as

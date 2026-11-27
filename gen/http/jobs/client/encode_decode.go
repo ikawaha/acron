@@ -2074,6 +2074,7 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 		StopGrace:           v.StopGrace,
 		History:             v.History,
 		Notify:              v.Notify,
+		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        *v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
 		TimeoutMinutes:      *v.TimeoutMinutes,

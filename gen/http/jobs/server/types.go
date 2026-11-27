@@ -77,9 +77,14 @@ type CreateRequestBody struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
-	// Whether acron tells of the failures of the job (a notification of the OS,
-	// the SessionStart hook, the dashboard); true by default
+	// Whether acron tells of the failures of the job (an event in list_events, a
+	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// A shell command run when the job begins to fail, keeps failing (a reminder)
+	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+	// ACRON_TEXT. Omit to use the one of config.yaml
+	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `form:"timeout_minutes,omitempty" json:"timeout_minutes,omitempty" xml:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -168,9 +173,14 @@ type UpdateRequestBody struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
-	// Whether acron tells of the failures of the job (a notification of the OS,
-	// the SessionStart hook, the dashboard); true by default
+	// Whether acron tells of the failures of the job (an event in list_events, a
+	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// A shell command run when the job begins to fail, keeps failing (a reminder)
+	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+	// ACRON_TEXT. Omit to use the one of config.yaml; empty to clear
+	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
 }
 
 // PauseJobsRequestBody is the type of the "jobs" service "pause_jobs" endpoint
@@ -374,9 +384,14 @@ type CreateResponseBody struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
-	// Whether acron tells of the failures of the job (a notification of the OS,
-	// the SessionStart hook, the dashboard); true by default
+	// Whether acron tells of the failures of the job (an event in list_events, a
+	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// A shell command run when the job begins to fail, keeps failing (a reminder)
+	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+	// ACRON_TEXT. Omit to use the one of config.yaml
+	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -496,9 +511,14 @@ type UpdateResponseBody struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
-	// Whether acron tells of the failures of the job (a notification of the OS,
-	// the SessionStart hook, the dashboard); true by default
+	// Whether acron tells of the failures of the job (an event in list_events, a
+	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// A shell command run when the job begins to fail, keeps failing (a reminder)
+	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+	// ACRON_TEXT. Omit to use the one of config.yaml
+	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -618,9 +638,14 @@ type PauseResponseBody struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
-	// Whether acron tells of the failures of the job (a notification of the OS,
-	// the SessionStart hook, the dashboard); true by default
+	// Whether acron tells of the failures of the job (an event in list_events, a
+	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// A shell command run when the job begins to fail, keeps failing (a reminder)
+	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+	// ACRON_TEXT. Omit to use the one of config.yaml
+	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -740,9 +765,14 @@ type ResumeResponseBody struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
-	// Whether acron tells of the failures of the job (a notification of the OS,
-	// the SessionStart hook, the dashboard); true by default
+	// Whether acron tells of the failures of the job (an event in list_events, a
+	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// A shell command run when the job begins to fail, keeps failing (a reminder)
+	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+	// ACRON_TEXT. Omit to use the one of config.yaml
+	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1589,9 +1619,14 @@ type JobResponseBody struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
-	// Whether acron tells of the failures of the job (a notification of the OS,
-	// the SessionStart hook, the dashboard); true by default
+	// Whether acron tells of the failures of the job (an event in list_events, a
+	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// A shell command run when the job begins to fail, keeps failing (a reminder)
+	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+	// ACRON_TEXT. Omit to use the one of config.yaml
+	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1942,6 +1977,7 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 		StopGrace:           res.StopGrace,
 		History:             res.History,
 		Notify:              res.Notify,
+		NotifyCommand:       res.NotifyCommand,
 		ScheduleText:        res.ScheduleText,
 		ScheduleSource:      res.ScheduleSource,
 		TimeoutMinutes:      res.TimeoutMinutes,
@@ -2036,6 +2072,7 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 		StopGrace:           res.StopGrace,
 		History:             res.History,
 		Notify:              res.Notify,
+		NotifyCommand:       res.NotifyCommand,
 		ScheduleText:        res.ScheduleText,
 		ScheduleSource:      res.ScheduleSource,
 		TimeoutMinutes:      res.TimeoutMinutes,
@@ -2130,6 +2167,7 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 		StopGrace:           res.StopGrace,
 		History:             res.History,
 		Notify:              res.Notify,
+		NotifyCommand:       res.NotifyCommand,
 		ScheduleText:        res.ScheduleText,
 		ScheduleSource:      res.ScheduleSource,
 		TimeoutMinutes:      res.TimeoutMinutes,
@@ -2224,6 +2262,7 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 		StopGrace:           res.StopGrace,
 		History:             res.History,
 		Notify:              res.Notify,
+		NotifyCommand:       res.NotifyCommand,
 		ScheduleText:        res.ScheduleText,
 		ScheduleSource:      res.ScheduleSource,
 		TimeoutMinutes:      res.TimeoutMinutes,
@@ -2989,6 +3028,7 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 		StopGrace:      body.StopGrace,
 		History:        body.History,
 		Notify:         body.Notify,
+		NotifyCommand:  body.NotifyCommand,
 	}
 	if body.TimeoutMinutes != nil {
 		v.TimeoutMinutes = *body.TimeoutMinutes
@@ -3068,6 +3108,7 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		StopGrace:      body.StopGrace,
 		History:        body.History,
 		Notify:         body.Notify,
+		NotifyCommand:  body.NotifyCommand,
 	}
 	if body.Schedule != nil {
 		v.Schedule = unmarshalScheduleRequestBodyToJobsSchedule(body.Schedule)
