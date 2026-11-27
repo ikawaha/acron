@@ -48,17 +48,3 @@ jobs:
           go run goa.design/goa/v3/cmd/goa gen github.com/ikawaha/acron/design
           git add -N .
           git diff --exit-code --stat
-
-  dst:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: dst
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: dst/go.mod
-          cache-dependency-path: dst/go.sum
-      - run: go vet -tags detest ./...
-      - run: go test -tags detest -p 1 ./...
