@@ -160,9 +160,29 @@ prompt: |
 
 一覧（`GET /api/jobs`、MCP の `list_jobs`）は、サーバーで並べ替えて、ページに分けて返します。`sort`（`state` が既定。失敗 → 実行中 → 正常 → 未実行 → 停止中 → 完了の順）、`order`、`state`（絞り込み）、`limit`（既定は 100、MCP のクライアントには 20）、`offset`。結果の `total` が全体の件数、`counts` が状態ごとの件数です。ダッシュボードは列の見出しをクリックすると並べ替え、50 件ごとにページに分けます。
 
+## 一時停止と実行中の回の停止
+
+- 一時停止（`pause_job`、`acron pause`、ダッシュボードの「一時停止」）は、新しく起動しないだけです。実行中の回は最後まで動きます
+- ジョブに `interruptible: true` と書くと、一時停止で「実行中の回も止める」（`stop_running`、`acron pause -stop`）を指定したとき、その回を止めます。書いていないジョブは、指定しても止めません
+- 止めるときは、プロセスグループに SIGTERM を送り、`stop_grace`（既定 10s、1s〜1m）待っても終わらなければ SIGKILL を送ります。ジョブは SIGTERM で後始末できます。`cancel_job`、タイムアウト、デーモンの停止も同じ止め方です（`cancel_job` は `interruptible` に関係なく止めます）
+- 意図して止めた回（`cancel_job`、一時停止で止めた回、待っている回の取り消し）は、実行の状態が `stopped`（ダッシュボードでは「停止」）になり、理由（`canceled`、`stopped by a pause of the job`）を記録します。ジョブの状態（正常、失敗）はその回では変わらず、その前の回の結果のままです。デーモンの停止で止まった回は、今までどおり `aborted`（中断）です
+
+```yaml
+# ~/.acron/jobs/crawl.yaml（抜粋）
+interruptible: true
+stop_grace: 30s
+```
+
+### まとめての一時停止と再開
+
+- `pause_jobs` / `resume_jobs`（`POST /api/jobs/pause`、`POST /api/jobs/resume`）は、条件に合うジョブをまとめて一時停止・再開します。条件は `names`、`tag`（すべてを持つ）、`group`、`state` で、組み合わせるとすべてに合うジョブです。全ジョブは `all: true` を明示します（条件がないと bad_request）
+- 結果はジョブごとの `result`（`paused` / `resumed` / `unchanged` / `failed`）で、一時停止では実行中の回が止まったか（`run: stopped`）、動き続けるか（`run: running`）も返します。時刻を過ぎた 1 回だけのジョブは再開できず `failed` になり、ほかのジョブは続けます
+- ダッシュボードでは、絞り込んでから行のチェックボックスで選び、上の帯の「一時停止」「再開」で操作します。見出しのチェックボックスで表示中のジョブをすべて選び、ページに分かれているときは「絞り込みに合う n 件をすべて選ぶ」で全ページから選べます
+- CLI は `acron pause -tag a,b`、`acron resume -group example-api` のように、`ls` と同じ絞り込みで指定します。対象を表示して確認してから実行します
+
 ## MCP ツール
 
-`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `run_job` / `cancel_job` / `get_log`
+`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `pause_jobs` / `resume_jobs` / `run_job` / `cancel_job` / `get_log`、グループの `list_groups` / `get_group` / `create_group` / `update_group` / `delete_group`
 
 MCP サーバーの instructions で、定期タスクは `CronCreate` ではなく acron で作るよう Claude に伝えています。確実にするなら、Claude Code の `settings.json` で `CronCreate` を禁止します。
 
@@ -178,6 +198,7 @@ acron ls                ジョブの一覧（-sort state|name|next_run|last_run�
 acron show <name>       ジョブの定義と直近の実行
 acron logs <name>       直近の実行の出力（-run <id> で指定）
 acron run|pause|resume|cancel|rm <name>
+acron pause|resume -tag a,b | -group g | -state s | -all   絞り込みに合うジョブをまとめて（確認のあと。-y で省く。pause の -stop で実行中の回も止める）
 acron daemon            デーモンをフォアグラウンドで実行
 ```
 

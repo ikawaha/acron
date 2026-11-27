@@ -137,9 +137,9 @@ type GroupActivity struct {
 func (s *Store) GroupActivities(ctx context.Context) (map[string]GroupActivity, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT g.value, MAX(r.started_at), MAX(r.finished_at)
 		FROM runs r JOIN jobs j ON j.id = r.job_id, json_each(j.groups) g
-		WHERE r.status NOT IN (?, ?, ?) AND NOT (r.status = ? AND r.error IN (?, ?))
+		WHERE r.status NOT IN (?, ?, ?) AND NOT (r.status IN (?, ?) AND r.error IN (?, ?))
 		GROUP BY g.value`,
-		StatusQueued, StatusSkipped, StatusPending, StatusAborted, ErrorAbortedBeforeStart, ErrorCanceledBeforeStart)
+		StatusQueued, StatusSkipped, StatusPending, StatusAborted, StatusStopped, ErrorAbortedBeforeStart, ErrorCanceledBeforeStart)
 	if err != nil {
 		return nil, err
 	}

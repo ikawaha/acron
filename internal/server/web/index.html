@@ -72,7 +72,7 @@
   tr.done-row { opacity: .7; }
   .toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .st-success { color: var(--ok); } .st-failed, .st-timeout, .st-aborted { color: var(--fail); }
-  .st-running, .st-pending { color: var(--run); } .st-skipped { color: var(--muted); } .st-queued { color: var(--queue); }
+  .st-running, .st-pending { color: var(--run); } .st-skipped, .st-stopped { color: var(--muted); } .st-queued { color: var(--queue); }
   @keyframes pulse { 50% { opacity: .35; } }
   .muted { color: var(--muted); }
   .empty { padding: 40px 24px; text-align: center; color: var(--muted); }
@@ -101,10 +101,16 @@
   .edit fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0; display: grid; gap: 10px; min-width: 0; }
   .edit legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
   .edit .row { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .edit label.toggle { display: flex; align-items: center; gap: 6px; align-self: end; padding-bottom: 8px; }
   .edit .days { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--text); }
   .edit .days label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text); }
   .preview { font-size: 13px; }
   button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--accent) 8%, var(--panel)); font-size: 13px; }
+  .bulk .toggle { font-size: 12px; color: var(--muted); }
+  th.pick, td.pick { width: 1%; padding-right: 0; }
+  td.pick input, th.pick input { margin: 3px 0 0; cursor: pointer; }
   .login { max-width: 520px; margin: 80px auto; padding: 0 24px; }
   @media (max-width: 700px) { .hide-sm { display: none; } header, main { padding-left: 16px; padding-right: 16px; } .file-errors { margin-left: 16px; margin-right: 16px; } }
 </style>
@@ -119,6 +125,10 @@ let showDone = false;
 let editing = null;
 // The groups of jobs, with their slots and the jobs that wait.
 let groups = { groups: [], undefined: [] };
+// The jobs checked in the list, by name, for an operation on them all; kept
+// across pages and refreshes. bulkStop: a pause also stops the running runs
+// of interruptible jobs.
+let checked = new Set(), bulkStop = false;
 // Filters of the list and the grouped view, kept in the browser.
 let tagFilter = [], groupFilter = null, byGroup = false, tagCounts = [];
 try {
@@ -180,7 +190,7 @@ const scheduleFields = s => [
   s.expr && `expr: "${s.expr}"`,
   s.timezone && `timezone: ${s.timezone}`,
 ].filter(Boolean).join(", ");
-const statusLabel = { queued: "待機中", pending: "開始待ち", running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断" };
+const statusLabel = { queued: "待機中", pending: "開始待ち", running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断", stopped: "停止" };
 const triggerLabel = { schedule: "定期", catchup: "取りこぼし", manual: "手動" };
 
 async function api(path, opts = {}) {
@@ -194,16 +204,61 @@ async function api(path, opts = {}) {
   return res.status === 204 ? null : res.json();
 }
 
+// listQuery is the query of the list as filtered and sorted now.
+function listQuery(limit, offset) {
+  const q = new URLSearchParams({ sort: sort.key, limit, offset });
+  tagFilter.forEach(t => q.append("tag", t));
+  if (groupFilter) q.set("group", groupFilter);
+  if (sort.desc !== null) q.set("order", sort.desc ? "desc" : "asc");
+  if (!showDone) ["failing", "running", "queued", "ok", "idle", "paused"].forEach(st => q.append("state", st));
+  return q;
+}
+
+// pickAllMatching checks every job that matches the filters, on all pages.
+async function pickAllMatching() {
+  try {
+    for (let offset = 0; ; offset += 500) {
+      const res = await api(`/api/jobs?${listQuery(500, offset)}`);
+      res.jobs.forEach(j => checked.add(j.name));
+      if (offset + res.jobs.length >= res.total || !res.jobs.length) break;
+    }
+  } catch (e) { alert(e.message); }
+  render();
+}
+
+const bulkLabel = { paused: "一時停止", resumed: "再開", unchanged: "変化なし", failed: "失敗" };
+
+// bulkAct pauses or resumes the checked jobs, after a confirmation, and tells
+// what became of each.
+async function bulkAct(action) {
+  const names = [...checked].sort();
+  if (!names.length) return;
+  const verb = action === "pause" ? "一時停止" : "再開";
+  const stop = action === "pause" && bulkStop;
+  const head = `${names.length} 件のジョブを${verb}します${stop ? "（interruptible のジョブは、実行中の回も止めます）" : ""}。`;
+  const list = names.slice(0, 20).join("\n") + (names.length > 20 ? `\nほか ${names.length - 20} 件` : "");
+  if (!confirm(`${head}\n\n${list}`)) return;
+  try {
+    const res = await api(`/api/jobs/${action}`, { method: "POST", body: JSON.stringify({ names, stop_running: stop }) });
+    const n = {};
+    res.jobs.forEach(it => n[it.result] = (n[it.result] || 0) + 1);
+    const lines = [Object.entries(n).map(([k, v]) => `${bulkLabel[k]} ${v} 件`).join("、")];
+    const failed = res.jobs.filter(it => it.result === "failed");
+    if (failed.length) lines.push("", "失敗:", ...failed.map(it => `${it.name}: ${it.error}`));
+    const stopped = res.jobs.filter(it => it.run === "stopped"), going = res.jobs.filter(it => it.run === "running");
+    if (stopped.length) lines.push("", `実行中の回を止めました: ${stopped.map(it => it.name).join(", ")}`);
+    if (going.length) lines.push("", `実行中の回は最後まで動きます: ${going.map(it => it.name).join(", ")}`);
+    checked = new Set(failed.map(it => it.name));
+    alert(lines.join("\n"));
+  } catch (e) { alert(e.message); }
+  await refresh();
+}
+
 async function refresh() {
   // Rendering would replace the form being filled in.
   if (editing) return;
   try {
-    const q = byGroup ? new URLSearchParams({ sort: sort.key, limit: groupedLimit, offset: 0 })
-      : new URLSearchParams({ sort: sort.key, limit: pageSize, offset: page * pageSize });
-    tagFilter.forEach(t => q.append("tag", t));
-    if (groupFilter) q.set("group", groupFilter);
-    if (sort.desc !== null) q.set("order", sort.desc ? "desc" : "asc");
-    if (!showDone) ["failing", "running", "queued", "ok", "idle", "paused"].forEach(st => q.append("state", st));
+    const q = byGroup ? listQuery(groupedLimit, 0) : listQuery(pageSize, page * pageSize);
     const [res, gl, st] = await Promise.all([api(`/api/jobs?${q}`), api("/api/groups"), api("/api/status")]);
     groups = gl;
     tz = st.timezone || undefined;
@@ -255,6 +310,9 @@ async function act(action) {
       if (!confirm(`ジョブ「${selected}」を削除します。実行履歴とログも消えます。`)) return;
       await api(`/api/jobs/${n}`, { method: "DELETE" });
       selected = null; detail = null;
+    } else if (action === "pause-stop") {
+      if (!confirm("一時停止して、実行中の回も止めます（SIGTERM のあと、猶予を過ぎたら SIGKILL）。")) return;
+      await api(`/api/jobs/${n}/pause?stop_running=true`, { method: "POST" });
     } else if (action === "force") {
       if (!confirm("グループの空きを待たずに、今すぐ起動します。グループの上限を超えることがあります。")) return;
       await api(`/api/jobs/${n}/run?force=true`, { method: "POST" });
@@ -294,7 +352,7 @@ function groupedRows(list, row) {
   sections.push({ title: "<b>グループなし</b>", has: j => !(j.groups || []).length });
   return sections.map(s => {
     const js = list.filter(s.has);
-    return js.length ? `<tr class="section"><td colspan="5">${s.title}</td></tr>${js.map(row).join("")}` : "";
+    return js.length ? `<tr class="section"><td colspan="6">${s.title}</td></tr>${js.map(row).join("")}` : "";
   }).join("");
 }
 
@@ -340,6 +398,7 @@ function render() {
       <button data-page="1" ${page >= pages - 1 ? "disabled" : ""}>次へ</button></div>` : "";
   const row = j => `
     <tr data-name="${esc(j.name)}" class="${j.name === selected ? "selected" : ""} ${j.state === "done" ? "done-row" : ""}">
+      <td class="pick"><input type="checkbox" data-pick="${esc(j.name)}" ${checked.has(j.name) ? "checked" : ""} aria-label="${esc(j.name)} を選ぶ"></td>
       <td><span class="state s-${j.state}"><span class="dot"></span>${stateLabel[j.state]}</span></td>
       <td><div class="name">${esc(j.name)}</div>${j.description ? `<div class="desc">${esc(j.description)}</div>` : ""}${tagsOf(j)}</td>
       <td class="hide-sm"><span class="nowrap">${esc(j.schedule_text)}</span><div class="desc">${isOnce(j) ? "1回だけ · " : ""}${j.kind === "prompt" ? "claude" : "command"}</div></td>
@@ -349,7 +408,16 @@ function render() {
   const rows = byGroup ? groupedRows(shown, row) : shown.map(row).join("");
   const filtering = tagFilter.length || groupFilter;
 
-  const list = renderFilters() + (shown.length ? `<table><thead><tr>${th("state", "状態")}${th("name", "ジョブ")}<th class="hide-sm">スケジュール</th>${th("next_run", "次回")}${th("last_run", "前回")}</tr></thead><tbody>${rows}</tbody></table>${pager}${byGroup && total > groupedLimit ? `<div class="desc" style="padding:10px 12px">${groupedLimit} 件まで表示しています（全 ${total} 件）。タグやグループで絞り込んでください。</div>` : ""}`
+  const allShown = shown.length > 0 && shown.every(j => checked.has(j.name));
+  const bulk = checked.size ? `<div class="bulk" role="toolbar" aria-label="選んだジョブの操作">
+      <b>${checked.size} 件を選択中</b>
+      <button data-bulk="pause">一時停止</button>
+      <label class="toggle" title="interruptible のジョブだけが止まります。ほかのジョブの実行中の回は最後まで動きます"><input type="checkbox" id="bulk-stop" ${bulkStop ? "checked" : ""}>実行中の回も止める</label>
+      <button data-bulk="resume">再開</button>
+      ${total > shown.length && allShown ? `<button id="pick-matching">絞り込みに合う ${total} 件をすべて選ぶ</button>` : ""}
+      <button id="pick-clear">選択を解除</button>
+    </div>` : "";
+  const list = renderFilters() + bulk + (shown.length ? `<table><thead><tr><th class="pick"><input type="checkbox" id="pick-all" ${allShown ? "checked" : ""} aria-label="表示中のジョブをすべて選ぶ"></th>${th("state", "状態")}${th("name", "ジョブ")}<th class="hide-sm">スケジュール</th>${th("next_run", "次回")}${th("last_run", "前回")}</tr></thead><tbody>${rows}</tbody></table>${pager}${byGroup && total > groupedLimit ? `<div class="desc" style="padding:10px 12px">${groupedLimit} 件まで表示しています（全 ${total} 件）。タグやグループで絞り込んでください。</div>` : ""}`
     : filtering ? `<div class="empty">条件に合うジョブはありません。</div>`
     : all ? `<div class="empty">完了したジョブだけです。上の「完了を表示」で表示できます。</div>`
     : `<div class="empty">ジョブはまだありません。<br>Claude に定期タスクを頼むと、ここに表示されます。</div>`);
@@ -373,6 +441,19 @@ function render() {
       ${detail ? renderDetail() : ""}
     </main>`;
   $app.querySelectorAll("tbody tr[data-name]").forEach(tr => tr.onclick = () => select(tr.dataset.name));
+  $app.querySelectorAll("input[data-pick]").forEach(c => {
+    c.onclick = e => e.stopPropagation(); // not a selection of the row
+    c.onchange = () => { c.checked ? checked.add(c.dataset.pick) : checked.delete(c.dataset.pick); render(); };
+  });
+  const pa = document.getElementById("pick-all");
+  if (pa) pa.onchange = () => { shown.forEach(j => pa.checked ? checked.add(j.name) : checked.delete(j.name)); render(); };
+  const pm = document.getElementById("pick-matching");
+  if (pm) pm.onclick = pickAllMatching;
+  const pc = document.getElementById("pick-clear");
+  if (pc) pc.onclick = () => { checked.clear(); render(); };
+  const bs = document.getElementById("bulk-stop");
+  if (bs) bs.onchange = () => { bulkStop = bs.checked; };
+  $app.querySelectorAll("button[data-bulk]").forEach(b => b.onclick = () => bulkAct(b.dataset.bulk));
   $app.querySelectorAll("[data-tag]").forEach(b => b.onclick = () => {
     const t = b.dataset.tag;
     tagFilter = tagFilter.includes(t) ? tagFilter.filter(x => x !== t) : [...tagFilter, t];
@@ -416,9 +497,9 @@ function renderDetail() {
   const runs = detail.runs.map(r => `
     <tr data-run="${r.id}" class="${r.id === logRun ? "selected" : ""}" style="cursor:pointer">
       <td class="mono">#${r.id}</td><td>${fmtTime(r.started_at)}</td>
-      <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && r.status !== "success" ? ` (${r.exit_code})` : ""}</td>
+      <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && r.status !== "success" && r.status !== "stopped" ? ` (${r.exit_code})` : ""}</td>
       <td>${r.status === "queued" ? "待機 " : ""}${dur(r.duration_sec)}</td><td class="muted">${triggerLabel[r.trigger]}</td>
-    </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc error">${esc(r.error)}</td></tr>` : ""}`).join("");
+    </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc ${r.status === "stopped" || r.status === "skipped" ? "" : "error"}">${esc(r.error)}</td></tr>` : ""}`).join("");
   return `<section class="panel detail">
     <h2>${esc(j.name)}</h2>${j.description ? `<div class="muted">${esc(j.description)}</div>` : ""}
     ${j.file_error ? `<div class="desc error">ジョブファイルを使えません（最後に読めた定義で動いています）: ${esc(j.file_error)}</div>` : ""}
@@ -428,6 +509,7 @@ function renderDetail() {
       ${j.state === "running" ? '<button data-act="cancel">実行を止める</button>' : ""}
       ${j.state === "queued" ? '<button data-act="cancel">待機を取り消す</button>' : ""}
       ${j.enabled ? '<button data-act="pause">一時停止</button>' : oncePassed(j) ? "" : '<button data-act="resume">再開</button>'}
+      ${j.state === "running" && j.interruptible ? '<button data-act="pause-stop">一時停止して実行も止める</button>' : ""}
       <button data-act="edit">編集</button>
       <button data-act="delete" class="danger">削除</button>
     </div>
@@ -441,6 +523,7 @@ function renderDetail() {
       ${j.tags?.length ? `<dt>タグ</dt><dd>${tagsOf(j)}</dd>` : ""}
       <dt>グループ</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? `（枠 ${j.weight}）` : ""}` : "—"}</dd>
       <dt>タイムアウト</dt><dd>${j.timeout_minutes}分</dd>
+      <dt>実行中の停止</dt><dd>${j.interruptible ? "一時停止で止められる" : "一時停止では止めない"}<div class="desc">止めるときは SIGTERM のあと ${esc(j.stop_grace || "10s")} 待って SIGKILL</div></dd>
       <dt>取りこぼし</dt><dd>${j.catch_up === "once" ? "復帰時に1回実行" : "スキップ"}</dd>
     </dl>
     <h3>${j.kind === "prompt" ? "プロンプト" : "コマンド"}</h3>
@@ -508,6 +591,10 @@ function renderEdit() {
         <label>グループ（カンマ区切り）<input type="text" name="groups" value="${esc((j.groups || []).join(", "))}" placeholder="example-api"></label>
         <label>使う枠の数<input type="number" name="weight" min="1" value="${j.weight || 1}"></label>
         <label>待ちの上限（20m など。空で上限なし）<input type="text" name="max_wait" value="${esc(j.max_wait)}" placeholder="20m"></label>
+      </div>
+      <div class="row">
+        <label class="toggle" style="color:var(--text);font-size:13px"><input type="checkbox" name="interruptible" ${j.interruptible ? "checked" : ""}>一時停止で、実行中の回も止めてよい（interruptible）</label>
+        <label>止めるときの猶予（SIGTERM から SIGKILL まで。1s〜1m）<input type="text" name="stop_grace" value="${esc(j.stop_grace === "10s" ? "" : j.stop_grace)}" placeholder="10s"></label>
       </div>
       ${e.error ? `<div class="error" role="alert">${esc(e.error)}</div>` : ""}
       <div class="actions">
@@ -581,6 +668,8 @@ function bindEdit() {
       tags: f.elements.tags.value.split(/[,\s]+/).map(x => x.trim()).filter(Boolean),
       weight: Number(f.elements.weight.value) || 1,
       max_wait: f.elements.max_wait.value.trim(),
+      interruptible: f.elements.interruptible.checked,
+      stop_grace: f.elements.stop_grace.value.trim(),
     };
     body[j.kind === "prompt" ? "prompt" : "command"] = f.elements.body.value;
     if (j.kind === "prompt") {

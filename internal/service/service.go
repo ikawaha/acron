@@ -80,7 +80,11 @@ func (s *Service) Get(ctx context.Context, p *genjobs.GetPayload) (*genjobs.JobD
 	if err != nil {
 		return nil, err
 	}
-	res := &genjobs.JobDetail{Job: s.toJob(j, last, ferrs), Runs: make([]*genjobs.Run, 0, len(runs))}
+	result, err := s.store.LastResult(ctx, j.ID)
+	if err != nil {
+		return nil, err
+	}
+	res := &genjobs.JobDetail{Job: s.toJob(j, last, result, ferrs), Runs: make([]*genjobs.Run, 0, len(runs))}
 	for _, r := range runs {
 		res.Runs = append(res.Runs, s.toRun(r))
 	}
@@ -105,10 +109,14 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		Groups:         p.Groups,
 		Tags:           p.Tags,
 		Weight:         p.Weight,
+		Interruptible:  p.Interruptible != nil && *p.Interruptible,
 		Enabled:        !p.Paused,
 	}
 	var err error
 	if j.MaxWait, err = catalog.ParseDuration("max_wait", deref(p.MaxWait)); err != nil {
+		return nil, genjobs.MakeBadRequest(err)
+	}
+	if j.StopGrace, err = catalog.ParseDuration("stop_grace", deref(p.StopGrace)); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
 	}
 	if err := catalog.Validate(j); err != nil {
@@ -126,7 +134,7 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		return nil, err
 	}
 	s.sched.Wake()
-	return s.toJob(j, nil, nil), nil
+	return s.toJob(j, nil, nil, nil), nil
 }
 
 // Update changes some fields of a job.
@@ -170,6 +178,14 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	}
 	if p.MaxWait != nil {
 		if j.MaxWait, err = catalog.ParseDuration("max_wait", *p.MaxWait); err != nil {
+			return nil, genjobs.MakeBadRequest(err)
+		}
+	}
+	if p.Interruptible != nil {
+		j.Interruptible = *p.Interruptible
+	}
+	if p.StopGrace != nil {
+		if j.StopGrace, err = catalog.ParseDuration("stop_grace", *p.StopGrace); err != nil {
 			return nil, genjobs.MakeBadRequest(err)
 		}
 	}
@@ -237,16 +253,40 @@ func (s *Service) Pause(ctx context.Context, p *genjobs.PausePayload) (*genjobs.
 	if err != nil {
 		return nil, err
 	}
+	if _, _, err := s.pause(ctx, j, p.StopRunning); err != nil {
+		return nil, err
+	}
+	return s.withLastRun(ctx, j)
+}
+
+// What a pause did to the run of a job that was running.
+const (
+	runStopped = "stopped" // stop_running, and the job is interruptible
+	runGoesOn  = "running"
+)
+
+// pause pauses a job, dropping its scheduled run that waits in the queue, and
+// with stop, stops its running run if the job is interruptible. It tells
+// whether the job was enabled, and what became of a running run (empty for
+// none).
+func (s *Service) pause(ctx context.Context, j *store.Job, stop bool) (changed bool, run string, err error) {
 	if j.Enabled {
 		j.Enabled = false
 		j.NextRunAt = nil
 		if err := s.store.SetJobState(ctx, j.ID, j.Enabled, j.NextRunAt); err != nil {
-			return nil, err
+			return false, "", err
 		}
 		// A scheduled run that waits in the queue is dropped.
 		s.sched.Paused(ctx, j.ID)
+		changed = true
 	}
-	return s.withLastRun(ctx, j)
+	if s.sched.IsRunning(j.ID) {
+		run = runGoesOn
+		if stop && j.Interruptible && s.sched.Stop(j.ID, scheduler.ErrStoppedByPause) {
+			run = runStopped
+		}
+	}
+	return changed, run, nil
 }
 
 // Resume runs a paused job on schedule again.
@@ -255,17 +295,28 @@ func (s *Service) Resume(ctx context.Context, p *genjobs.ResumePayload) (*genjob
 	if err != nil {
 		return nil, err
 	}
-	if !j.Enabled {
-		j.Enabled = true
-		if err := s.schedule(j); err != nil {
-			return nil, genjobs.MakeBadRequest(err)
-		}
-		if err := s.store.SetJobState(ctx, j.ID, j.Enabled, j.NextRunAt); err != nil {
-			return nil, err
-		}
-		s.sched.Wake()
+	if _, err := s.resume(ctx, j); err != nil {
+		return nil, err
 	}
 	return s.withLastRun(ctx, j)
+}
+
+// resume runs a paused job on schedule again, and tells whether it was
+// paused. A once schedule whose time has passed is a bad request.
+func (s *Service) resume(ctx context.Context, j *store.Job) (bool, error) {
+	if j.Enabled {
+		return false, nil
+	}
+	j.Enabled = true
+	if err := s.schedule(j); err != nil {
+		j.Enabled = false
+		return false, genjobs.MakeBadRequest(err)
+	}
+	if err := s.store.SetJobState(ctx, j.ID, j.Enabled, j.NextRunAt); err != nil {
+		return false, err
+	}
+	s.sched.Wake()
+	return true, nil
 }
 
 // Run starts a job now.
@@ -398,11 +449,15 @@ func (s *Service) withLastRun(ctx context.Context, j *store.Job) (*genjobs.Job, 
 	if len(runs) > 0 {
 		last = runs[0]
 	}
+	result, err := s.store.LastResult(ctx, j.ID)
+	if err != nil {
+		return nil, err
+	}
 	ferrs, err := s.fileErrors(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return s.toJob(j, last, ferrs), nil
+	return s.toJob(j, last, result, ferrs), nil
 }
 
 // fileErrors returns the errors of the job files, by job name.

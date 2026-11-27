@@ -22,6 +22,8 @@ type Endpoints struct {
 	Delete          goa.Endpoint
 	Pause           goa.Endpoint
 	Resume          goa.Endpoint
+	PauseJobs       goa.Endpoint
+	ResumeJobs      goa.Endpoint
 	Run             goa.Endpoint
 	Cancel          goa.Endpoint
 	Log             goa.Endpoint
@@ -44,6 +46,8 @@ func NewEndpoints(s Service) *Endpoints {
 		Delete:          NewDeleteEndpoint(s),
 		Pause:           NewPauseEndpoint(s),
 		Resume:          NewResumeEndpoint(s),
+		PauseJobs:       NewPauseJobsEndpoint(s),
+		ResumeJobs:      NewResumeJobsEndpoint(s),
 		Run:             NewRunEndpoint(s),
 		Cancel:          NewCancelEndpoint(s),
 		Log:             NewLogEndpoint(s),
@@ -66,6 +70,8 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.Delete = m(e.Delete)
 	e.Pause = m(e.Pause)
 	e.Resume = m(e.Resume)
+	e.PauseJobs = m(e.PauseJobs)
+	e.ResumeJobs = m(e.ResumeJobs)
 	e.Run = m(e.Run)
 	e.Cancel = m(e.Cancel)
 	e.Log = m(e.Log)
@@ -138,6 +144,24 @@ func NewResumeEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
 		p := req.(*ResumePayload)
 		return s.Resume(ctx, p)
+	}
+}
+
+// NewPauseJobsEndpoint returns an endpoint function that calls the method
+// "pause_jobs" of service "jobs".
+func NewPauseJobsEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*PauseJobsPayload)
+		return s.PauseJobs(ctx, p)
+	}
+}
+
+// NewResumeJobsEndpoint returns an endpoint function that calls the method
+// "resume_jobs" of service "jobs".
+func NewResumeJobsEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*JobSelector)
+		return s.ResumeJobs(ctx, p)
 	}
 }
 

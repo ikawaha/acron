@@ -38,6 +38,14 @@ type Client struct {
 	// Resume Doer is the HTTP client used to make requests to the resume endpoint.
 	ResumeDoer goahttp.Doer
 
+	// PauseJobs Doer is the HTTP client used to make requests to the pause_jobs
+	// endpoint.
+	PauseJobsDoer goahttp.Doer
+
+	// ResumeJobs Doer is the HTTP client used to make requests to the resume_jobs
+	// endpoint.
+	ResumeJobsDoer goahttp.Doer
+
 	// Run Doer is the HTTP client used to make requests to the run endpoint.
 	RunDoer goahttp.Doer
 
@@ -101,6 +109,8 @@ func NewClient(
 		DeleteDoer:          doer,
 		PauseDoer:           doer,
 		ResumeDoer:          doer,
+		PauseJobsDoer:       doer,
+		ResumeJobsDoer:      doer,
 		RunDoer:             doer,
 		CancelDoer:          doer,
 		LogDoer:             doer,
@@ -238,10 +248,15 @@ func (c *Client) Delete() goa.Endpoint {
 // server.
 func (c *Client) Pause() goa.Endpoint {
 	var (
+		encodeRequest  = EncodePauseRequest(c.encoder)
 		decodeResponse = DecodePauseResponse(c.decoder, c.RestoreResponseBody)
 	)
 	return func(ctx context.Context, v any) (any, error) {
 		req, err := c.BuildPauseRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
 		if err != nil {
 			return nil, err
 		}
@@ -267,6 +282,54 @@ func (c *Client) Resume() goa.Endpoint {
 		resp, err := c.ResumeDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("jobs", "resume", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// PauseJobs returns an endpoint that makes HTTP requests to the jobs service
+// pause_jobs server.
+func (c *Client) PauseJobs() goa.Endpoint {
+	var (
+		encodeRequest  = EncodePauseJobsRequest(c.encoder)
+		decodeResponse = DecodePauseJobsResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildPauseJobsRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.PauseJobsDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "pause_jobs", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// ResumeJobs returns an endpoint that makes HTTP requests to the jobs service
+// resume_jobs server.
+func (c *Client) ResumeJobs() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeResumeJobsRequest(c.encoder)
+		decodeResponse = DecodeResumeJobsResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildResumeJobsRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.ResumeJobsDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "resume_jobs", err)
 		}
 		return decodeResponse(resp)
 	}

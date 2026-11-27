@@ -71,10 +71,18 @@ type Scheduler struct {
 
 // slot is a running run: the slots it takes, and how to stop it.
 type slot struct {
-	cancel context.CancelFunc
+	cancel context.CancelCauseFunc // stops the run, telling why
 	groups []string
 	weight int
+	grace  time.Duration // from SIGTERM to SIGKILL when it is stopped
 }
+
+// Why a run is stopped, as its error tells.
+var (
+	ErrCanceled       = errors.New("canceled")
+	ErrStoppedByPause = errors.New("stopped by a pause of the job")
+	errDaemonStopping = errors.New(store.ErrorAbortedWhileRunning)
+)
 
 // Executor runs the runs of jobs: Runner, or a fake one in tests.
 type Executor interface {
@@ -500,8 +508,8 @@ func (s *Scheduler) admit(ctx context.Context) {
 			usage[g] += j.Weight
 			s.activity(g).LastStart = now
 		}
-		runCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
-		s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight}
+		runCtx, cancel := context.WithCancelCause(context.WithoutCancel(ctx))
+		s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight, grace: j.Grace()}
 		delete(waiting, j.ID)
 		starts = append(starts, admission{j, r, runCtx})
 	}
@@ -595,8 +603,8 @@ func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string) 
 		return nil, ErrAlreadyRunning
 	}
 	// Runs outlive the request that started them; they stop only on timeout or shutdown.
-	runCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
-	s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight}
+	runCtx, cancel := context.WithCancelCause(context.WithoutCancel(ctx))
+	s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight, grace: j.Grace()}
 	for _, g := range j.Groups {
 		s.activity(g).LastStart = s.now() // a forced start counts for the gaps of the others
 	}
@@ -638,7 +646,7 @@ func (s *Scheduler) release(jobID int64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if r, ok := s.running[jobID]; ok {
-		r.cancel()
+		r.cancel(nil)
 		delete(s.running, jobID)
 		for _, g := range r.groups {
 			s.activity(g).LastEnd = s.now()
@@ -675,16 +683,23 @@ func (s *Scheduler) prune(j *store.Job) {
 // Cancel stops the current run of a job, or takes its run out of the queue.
 // It reports whether there was one.
 func (s *Scheduler) Cancel(ctx context.Context, jobID int64) bool {
-	s.mu.Lock()
-	r, running := s.running[jobID]
-	if running {
-		r.cancel()
-	}
-	s.mu.Unlock()
-	if running {
+	if s.Stop(jobID, ErrCanceled) {
 		return true
 	}
-	return s.dropQueued(ctx, jobID, store.StatusAborted, reasonCanceled, true)
+	return s.dropQueued(ctx, jobID, store.StatusStopped, reasonCanceled, true)
+}
+
+// Stop stops the running run of a job, if any, recording why as its error:
+// SIGTERM, then SIGKILL after the stop_grace of the job. It reports whether
+// the job was running.
+func (s *Scheduler) Stop(jobID int64, why error) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r, running := s.running[jobID]
+	if running {
+		r.cancel(why)
+	}
+	return running
 }
 
 // Paused takes the scheduled run of a job that was paused out of the queue,
@@ -723,15 +738,17 @@ func (s *Scheduler) dropQueued(ctx context.Context, jobID int64, status, reason 
 
 func (s *Scheduler) shutdown() {
 	s.mu.Lock()
+	var grace time.Duration
 	for _, r := range s.running {
-		r.cancel()
+		r.cancel(errDaemonStopping)
+		grace = max(grace, r.grace)
 	}
 	s.mu.Unlock()
 	done := make(chan struct{})
 	go func() { s.wg.Wait(); close(done) }()
 	select {
 	case <-done:
-	case <-time.After(15 * time.Second):
+	case <-time.After(grace + 5*time.Second):
 		s.log.Warn("some runs did not stop in time")
 	}
 }

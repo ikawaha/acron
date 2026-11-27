@@ -36,6 +36,8 @@ type jobFile struct {
 	Groups         []string      `yaml:"groups,omitempty,flow"`
 	Weight         int           `yaml:"weight,omitempty"`
 	MaxWait        string        `yaml:"max_wait,omitempty"`
+	Interruptible  bool          `yaml:"interruptible,omitempty"`
+	StopGrace      string        `yaml:"stop_grace,omitempty"`
 	CatchUp        string        `yaml:"catch_up,omitempty"`
 	Timeout        string        `yaml:"timeout,omitempty"`
 	Workdir        string        `yaml:"workdir"`
@@ -89,6 +91,10 @@ func decode(name string, b []byte) (*store.Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	grace, err := ParseDuration("stop_grace", f.StopGrace)
+	if err != nil {
+		return nil, err
+	}
 	catchUp := f.CatchUp
 	if catchUp == "" {
 		catchUp = store.CatchUpOnce
@@ -112,6 +118,8 @@ func decode(name string, b []byte) (*store.Job, error) {
 		Tags:           f.Tags,
 		Weight:         weight,
 		MaxWait:        maxWait,
+		Interruptible:  f.Interruptible,
+		StopGrace:      grace,
 	}, nil
 }
 
@@ -132,6 +140,8 @@ func toFile(j *store.Job) jobFile {
 		Tags:           j.Tags,
 		Weight:         weightOf(j),
 		MaxWait:        maxWaitOf(j),
+		Interruptible:  j.Interruptible,
+		StopGrace:      stopGraceOf(j),
 		Timeout:        formatTimeout(time.Duration(j.TimeoutSec) * time.Second),
 	}
 }
@@ -149,6 +159,15 @@ func maxWaitOf(j *store.Job) string {
 		return ""
 	}
 	return FormatDuration(j.MaxWait)
+}
+
+// stopGraceOf is the stop_grace of a job as a file writes it: left out when
+// it is the default.
+func stopGraceOf(j *store.Job) string {
+	if j.StopGrace <= 0 || j.StopGrace == store.DefaultStopGrace {
+		return ""
+	}
+	return FormatDuration(j.StopGrace)
 }
 
 // formatTimeout writes a timeout of whole minutes as 30m, 2h or 1h30m.

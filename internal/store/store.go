@@ -43,6 +43,10 @@ const (
 	StatusTimeout = "timeout"
 	StatusSkipped = "skipped" // not started (previous run still running, or missed with catch_up=skip)
 	StatusAborted = "aborted" // the daemon stopped while it was running
+	// StatusStopped is a run stopped from outside on purpose: cancel_job, or a
+	// pause that stops it. It tells nothing of how the job does, so the state
+	// of the job comes from the run before.
+	StatusStopped = "stopped"
 )
 
 // Run triggers.
@@ -218,8 +222,27 @@ func (s *Store) ListRuns(ctx context.Context, jobID int64, limit int) ([]*Run, e
 
 // LastRuns returns the latest run of each job, keyed by job ID.
 func (s *Store) LastRuns(ctx context.Context) (map[int64]*Run, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT `+runColumns+` FROM runs
-		WHERE id IN (SELECT MAX(id) FROM runs GROUP BY job_id)`)
+	return s.lastRuns(ctx, `SELECT MAX(id) FROM runs GROUP BY job_id`)
+}
+
+// LastResults returns the latest run of each job that tells how the job
+// does: the latest one not stopped from outside (StatusStopped), by job ID.
+func (s *Store) LastResults(ctx context.Context) (map[int64]*Run, error) {
+	return s.lastRuns(ctx, `SELECT MAX(id) FROM runs WHERE status != '`+StatusStopped+`' GROUP BY job_id`)
+}
+
+// LastResult is LastResults for one job; nil when it has none.
+func (s *Store) LastResult(ctx context.Context, jobID int64) (*Run, error) {
+	r, err := scanRun(s.db.QueryRowContext(ctx, `SELECT `+runColumns+` FROM runs
+		WHERE job_id=? AND status != ? ORDER BY id DESC LIMIT 1`, jobID, StatusStopped))
+	if errors.Is(err, ErrNotFound) || errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return r, err
+}
+
+func (s *Store) lastRuns(ctx context.Context, ids string) (map[int64]*Run, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT `+runColumns+` FROM runs WHERE id IN (`+ids+`)`)
 	if err != nil {
 		return nil, err
 	}

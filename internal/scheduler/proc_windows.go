@@ -2,7 +2,11 @@
 
 package scheduler
 
-import "os/exec"
+import (
+	"os/exec"
+	"time"
+)
 
-// setProcessGroup is a no-op on Windows; exec.CommandContext kills the process on cancel.
-func setProcessGroup(cmd *exec.Cmd) {}
+// setProcessGroup is a no-op on Windows; exec.CommandContext kills the
+// process on cancel, with no grace.
+func setProcessGroup(cmd *exec.Cmd, grace time.Duration) {}

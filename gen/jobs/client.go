@@ -22,6 +22,8 @@ type Client struct {
 	DeleteEndpoint          goa.Endpoint
 	PauseEndpoint           goa.Endpoint
 	ResumeEndpoint          goa.Endpoint
+	PauseJobsEndpoint       goa.Endpoint
+	ResumeJobsEndpoint      goa.Endpoint
 	RunEndpoint             goa.Endpoint
 	CancelEndpoint          goa.Endpoint
 	LogEndpoint             goa.Endpoint
@@ -35,7 +37,7 @@ type Client struct {
 }
 
 // NewClient initializes a "jobs" service client given the endpoints.
-func NewClient(list, get, create, update, delete_, pause, resume, run, cancel, log, listGroups, getGroup, createGroup, updateGroup, deleteGroup, previewSchedule, status goa.Endpoint) *Client {
+func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, resumeJobs, run, cancel, log, listGroups, getGroup, createGroup, updateGroup, deleteGroup, previewSchedule, status goa.Endpoint) *Client {
 	return &Client{
 		ListEndpoint:            list,
 		GetEndpoint:             get,
@@ -44,6 +46,8 @@ func NewClient(list, get, create, update, delete_, pause, resume, run, cancel, l
 		DeleteEndpoint:          delete_,
 		PauseEndpoint:           pause,
 		ResumeEndpoint:          resume,
+		PauseJobsEndpoint:       pauseJobs,
+		ResumeJobsEndpoint:      resumeJobs,
 		RunEndpoint:             run,
 		CancelEndpoint:          cancel,
 		LogEndpoint:             log,
@@ -143,6 +147,32 @@ func (c *Client) Resume(ctx context.Context, p *ResumePayload) (res *Job, err er
 		return
 	}
 	return ires.(*Job), nil
+}
+
+// PauseJobs calls the "pause_jobs" endpoint of the "jobs" service.
+// PauseJobs may return the following errors:
+//   - "bad_request" (type *goa.ServiceError): No condition was given, and all was not either
+//   - error: internal error
+func (c *Client) PauseJobs(ctx context.Context, p *PauseJobsPayload) (res *BulkResult, err error) {
+	var ires any
+	ires, err = c.PauseJobsEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*BulkResult), nil
+}
+
+// ResumeJobs calls the "resume_jobs" endpoint of the "jobs" service.
+// ResumeJobs may return the following errors:
+//   - "bad_request" (type *goa.ServiceError): No condition was given, and all was not either
+//   - error: internal error
+func (c *Client) ResumeJobs(ctx context.Context, p *JobSelector) (res *BulkResult, err error) {
+	var ires any
+	ires, err = c.ResumeJobsEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*BulkResult), nil
 }
 
 // Run calls the "run" endpoint of the "jobs" service.

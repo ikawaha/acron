@@ -239,7 +239,7 @@ func TestQueuePauseCancelRemove(t *testing.T) {
 	if !s.Cancel(ctx, canceled.ID) {
 		t.Error("cancel of a queued run: false")
 	}
-	if r := lastRun(t, st, canceled.ID); r.Status != store.StatusAborted || r.Error != reasonCanceled {
+	if r := lastRun(t, st, canceled.ID); r.Status != store.StatusStopped || r.Error != reasonCanceled {
 		t.Errorf("canceled run = %+v", r)
 	}
 	if s.Cancel(ctx, canceled.ID) {

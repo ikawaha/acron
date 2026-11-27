@@ -632,9 +632,15 @@ paths:
             tags:
                 - jobs
             summary: pause jobs
-            description: Stop running a job on schedule. A running run goes on.
+            description: Stop running a job on schedule. A running run goes on, unless stop_running is given and the job is interruptible.
             operationId: jobs#pause
             parameters:
+                - name: stop_running
+                  in: query
+                  description: Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on
+                  required: false
+                  type: boolean
+                  default: false
                 - name: name
                   in: path
                   description: Job name
@@ -790,6 +796,74 @@ paths:
                             timeout: false
             schemes:
                 - http
+    /api/jobs/pause:
+        post:
+            tags:
+                - jobs
+            summary: pause_jobs jobs
+            description: Pause the jobs that match all the conditions given (names, tag, group, state), or all jobs with all. A running run goes on, unless stop_running is given and its job is interruptible.
+            operationId: jobs#pause_jobs
+            parameters:
+                - name: pause_jobs_request_body
+                  in: body
+                  required: true
+                  schema:
+                    $ref: '#/definitions/JobsPauseJobsRequestBody'
+            responses:
+                "200":
+                    description: OK response.
+                    schema:
+                        $ref: '#/definitions/BulkResult'
+                        required:
+                            - jobs
+                "400":
+                    description: 'bad_request: No condition was given, and all was not either'
+                    schema:
+                        $ref: '#/definitions/JobsPauseJobsBadRequestResponseBody'
+                    examples:
+                        application/vnd.goa.error:
+                            fault: false
+                            id: 123abc
+                            message: parameter 'p' must be an integer
+                            name: bad_request
+                            temporary: false
+                            timeout: false
+            schemes:
+                - http
+    /api/jobs/resume:
+        post:
+            tags:
+                - jobs
+            summary: resume_jobs jobs
+            description: Resume the jobs that match all the conditions given (names, tag, group, state), or all jobs with all. A job with a once schedule whose time has passed is left paused.
+            operationId: jobs#resume_jobs
+            parameters:
+                - name: resume_jobs_request_body
+                  in: body
+                  required: true
+                  schema:
+                    $ref: '#/definitions/JobSelector'
+            responses:
+                "200":
+                    description: OK response.
+                    schema:
+                        $ref: '#/definitions/BulkResult'
+                        required:
+                            - jobs
+                "400":
+                    description: 'bad_request: No condition was given, and all was not either'
+                    schema:
+                        $ref: '#/definitions/JobsResumeJobsBadRequestResponseBody'
+                    examples:
+                        application/vnd.goa.error:
+                            fault: false
+                            id: 123abc
+                            message: parameter 'p' must be an integer
+                            name: bad_request
+                            temporary: false
+                            timeout: false
+            schemes:
+                - http
     /api/schedule/preview:
         post:
             tags:
@@ -852,6 +926,640 @@ paths:
             schemes:
                 - http
 definitions:
+    BulkItem:
+        title: BulkItem
+        type: object
+        properties:
+            error:
+                type: string
+                description: Why it failed
+                example: Odit mollitia vel rerum.
+            job:
+                $ref: '#/definitions/Job'
+            name:
+                type: string
+                description: Job name
+                example: Cumque atque neque.
+            result:
+                type: string
+                description: 'paused or resumed: done; unchanged: it was so already; failed: see error'
+                example: failed
+                enum:
+                    - paused
+                    - resumed
+                    - unchanged
+                    - failed
+            run:
+                type: string
+                description: 'After a pause, its run that was running: stopped (stop_running, and the job is interruptible) or running (it goes on)'
+                example: running
+                enum:
+                    - stopped
+                    - running
+        example:
+            error: Odit mollitia vel rerum.
+            job:
+                allowed_tools:
+                    - Read
+                    - Bash(git log:*)
+                catch_up: once
+                command: Voluptates exercitationem enim quia voluptatem omnis.
+                created_at: "2026-11-26T09:00:00+09:00"
+                description: Dolore esse sed qui autem.
+                enabled: true
+                file_error: Alias blanditiis dolor veritatis.
+                groups:
+                    - example-api
+                    - example-api
+                    - example-api
+                interruptible: false
+                kind: command
+                last_run:
+                    duration_sec: 4982586781940124647
+                    error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                    exit_code: 4506721918775667816
+                    finished_at: "2026-11-26T09:00:00+09:00"
+                    id: 59604969906299401
+                    queued_at: "2026-11-26T09:00:00+09:00"
+                    started_at: "2026-11-26T09:00:00+09:00"
+                    status: aborted
+                    trigger: schedule
+                max_wait: 20m
+                model: Rerum est natus reprehenderit et.
+                name: daily-report
+                next_run_at: "2026-11-26T09:00:00+09:00"
+                next_runs:
+                    - "2026-11-26T09:00:00+09:00"
+                    - "2026-11-26T09:00:00+09:00"
+                permission_mode: Expedita est ipsa in ut qui.
+                prompt: Ducimus velit minus omnis.
+                queue_deadline: "2026-11-26T09:00:00+09:00"
+                queue_reason: 'group example-api: 1 of 1 slots in use'
+                schedule:
+                    at:
+                        - "09:00"
+                        - "18:00"
+                    day: 1
+                    days:
+                        - mon
+                        - thu
+                    expr: 0 9 1-7 * 1
+                    interval: 30m
+                    timezone: Asia/Tokyo
+                    type: weekdays
+                schedule_source: 0 9 * * 1-5
+                schedule_text: weekdays at 9:00
+                state: ok
+                stop_grace: 30s
+                tags:
+                    - backup
+                    - example
+                timeout_minutes: 4687513089098801883
+                updated_at: "2026-11-26T09:00:00+09:00"
+                version: Voluptas quia.
+                weight: 5914844731386143583
+                workdir: /Users/me/src/project
+            name: Cumque atque neque.
+            result: failed
+            run: running
+        required:
+            - name
+            - result
+            - job
+    BulkResult:
+        title: BulkResult
+        type: object
+        properties:
+            jobs:
+                type: array
+                items:
+                    $ref: '#/definitions/BulkItem'
+                description: The jobs that matched, by name
+                example:
+                    - error: Odit mollitia vel rerum.
+                      job:
+                        allowed_tools:
+                            - Read
+                            - Bash(git log:*)
+                        catch_up: once
+                        command: Voluptates exercitationem enim quia voluptatem omnis.
+                        created_at: "2026-11-26T09:00:00+09:00"
+                        description: Dolore esse sed qui autem.
+                        enabled: true
+                        file_error: Alias blanditiis dolor veritatis.
+                        groups:
+                            - example-api
+                            - example-api
+                            - example-api
+                        interruptible: false
+                        kind: command
+                        last_run:
+                            duration_sec: 4982586781940124647
+                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            exit_code: 4506721918775667816
+                            finished_at: "2026-11-26T09:00:00+09:00"
+                            id: 59604969906299401
+                            queued_at: "2026-11-26T09:00:00+09:00"
+                            started_at: "2026-11-26T09:00:00+09:00"
+                            status: aborted
+                            trigger: schedule
+                        max_wait: 20m
+                        model: Rerum est natus reprehenderit et.
+                        name: daily-report
+                        next_run_at: "2026-11-26T09:00:00+09:00"
+                        next_runs:
+                            - "2026-11-26T09:00:00+09:00"
+                            - "2026-11-26T09:00:00+09:00"
+                        permission_mode: Expedita est ipsa in ut qui.
+                        prompt: Ducimus velit minus omnis.
+                        queue_deadline: "2026-11-26T09:00:00+09:00"
+                        queue_reason: 'group example-api: 1 of 1 slots in use'
+                        schedule:
+                            at:
+                                - "09:00"
+                                - "18:00"
+                            day: 1
+                            days:
+                                - mon
+                                - thu
+                            expr: 0 9 1-7 * 1
+                            interval: 30m
+                            timezone: Asia/Tokyo
+                            type: weekdays
+                        schedule_source: 0 9 * * 1-5
+                        schedule_text: weekdays at 9:00
+                        state: ok
+                        stop_grace: 30s
+                        tags:
+                            - backup
+                            - example
+                        timeout_minutes: 4687513089098801883
+                        updated_at: "2026-11-26T09:00:00+09:00"
+                        version: Voluptas quia.
+                        weight: 5914844731386143583
+                        workdir: /Users/me/src/project
+                      name: Cumque atque neque.
+                      result: failed
+                      run: running
+                    - error: Odit mollitia vel rerum.
+                      job:
+                        allowed_tools:
+                            - Read
+                            - Bash(git log:*)
+                        catch_up: once
+                        command: Voluptates exercitationem enim quia voluptatem omnis.
+                        created_at: "2026-11-26T09:00:00+09:00"
+                        description: Dolore esse sed qui autem.
+                        enabled: true
+                        file_error: Alias blanditiis dolor veritatis.
+                        groups:
+                            - example-api
+                            - example-api
+                            - example-api
+                        interruptible: false
+                        kind: command
+                        last_run:
+                            duration_sec: 4982586781940124647
+                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            exit_code: 4506721918775667816
+                            finished_at: "2026-11-26T09:00:00+09:00"
+                            id: 59604969906299401
+                            queued_at: "2026-11-26T09:00:00+09:00"
+                            started_at: "2026-11-26T09:00:00+09:00"
+                            status: aborted
+                            trigger: schedule
+                        max_wait: 20m
+                        model: Rerum est natus reprehenderit et.
+                        name: daily-report
+                        next_run_at: "2026-11-26T09:00:00+09:00"
+                        next_runs:
+                            - "2026-11-26T09:00:00+09:00"
+                            - "2026-11-26T09:00:00+09:00"
+                        permission_mode: Expedita est ipsa in ut qui.
+                        prompt: Ducimus velit minus omnis.
+                        queue_deadline: "2026-11-26T09:00:00+09:00"
+                        queue_reason: 'group example-api: 1 of 1 slots in use'
+                        schedule:
+                            at:
+                                - "09:00"
+                                - "18:00"
+                            day: 1
+                            days:
+                                - mon
+                                - thu
+                            expr: 0 9 1-7 * 1
+                            interval: 30m
+                            timezone: Asia/Tokyo
+                            type: weekdays
+                        schedule_source: 0 9 * * 1-5
+                        schedule_text: weekdays at 9:00
+                        state: ok
+                        stop_grace: 30s
+                        tags:
+                            - backup
+                            - example
+                        timeout_minutes: 4687513089098801883
+                        updated_at: "2026-11-26T09:00:00+09:00"
+                        version: Voluptas quia.
+                        weight: 5914844731386143583
+                        workdir: /Users/me/src/project
+                      name: Cumque atque neque.
+                      result: failed
+                      run: running
+                    - error: Odit mollitia vel rerum.
+                      job:
+                        allowed_tools:
+                            - Read
+                            - Bash(git log:*)
+                        catch_up: once
+                        command: Voluptates exercitationem enim quia voluptatem omnis.
+                        created_at: "2026-11-26T09:00:00+09:00"
+                        description: Dolore esse sed qui autem.
+                        enabled: true
+                        file_error: Alias blanditiis dolor veritatis.
+                        groups:
+                            - example-api
+                            - example-api
+                            - example-api
+                        interruptible: false
+                        kind: command
+                        last_run:
+                            duration_sec: 4982586781940124647
+                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            exit_code: 4506721918775667816
+                            finished_at: "2026-11-26T09:00:00+09:00"
+                            id: 59604969906299401
+                            queued_at: "2026-11-26T09:00:00+09:00"
+                            started_at: "2026-11-26T09:00:00+09:00"
+                            status: aborted
+                            trigger: schedule
+                        max_wait: 20m
+                        model: Rerum est natus reprehenderit et.
+                        name: daily-report
+                        next_run_at: "2026-11-26T09:00:00+09:00"
+                        next_runs:
+                            - "2026-11-26T09:00:00+09:00"
+                            - "2026-11-26T09:00:00+09:00"
+                        permission_mode: Expedita est ipsa in ut qui.
+                        prompt: Ducimus velit minus omnis.
+                        queue_deadline: "2026-11-26T09:00:00+09:00"
+                        queue_reason: 'group example-api: 1 of 1 slots in use'
+                        schedule:
+                            at:
+                                - "09:00"
+                                - "18:00"
+                            day: 1
+                            days:
+                                - mon
+                                - thu
+                            expr: 0 9 1-7 * 1
+                            interval: 30m
+                            timezone: Asia/Tokyo
+                            type: weekdays
+                        schedule_source: 0 9 * * 1-5
+                        schedule_text: weekdays at 9:00
+                        state: ok
+                        stop_grace: 30s
+                        tags:
+                            - backup
+                            - example
+                        timeout_minutes: 4687513089098801883
+                        updated_at: "2026-11-26T09:00:00+09:00"
+                        version: Voluptas quia.
+                        weight: 5914844731386143583
+                        workdir: /Users/me/src/project
+                      name: Cumque atque neque.
+                      result: failed
+                      run: running
+                    - error: Odit mollitia vel rerum.
+                      job:
+                        allowed_tools:
+                            - Read
+                            - Bash(git log:*)
+                        catch_up: once
+                        command: Voluptates exercitationem enim quia voluptatem omnis.
+                        created_at: "2026-11-26T09:00:00+09:00"
+                        description: Dolore esse sed qui autem.
+                        enabled: true
+                        file_error: Alias blanditiis dolor veritatis.
+                        groups:
+                            - example-api
+                            - example-api
+                            - example-api
+                        interruptible: false
+                        kind: command
+                        last_run:
+                            duration_sec: 4982586781940124647
+                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            exit_code: 4506721918775667816
+                            finished_at: "2026-11-26T09:00:00+09:00"
+                            id: 59604969906299401
+                            queued_at: "2026-11-26T09:00:00+09:00"
+                            started_at: "2026-11-26T09:00:00+09:00"
+                            status: aborted
+                            trigger: schedule
+                        max_wait: 20m
+                        model: Rerum est natus reprehenderit et.
+                        name: daily-report
+                        next_run_at: "2026-11-26T09:00:00+09:00"
+                        next_runs:
+                            - "2026-11-26T09:00:00+09:00"
+                            - "2026-11-26T09:00:00+09:00"
+                        permission_mode: Expedita est ipsa in ut qui.
+                        prompt: Ducimus velit minus omnis.
+                        queue_deadline: "2026-11-26T09:00:00+09:00"
+                        queue_reason: 'group example-api: 1 of 1 slots in use'
+                        schedule:
+                            at:
+                                - "09:00"
+                                - "18:00"
+                            day: 1
+                            days:
+                                - mon
+                                - thu
+                            expr: 0 9 1-7 * 1
+                            interval: 30m
+                            timezone: Asia/Tokyo
+                            type: weekdays
+                        schedule_source: 0 9 * * 1-5
+                        schedule_text: weekdays at 9:00
+                        state: ok
+                        stop_grace: 30s
+                        tags:
+                            - backup
+                            - example
+                        timeout_minutes: 4687513089098801883
+                        updated_at: "2026-11-26T09:00:00+09:00"
+                        version: Voluptas quia.
+                        weight: 5914844731386143583
+                        workdir: /Users/me/src/project
+                      name: Cumque atque neque.
+                      result: failed
+                      run: running
+        example:
+            jobs:
+                - error: Odit mollitia vel rerum.
+                  job:
+                    allowed_tools:
+                        - Read
+                        - Bash(git log:*)
+                    catch_up: once
+                    command: Voluptates exercitationem enim quia voluptatem omnis.
+                    created_at: "2026-11-26T09:00:00+09:00"
+                    description: Dolore esse sed qui autem.
+                    enabled: true
+                    file_error: Alias blanditiis dolor veritatis.
+                    groups:
+                        - example-api
+                        - example-api
+                        - example-api
+                    interruptible: false
+                    kind: command
+                    last_run:
+                        duration_sec: 4982586781940124647
+                        error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        exit_code: 4506721918775667816
+                        finished_at: "2026-11-26T09:00:00+09:00"
+                        id: 59604969906299401
+                        queued_at: "2026-11-26T09:00:00+09:00"
+                        started_at: "2026-11-26T09:00:00+09:00"
+                        status: aborted
+                        trigger: schedule
+                    max_wait: 20m
+                    model: Rerum est natus reprehenderit et.
+                    name: daily-report
+                    next_run_at: "2026-11-26T09:00:00+09:00"
+                    next_runs:
+                        - "2026-11-26T09:00:00+09:00"
+                        - "2026-11-26T09:00:00+09:00"
+                    permission_mode: Expedita est ipsa in ut qui.
+                    prompt: Ducimus velit minus omnis.
+                    queue_deadline: "2026-11-26T09:00:00+09:00"
+                    queue_reason: 'group example-api: 1 of 1 slots in use'
+                    schedule:
+                        at:
+                            - "09:00"
+                            - "18:00"
+                        day: 1
+                        days:
+                            - mon
+                            - thu
+                        expr: 0 9 1-7 * 1
+                        interval: 30m
+                        timezone: Asia/Tokyo
+                        type: weekdays
+                    schedule_source: 0 9 * * 1-5
+                    schedule_text: weekdays at 9:00
+                    state: ok
+                    stop_grace: 30s
+                    tags:
+                        - backup
+                        - example
+                    timeout_minutes: 4687513089098801883
+                    updated_at: "2026-11-26T09:00:00+09:00"
+                    version: Voluptas quia.
+                    weight: 5914844731386143583
+                    workdir: /Users/me/src/project
+                  name: Cumque atque neque.
+                  result: failed
+                  run: running
+                - error: Odit mollitia vel rerum.
+                  job:
+                    allowed_tools:
+                        - Read
+                        - Bash(git log:*)
+                    catch_up: once
+                    command: Voluptates exercitationem enim quia voluptatem omnis.
+                    created_at: "2026-11-26T09:00:00+09:00"
+                    description: Dolore esse sed qui autem.
+                    enabled: true
+                    file_error: Alias blanditiis dolor veritatis.
+                    groups:
+                        - example-api
+                        - example-api
+                        - example-api
+                    interruptible: false
+                    kind: command
+                    last_run:
+                        duration_sec: 4982586781940124647
+                        error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        exit_code: 4506721918775667816
+                        finished_at: "2026-11-26T09:00:00+09:00"
+                        id: 59604969906299401
+                        queued_at: "2026-11-26T09:00:00+09:00"
+                        started_at: "2026-11-26T09:00:00+09:00"
+                        status: aborted
+                        trigger: schedule
+                    max_wait: 20m
+                    model: Rerum est natus reprehenderit et.
+                    name: daily-report
+                    next_run_at: "2026-11-26T09:00:00+09:00"
+                    next_runs:
+                        - "2026-11-26T09:00:00+09:00"
+                        - "2026-11-26T09:00:00+09:00"
+                    permission_mode: Expedita est ipsa in ut qui.
+                    prompt: Ducimus velit minus omnis.
+                    queue_deadline: "2026-11-26T09:00:00+09:00"
+                    queue_reason: 'group example-api: 1 of 1 slots in use'
+                    schedule:
+                        at:
+                            - "09:00"
+                            - "18:00"
+                        day: 1
+                        days:
+                            - mon
+                            - thu
+                        expr: 0 9 1-7 * 1
+                        interval: 30m
+                        timezone: Asia/Tokyo
+                        type: weekdays
+                    schedule_source: 0 9 * * 1-5
+                    schedule_text: weekdays at 9:00
+                    state: ok
+                    stop_grace: 30s
+                    tags:
+                        - backup
+                        - example
+                    timeout_minutes: 4687513089098801883
+                    updated_at: "2026-11-26T09:00:00+09:00"
+                    version: Voluptas quia.
+                    weight: 5914844731386143583
+                    workdir: /Users/me/src/project
+                  name: Cumque atque neque.
+                  result: failed
+                  run: running
+                - error: Odit mollitia vel rerum.
+                  job:
+                    allowed_tools:
+                        - Read
+                        - Bash(git log:*)
+                    catch_up: once
+                    command: Voluptates exercitationem enim quia voluptatem omnis.
+                    created_at: "2026-11-26T09:00:00+09:00"
+                    description: Dolore esse sed qui autem.
+                    enabled: true
+                    file_error: Alias blanditiis dolor veritatis.
+                    groups:
+                        - example-api
+                        - example-api
+                        - example-api
+                    interruptible: false
+                    kind: command
+                    last_run:
+                        duration_sec: 4982586781940124647
+                        error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        exit_code: 4506721918775667816
+                        finished_at: "2026-11-26T09:00:00+09:00"
+                        id: 59604969906299401
+                        queued_at: "2026-11-26T09:00:00+09:00"
+                        started_at: "2026-11-26T09:00:00+09:00"
+                        status: aborted
+                        trigger: schedule
+                    max_wait: 20m
+                    model: Rerum est natus reprehenderit et.
+                    name: daily-report
+                    next_run_at: "2026-11-26T09:00:00+09:00"
+                    next_runs:
+                        - "2026-11-26T09:00:00+09:00"
+                        - "2026-11-26T09:00:00+09:00"
+                    permission_mode: Expedita est ipsa in ut qui.
+                    prompt: Ducimus velit minus omnis.
+                    queue_deadline: "2026-11-26T09:00:00+09:00"
+                    queue_reason: 'group example-api: 1 of 1 slots in use'
+                    schedule:
+                        at:
+                            - "09:00"
+                            - "18:00"
+                        day: 1
+                        days:
+                            - mon
+                            - thu
+                        expr: 0 9 1-7 * 1
+                        interval: 30m
+                        timezone: Asia/Tokyo
+                        type: weekdays
+                    schedule_source: 0 9 * * 1-5
+                    schedule_text: weekdays at 9:00
+                    state: ok
+                    stop_grace: 30s
+                    tags:
+                        - backup
+                        - example
+                    timeout_minutes: 4687513089098801883
+                    updated_at: "2026-11-26T09:00:00+09:00"
+                    version: Voluptas quia.
+                    weight: 5914844731386143583
+                    workdir: /Users/me/src/project
+                  name: Cumque atque neque.
+                  result: failed
+                  run: running
+                - error: Odit mollitia vel rerum.
+                  job:
+                    allowed_tools:
+                        - Read
+                        - Bash(git log:*)
+                    catch_up: once
+                    command: Voluptates exercitationem enim quia voluptatem omnis.
+                    created_at: "2026-11-26T09:00:00+09:00"
+                    description: Dolore esse sed qui autem.
+                    enabled: true
+                    file_error: Alias blanditiis dolor veritatis.
+                    groups:
+                        - example-api
+                        - example-api
+                        - example-api
+                    interruptible: false
+                    kind: command
+                    last_run:
+                        duration_sec: 4982586781940124647
+                        error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        exit_code: 4506721918775667816
+                        finished_at: "2026-11-26T09:00:00+09:00"
+                        id: 59604969906299401
+                        queued_at: "2026-11-26T09:00:00+09:00"
+                        started_at: "2026-11-26T09:00:00+09:00"
+                        status: aborted
+                        trigger: schedule
+                    max_wait: 20m
+                    model: Rerum est natus reprehenderit et.
+                    name: daily-report
+                    next_run_at: "2026-11-26T09:00:00+09:00"
+                    next_runs:
+                        - "2026-11-26T09:00:00+09:00"
+                        - "2026-11-26T09:00:00+09:00"
+                    permission_mode: Expedita est ipsa in ut qui.
+                    prompt: Ducimus velit minus omnis.
+                    queue_deadline: "2026-11-26T09:00:00+09:00"
+                    queue_reason: 'group example-api: 1 of 1 slots in use'
+                    schedule:
+                        at:
+                            - "09:00"
+                            - "18:00"
+                        day: 1
+                        days:
+                            - mon
+                            - thu
+                        expr: 0 9 1-7 * 1
+                        interval: 30m
+                        timezone: Asia/Tokyo
+                        type: weekdays
+                    schedule_source: 0 9 * * 1-5
+                    schedule_text: weekdays at 9:00
+                    state: ok
+                    stop_grace: 30s
+                    tags:
+                        - backup
+                        - example
+                    timeout_minutes: 4687513089098801883
+                    updated_at: "2026-11-26T09:00:00+09:00"
+                    version: Voluptas quia.
+                    weight: 5914844731386143583
+                    workdir: /Users/me/src/project
+                  name: Cumque atque neque.
+                  result: failed
+                  run: running
+        required:
+            - jobs
     FileError:
         title: FileError
         type: object
@@ -1149,6 +1857,10 @@ definitions:
                     - example-api
                     - example-api
                     - example-api
+            interruptible:
+                type: boolean
+                description: Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says
+                example: false
             kind:
                 type: string
                 description: prompt runs the prompt with the claude CLI (claude -p); command runs a shell command
@@ -1225,6 +1937,10 @@ definitions:
                     - idle
                     - paused
                     - done
+            stop_grace:
+                type: string
+                description: How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default
+                example: 30s
             tags:
                 type: array
                 items:
@@ -1271,6 +1987,7 @@ definitions:
                 - example-api
                 - example-api
                 - example-api
+            interruptible: false
             kind: command
             last_run:
                 duration_sec: 4982586781940124647
@@ -1280,7 +1997,7 @@ definitions:
                 id: 59604969906299401
                 queued_at: "2026-11-26T09:00:00+09:00"
                 started_at: "2026-11-26T09:00:00+09:00"
-                status: success
+                status: aborted
                 trigger: schedule
             max_wait: 20m
             model: Rerum est natus reprehenderit et.
@@ -1308,6 +2025,7 @@ definitions:
             schedule_source: 0 9 * * 1-5
             schedule_text: weekdays at 9:00
             state: ok
+            stop_grace: 30s
             tags:
                 - backup
                 - example
@@ -1349,7 +2067,7 @@ definitions:
                       id: 59604969906299401
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -1358,7 +2076,7 @@ definitions:
                       id: 59604969906299401
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -1367,7 +2085,7 @@ definitions:
                       id: 59604969906299401
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
                     - duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -1376,7 +2094,7 @@ definitions:
                       id: 59604969906299401
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: success
+                      status: aborted
                       trigger: schedule
         example:
             job:
@@ -1393,6 +2111,7 @@ definitions:
                     - example-api
                     - example-api
                     - example-api
+                interruptible: false
                 kind: command
                 last_run:
                     duration_sec: 4982586781940124647
@@ -1402,7 +2121,7 @@ definitions:
                     id: 59604969906299401
                     queued_at: "2026-11-26T09:00:00+09:00"
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: aborted
                     trigger: schedule
                 max_wait: 20m
                 model: Rerum est natus reprehenderit et.
@@ -1430,6 +2149,7 @@ definitions:
                 schedule_source: 0 9 * * 1-5
                 schedule_text: weekdays at 9:00
                 state: ok
+                stop_grace: 30s
                 tags:
                     - backup
                     - example
@@ -1446,7 +2166,7 @@ definitions:
                   id: 59604969906299401
                   queued_at: "2026-11-26T09:00:00+09:00"
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: aborted
                   trigger: schedule
                 - duration_sec: 4982586781940124647
                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -1455,7 +2175,7 @@ definitions:
                   id: 59604969906299401
                   queued_at: "2026-11-26T09:00:00+09:00"
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: aborted
                   trigger: schedule
                 - duration_sec: 4982586781940124647
                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -1464,7 +2184,7 @@ definitions:
                   id: 59604969906299401
                   queued_at: "2026-11-26T09:00:00+09:00"
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: aborted
                   trigger: schedule
                 - duration_sec: 4982586781940124647
                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
@@ -1473,7 +2193,7 @@ definitions:
                   id: 59604969906299401
                   queued_at: "2026-11-26T09:00:00+09:00"
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: success
+                  status: aborted
                   trigger: schedule
         required:
             - job
@@ -1517,6 +2237,7 @@ definitions:
                         - example-api
                         - example-api
                         - example-api
+                      interruptible: false
                       kind: command
                       last_run:
                         duration_sec: 4982586781940124647
@@ -1526,7 +2247,7 @@ definitions:
                         id: 59604969906299401
                         queued_at: "2026-11-26T09:00:00+09:00"
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: aborted
                         trigger: schedule
                       max_wait: 20m
                       model: Rerum est natus reprehenderit et.
@@ -1554,6 +2275,7 @@ definitions:
                       schedule_source: 0 9 * * 1-5
                       schedule_text: weekdays at 9:00
                       state: ok
+                      stop_grace: 30s
                       tags:
                         - backup
                         - example
@@ -1575,6 +2297,7 @@ definitions:
                         - example-api
                         - example-api
                         - example-api
+                      interruptible: false
                       kind: command
                       last_run:
                         duration_sec: 4982586781940124647
@@ -1584,7 +2307,7 @@ definitions:
                         id: 59604969906299401
                         queued_at: "2026-11-26T09:00:00+09:00"
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: success
+                        status: aborted
                         trigger: schedule
                       max_wait: 20m
                       model: Rerum est natus reprehenderit et.
@@ -1612,6 +2335,7 @@ definitions:
                       schedule_source: 0 9 * * 1-5
                       schedule_text: weekdays at 9:00
                       state: ok
+                      stop_grace: 30s
                       tags:
                         - backup
                         - example
@@ -1667,6 +2391,7 @@ definitions:
                     - example-api
                     - example-api
                     - example-api
+                  interruptible: false
                   kind: command
                   last_run:
                     duration_sec: 4982586781940124647
@@ -1676,7 +2401,7 @@ definitions:
                     id: 59604969906299401
                     queued_at: "2026-11-26T09:00:00+09:00"
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: aborted
                     trigger: schedule
                   max_wait: 20m
                   model: Rerum est natus reprehenderit et.
@@ -1704,6 +2429,7 @@ definitions:
                   schedule_source: 0 9 * * 1-5
                   schedule_text: weekdays at 9:00
                   state: ok
+                  stop_grace: 30s
                   tags:
                     - backup
                     - example
@@ -1725,6 +2451,7 @@ definitions:
                     - example-api
                     - example-api
                     - example-api
+                  interruptible: false
                   kind: command
                   last_run:
                     duration_sec: 4982586781940124647
@@ -1734,7 +2461,7 @@ definitions:
                     id: 59604969906299401
                     queued_at: "2026-11-26T09:00:00+09:00"
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: success
+                    status: aborted
                     trigger: schedule
                   max_wait: 20m
                   model: Rerum est natus reprehenderit et.
@@ -1762,6 +2489,7 @@ definitions:
                   schedule_source: 0 9 * * 1-5
                   schedule_text: weekdays at 9:00
                   state: ok
+                  stop_grace: 30s
                   tags:
                     - backup
                     - example
@@ -1781,6 +2509,80 @@ definitions:
             - total
             - counts
             - tags
+    JobSelector:
+        title: JobSelector
+        type: object
+        properties:
+            all:
+                type: boolean
+                description: All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake
+                default: false
+                example: true
+            group:
+                type: string
+                description: Only the jobs in this group
+                example: example-api
+                pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+            names:
+                type: array
+                items:
+                    type: string
+                    example: daily-report
+                    pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+                description: Only the jobs of these names
+                example:
+                    - daily-report
+                    - daily-report
+                    - daily-report
+                    - daily-report
+            state:
+                type: array
+                items:
+                    type: string
+                    example: ok
+                    enum:
+                        - failing
+                        - running
+                        - queued
+                        - ok
+                        - idle
+                        - paused
+                        - done
+                description: Only the jobs in these states
+                example:
+                    - ok
+                    - done
+                    - queued
+                    - queued
+            tag:
+                type: array
+                items:
+                    type: string
+                    example: Perspiciatis perspiciatis rerum itaque et sunt eos.
+                description: Only the jobs that have all these tags
+                example:
+                    - Perspiciatis perspiciatis rerum itaque et sunt eos.
+                    - Rerum ab esse a ea maiores.
+                    - Qui temporibus nemo molestias voluptates.
+                    - Expedita asperiores provident itaque neque sint sit.
+        example:
+            all: true
+            group: example-api
+            names:
+                - daily-report
+                - daily-report
+                - daily-report
+                - daily-report
+            state:
+                - ok
+                - done
+                - queued
+                - queued
+            tag:
+                - Perspiciatis perspiciatis rerum itaque et sunt eos.
+                - Rerum ab esse a ea maiores.
+                - Qui temporibus nemo molestias voluptates.
+                - Expedita asperiores provident itaque neque sint sit.
     JobSpec:
         title: JobSpec
         type: object
@@ -1821,6 +2623,10 @@ definitions:
                     - example-api
                     - example-api
                     - example-api
+            interruptible:
+                type: boolean
+                description: Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says
+                example: false
             kind:
                 type: string
                 description: prompt runs the prompt with the claude CLI (claude -p); command runs a shell command
@@ -1856,6 +2662,10 @@ definitions:
                 example: Aperiam eius iusto et tempore.
             schedule:
                 $ref: '#/definitions/Schedule'
+            stop_grace:
+                type: string
+                description: How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default
+                example: 30s
             tags:
                 type: array
                 items:
@@ -1895,6 +2705,7 @@ definitions:
                 - example-api
                 - example-api
                 - example-api
+            interruptible: false
             kind: command
             max_wait: 20m
             model: Nam earum aut dolores.
@@ -1914,6 +2725,7 @@ definitions:
                 interval: 30m
                 timezone: Asia/Tokyo
                 type: weekdays
+            stop_grace: 30s
             tags:
                 - backup
                 - example
@@ -2491,6 +3303,119 @@ definitions:
             - temporary
             - timeout
             - fault
+    JobsPauseJobsBadRequestResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: true
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: false
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: true
+        description: Error response result type (default view)
+        example:
+            fault: true
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: false
+            timeout: true
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
+    JobsPauseJobsRequestBody:
+        title: JobsPauseJobsRequestBody
+        type: object
+        properties:
+            all:
+                type: boolean
+                description: All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake
+                default: false
+                example: false
+            group:
+                type: string
+                description: Only the jobs in this group
+                example: example-api
+                pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+            names:
+                type: array
+                items:
+                    type: string
+                    example: daily-report
+                    pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+                description: Only the jobs of these names
+                example:
+                    - daily-report
+                    - daily-report
+            state:
+                type: array
+                items:
+                    type: string
+                    example: failing
+                    enum:
+                        - failing
+                        - running
+                        - queued
+                        - ok
+                        - idle
+                        - paused
+                        - done
+                description: Only the jobs in these states
+                example:
+                    - failing
+                    - done
+            stop_running:
+                type: boolean
+                description: Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on
+                default: false
+                example: true
+            tag:
+                type: array
+                items:
+                    type: string
+                    example: Enim laborum.
+                description: Only the jobs that have all these tags
+                example:
+                    - Enim laborum.
+                    - Dolore et autem minus blanditiis animi.
+                    - Soluta eligendi possimus eligendi est ut dolores.
+        example:
+            all: false
+            group: example-api
+            names:
+                - daily-report
+                - daily-report
+            state:
+                - failing
+                - done
+            stop_running: true
+            tag:
+                - Enim laborum.
+                - Dolore et autem minus blanditiis animi.
+                - Soluta eligendi possimus eligendi est ut dolores.
     JobsPauseNotFoundResponseBody:
         title: 'Mediatype identifier: application/vnd.goa.error; view=default'
         type: object
@@ -2612,6 +3537,49 @@ definitions:
             message: parameter 'p' must be an integer
             name: bad_request
             temporary: false
+            timeout: true
+        required:
+            - name
+            - id
+            - message
+            - temporary
+            - timeout
+            - fault
+    JobsResumeJobsBadRequestResponseBody:
+        title: 'Mediatype identifier: application/vnd.goa.error; view=default'
+        type: object
+        properties:
+            fault:
+                type: boolean
+                description: Is the error a server-side fault?
+                example: false
+            id:
+                type: string
+                description: ID is a unique identifier for this particular occurrence of the problem.
+                example: 123abc
+            message:
+                type: string
+                description: Message is a human-readable explanation specific to this occurrence of the problem.
+                example: parameter 'p' must be an integer
+            name:
+                type: string
+                description: Name is the name of this class of errors.
+                example: bad_request
+            temporary:
+                type: boolean
+                description: Is the error temporary?
+                example: true
+            timeout:
+                type: boolean
+                description: Is the error a timeout?
+                example: true
+        description: Error response result type (default view)
+        example:
+            fault: false
+            id: 123abc
+            message: parameter 'p' must be an integer
+            name: bad_request
+            temporary: true
             timeout: true
         required:
             - name
@@ -3093,6 +4061,10 @@ definitions:
                     - example-api
                     - example-api
                     - example-api
+            interruptible:
+                type: boolean
+                description: Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says
+                example: true
             max_wait:
                 type: string
                 description: How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit; empty to clear
@@ -3111,6 +4083,10 @@ definitions:
                 example: Distinctio dolor similique laborum ab.
             schedule:
                 $ref: '#/definitions/Schedule'
+            stop_grace:
+                type: string
+                description: How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default; empty for the default
+                example: Nesciunt dolor.
             tags:
                 type: array
                 items:
@@ -3156,6 +4132,7 @@ definitions:
                 - example-api
                 - example-api
                 - example-api
+            interruptible: true
             max_wait: Eum iste ducimus quas incidunt aut.
             model: Facilis maiores qui et ratione ut deleniti.
             permission_mode: Vero suscipit corrupti.
@@ -3172,6 +4149,7 @@ definitions:
                 interval: 30m
                 timezone: Asia/Tokyo
                 type: weekdays
+            stop_grace: Nesciunt dolor.
             tags:
                 - Quo consequatur reprehenderit expedita enim.
                 - Autem voluptatem voluptatibus vitae sed.
@@ -3221,8 +4199,8 @@ definitions:
                 format: date-time
             status:
                 type: string
-                description: 'queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)'
-                example: success
+                description: 'queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)'
+                example: aborted
                 enum:
                     - queued
                     - pending
@@ -3232,6 +4210,7 @@ definitions:
                     - timeout
                     - skipped
                     - aborted
+                    - stopped
             trigger:
                 type: string
                 description: 'What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual'
@@ -3248,7 +4227,7 @@ definitions:
             id: 59604969906299401
             queued_at: "2026-11-26T09:00:00+09:00"
             started_at: "2026-11-26T09:00:00+09:00"
-            status: success
+            status: aborted
             trigger: schedule
         required:
             - id
@@ -3286,7 +4265,7 @@ definitions:
                 id: 59604969906299401
                 queued_at: "2026-11-26T09:00:00+09:00"
                 started_at: "2026-11-26T09:00:00+09:00"
-                status: success
+                status: aborted
                 trigger: schedule
             truncated: false
         required:
@@ -3341,7 +4320,7 @@ definitions:
                 example: 30m
             timezone:
                 type: string
-                description: IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine
+                description: IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)
                 example: Asia/Tokyo
             type:
                 type: string

@@ -44,6 +44,16 @@ func ResumeJobsPath(name string) string {
 	return fmt.Sprintf("/api/jobs/%v/resume", name)
 }
 
+// PauseJobsJobsPath returns the URL path to the jobs service pause_jobs HTTP endpoint.
+func PauseJobsJobsPath() string {
+	return "/api/jobs/pause"
+}
+
+// ResumeJobsJobsPath returns the URL path to the jobs service resume_jobs HTTP endpoint.
+func ResumeJobsJobsPath() string {
+	return "/api/jobs/resume"
+}
+
 // RunJobsPath returns the URL path to the jobs service run HTTP endpoint.
 func RunJobsPath(name string) string {
 	return fmt.Sprintf("/api/jobs/%v/run", name)

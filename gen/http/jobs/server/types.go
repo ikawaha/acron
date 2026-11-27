@@ -54,6 +54,14 @@ type CreateRequestBody struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `form:"interruptible,omitempty" json:"interruptible,omitempty" xml:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `form:"timeout_minutes,omitempty" json:"timeout_minutes,omitempty" xml:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -115,6 +123,49 @@ type UpdateRequestBody struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit; empty to clear
 	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `form:"interruptible,omitempty" json:"interruptible,omitempty" xml:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default; empty for the default
+	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+}
+
+// PauseJobsRequestBody is the type of the "jobs" service "pause_jobs" endpoint
+// HTTP request body.
+type PauseJobsRequestBody struct {
+	// Also stop the running run of an interruptible job (SIGTERM, then SIGKILL
+	// after its stop_grace), recorded as aborted; the runs of the other jobs go on
+	StopRunning *bool `form:"stop_running,omitempty" json:"stop_running,omitempty" xml:"stop_running,omitempty"`
+	// Only the jobs of these names
+	Names []string `form:"names,omitempty" json:"names,omitempty" xml:"names,omitempty"`
+	// Only the jobs that have all these tags
+	Tag []string `form:"tag,omitempty" json:"tag,omitempty" xml:"tag,omitempty"`
+	// Only the jobs in this group
+	Group *string `form:"group,omitempty" json:"group,omitempty" xml:"group,omitempty"`
+	// Only the jobs in these states
+	State []string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
+	// All jobs, when no other condition is given; a request with neither is
+	// refused, so that no one acts on all jobs by mistake
+	All *bool `form:"all,omitempty" json:"all,omitempty" xml:"all,omitempty"`
+}
+
+// ResumeJobsRequestBody is the type of the "jobs" service "resume_jobs"
+// endpoint HTTP request body.
+type ResumeJobsRequestBody struct {
+	// Only the jobs of these names
+	Names []string `form:"names,omitempty" json:"names,omitempty" xml:"names,omitempty"`
+	// Only the jobs that have all these tags
+	Tag []string `form:"tag,omitempty" json:"tag,omitempty" xml:"tag,omitempty"`
+	// Only the jobs in this group
+	Group *string `form:"group,omitempty" json:"group,omitempty" xml:"group,omitempty"`
+	// Only the jobs in these states
+	State []string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
+	// All jobs, when no other condition is given; a request with neither is
+	// refused, so that no one acts on all jobs by mistake
+	All *bool `form:"all,omitempty" json:"all,omitempty" xml:"all,omitempty"`
 }
 
 // CreateGroupRequestBody is the type of the "jobs" service "create_group"
@@ -189,8 +240,8 @@ type PreviewScheduleRequestBody struct {
 	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 	// such as @every 45m
 	Expr *string `form:"expr,omitempty" json:"expr,omitempty" xml:"expr,omitempty"`
-	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-	// this machine
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
 }
 
@@ -260,6 +311,14 @@ type CreateResponseBody struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `form:"interruptible,omitempty" json:"interruptible,omitempty" xml:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -344,6 +403,14 @@ type UpdateResponseBody struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `form:"interruptible,omitempty" json:"interruptible,omitempty" xml:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -428,6 +495,14 @@ type PauseResponseBody struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `form:"interruptible,omitempty" json:"interruptible,omitempty" xml:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -512,6 +587,14 @@ type ResumeResponseBody struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `form:"interruptible,omitempty" json:"interruptible,omitempty" xml:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -554,6 +637,20 @@ type ResumeResponseBody struct {
 	FileError *string `form:"file_error,omitempty" json:"file_error,omitempty" xml:"file_error,omitempty"`
 }
 
+// PauseJobsResponseBody is the type of the "jobs" service "pause_jobs"
+// endpoint HTTP response body.
+type PauseJobsResponseBody struct {
+	// The jobs that matched, by name
+	Jobs []*BulkItemResponseBody `form:"jobs" json:"jobs" xml:"jobs"`
+}
+
+// ResumeJobsResponseBody is the type of the "jobs" service "resume_jobs"
+// endpoint HTTP response body.
+type ResumeJobsResponseBody struct {
+	// The jobs that matched, by name
+	Jobs []*BulkItemResponseBody `form:"jobs" json:"jobs" xml:"jobs"`
+}
+
 // RunResponseBody2 is the type of the "jobs" service "run" endpoint HTTP
 // response body.
 type RunResponseBody2 struct {
@@ -565,8 +662,9 @@ type RunResponseBody2 struct {
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
-	// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-	// or while it ran)
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running; the state of the job comes from the run before)
 	Status string `form:"status" json:"status" xml:"status"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `form:"queued_at,omitempty" json:"queued_at,omitempty" xml:"queued_at,omitempty"`
@@ -937,6 +1035,42 @@ type ResumeBadRequestResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// PauseJobsBadRequestResponseBody is the type of the "jobs" service
+// "pause_jobs" endpoint HTTP response body for the "bad_request" error.
+type PauseJobsBadRequestResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// ResumeJobsBadRequestResponseBody is the type of the "jobs" service
+// "resume_jobs" endpoint HTTP response body for the "bad_request" error.
+type ResumeJobsBadRequestResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // RunNotFoundResponseBody is the type of the "jobs" service "run" endpoint
 // HTTP response body for the "not_found" error.
 type RunNotFoundResponseBody struct {
@@ -1230,6 +1364,14 @@ type JobResponseBody struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `form:"max_wait,omitempty" json:"max_wait,omitempty" xml:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `form:"interruptible,omitempty" json:"interruptible,omitempty" xml:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1293,8 +1435,8 @@ type ScheduleResponseBody struct {
 	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 	// such as @every 45m
 	Expr *string `form:"expr,omitempty" json:"expr,omitempty" xml:"expr,omitempty"`
-	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-	// this machine
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
 }
 
@@ -1308,8 +1450,9 @@ type RunResponseBody struct {
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
-	// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-	// or while it ran)
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running; the state of the job comes from the run before)
 	Status string `form:"status" json:"status" xml:"status"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `form:"queued_at,omitempty" json:"queued_at,omitempty" xml:"queued_at,omitempty"`
@@ -1361,6 +1504,21 @@ type TagCountResponseBody struct {
 	Name string `form:"name" json:"name" xml:"name"`
 	// Number of jobs with the tag
 	Jobs int `form:"jobs" json:"jobs" xml:"jobs"`
+}
+
+// BulkItemResponseBody is used to define fields on response body types.
+type BulkItemResponseBody struct {
+	// Job name
+	Name string `form:"name" json:"name" xml:"name"`
+	// paused or resumed: done; unchanged: it was so already; failed: see error
+	Result string `form:"result" json:"result" xml:"result"`
+	// After a pause, its run that was running: stopped (stop_running, and the job
+	// is interruptible) or running (it goes on)
+	Run *string `form:"run,omitempty" json:"run,omitempty" xml:"run,omitempty"`
+	// Why it failed
+	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+	// The job after the operation
+	Job *JobResponseBody `form:"job" json:"job" xml:"job"`
 }
 
 // GroupResponseBody is used to define fields on response body types.
@@ -1422,8 +1580,8 @@ type ScheduleRequestBody struct {
 	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 	// such as @every 45m
 	Expr *string `form:"expr,omitempty" json:"expr,omitempty" xml:"expr,omitempty"`
-	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-	// this machine
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
 }
 
@@ -1508,6 +1666,8 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 		PermissionMode: res.PermissionMode,
 		Model:          res.Model,
 		MaxWait:        res.MaxWait,
+		Interruptible:  res.Interruptible,
+		StopGrace:      res.StopGrace,
 		ScheduleText:   res.ScheduleText,
 		ScheduleSource: res.ScheduleSource,
 		TimeoutMinutes: res.TimeoutMinutes,
@@ -1569,6 +1729,8 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 		PermissionMode: res.PermissionMode,
 		Model:          res.Model,
 		MaxWait:        res.MaxWait,
+		Interruptible:  res.Interruptible,
+		StopGrace:      res.StopGrace,
 		ScheduleText:   res.ScheduleText,
 		ScheduleSource: res.ScheduleSource,
 		TimeoutMinutes: res.TimeoutMinutes,
@@ -1630,6 +1792,8 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 		PermissionMode: res.PermissionMode,
 		Model:          res.Model,
 		MaxWait:        res.MaxWait,
+		Interruptible:  res.Interruptible,
+		StopGrace:      res.StopGrace,
 		ScheduleText:   res.ScheduleText,
 		ScheduleSource: res.ScheduleSource,
 		TimeoutMinutes: res.TimeoutMinutes,
@@ -1691,6 +1855,8 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 		PermissionMode: res.PermissionMode,
 		Model:          res.Model,
 		MaxWait:        res.MaxWait,
+		Interruptible:  res.Interruptible,
+		StopGrace:      res.StopGrace,
 		ScheduleText:   res.ScheduleText,
 		ScheduleSource: res.ScheduleSource,
 		TimeoutMinutes: res.TimeoutMinutes,
@@ -1735,6 +1901,44 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 	}
 	if res.LastRun != nil {
 		body.LastRun = marshalJobsRunToRunResponseBody(res.LastRun)
+	}
+	return body
+}
+
+// NewPauseJobsResponseBody builds the HTTP response body from the result of
+// the "pause_jobs" endpoint of the "jobs" service.
+func NewPauseJobsResponseBody(res *jobs.BulkResult) *PauseJobsResponseBody {
+	body := &PauseJobsResponseBody{}
+	if res.Jobs != nil {
+		body.Jobs = make([]*BulkItemResponseBody, len(res.Jobs))
+		for i, val := range res.Jobs {
+			if val == nil {
+				body.Jobs[i] = nil
+				continue
+			}
+			body.Jobs[i] = marshalJobsBulkItemToBulkItemResponseBody(val)
+		}
+	} else {
+		body.Jobs = []*BulkItemResponseBody{}
+	}
+	return body
+}
+
+// NewResumeJobsResponseBody builds the HTTP response body from the result of
+// the "resume_jobs" endpoint of the "jobs" service.
+func NewResumeJobsResponseBody(res *jobs.BulkResult) *ResumeJobsResponseBody {
+	body := &ResumeJobsResponseBody{}
+	if res.Jobs != nil {
+		body.Jobs = make([]*BulkItemResponseBody, len(res.Jobs))
+		for i, val := range res.Jobs {
+			if val == nil {
+				body.Jobs[i] = nil
+				continue
+			}
+			body.Jobs[i] = marshalJobsBulkItemToBulkItemResponseBody(val)
+		}
+	} else {
+		body.Jobs = []*BulkItemResponseBody{}
 	}
 	return body
 }
@@ -2081,6 +2285,34 @@ func NewResumeBadRequestResponseBody(res *goa.ServiceError) *ResumeBadRequestRes
 	return body
 }
 
+// NewPauseJobsBadRequestResponseBody builds the HTTP response body from the
+// result of the "pause_jobs" endpoint of the "jobs" service.
+func NewPauseJobsBadRequestResponseBody(res *goa.ServiceError) *PauseJobsBadRequestResponseBody {
+	body := &PauseJobsBadRequestResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewResumeJobsBadRequestResponseBody builds the HTTP response body from the
+// result of the "resume_jobs" endpoint of the "jobs" service.
+func NewResumeJobsBadRequestResponseBody(res *goa.ServiceError) *ResumeJobsBadRequestResponseBody {
+	body := &ResumeJobsBadRequestResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewRunNotFoundResponseBody builds the HTTP response body from the result of
 // the "run" endpoint of the "jobs" service.
 func NewRunNotFoundResponseBody(res *goa.ServiceError) *RunNotFoundResponseBody {
@@ -2312,6 +2544,8 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 		PermissionMode: body.PermissionMode,
 		Model:          body.Model,
 		MaxWait:        body.MaxWait,
+		Interruptible:  body.Interruptible,
+		StopGrace:      body.StopGrace,
 	}
 	if body.TimeoutMinutes != nil {
 		v.TimeoutMinutes = *body.TimeoutMinutes
@@ -2374,6 +2608,8 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		CatchUp:        body.CatchUp,
 		Weight:         body.Weight,
 		MaxWait:        body.MaxWait,
+		Interruptible:  body.Interruptible,
+		StopGrace:      body.StopGrace,
 	}
 	if body.Schedule != nil {
 		v.Schedule = unmarshalScheduleRequestBodyToJobsSchedule(body.Schedule)
@@ -2410,9 +2646,10 @@ func NewDeletePayload(name string) *jobs.DeletePayload {
 }
 
 // NewPausePayload builds a jobs service pause endpoint payload.
-func NewPausePayload(name string) *jobs.PausePayload {
+func NewPausePayload(name string, stopRunning bool) *jobs.PausePayload {
 	v := &jobs.PausePayload{}
 	v.Name = name
+	v.StopRunning = stopRunning
 
 	return v
 }
@@ -2421,6 +2658,78 @@ func NewPausePayload(name string) *jobs.PausePayload {
 func NewResumePayload(name string) *jobs.ResumePayload {
 	v := &jobs.ResumePayload{}
 	v.Name = name
+
+	return v
+}
+
+// NewPauseJobsPayload builds a jobs service pause_jobs endpoint payload.
+func NewPauseJobsPayload(body *PauseJobsRequestBody) *jobs.PauseJobsPayload {
+	v := &jobs.PauseJobsPayload{
+		Group: body.Group,
+	}
+	if body.StopRunning != nil {
+		v.StopRunning = *body.StopRunning
+	}
+	if body.All != nil {
+		v.All = *body.All
+	}
+	if body.StopRunning == nil {
+		v.StopRunning = false
+	}
+	if body.Names != nil {
+		v.Names = make([]string, len(body.Names))
+		for i, val := range body.Names {
+			v.Names[i] = val
+		}
+	}
+	if body.Tag != nil {
+		v.Tag = make([]string, len(body.Tag))
+		for i, val := range body.Tag {
+			v.Tag[i] = val
+		}
+	}
+	if body.State != nil {
+		v.State = make([]string, len(body.State))
+		for i, val := range body.State {
+			v.State[i] = val
+		}
+	}
+	if body.All == nil {
+		v.All = false
+	}
+
+	return v
+}
+
+// NewResumeJobsJobSelector builds a jobs service resume_jobs endpoint payload.
+func NewResumeJobsJobSelector(body *ResumeJobsRequestBody) *jobs.JobSelector {
+	v := &jobs.JobSelector{
+		Group: body.Group,
+	}
+	if body.All != nil {
+		v.All = *body.All
+	}
+	if body.Names != nil {
+		v.Names = make([]string, len(body.Names))
+		for i, val := range body.Names {
+			v.Names[i] = val
+		}
+	}
+	if body.Tag != nil {
+		v.Tag = make([]string, len(body.Tag))
+		for i, val := range body.Tag {
+			v.Tag[i] = val
+		}
+	}
+	if body.State != nil {
+		v.State = make([]string, len(body.State))
+		for i, val := range body.State {
+			v.State[i] = val
+		}
+	}
+	if body.All == nil {
+		v.All = false
+	}
 
 	return v
 }
@@ -2612,6 +2921,40 @@ func ValidateUpdateRequestBody(body *UpdateRequestBody) (err error) {
 	if body.Weight != nil {
 		if *body.Weight < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.weight", *body.Weight, 1, true))
+		}
+	}
+	return
+}
+
+// ValidatePauseJobsRequestBody runs the validations defined on
+// PauseJobsRequestBody
+func ValidatePauseJobsRequestBody(body *PauseJobsRequestBody) (err error) {
+	for _, e := range body.Names {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.names[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if body.Group != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *body.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	for _, e := range body.State {
+		if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	return
+}
+
+// ValidateResumeJobsRequestBody runs the validations defined on
+// ResumeJobsRequestBody
+func ValidateResumeJobsRequestBody(body *ResumeJobsRequestBody) (err error) {
+	for _, e := range body.Names {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.names[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if body.Group != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *body.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	for _, e := range body.State {
+		if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	return

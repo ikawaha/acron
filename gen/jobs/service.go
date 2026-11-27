@@ -33,11 +33,20 @@ type Service interface {
 	Update(context.Context, *UpdatePayload) (res *Job, err error)
 	// Delete a job with its runs and logs. A running run is stopped.
 	Delete(context.Context, *DeletePayload) (err error)
-	// Stop running a job on schedule. A running run goes on.
+	// Stop running a job on schedule. A running run goes on, unless stop_running
+	// is given and the job is interruptible.
 	Pause(context.Context, *PausePayload) (res *Job, err error)
 	// Run a paused job on schedule again, from the next scheduled time on; the
 	// runs missed while paused are not made up.
 	Resume(context.Context, *ResumePayload) (res *Job, err error)
+	// Pause the jobs that match all the conditions given (names, tag, group,
+	// state), or all jobs with all. A running run goes on, unless stop_running is
+	// given and its job is interruptible.
+	PauseJobs(context.Context, *PauseJobsPayload) (res *BulkResult, err error)
+	// Resume the jobs that match all the conditions given (names, tag, group,
+	// state), or all jobs with all. A job with a once schedule whose time has
+	// passed is left paused.
+	ResumeJobs(context.Context, *JobSelector) (res *BulkResult, err error)
 	// Run a job now, whether or not it is paused. The run waits for slots of the
 	// groups of the job, as a scheduled one; force starts it at once. It returns
 	// when the run is queued or started, not when it ends.
@@ -77,7 +86,27 @@ const ServiceName = "jobs"
 // MethodNames lists the service method names as defined in the design. These
 // are the same values that are set in the endpoint request contexts under the
 // MethodKey key.
-var MethodNames = [17]string{"list", "get", "create", "update", "delete", "pause", "resume", "run", "cancel", "log", "list_groups", "get_group", "create_group", "update_group", "delete_group", "preview_schedule", "status"}
+var MethodNames = [19]string{"list", "get", "create", "update", "delete", "pause", "resume", "pause_jobs", "resume_jobs", "run", "cancel", "log", "list_groups", "get_group", "create_group", "update_group", "delete_group", "preview_schedule", "status"}
+
+type BulkItem struct {
+	// Job name
+	Name string
+	// paused or resumed: done; unchanged: it was so already; failed: see error
+	Result string
+	// After a pause, its run that was running: stopped (stop_running, and the job
+	// is interruptible) or running (it goes on)
+	Run *string
+	// Why it failed
+	Error *string
+	// The job after the operation
+	Job *Job
+}
+
+// BulkResult is the result type of the jobs service pause_jobs method.
+type BulkResult struct {
+	// The jobs that matched, by name
+	Jobs []*BulkItem
+}
 
 // CancelPayload is the payload type of the jobs service cancel method.
 type CancelPayload struct {
@@ -236,6 +265,14 @@ type Job struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -300,6 +337,21 @@ type JobList struct {
 	Tags []*TagCount
 }
 
+// JobSelector is the payload type of the jobs service resume_jobs method.
+type JobSelector struct {
+	// Only the jobs of these names
+	Names []string
+	// Only the jobs that have all these tags
+	Tag []string
+	// Only the jobs in this group
+	Group *string
+	// Only the jobs in these states
+	State []string
+	// All jobs, when no other condition is given; a request with neither is
+	// refused, so that no one acts on all jobs by mistake
+	All bool
+}
+
 // JobSpec is the payload type of the jobs service create method.
 type JobSpec struct {
 	// Unique job name
@@ -341,6 +393,14 @@ type JobSpec struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string
 	// Stop the run after this many minutes
 	TimeoutMinutes int
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -385,10 +445,31 @@ type LogPayload struct {
 	Tail int
 }
 
+// PauseJobsPayload is the payload type of the jobs service pause_jobs method.
+type PauseJobsPayload struct {
+	// Also stop the running run of an interruptible job (SIGTERM, then SIGKILL
+	// after its stop_grace), recorded as aborted; the runs of the other jobs go on
+	StopRunning bool
+	// Only the jobs of these names
+	Names []string
+	// Only the jobs that have all these tags
+	Tag []string
+	// Only the jobs in this group
+	Group *string
+	// Only the jobs in these states
+	State []string
+	// All jobs, when no other condition is given; a request with neither is
+	// refused, so that no one acts on all jobs by mistake
+	All bool
+}
+
 // PausePayload is the payload type of the jobs service pause method.
 type PausePayload struct {
 	// Job name
 	Name string
+	// Also stop the running run of an interruptible job (SIGTERM, then SIGKILL
+	// after its stop_grace), recorded as aborted; the runs of the other jobs go on
+	StopRunning bool
 }
 
 // ResumePayload is the payload type of the jobs service resume method.
@@ -407,8 +488,9 @@ type Run struct {
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
-	// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-	// or while it ran)
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running; the state of the job comes from the run before)
 	Status string
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string
@@ -465,8 +547,8 @@ type Schedule struct {
 	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 	// such as @every 45m
 	Expr *string
-	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-	// this machine
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string
 }
 
@@ -606,6 +688,14 @@ type UpdatePayload struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit; empty to clear
 	MaxWait *string
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default; empty for the default
+	StopGrace *string
 }
 
 // MakeNotFound builds a goa.ServiceError from an error.
@@ -621,6 +711,46 @@ func MakeBadRequest(err error) *goa.ServiceError {
 // MakeConflict builds a goa.ServiceError from an error.
 func MakeConflict(err error) *goa.ServiceError {
 	return goa.NewServiceError(err, "conflict", false, false, false)
+}
+
+// bulkItemInt64Transport stores JSON fields until they have been validated.
+type bulkItemInt64Transport int64
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *bulkItemInt64Transport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int64](data)
+	if err != nil {
+		return fmt.Errorf("decode bulkItemInt64Transport integer: %w", err)
+	}
+	*value = bulkItemInt64Transport(number)
+	return nil
+}
+
+// ValidatebulkItemInt64Transport checks decoded JSON before it becomes a service value.
+func ValidatebulkItemInt64Transport(value bulkItemInt64Transport) (err error) {
+
+	return err
+}
+
+// bulkItemIntTransport stores JSON fields until they have been validated.
+type bulkItemIntTransport int
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *bulkItemIntTransport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int](data)
+	if err != nil {
+		return fmt.Errorf("decode bulkItemIntTransport integer: %w", err)
+	}
+	*value = bulkItemIntTransport(number)
+	return nil
+}
+
+// ValidatebulkItemIntTransport checks decoded JSON before it becomes a service value.
+func ValidatebulkItemIntTransport(value bulkItemIntTransport) (err error) {
+
+	return err
 }
 
 // groupIntTransport stores JSON fields until they have been validated.
@@ -639,46 +769,6 @@ func (value *groupIntTransport) UnmarshalJSON(data []byte) error {
 
 // ValidategroupIntTransport checks decoded JSON before it becomes a service value.
 func ValidategroupIntTransport(value groupIntTransport) (err error) {
-
-	return err
-}
-
-// jobInt64Transport stores JSON fields until they have been validated.
-type jobInt64Transport int64
-
-// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
-// declared range. Decimal and exponent spellings do not change its value.
-func (value *jobInt64Transport) UnmarshalJSON(data []byte) error {
-	number, err := rawjson.DecodeInteger[int64](data)
-	if err != nil {
-		return fmt.Errorf("decode jobInt64Transport integer: %w", err)
-	}
-	*value = jobInt64Transport(number)
-	return nil
-}
-
-// ValidatejobInt64Transport checks decoded JSON before it becomes a service value.
-func ValidatejobInt64Transport(value jobInt64Transport) (err error) {
-
-	return err
-}
-
-// jobIntTransport stores JSON fields until they have been validated.
-type jobIntTransport int
-
-// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
-// declared range. Decimal and exponent spellings do not change its value.
-func (value *jobIntTransport) UnmarshalJSON(data []byte) error {
-	number, err := rawjson.DecodeInteger[int](data)
-	if err != nil {
-		return fmt.Errorf("decode jobIntTransport integer: %w", err)
-	}
-	*value = jobIntTransport(number)
-	return nil
-}
-
-// ValidatejobIntTransport checks decoded JSON before it becomes a service value.
-func ValidatejobIntTransport(value jobIntTransport) (err error) {
 
 	return err
 }
@@ -720,6 +810,77 @@ func (value *jobSpecIntTransport) UnmarshalJSON(data []byte) error {
 // ValidatejobSpecIntTransport checks decoded JSON before it becomes a service value.
 func ValidatejobSpecIntTransport(value jobSpecIntTransport) (err error) {
 
+	return err
+}
+
+// jsonBulkItemTransport stores JSON fields until they have been validated.
+type jsonBulkItemTransport struct {
+	// Job name
+	Name *string `json:"name"`
+	// paused or resumed: done; unchanged: it was so already; failed: see error
+	Result *string `json:"result"`
+	// After a pause, its run that was running: stopped (stop_running, and the job
+	// is interruptible) or running (it goes on)
+	Run *string `json:"run,omitempty"`
+	// Why it failed
+	Error *string `json:"error,omitempty"`
+	// The job after the operation
+	Job *jsonJobTransport `json:"job"`
+}
+
+// validatejsonBulkItemTransport checks decoded JSON before it becomes a service value.
+func validatejsonBulkItemTransport(value *jsonBulkItemTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.Result == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("result", "body"))
+	}
+	if value.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", "body"))
+	}
+	if value.Result != nil {
+		if !(*value.Result == "paused" || *value.Result == "resumed" || *value.Result == "unchanged" || *value.Result == "failed") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.result", *value.Result, []any{"paused", "resumed", "unchanged", "failed"}))
+		}
+	}
+	if value.Run != nil {
+		if !(*value.Run == "stopped" || *value.Run == "running") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.run", *value.Run, []any{"stopped", "running"}))
+		}
+	}
+	if value.Job != nil {
+		if err2 := validatejsonJobTransport(value.Job); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return err
+}
+
+// jsonBulkResultTransport stores JSON fields until they have been validated.
+type jsonBulkResultTransport struct {
+	// The jobs that matched, by name
+	Jobs []*jsonBulkItemTransport `json:"jobs"`
+}
+
+// validatejsonBulkResultTransport checks decoded JSON before it becomes a service value.
+func validatejsonBulkResultTransport(value *jsonBulkResultTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	for _, e := range value.Jobs {
+		if e != nil {
+			if err2 := validatejsonBulkItemTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
 	return err
 }
 
@@ -969,6 +1130,40 @@ func validatejsonJobListTransport(value *jsonJobListTransport) (err error) {
 	return err
 }
 
+// jsonJobSelectorTransport stores JSON fields until they have been validated.
+type jsonJobSelectorTransport struct {
+	// Only the jobs of these names
+	Names []string `json:"names,omitempty"`
+	// Only the jobs that have all these tags
+	Tag []string `json:"tag,omitempty"`
+	// Only the jobs in this group
+	Group *string `json:"group,omitempty"`
+	// Only the jobs in these states
+	State []string `json:"state,omitempty"`
+	// All jobs, when no other condition is given; a request with neither is
+	// refused, so that no one acts on all jobs by mistake
+	All *bool `json:"all,omitempty"`
+}
+
+// validatejsonJobSelectorTransport checks decoded JSON before it becomes a service value.
+func validatejsonJobSelectorTransport(value *jsonJobSelectorTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	for _, e := range value.Names {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.names[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if value.Group != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *value.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	for _, e := range value.State {
+		if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	return err
+}
+
 // jsonJobSpecTransport stores JSON fields until they have been validated.
 type jsonJobSpecTransport struct {
 	// Unique job name
@@ -1010,6 +1205,14 @@ type jsonJobSpecTransport struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `json:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `json:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `json:"stop_grace,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *jobSpecIntTransport `json:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -1116,6 +1319,14 @@ type jsonJobTransport struct {
 	// the run is skipped. Runs with the nearest end of max_wait start first. Omit
 	// for no limit
 	MaxWait *string `json:"max_wait,omitempty"`
+	// Whether a pause with stop_running may stop its running run (SIGTERM, then
+	// SIGKILL after stop_grace); false by default, so that a pause lets a run end.
+	// cancel_job stops a run whatever this says
+	Interruptible *bool `json:"interruptible,omitempty"`
+	// How long a run that is stopped (canceled, paused with stop_running, timed
+	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
+	// 30s; from 1s to 1m, 10s by default
+	StopGrace *string `json:"stop_grace,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1124,12 +1335,12 @@ type jsonJobTransport struct {
 	// The next run times on schedule, up to 3; absent while paused
 	NextRuns []string `json:"next_runs,omitempty"`
 	// Stop the run after this many minutes
-	TimeoutMinutes *jobIntTransport `json:"timeout_minutes"`
+	TimeoutMinutes *bulkItemIntTransport `json:"timeout_minutes"`
 	// What to do with runs missed while the machine slept or the daemon was down:
 	// once runs once on recovery, skip skips them
 	CatchUp *string `json:"catch_up"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
-	Weight *jobIntTransport `json:"weight"`
+	Weight *bulkItemIntTransport `json:"weight"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -1294,15 +1505,16 @@ func validatejsonRunLogTransport(value *jsonRunLogTransport) (err error) {
 // jsonRunTransport stores JSON fields until they have been validated.
 type jsonRunTransport struct {
 	// Run ID
-	ID *jobInt64Transport `json:"id"`
+	ID *bulkItemInt64Transport `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
 	// slept or the daemon was down) or manual
 	Trigger *string `json:"trigger"`
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
-	// missed with catch_up=skip); aborted (canceled, or the daemon stopped before
-	// or while it ran)
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running; the state of the job comes from the run before)
 	Status *string `json:"status"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
@@ -1311,9 +1523,9 @@ type jsonRunTransport struct {
 	// When the run finished; absent while it is running
 	FinishedAt *string `json:"finished_at,omitempty"`
 	// How long the run took, or has taken so far, in seconds
-	DurationSec *jobInt64Transport `json:"duration_sec"`
+	DurationSec *bulkItemInt64Transport `json:"duration_sec"`
 	// Exit code of the process; absent when it did not run
-	ExitCode *jobIntTransport `json:"exit_code,omitempty"`
+	ExitCode *bulkItemIntTransport `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
 }
@@ -1344,8 +1556,8 @@ func validatejsonRunTransport(value *jsonRunTransport) (err error) {
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -1413,12 +1625,12 @@ type jsonScheduleTransport struct {
 	// weekly: days of the week
 	Days []string `json:"days,omitempty"`
 	// monthly: day of the month; months without that day are skipped
-	Day *jobIntTransport `json:"day,omitempty"`
+	Day *bulkItemIntTransport `json:"day,omitempty"`
 	// cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor
 	// such as @every 45m
 	Expr *string `json:"expr,omitempty"`
-	// IANA time zone of the times, such as Asia/Tokyo; omit for the local time of
-	// this machine
+	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
+	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
 }
 
@@ -1597,49 +1809,22 @@ func ValidatestatusIntTransport(value statusIntTransport) (err error) {
 	return err
 }
 
-// validateFileErrorOriginal checks the original typed value before JSON conversion.
-func validateFileErrorOriginal(value *FileError) (err error) {
-	err = goa.MergeErrors(err, goa.ValidateFormat("value.at", value.At, goa.FormatDateTime))
-	return err
-}
-
-// validateGroupOriginal checks the original typed value before JSON conversion.
-func validateGroupOriginal(value *Group) (err error) {
-	if value.Jobs == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "value"))
+// validateBulkItemOriginal checks the original typed value before JSON conversion.
+func validateBulkItemOriginal(value *BulkItem) (err error) {
+	if value.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", "value"))
 	}
-	if value.Waiting == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("waiting", "value"))
+	if !(value.Result == "paused" || value.Result == "resumed" || value.Result == "unchanged" || value.Result == "failed") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.result", value.Result, []any{"paused", "resumed", "unchanged", "failed"}))
 	}
-	err = goa.MergeErrors(err, goa.ValidatePattern("value.name", value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
-	if !(value.Queue == "strict" || value.Queue == "backfill") {
-		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.queue", value.Queue, []any{"strict", "backfill"}))
+	if value.Run != nil {
+		if !(*value.Run == "stopped" || *value.Run == "running") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.run", *value.Run, []any{"stopped", "running"}))
+		}
 	}
-	if value.LastStartAt != nil {
-		err = goa.MergeErrors(err, goa.ValidateFormat("value.last_start_at", *value.LastStartAt, goa.FormatDateTime))
-	}
-	if value.LastEndAt != nil {
-		err = goa.MergeErrors(err, goa.ValidateFormat("value.last_end_at", *value.LastEndAt, goa.FormatDateTime))
-	}
-	if value.NextStartAt != nil {
-		err = goa.MergeErrors(err, goa.ValidateFormat("value.next_start_at", *value.NextStartAt, goa.FormatDateTime))
-	}
-	return err
-}
-
-// validateGroupListOriginal checks the original typed value before JSON conversion.
-func validateGroupListOriginal(value *GroupList) (err error) {
-	if value.Groups == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("groups", "value"))
-	}
-	if value.Undefined == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("undefined", "value"))
-	}
-	for _, e := range value.Groups {
-		if e != nil {
-			if err2 := validateGroupOriginal(e); err2 != nil {
-				err = goa.MergeErrors(err, err2)
-			}
+	if value.Job != nil {
+		if err2 := validateJobOriginal(value.Job); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	return err
@@ -1713,8 +1898,8 @@ func validateRunOriginal(value *Run) (err error) {
 	if !(value.Trigger == "schedule" || value.Trigger == "catchup" || value.Trigger == "manual") {
 		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.trigger", value.Trigger, []any{"schedule", "catchup", "manual"}))
 	}
-	if !(value.Status == "queued" || value.Status == "pending" || value.Status == "running" || value.Status == "success" || value.Status == "failed" || value.Status == "timeout" || value.Status == "skipped" || value.Status == "aborted") {
-		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.status", value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted"}))
+	if !(value.Status == "queued" || value.Status == "pending" || value.Status == "running" || value.Status == "success" || value.Status == "failed" || value.Status == "timeout" || value.Status == "skipped" || value.Status == "aborted" || value.Status == "stopped") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.status", value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
 	}
 	if value.QueuedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("value.queued_at", *value.QueuedAt, goa.FormatDateTime))
@@ -1722,6 +1907,69 @@ func validateRunOriginal(value *Run) (err error) {
 	err = goa.MergeErrors(err, goa.ValidateFormat("value.started_at", value.StartedAt, goa.FormatDateTime))
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("value.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// validateBulkResultOriginal checks the original typed value before JSON conversion.
+func validateBulkResultOriginal(value *BulkResult) (err error) {
+	if value.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "value"))
+	}
+	for _, e := range value.Jobs {
+		if e != nil {
+			if err2 := validateBulkItemOriginal(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
+// validateFileErrorOriginal checks the original typed value before JSON conversion.
+func validateFileErrorOriginal(value *FileError) (err error) {
+	err = goa.MergeErrors(err, goa.ValidateFormat("value.at", value.At, goa.FormatDateTime))
+	return err
+}
+
+// validateGroupOriginal checks the original typed value before JSON conversion.
+func validateGroupOriginal(value *Group) (err error) {
+	if value.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "value"))
+	}
+	if value.Waiting == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("waiting", "value"))
+	}
+	err = goa.MergeErrors(err, goa.ValidatePattern("value.name", value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	if !(value.Queue == "strict" || value.Queue == "backfill") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.queue", value.Queue, []any{"strict", "backfill"}))
+	}
+	if value.LastStartAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("value.last_start_at", *value.LastStartAt, goa.FormatDateTime))
+	}
+	if value.LastEndAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("value.last_end_at", *value.LastEndAt, goa.FormatDateTime))
+	}
+	if value.NextStartAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("value.next_start_at", *value.NextStartAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// validateGroupListOriginal checks the original typed value before JSON conversion.
+func validateGroupListOriginal(value *GroupList) (err error) {
+	if value.Groups == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("groups", "value"))
+	}
+	if value.Undefined == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("undefined", "value"))
+	}
+	for _, e := range value.Groups {
+		if e != nil {
+			if err2 := validateGroupOriginal(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
 	}
 	return err
 }
@@ -1772,6 +2020,22 @@ func validateJobListOriginal(value *JobList) (err error) {
 			if err2 := validateFileErrorOriginal(e); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
+		}
+	}
+	return err
+}
+
+// validateJobSelectorOriginal checks the original typed value before JSON conversion.
+func validateJobSelectorOriginal(value *JobSelector) (err error) {
+	for _, e := range value.Names {
+		err = goa.MergeErrors(err, goa.ValidatePattern("value.names[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if value.Group != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("value.group", *value.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	for _, e := range value.State {
+		if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	return err
@@ -1846,6 +2110,202 @@ func validateSchedulePreviewOriginal(value *SchedulePreview) (err error) {
 func validateStatusOriginal(value *Status) (err error) {
 	err = goa.MergeErrors(err, goa.ValidateFormat("value.started_at", value.StartedAt, goa.FormatDateTime))
 	return err
+}
+
+// EncodeBulkItem turns a service value into JSON using the field names in the Goa design.
+func EncodeBulkItem(in *BulkItem) ([]byte, error) {
+	if err := checkBulkItemValue(in); err != nil {
+		return nil, fmt.Errorf("encode BulkItem JSON: %w", err)
+	}
+	if err := validateBulkItemOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate BulkItem value: %w", err)
+	}
+	var body *jsonBulkItemTransport
+	{
+		body = &jsonBulkItemTransport{
+			Name:   &in.Name,
+			Result: &in.Result,
+			Run:    in.Run,
+			Error:  in.Error,
+		}
+		body.Job = encodeJobToJobTransport(in.Job)
+	}
+	if err := validatejsonBulkItemTransport(body); err != nil {
+		return nil, fmt.Errorf("validate BulkItem JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode BulkItem JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateBulkItemValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateBulkItemValue(in *BulkItem) error {
+	if err := checkBulkItemValue(in); err != nil {
+		return fmt.Errorf("validate BulkItem value: %w", err)
+	}
+	if err := validateBulkItemOriginal(in); err != nil {
+		return fmt.Errorf("validate BulkItem value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "BulkItem")
+	}
+
+	var body *jsonBulkItemTransport
+	{
+		body = &jsonBulkItemTransport{
+			Name:   &in.Name,
+			Result: &in.Result,
+			Run:    in.Run,
+			Error:  in.Error,
+		}
+		body.Job = encodeJobToJobTransport(in.Job)
+	}
+	if err := validatejsonBulkItemTransport(body); err != nil {
+		return fmt.Errorf("validate BulkItem value: %w", err)
+	}
+	return nil
+}
+
+// DecodeBulkItem checks JSON field names from the Goa design and returns a service value.
+func DecodeBulkItem(data []byte) (out *BulkItem, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode BulkItem JSON: %w", err)
+	}
+	if err := validateBulkItemJSONValue("", root, ""); err != nil {
+		return out, fmt.Errorf("decode BulkItem JSON: %w", err)
+	}
+	var body *jsonBulkItemTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode BulkItem JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode BulkItem JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode BulkItem JSON after first value: %w", err)
+	}
+	if err := validatejsonBulkItemTransport(body); err != nil {
+		return out, fmt.Errorf("validate BulkItem JSON: %w", err)
+	}
+	{
+		out = &BulkItem{
+			Name:   *body.Name,
+			Result: *body.Result,
+			Run:    body.Run,
+			Error:  body.Error,
+		}
+		out.Job = decodeJobTransportToJob(body.Job)
+	}
+	return out, nil
+}
+
+// EncodeBulkResult turns a service value into JSON using the field names in the Goa design.
+func EncodeBulkResult(in *BulkResult) ([]byte, error) {
+	if err := checkBulkResultValue(in); err != nil {
+		return nil, fmt.Errorf("encode BulkResult JSON: %w", err)
+	}
+	if err := validateBulkResultOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate BulkResult value: %w", err)
+	}
+	var body *jsonBulkResultTransport
+	{
+		body = &jsonBulkResultTransport{}
+		body.Jobs = make([]*jsonBulkItemTransport, len(in.Jobs))
+		for i, val := range in.Jobs {
+			if val == nil {
+				body.Jobs[i] = nil
+				continue
+			}
+			body.Jobs[i] = encodeBulkItemToBulkItemTransport(val)
+		}
+	}
+	if err := validatejsonBulkResultTransport(body); err != nil {
+		return nil, fmt.Errorf("validate BulkResult JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode BulkResult JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateBulkResultValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateBulkResultValue(in *BulkResult) error {
+	if err := checkBulkResultValue(in); err != nil {
+		return fmt.Errorf("validate BulkResult value: %w", err)
+	}
+	if err := validateBulkResultOriginal(in); err != nil {
+		return fmt.Errorf("validate BulkResult value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "BulkResult")
+	}
+
+	var body *jsonBulkResultTransport
+	{
+		body = &jsonBulkResultTransport{}
+		body.Jobs = make([]*jsonBulkItemTransport, len(in.Jobs))
+		for i, val := range in.Jobs {
+			if val == nil {
+				body.Jobs[i] = nil
+				continue
+			}
+			body.Jobs[i] = encodeBulkItemToBulkItemTransport(val)
+		}
+	}
+	if err := validatejsonBulkResultTransport(body); err != nil {
+		return fmt.Errorf("validate BulkResult value: %w", err)
+	}
+	return nil
+}
+
+// DecodeBulkResult checks JSON field names from the Goa design and returns a service value.
+func DecodeBulkResult(data []byte) (out *BulkResult, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode BulkResult JSON: %w", err)
+	}
+	if err := validateBulkResultJSONValue("", root, ""); err != nil {
+		return out, fmt.Errorf("decode BulkResult JSON: %w", err)
+	}
+	var body *jsonBulkResultTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode BulkResult JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode BulkResult JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode BulkResult JSON after first value: %w", err)
+	}
+	if err := validatejsonBulkResultTransport(body); err != nil {
+		return out, fmt.Errorf("validate BulkResult JSON: %w", err)
+	}
+	{
+		out = &BulkResult{}
+		out.Jobs = make([]*BulkItem, len(body.Jobs))
+		for i, val := range body.Jobs {
+			if val == nil {
+				out.Jobs[i] = nil
+				continue
+			}
+			out.Jobs[i] = decodeBulkItemTransportToBulkItem(val)
+		}
+	}
+	return out, nil
 }
 
 // EncodeFileError turns a service value into JSON using the field names in the Goa design.
@@ -2217,6 +2677,8 @@ func EncodeJob(in *Job) ([]byte, error) {
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
 			MaxWait:        in.MaxWait,
+			Interruptible:  in.Interruptible,
+			StopGrace:      in.StopGrace,
 			ScheduleText:   &in.ScheduleText,
 			ScheduleSource: in.ScheduleSource,
 			CatchUp:        &in.CatchUp,
@@ -2230,9 +2692,9 @@ func EncodeJob(in *Job) ([]byte, error) {
 			Version:        &in.Version,
 			FileError:      in.FileError,
 		}
-		timeoutMinutes := jobIntTransport(in.TimeoutMinutes)
+		timeoutMinutes := bulkItemIntTransport(in.TimeoutMinutes)
 		body.TimeoutMinutes = &timeoutMinutes
-		weight := jobIntTransport(in.Weight)
+		weight := bulkItemIntTransport(in.Weight)
 		body.Weight = &weight
 		body.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
 		if in.AllowedTools != nil {
@@ -2300,6 +2762,8 @@ func ValidateJobValue(in *Job) error {
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
 			MaxWait:        in.MaxWait,
+			Interruptible:  in.Interruptible,
+			StopGrace:      in.StopGrace,
 			ScheduleText:   &in.ScheduleText,
 			ScheduleSource: in.ScheduleSource,
 			CatchUp:        &in.CatchUp,
@@ -2313,9 +2777,9 @@ func ValidateJobValue(in *Job) error {
 			Version:        &in.Version,
 			FileError:      in.FileError,
 		}
-		timeoutMinutes := jobIntTransport(in.TimeoutMinutes)
+		timeoutMinutes := bulkItemIntTransport(in.TimeoutMinutes)
 		body.TimeoutMinutes = &timeoutMinutes
-		weight := jobIntTransport(in.Weight)
+		weight := bulkItemIntTransport(in.Weight)
 		body.Weight = &weight
 		body.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
 		if in.AllowedTools != nil {
@@ -2358,7 +2822,7 @@ func DecodeJob(data []byte) (out *Job, err error) {
 	if err != nil {
 		return out, fmt.Errorf("decode Job JSON: %w", err)
 	}
-	if err := validateJobJSONValue("", root, ""); err != nil {
+	if err := validateBulkItemJSONValue7("", root, ""); err != nil {
 		return out, fmt.Errorf("decode Job JSON: %w", err)
 	}
 	var body *jsonJobTransport
@@ -2387,6 +2851,8 @@ func DecodeJob(data []byte) (out *Job, err error) {
 			PermissionMode: body.PermissionMode,
 			Model:          body.Model,
 			MaxWait:        body.MaxWait,
+			Interruptible:  body.Interruptible,
+			StopGrace:      body.StopGrace,
 			ScheduleText:   *body.ScheduleText,
 			ScheduleSource: body.ScheduleSource,
 			TimeoutMinutes: int(*body.TimeoutMinutes),
@@ -2445,7 +2911,7 @@ func EncodeJobDetail(in *JobDetail) ([]byte, error) {
 	var body *jsonJobDetailTransport
 	{
 		body = &jsonJobDetailTransport{}
-		body.Job = encodeJobToJobTransport(in.Job)
+		body.Job = encodeJobToJobTransport2(in.Job)
 		body.Runs = make([]*jsonRunTransport, len(in.Runs))
 		for i, val := range in.Runs {
 			if val == nil {
@@ -2483,7 +2949,7 @@ func ValidateJobDetailValue(in *JobDetail) error {
 	var body *jsonJobDetailTransport
 	{
 		body = &jsonJobDetailTransport{}
-		body.Job = encodeJobToJobTransport(in.Job)
+		body.Job = encodeJobToJobTransport2(in.Job)
 		body.Runs = make([]*jsonRunTransport, len(in.Runs))
 		for i, val := range in.Runs {
 			if val == nil {
@@ -2557,7 +3023,7 @@ func EncodeJobList(in *JobList) ([]byte, error) {
 				body.Jobs[i] = nil
 				continue
 			}
-			body.Jobs[i] = encodeJobToJobTransport2(val)
+			body.Jobs[i] = encodeJobToJobTransport3(val)
 		}
 		body.Counts = encodeStateCountsToStateCountsTransport(in.Counts)
 		if in.FileErrors != nil {
@@ -2615,7 +3081,7 @@ func ValidateJobListValue(in *JobList) error {
 				body.Jobs[i] = nil
 				continue
 			}
-			body.Jobs[i] = encodeJobToJobTransport2(val)
+			body.Jobs[i] = encodeJobToJobTransport3(val)
 		}
 		body.Counts = encodeStateCountsToStateCountsTransport(in.Counts)
 		if in.FileErrors != nil {
@@ -2702,6 +3168,151 @@ func DecodeJobList(data []byte) (out *JobList, err error) {
 	return out, nil
 }
 
+// EncodeJobSelector turns a service value into JSON using the field names in the Goa design.
+func EncodeJobSelector(in *JobSelector) ([]byte, error) {
+	if err := checkJobSelectorValue(in); err != nil {
+		return nil, fmt.Errorf("encode JobSelector JSON: %w", err)
+	}
+	if err := validateJobSelectorOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate JobSelector value: %w", err)
+	}
+	var body *jsonJobSelectorTransport
+	{
+		body = &jsonJobSelectorTransport{
+			Group: in.Group,
+			All:   &in.All,
+		}
+		if in.Names != nil {
+			body.Names = make([]string, len(in.Names))
+			for i, val := range in.Names {
+				body.Names[i] = val
+			}
+		}
+		if in.Tag != nil {
+			body.Tag = make([]string, len(in.Tag))
+			for i, val := range in.Tag {
+				body.Tag[i] = val
+			}
+		}
+		if in.State != nil {
+			body.State = make([]string, len(in.State))
+			for i, val := range in.State {
+				body.State[i] = val
+			}
+		}
+	}
+	if err := validatejsonJobSelectorTransport(body); err != nil {
+		return nil, fmt.Errorf("validate JobSelector JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode JobSelector JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateJobSelectorValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateJobSelectorValue(in *JobSelector) error {
+	if err := checkJobSelectorValue(in); err != nil {
+		return fmt.Errorf("validate JobSelector value: %w", err)
+	}
+	if err := validateJobSelectorOriginal(in); err != nil {
+		return fmt.Errorf("validate JobSelector value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "JobSelector")
+	}
+
+	var body *jsonJobSelectorTransport
+	{
+		body = &jsonJobSelectorTransport{
+			Group: in.Group,
+			All:   &in.All,
+		}
+		if in.Names != nil {
+			body.Names = make([]string, len(in.Names))
+			for i, val := range in.Names {
+				body.Names[i] = val
+			}
+		}
+		if in.Tag != nil {
+			body.Tag = make([]string, len(in.Tag))
+			for i, val := range in.Tag {
+				body.Tag[i] = val
+			}
+		}
+		if in.State != nil {
+			body.State = make([]string, len(in.State))
+			for i, val := range in.State {
+				body.State[i] = val
+			}
+		}
+	}
+	if err := validatejsonJobSelectorTransport(body); err != nil {
+		return fmt.Errorf("validate JobSelector value: %w", err)
+	}
+	return nil
+}
+
+// DecodeJobSelector checks JSON field names from the Goa design and returns a service value.
+func DecodeJobSelector(data []byte) (out *JobSelector, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode JobSelector JSON: %w", err)
+	}
+	if err := validateJobSelectorJSONValue("", root, ""); err != nil {
+		return out, fmt.Errorf("decode JobSelector JSON: %w", err)
+	}
+	var body *jsonJobSelectorTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode JobSelector JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode JobSelector JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode JobSelector JSON after first value: %w", err)
+	}
+	if err := validatejsonJobSelectorTransport(body); err != nil {
+		return out, fmt.Errorf("validate JobSelector JSON: %w", err)
+	}
+	{
+		out = &JobSelector{
+			Group: body.Group,
+		}
+		if body.All != nil {
+			out.All = *body.All
+		}
+		if body.Names != nil {
+			out.Names = make([]string, len(body.Names))
+			for i, val := range body.Names {
+				out.Names[i] = val
+			}
+		}
+		if body.Tag != nil {
+			out.Tag = make([]string, len(body.Tag))
+			for i, val := range body.Tag {
+				out.Tag[i] = val
+			}
+		}
+		if body.State != nil {
+			out.State = make([]string, len(body.State))
+			for i, val := range body.State {
+				out.State[i] = val
+			}
+		}
+		if body.All == nil {
+			out.All = false
+		}
+	}
+	return out, nil
+}
+
 // EncodeJobSpec turns a service value into JSON using the field names in the Goa design.
 func EncodeJobSpec(in *JobSpec) ([]byte, error) {
 	if err := checkJobSpecValue(in); err != nil {
@@ -2722,6 +3333,8 @@ func EncodeJobSpec(in *JobSpec) ([]byte, error) {
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
 			MaxWait:        in.MaxWait,
+			Interruptible:  in.Interruptible,
+			StopGrace:      in.StopGrace,
 			CatchUp:        &in.CatchUp,
 			Paused:         &in.Paused,
 		}
@@ -2786,6 +3399,8 @@ func ValidateJobSpecValue(in *JobSpec) error {
 			PermissionMode: in.PermissionMode,
 			Model:          in.Model,
 			MaxWait:        in.MaxWait,
+			Interruptible:  in.Interruptible,
+			StopGrace:      in.StopGrace,
 			CatchUp:        &in.CatchUp,
 			Paused:         &in.Paused,
 		}
@@ -2854,6 +3469,8 @@ func DecodeJobSpec(data []byte) (out *JobSpec, err error) {
 			PermissionMode: body.PermissionMode,
 			Model:          body.Model,
 			MaxWait:        body.MaxWait,
+			Interruptible:  body.Interruptible,
+			StopGrace:      body.StopGrace,
 		}
 		if body.TimeoutMinutes != nil {
 			out.TimeoutMinutes = int(*body.TimeoutMinutes)
@@ -2920,12 +3537,12 @@ func EncodeRun(in *Run) ([]byte, error) {
 			FinishedAt: in.FinishedAt,
 			Error:      in.Error,
 		}
-		id := jobInt64Transport(in.ID)
+		id := bulkItemInt64Transport(in.ID)
 		body.ID = &id
-		durationSec := jobInt64Transport(in.DurationSec)
+		durationSec := bulkItemInt64Transport(in.DurationSec)
 		body.DurationSec = &durationSec
 		if in.ExitCode != nil {
-			exitCode := jobIntTransport(*in.ExitCode)
+			exitCode := bulkItemIntTransport(*in.ExitCode)
 			body.ExitCode = &exitCode
 		}
 	}
@@ -2964,12 +3581,12 @@ func ValidateRunValue(in *Run) error {
 			FinishedAt: in.FinishedAt,
 			Error:      in.Error,
 		}
-		id := jobInt64Transport(in.ID)
+		id := bulkItemInt64Transport(in.ID)
 		body.ID = &id
-		durationSec := jobInt64Transport(in.DurationSec)
+		durationSec := bulkItemInt64Transport(in.DurationSec)
 		body.DurationSec = &durationSec
 		if in.ExitCode != nil {
-			exitCode := jobIntTransport(*in.ExitCode)
+			exitCode := bulkItemIntTransport(*in.ExitCode)
 			body.ExitCode = &exitCode
 		}
 	}
@@ -2985,7 +3602,7 @@ func DecodeRun(data []byte) (out *Run, err error) {
 	if err != nil {
 		return out, fmt.Errorf("decode Run JSON: %w", err)
 	}
-	if err := validateJobJSONValue6("", root, ""); err != nil {
+	if err := validateBulkItemJSONValue11("", root, ""); err != nil {
 		return out, fmt.Errorf("decode Run JSON: %w", err)
 	}
 	var body *jsonRunTransport
@@ -3131,7 +3748,7 @@ func EncodeSchedule(in *Schedule) ([]byte, error) {
 			Timezone: in.Timezone,
 		}
 		if in.Day != nil {
-			day := jobIntTransport(*in.Day)
+			day := bulkItemIntTransport(*in.Day)
 			body.Day = &day
 		}
 		if in.At != nil {
@@ -3181,7 +3798,7 @@ func ValidateScheduleValue(in *Schedule) error {
 			Timezone: in.Timezone,
 		}
 		if in.Day != nil {
-			day := jobIntTransport(*in.Day)
+			day := bulkItemIntTransport(*in.Day)
 			body.Day = &day
 		}
 		if in.At != nil {
@@ -3209,7 +3826,7 @@ func DecodeSchedule(data []byte) (out *Schedule, err error) {
 	if err != nil {
 		return out, fmt.Errorf("decode Schedule JSON: %w", err)
 	}
-	if err := validateJobJSONValue9("", root, ""); err != nil {
+	if err := validateBulkItemJSONValue3("", root, ""); err != nil {
 		return out, fmt.Errorf("decode Schedule JSON: %w", err)
 	}
 	var body *jsonScheduleTransport
@@ -3653,6 +4270,18 @@ func DecodeTagCount(data []byte) (out *TagCount, err error) {
 	return out, nil
 }
 
+func decodeBulkItemTransportToBulkItem(v *jsonBulkItemTransport) *BulkItem {
+	res := &BulkItem{
+		Name:   *v.Name,
+		Result: *v.Result,
+		Run:    v.Run,
+		Error:  v.Error,
+	}
+	res.Job = decodeJobTransportToJob(v.Job)
+
+	return res
+}
+
 func decodeFileErrorTransportToFileError(v *jsonFileErrorTransport) *FileError {
 	res := &FileError{
 		Name:  *v.Name,
@@ -3702,6 +4331,8 @@ func decodeJobTransportToJob(v *jsonJobTransport) *Job {
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
 		MaxWait:        v.MaxWait,
+		Interruptible:  v.Interruptible,
+		StopGrace:      v.StopGrace,
 		ScheduleText:   *v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		TimeoutMinutes: int(*v.TimeoutMinutes),
@@ -3818,6 +4449,18 @@ func decodeTagCountTransportToTagCount(v *jsonTagCountTransport) *TagCount {
 	return res
 }
 
+func encodeBulkItemToBulkItemTransport(v *BulkItem) *jsonBulkItemTransport {
+	res := &jsonBulkItemTransport{
+		Name:   &v.Name,
+		Result: &v.Result,
+		Run:    v.Run,
+		Error:  v.Error,
+	}
+	res.Job = encodeJobToJobTransport(v.Job)
+
+	return res
+}
+
 func encodeFileErrorToFileErrorTransport(v *FileError) *jsonFileErrorTransport {
 	res := &jsonFileErrorTransport{
 		Name:  &v.Name,
@@ -3869,6 +4512,8 @@ func encodeJobToJobTransport(v *Job) *jsonJobTransport {
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
 		MaxWait:        v.MaxWait,
+		Interruptible:  v.Interruptible,
+		StopGrace:      v.StopGrace,
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		CatchUp:        &v.CatchUp,
@@ -3882,9 +4527,9 @@ func encodeJobToJobTransport(v *Job) *jsonJobTransport {
 		Version:        &v.Version,
 		FileError:      v.FileError,
 	}
-	timeoutMinutes := jobIntTransport(v.TimeoutMinutes)
+	timeoutMinutes := bulkItemIntTransport(v.TimeoutMinutes)
 	res.TimeoutMinutes = &timeoutMinutes
-	weight := jobIntTransport(v.Weight)
+	weight := bulkItemIntTransport(v.Weight)
 	res.Weight = &weight
 	res.Schedule = encodeScheduleToScheduleTransport(v.Schedule)
 	if v.AllowedTools != nil {
@@ -3929,6 +4574,8 @@ func encodeJobToJobTransport2(v *Job) *jsonJobTransport {
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
 		MaxWait:        v.MaxWait,
+		Interruptible:  v.Interruptible,
+		StopGrace:      v.StopGrace,
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		CatchUp:        &v.CatchUp,
@@ -3942,9 +4589,71 @@ func encodeJobToJobTransport2(v *Job) *jsonJobTransport {
 		Version:        &v.Version,
 		FileError:      v.FileError,
 	}
-	timeoutMinutes := jobIntTransport(v.TimeoutMinutes)
+	timeoutMinutes := bulkItemIntTransport(v.TimeoutMinutes)
 	res.TimeoutMinutes = &timeoutMinutes
-	weight := jobIntTransport(v.Weight)
+	weight := bulkItemIntTransport(v.Weight)
+	res.Weight = &weight
+	res.Schedule = encodeScheduleToScheduleTransport(v.Schedule)
+	if v.AllowedTools != nil {
+		res.AllowedTools = make([]string, len(v.AllowedTools))
+		for i, val := range v.AllowedTools {
+			res.AllowedTools[i] = val
+		}
+	}
+	if v.Groups != nil {
+		res.Groups = make([]string, len(v.Groups))
+		for i, val := range v.Groups {
+			res.Groups[i] = val
+		}
+	}
+	if v.Tags != nil {
+		res.Tags = make([]string, len(v.Tags))
+		for i, val := range v.Tags {
+			res.Tags[i] = val
+		}
+	}
+	if v.NextRuns != nil {
+		res.NextRuns = make([]string, len(v.NextRuns))
+		for i, val := range v.NextRuns {
+			res.NextRuns[i] = val
+		}
+	}
+	if v.LastRun != nil {
+		res.LastRun = encodeRunToRunTransport(v.LastRun)
+	}
+
+	return res
+}
+
+func encodeJobToJobTransport3(v *Job) *jsonJobTransport {
+	res := &jsonJobTransport{
+		Name:           &v.Name,
+		Description:    v.Description,
+		Kind:           &v.Kind,
+		Prompt:         v.Prompt,
+		Command:        v.Command,
+		Workdir:        &v.Workdir,
+		PermissionMode: v.PermissionMode,
+		Model:          v.Model,
+		MaxWait:        v.MaxWait,
+		Interruptible:  v.Interruptible,
+		StopGrace:      v.StopGrace,
+		ScheduleText:   &v.ScheduleText,
+		ScheduleSource: v.ScheduleSource,
+		CatchUp:        &v.CatchUp,
+		QueueReason:    v.QueueReason,
+		QueueDeadline:  v.QueueDeadline,
+		Enabled:        &v.Enabled,
+		State:          &v.State,
+		NextRunAt:      v.NextRunAt,
+		CreatedAt:      &v.CreatedAt,
+		UpdatedAt:      &v.UpdatedAt,
+		Version:        &v.Version,
+		FileError:      v.FileError,
+	}
+	timeoutMinutes := bulkItemIntTransport(v.TimeoutMinutes)
+	res.TimeoutMinutes = &timeoutMinutes
+	weight := bulkItemIntTransport(v.Weight)
 	res.Weight = &weight
 	res.Schedule = encodeScheduleToScheduleTransport(v.Schedule)
 	if v.AllowedTools != nil {
@@ -3987,12 +4696,12 @@ func encodeRunToRunTransport(v *Run) *jsonRunTransport {
 		FinishedAt: v.FinishedAt,
 		Error:      v.Error,
 	}
-	id := jobInt64Transport(v.ID)
+	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
-	durationSec := jobInt64Transport(v.DurationSec)
+	durationSec := bulkItemInt64Transport(v.DurationSec)
 	res.DurationSec = &durationSec
 	if v.ExitCode != nil {
-		exitCode := jobIntTransport(*v.ExitCode)
+		exitCode := bulkItemIntTransport(*v.ExitCode)
 		res.ExitCode = &exitCode
 	}
 
@@ -4008,12 +4717,12 @@ func encodeRunToRunTransport2(v *Run) *jsonRunTransport {
 		FinishedAt: v.FinishedAt,
 		Error:      v.Error,
 	}
-	id := jobInt64Transport(v.ID)
+	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
-	durationSec := jobInt64Transport(v.DurationSec)
+	durationSec := bulkItemInt64Transport(v.DurationSec)
 	res.DurationSec = &durationSec
 	if v.ExitCode != nil {
-		exitCode := jobIntTransport(*v.ExitCode)
+		exitCode := bulkItemIntTransport(*v.ExitCode)
 		res.ExitCode = &exitCode
 	}
 
@@ -4029,12 +4738,12 @@ func encodeRunToRunTransport3(v *Run) *jsonRunTransport {
 		FinishedAt: v.FinishedAt,
 		Error:      v.Error,
 	}
-	id := jobInt64Transport(v.ID)
+	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
-	durationSec := jobInt64Transport(v.DurationSec)
+	durationSec := bulkItemInt64Transport(v.DurationSec)
 	res.DurationSec = &durationSec
 	if v.ExitCode != nil {
-		exitCode := jobIntTransport(*v.ExitCode)
+		exitCode := bulkItemIntTransport(*v.ExitCode)
 		res.ExitCode = &exitCode
 	}
 
@@ -4049,7 +4758,7 @@ func encodeScheduleToScheduleTransport(v *Schedule) *jsonScheduleTransport {
 		Timezone: v.Timezone,
 	}
 	if v.Day != nil {
-		day := jobIntTransport(*v.Day)
+		day := bulkItemIntTransport(*v.Day)
 		res.Day = &day
 	}
 	if v.At != nil {
@@ -4076,7 +4785,7 @@ func encodeScheduleToScheduleTransport2(v *Schedule) *jsonScheduleTransport {
 		Timezone: v.Timezone,
 	}
 	if v.Day != nil {
-		day := jobIntTransport(*v.Day)
+		day := bulkItemIntTransport(*v.Day)
 		res.Day = &day
 	}
 	if v.At != nil {
@@ -4125,6 +4834,805 @@ func encodeTagCountToTagCountTransport(v *TagCount) *jsonTagCountTransport {
 	return res
 }
 
+// validateBulkItemJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkItemJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "error":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why it failed",
+			); err != nil {
+				return err
+			}
+		case "job":
+			if err := validateBulkItemJSONValue7(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The job after the operation",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Job name",
+			); err != nil {
+				return err
+			}
+		case "result":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "paused or resumed: done; unchanged: it was so already; failed: see error",
+			); err != nil {
+				return err
+			}
+		case "run":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "After a pause, its run that was running: stopped (stop_running, and the job is interruptible) or running (it goes on)",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"error",
+				"job",
+				"name",
+				"result",
+				"run",
+			})
+		}
+	}
+	return nil
+}
+
+// validateBulkItemJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkItemJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "string", "null", description)
+	}
+	_, ok := value.(string)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "string", decodedJSONType(value), description)
+	}
+	return nil
+}
+
+// validateBulkItemJSONValue7 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkItemJSONValue7(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "allowed_tools":
+			if err := validateBulkItemJSONValue8(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+			); err != nil {
+				return err
+			}
+		case "catch_up":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them",
+			); err != nil {
+				return err
+			}
+		case "command":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)",
+			); err != nil {
+				return err
+			}
+		case "created_at":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the job was created",
+			); err != nil {
+				return err
+			}
+		case "description":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What the job does, shown in the dashboard",
+			); err != nil {
+				return err
+			}
+		case "enabled":
+			if err := validateBulkItemJSONValue9(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether the job runs on schedule; false while paused",
+			); err != nil {
+				return err
+			}
+		case "file_error":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
+			); err != nil {
+				return err
+			}
+		case "groups":
+			if err := validateBulkItemJSONValue10(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+			); err != nil {
+				return err
+			}
+		case "interruptible":
+			if err := validateBulkItemJSONValue9(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+			); err != nil {
+				return err
+			}
+		case "kind":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command",
+			); err != nil {
+				return err
+			}
+		case "last_run":
+			if err := validateBulkItemJSONValue11(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The latest run; absent when the job never ran",
+			); err != nil {
+				return err
+			}
+		case "max_wait":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
+			); err != nil {
+				return err
+			}
+		case "model":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: claude --model; omit for the default",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Unique job name",
+			); err != nil {
+				return err
+			}
+		case "next_run_at":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the job runs next; absent while paused",
+			); err != nil {
+				return err
+			}
+		case "next_runs":
+			if err := validateBulkItemJSONValue14(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The next run times on schedule, up to 3; absent while paused",
+			); err != nil {
+				return err
+			}
+		case "permission_mode":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default",
+			); err != nil {
+				return err
+			}
+		case "prompt":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result",
+			); err != nil {
+				return err
+			}
+		case "queue_deadline":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When its queued run is skipped for waiting longer than max_wait",
+			); err != nil {
+				return err
+			}
+		case "queue_reason":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why its queued run waits, while one does",
+			); err != nil {
+				return err
+			}
+		case "schedule":
+			if err := validateBulkItemJSONValue3(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+			); err != nil {
+				return err
+			}
+		case "schedule_source":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields",
+			); err != nil {
+				return err
+			}
+		case "schedule_text":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The schedule in words, such as 'weekdays at 9:00'",
+			); err != nil {
+				return err
+			}
+		case "state":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+			); err != nil {
+				return err
+			}
+		case "stop_grace":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
+			); err != nil {
+				return err
+			}
+		case "tags":
+			if err := validateBulkItemJSONValue6(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
+			); err != nil {
+				return err
+			}
+		case "timeout_minutes":
+			if err := validateBulkItemJSONValue13(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Stop the run after this many minutes",
+			); err != nil {
+				return err
+			}
+		case "updated_at":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the definition of the job last changed",
+			); err != nil {
+				return err
+			}
+		case "version":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read",
+			); err != nil {
+				return err
+			}
+		case "weight":
+			if err := validateBulkItemJSONValue13(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of slots a run takes in each group of the job; give a heavy job more",
+			); err != nil {
+				return err
+			}
+		case "workdir":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Absolute path of the working directory",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"allowed_tools",
+				"catch_up",
+				"command",
+				"created_at",
+				"description",
+				"enabled",
+				"file_error",
+				"groups",
+				"interruptible",
+				"kind",
+				"last_run",
+				"max_wait",
+				"model",
+				"name",
+				"next_run_at",
+				"next_runs",
+				"permission_mode",
+				"prompt",
+				"queue_deadline",
+				"queue_reason",
+				"schedule",
+				"schedule_source",
+				"schedule_text",
+				"state",
+				"stop_grace",
+				"tags",
+				"timeout_minutes",
+				"updated_at",
+				"version",
+				"weight",
+				"workdir",
+			})
+		}
+	}
+	return nil
+}
+
+// validateBulkItemJSONValue8 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkItemJSONValue8(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateBulkItemJSONValue9 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkItemJSONValue9(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "boolean", "null", description)
+	}
+	_, ok := value.(bool)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "boolean", decodedJSONType(value), description)
+	}
+	return nil
+}
+
+// validateBulkItemJSONValue10 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkItemJSONValue10(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateBulkItemJSONValue11 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkItemJSONValue11(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "duration_sec":
+			if err := validateBulkItemJSONValue12(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long the run took, or has taken so far, in seconds",
+			); err != nil {
+				return err
+			}
+		case "error":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why the run failed or was skipped",
+			); err != nil {
+				return err
+			}
+		case "exit_code":
+			if err := validateBulkItemJSONValue13(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Exit code of the process; absent when it did not run",
+			); err != nil {
+				return err
+			}
+		case "finished_at":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the run finished; absent while it is running",
+			); err != nil {
+				return err
+			}
+		case "id":
+			if err := validateBulkItemJSONValue12(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Run ID",
+			); err != nil {
+				return err
+			}
+		case "queued_at":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the run was queued; absent for a run that started at once",
+			); err != nil {
+				return err
+			}
+		case "started_at":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the run started, or for a queued run when it was queued",
+			); err != nil {
+				return err
+			}
+		case "status":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+			); err != nil {
+				return err
+			}
+		case "trigger":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"duration_sec",
+				"error",
+				"exit_code",
+				"finished_at",
+				"id",
+				"queued_at",
+				"started_at",
+				"status",
+				"trigger",
+			})
+		}
+	}
+	return nil
+}
+
+// validateBulkItemJSONValue12 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkItemJSONValue12(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "integer", "null", description)
+	}
+	_, ok := value.(json.Number)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "integer", decodedJSONType(value), description)
+	}
+	return nil
+}
+
+// validateBulkItemJSONValue13 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkItemJSONValue13(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "integer", "null", description)
+	}
+	_, ok := value.(json.Number)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "integer", decodedJSONType(value), description)
+	}
+	return nil
+}
+
+// validateBulkItemJSONValue14 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkItemJSONValue14(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateBulkItemJSONValue3 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkItemJSONValue3(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "at":
+			if err := validateBulkItemJSONValue4(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
+			); err != nil {
+				return err
+			}
+		case "day":
+			if err := validateBulkItemJSONValue13(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "monthly: day of the month; months without that day are skipped",
+			); err != nil {
+				return err
+			}
+		case "days":
+			if err := validateBulkItemJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "weekly: days of the week",
+			); err != nil {
+				return err
+			}
+		case "expr":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m",
+			); err != nil {
+				return err
+			}
+		case "interval":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run",
+			); err != nil {
+				return err
+			}
+		case "timezone":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
+			); err != nil {
+				return err
+			}
+		case "type":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"at",
+				"day",
+				"days",
+				"expr",
+				"interval",
+				"timezone",
+				"type",
+			})
+		}
+	}
+	return nil
+}
+
+// validateBulkItemJSONValue4 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkItemJSONValue4(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateBulkItemJSONValue5 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkItemJSONValue5(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateBulkItemJSONValue6 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkItemJSONValue6(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateBulkResultJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkResultJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "jobs":
+			if err := validateBulkResultJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The jobs that matched, by name",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"jobs",
+			})
+		}
+	}
+	return nil
+}
+
+// validateBulkResultJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateBulkResultJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if item == nil {
+			continue
+		}
+		if err := validateBulkItemJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // validateFileErrorJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
 func validateFileErrorJSONValue(path string, value any, description string) error {
 	field := path
@@ -4146,28 +5654,28 @@ func validateFileErrorJSONValue(path string, value any, description string) erro
 	for _, key := range keys {
 		switch key {
 		case "at":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "When the error was found",
 			); err != nil {
 				return err
 			}
 		case "error":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Why the file cannot be used",
 			); err != nil {
 				return err
 			}
 		case "file":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Path of the file",
 			); err != nil {
 				return err
 			}
 		case "name":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Job name, from the file name",
 			); err != nil {
@@ -4181,22 +5689,6 @@ func validateFileErrorJSONValue(path string, value any, description string) erro
 				"name",
 			})
 		}
-	}
-	return nil
-}
-
-// validateFileErrorJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateFileErrorJSONValue2(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "string", "null", description)
-	}
-	_, ok := value.(string)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "string", decodedJSONType(value), description)
 	}
 	return nil
 }
@@ -4222,98 +5714,98 @@ func validateGroupJSONValue(path string, value any, description string) error {
 	for _, key := range keys {
 		switch key {
 		case "cooldown":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "At least this long from the end of a run of the group to the next start, such as 1m; omit for none",
 			); err != nil {
 				return err
 			}
 		case "description":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "What the jobs of the group share, such as a server",
 			); err != nil {
 				return err
 			}
 		case "in_use":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Slots taken by the runs running now",
 			); err != nil {
 				return err
 			}
 		case "jobs":
-			if err := validateGroupJSONValue3(
+			if err := validateGroupJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Names of the jobs in the group",
 			); err != nil {
 				return err
 			}
 		case "last_end_at":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "When a run of the group last ended",
 			); err != nil {
 				return err
 			}
 		case "last_start_at":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "When a run of the group last started",
 			); err != nil {
 				return err
 			}
 		case "max_concurrent":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
 			); err != nil {
 				return err
 			}
 		case "min_gap":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none",
 			); err != nil {
 				return err
 			}
 		case "name":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Group name",
 			); err != nil {
 				return err
 			}
 		case "next_start_at":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "When min_gap and cooldown let the next run start; absent when they do not hold one back",
 			); err != nil {
 				return err
 			}
 		case "queue":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)",
 			); err != nil {
 				return err
 			}
 		case "starve_after":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "backfill: a run that waited this long is no longer overtaken, such as 30m",
 			); err != nil {
 				return err
 			}
 		case "version":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Version of the definition of the group; it changes whenever its file changes",
 			); err != nil {
 				return err
 			}
 		case "waiting":
-			if err := validateGroupJSONValue4(
+			if err := validateGroupJSONValue3(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Names of the jobs whose run waits in the queue, in the order they wait",
 			); err != nil {
@@ -4348,11 +5840,19 @@ func validateGroupJSONValue2(path string, value any, description string) error {
 		field = "$payload"
 	}
 	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "integer", "null", description)
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
 	}
-	_, ok := value.(json.Number)
+	typed, ok := value.([]any)
 	if !ok {
-		return invalidGeneratedFieldTypeError(field, "integer", decodedJSONType(value), description)
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -4371,31 +5871,7 @@ func validateGroupJSONValue3(path string, value any, description string) error {
 		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
 	}
 	for index, item := range typed {
-		if err := validateFileErrorJSONValue2(
-			generatedJSONChildPath(path, strconv.Itoa(index), true),
-			item, description,
-		); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// validateGroupJSONValue4 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateGroupJSONValue4(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "array", "null", description)
-	}
-	typed, ok := value.([]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
-	}
-	for index, item := range typed {
-		if err := validateFileErrorJSONValue2(
+		if err := validateBulkItemJSONValue2(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -4490,627 +5966,7 @@ func validateGroupListJSONValue3(path string, value any, description string) err
 		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
 	}
 	for index, item := range typed {
-		if err := validateFileErrorJSONValue2(
-			generatedJSONChildPath(path, strconv.Itoa(index), true),
-			item, description,
-		); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// validateJobJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "object", "null", description)
-	}
-	typed, ok := value.(map[string]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
-	}
-	keys := make([]string, 0, len(typed))
-	for key := range typed {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		switch key {
-		case "allowed_tools":
-			if err := validateJobJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
-			); err != nil {
-				return err
-			}
-		case "catch_up":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them",
-			); err != nil {
-				return err
-			}
-		case "command":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)",
-			); err != nil {
-				return err
-			}
-		case "created_at":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "When the job was created",
-			); err != nil {
-				return err
-			}
-		case "description":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "What the job does, shown in the dashboard",
-			); err != nil {
-				return err
-			}
-		case "enabled":
-			if err := validateJobJSONValue4(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Whether the job runs on schedule; false while paused",
-			); err != nil {
-				return err
-			}
-		case "file_error":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
-			); err != nil {
-				return err
-			}
-		case "groups":
-			if err := validateJobJSONValue5(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
-			); err != nil {
-				return err
-			}
-		case "kind":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command",
-			); err != nil {
-				return err
-			}
-		case "last_run":
-			if err := validateJobJSONValue6(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "The latest run; absent when the job never ran",
-			); err != nil {
-				return err
-			}
-		case "max_wait":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
-			); err != nil {
-				return err
-			}
-		case "model":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: claude --model; omit for the default",
-			); err != nil {
-				return err
-			}
-		case "name":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Unique job name",
-			); err != nil {
-				return err
-			}
-		case "next_run_at":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "When the job runs next; absent while paused",
-			); err != nil {
-				return err
-			}
-		case "next_runs":
-			if err := validateJobJSONValue8(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "The next run times on schedule, up to 3; absent while paused",
-			); err != nil {
-				return err
-			}
-		case "permission_mode":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default",
-			); err != nil {
-				return err
-			}
-		case "prompt":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result",
-			); err != nil {
-				return err
-			}
-		case "queue_deadline":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "When its queued run is skipped for waiting longer than max_wait",
-			); err != nil {
-				return err
-			}
-		case "queue_reason":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Why its queued run waits, while one does",
-			); err != nil {
-				return err
-			}
-		case "schedule":
-			if err := validateJobJSONValue9(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
-			); err != nil {
-				return err
-			}
-		case "schedule_source":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields",
-			); err != nil {
-				return err
-			}
-		case "schedule_text":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "The schedule in words, such as 'weekdays at 9:00'",
-			); err != nil {
-				return err
-			}
-		case "state":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
-			); err != nil {
-				return err
-			}
-		case "tags":
-			if err := validateJobJSONValue3(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs",
-			); err != nil {
-				return err
-			}
-		case "timeout_minutes":
-			if err := validateGroupJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Stop the run after this many minutes",
-			); err != nil {
-				return err
-			}
-		case "updated_at":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "When the definition of the job last changed",
-			); err != nil {
-				return err
-			}
-		case "version":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read",
-			); err != nil {
-				return err
-			}
-		case "weight":
-			if err := validateGroupJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Number of slots a run takes in each group of the job; give a heavy job more",
-			); err != nil {
-				return err
-			}
-		case "workdir":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Absolute path of the working directory",
-			); err != nil {
-				return err
-			}
-		default:
-			return unknownJSONFieldError(path, key, []string{
-				"allowed_tools",
-				"catch_up",
-				"command",
-				"created_at",
-				"description",
-				"enabled",
-				"file_error",
-				"groups",
-				"kind",
-				"last_run",
-				"max_wait",
-				"model",
-				"name",
-				"next_run_at",
-				"next_runs",
-				"permission_mode",
-				"prompt",
-				"queue_deadline",
-				"queue_reason",
-				"schedule",
-				"schedule_source",
-				"schedule_text",
-				"state",
-				"tags",
-				"timeout_minutes",
-				"updated_at",
-				"version",
-				"weight",
-				"workdir",
-			})
-		}
-	}
-	return nil
-}
-
-// validateJobJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue2(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "array", "null", description)
-	}
-	typed, ok := value.([]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
-	}
-	for index, item := range typed {
-		if err := validateFileErrorJSONValue2(
-			generatedJSONChildPath(path, strconv.Itoa(index), true),
-			item, description,
-		); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// validateJobJSONValue4 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue4(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "boolean", "null", description)
-	}
-	_, ok := value.(bool)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "boolean", decodedJSONType(value), description)
-	}
-	return nil
-}
-
-// validateJobJSONValue5 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue5(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "array", "null", description)
-	}
-	typed, ok := value.([]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
-	}
-	for index, item := range typed {
-		if err := validateFileErrorJSONValue2(
-			generatedJSONChildPath(path, strconv.Itoa(index), true),
-			item, description,
-		); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// validateJobJSONValue6 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue6(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "object", "null", description)
-	}
-	typed, ok := value.(map[string]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
-	}
-	keys := make([]string, 0, len(typed))
-	for key := range typed {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		switch key {
-		case "duration_sec":
-			if err := validateJobJSONValue7(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "How long the run took, or has taken so far, in seconds",
-			); err != nil {
-				return err
-			}
-		case "error":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Why the run failed or was skipped",
-			); err != nil {
-				return err
-			}
-		case "exit_code":
-			if err := validateGroupJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Exit code of the process; absent when it did not run",
-			); err != nil {
-				return err
-			}
-		case "finished_at":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "When the run finished; absent while it is running",
-			); err != nil {
-				return err
-			}
-		case "id":
-			if err := validateJobJSONValue7(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "Run ID",
-			); err != nil {
-				return err
-			}
-		case "queued_at":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "When the run was queued; absent for a run that started at once",
-			); err != nil {
-				return err
-			}
-		case "started_at":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "When the run started, or for a queued run when it was queued",
-			); err != nil {
-				return err
-			}
-		case "status":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (canceled, or the daemon stopped before or while it ran)",
-			); err != nil {
-				return err
-			}
-		case "trigger":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
-			); err != nil {
-				return err
-			}
-		default:
-			return unknownJSONFieldError(path, key, []string{
-				"duration_sec",
-				"error",
-				"exit_code",
-				"finished_at",
-				"id",
-				"queued_at",
-				"started_at",
-				"status",
-				"trigger",
-			})
-		}
-	}
-	return nil
-}
-
-// validateJobJSONValue7 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue7(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "integer", "null", description)
-	}
-	_, ok := value.(json.Number)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "integer", decodedJSONType(value), description)
-	}
-	return nil
-}
-
-// validateJobJSONValue8 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue8(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "array", "null", description)
-	}
-	typed, ok := value.([]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
-	}
-	for index, item := range typed {
-		if err := validateFileErrorJSONValue2(
-			generatedJSONChildPath(path, strconv.Itoa(index), true),
-			item, description,
-		); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// validateJobJSONValue9 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue9(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "object", "null", description)
-	}
-	typed, ok := value.(map[string]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
-	}
-	keys := make([]string, 0, len(typed))
-	for key := range typed {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		switch key {
-		case "at":
-			if err := validateJobJSONValue10(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM",
-			); err != nil {
-				return err
-			}
-		case "day":
-			if err := validateGroupJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "monthly: day of the month; months without that day are skipped",
-			); err != nil {
-				return err
-			}
-		case "days":
-			if err := validateJobJSONValue11(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "weekly: days of the week",
-			); err != nil {
-				return err
-			}
-		case "expr":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m",
-			); err != nil {
-				return err
-			}
-		case "interval":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run",
-			); err != nil {
-				return err
-			}
-		case "timezone":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "IANA time zone of the times, such as Asia/Tokyo; omit for the local time of this machine",
-			); err != nil {
-				return err
-			}
-		case "type":
-			if err := validateFileErrorJSONValue2(
-				generatedJSONChildPath(path, key, false),
-				typed[key], "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
-			); err != nil {
-				return err
-			}
-		default:
-			return unknownJSONFieldError(path, key, []string{
-				"at",
-				"day",
-				"days",
-				"expr",
-				"interval",
-				"timezone",
-				"type",
-			})
-		}
-	}
-	return nil
-}
-
-// validateJobJSONValue10 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue10(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "array", "null", description)
-	}
-	typed, ok := value.([]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
-	}
-	for index, item := range typed {
-		if err := validateFileErrorJSONValue2(
-			generatedJSONChildPath(path, strconv.Itoa(index), true),
-			item, description,
-		); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// validateJobJSONValue11 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue11(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "array", "null", description)
-	}
-	typed, ok := value.([]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
-	}
-	for index, item := range typed {
-		if err := validateFileErrorJSONValue2(
-			generatedJSONChildPath(path, strconv.Itoa(index), true),
-			item, description,
-		); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// validateJobJSONValue3 checks one value whose JSON shape is fixed by the generated Goa type.
-func validateJobJSONValue3(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "array", "null", description)
-	}
-	typed, ok := value.([]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
-	}
-	for index, item := range typed {
-		if err := validateFileErrorJSONValue2(
+		if err := validateBulkItemJSONValue2(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -5141,7 +5997,7 @@ func validateJobDetailJSONValue(path string, value any, description string) erro
 	for _, key := range keys {
 		switch key {
 		case "job":
-			if err := validateJobJSONValue(
+			if err := validateBulkItemJSONValue7(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "The job",
 			); err != nil {
@@ -5181,7 +6037,7 @@ func validateJobDetailJSONValue2(path string, value any, description string) err
 		if item == nil {
 			continue
 		}
-		if err := validateJobJSONValue6(
+		if err := validateBulkItemJSONValue11(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -5240,7 +6096,7 @@ func validateJobListJSONValue(path string, value any, description string) error 
 				return err
 			}
 		case "total":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Number of jobs that match the filters, on all pages",
 			); err != nil {
@@ -5280,49 +6136,49 @@ func validateJobListJSONValue2(path string, value any, description string) error
 	for _, key := range keys {
 		switch key {
 		case "done":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Jobs with a once schedule whose last run succeeded",
 			); err != nil {
 				return err
 			}
 		case "failing":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Jobs whose last run did not succeed",
 			); err != nil {
 				return err
 			}
 		case "idle":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Jobs that never ran",
 			); err != nil {
 				return err
 			}
 		case "ok":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Jobs whose last run succeeded",
 			); err != nil {
 				return err
 			}
 		case "paused":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Paused jobs",
 			); err != nil {
 				return err
 			}
 		case "queued":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Jobs whose run waits for slots of its groups",
 			); err != nil {
 				return err
 			}
 		case "running":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Jobs running now",
 			); err != nil {
@@ -5387,7 +6243,7 @@ func validateJobListJSONValue4(path string, value any, description string) error
 		if item == nil {
 			continue
 		}
-		if err := validateJobJSONValue(
+		if err := validateBulkItemJSONValue7(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -5445,14 +6301,14 @@ func validateJobListJSONValue6(path string, value any, description string) error
 	for _, key := range keys {
 		switch key {
 		case "jobs":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Number of jobs with the tag",
 			); err != nil {
 				return err
 			}
 		case "name":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Tag",
 			); err != nil {
@@ -5463,6 +6319,146 @@ func validateJobListJSONValue6(path string, value any, description string) error
 				"jobs",
 				"name",
 			})
+		}
+	}
+	return nil
+}
+
+// validateJobSelectorJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobSelectorJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "all":
+			if err := validateBulkItemJSONValue9(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake",
+			); err != nil {
+				return err
+			}
+		case "group":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the jobs in this group",
+			); err != nil {
+				return err
+			}
+		case "names":
+			if err := validateJobSelectorJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the jobs of these names",
+			); err != nil {
+				return err
+			}
+		case "state":
+			if err := validateJobSelectorJSONValue3(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the jobs in these states",
+			); err != nil {
+				return err
+			}
+		case "tag":
+			if err := validateJobSelectorJSONValue4(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the jobs that have all these tags",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"all",
+				"group",
+				"names",
+				"state",
+				"tag",
+			})
+		}
+	}
+	return nil
+}
+
+// validateJobSelectorJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobSelectorJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateJobSelectorJSONValue3 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobSelectorJSONValue3(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateJobSelectorJSONValue4 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobSelectorJSONValue4(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -5496,21 +6492,21 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 				return err
 			}
 		case "catch_up":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them",
 			); err != nil {
 				return err
 			}
 		case "command":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)",
 			); err != nil {
 				return err
 			}
 		case "description":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "What the job does, shown in the dashboard",
 			); err != nil {
@@ -5523,59 +6519,73 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 			); err != nil {
 				return err
 			}
+		case "interruptible":
+			if err := validateBulkItemJSONValue9(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says",
+			); err != nil {
+				return err
+			}
 		case "kind":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command",
 			); err != nil {
 				return err
 			}
 		case "max_wait":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit",
 			); err != nil {
 				return err
 			}
 		case "model":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "kind=prompt: claude --model; omit for the default",
 			); err != nil {
 				return err
 			}
 		case "name":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Unique job name",
 			); err != nil {
 				return err
 			}
 		case "paused":
-			if err := validateJobJSONValue4(
+			if err := validateBulkItemJSONValue9(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Create the job paused",
 			); err != nil {
 				return err
 			}
 		case "permission_mode":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default",
 			); err != nil {
 				return err
 			}
 		case "prompt":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result",
 			); err != nil {
 				return err
 			}
 		case "schedule":
-			if err := validateJobJSONValue9(
+			if err := validateBulkItemJSONValue3(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job",
+			); err != nil {
+				return err
+			}
+		case "stop_grace":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 			); err != nil {
 				return err
 			}
@@ -5587,21 +6597,21 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 				return err
 			}
 		case "timeout_minutes":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Stop the run after this many minutes",
 			); err != nil {
 				return err
 			}
 		case "weight":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Number of slots a run takes in each group of the job; give a heavy job more",
 			); err != nil {
 				return err
 			}
 		case "workdir":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Absolute path of the working directory",
 			); err != nil {
@@ -5614,6 +6624,7 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 				"command",
 				"description",
 				"groups",
+				"interruptible",
 				"kind",
 				"max_wait",
 				"model",
@@ -5622,6 +6633,7 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 				"permission_mode",
 				"prompt",
 				"schedule",
+				"stop_grace",
 				"tags",
 				"timeout_minutes",
 				"weight",
@@ -5646,7 +6658,7 @@ func validateJobSpecJSONValue2(path string, value any, description string) error
 		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
 	}
 	for index, item := range typed {
-		if err := validateFileErrorJSONValue2(
+		if err := validateBulkItemJSONValue2(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -5670,7 +6682,7 @@ func validateJobSpecJSONValue3(path string, value any, description string) error
 		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
 	}
 	for index, item := range typed {
-		if err := validateFileErrorJSONValue2(
+		if err := validateBulkItemJSONValue2(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -5694,7 +6706,7 @@ func validateJobSpecJSONValue4(path string, value any, description string) error
 		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
 	}
 	for index, item := range typed {
-		if err := validateFileErrorJSONValue2(
+		if err := validateBulkItemJSONValue2(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -5725,28 +6737,28 @@ func validateRunLogJSONValue(path string, value any, description string) error {
 	for _, key := range keys {
 		switch key {
 		case "job":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Job name",
 			); err != nil {
 				return err
 			}
 		case "output":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Output of the run (stdout and stderr together)",
 			); err != nil {
 				return err
 			}
 		case "run":
-			if err := validateJobJSONValue6(
+			if err := validateBulkItemJSONValue11(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "The run",
 			); err != nil {
 				return err
 			}
 		case "truncated":
-			if err := validateJobJSONValue4(
+			if err := validateBulkItemJSONValue9(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Whether only the tail of the output is included",
 			); err != nil {
@@ -5792,14 +6804,14 @@ func validateSchedulePreviewJSONValue(path string, value any, description string
 				return err
 			}
 		case "schedule":
-			if err := validateJobJSONValue9(
+			if err := validateBulkItemJSONValue3(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "The schedule in canonical form",
 			); err != nil {
 				return err
 			}
 		case "schedule_text":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "The schedule in words",
 			); err != nil {
@@ -5830,7 +6842,7 @@ func validateSchedulePreviewJSONValue2(path string, value any, description strin
 		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
 	}
 	for index, item := range typed {
-		if err := validateFileErrorJSONValue2(
+		if err := validateBulkItemJSONValue2(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -5861,56 +6873,56 @@ func validateStatusJSONValue(path string, value any, description string) error {
 	for _, key := range keys {
 		switch key {
 		case "failing":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Number of jobs whose last run did not succeed",
 			); err != nil {
 				return err
 			}
 		case "home":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Data directory",
 			); err != nil {
 				return err
 			}
 		case "jobs":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Number of jobs",
 			); err != nil {
 				return err
 			}
 		case "paused":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Number of paused jobs",
 			); err != nil {
 				return err
 			}
 		case "running":
-			if err := validateGroupJSONValue2(
+			if err := validateBulkItemJSONValue13(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Number of jobs running now",
 			); err != nil {
 				return err
 			}
 		case "started_at":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "When the daemon started",
 			); err != nil {
 				return err
 			}
 		case "timezone":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "IANA name of the time zone of acron, in which the schedules without a timezone of their own run and the times are told; empty for the local time of the system",
 			); err != nil {
 				return err
 			}
 		case "version":
-			if err := validateFileErrorJSONValue2(
+			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Version of the daemon",
 			); err != nil {
@@ -6089,6 +7101,308 @@ func generatedJSONChildPath(path, key string, _ bool) string {
 	return path + "[" + strconv.Quote(key) + "]"
 }
 
+// checkBulkItemValue checks text and cycles before conversion.
+func checkBulkItemValue(in *BulkItem) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkBulkItemBulkItemValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkBulkItemBulkItemValue checks one generated value on the active path.
+func checkBulkItemBulkItemValue(in *BulkItem, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.Name)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "name", false))
+		}
+		if !utf8.ValidString(string(in.Result)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "result", false))
+		}
+		if in.Run != nil {
+			if !utf8.ValidString(string(*in.Run)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "run", false))
+			}
+		}
+		if in.Error != nil {
+			if !utf8.ValidString(string(*in.Error)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "error", false))
+			}
+		}
+		if err := checkBulkItemJobValue(in.Job, generatedJSONChildPath(field, "job", false), active); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkBulkItemJobValue checks one generated value on the active path.
+func checkBulkItemJobValue(in *Job, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.Name)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "name", false))
+		}
+		if in.Description != nil {
+			if !utf8.ValidString(string(*in.Description)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "description", false))
+			}
+		}
+		if err := checkBulkItemScheduleValue(in.Schedule, generatedJSONChildPath(field, "schedule", false), active); err != nil {
+			return err
+		}
+		if !utf8.ValidString(string(in.Kind)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "kind", false))
+		}
+		if in.Prompt != nil {
+			if !utf8.ValidString(string(*in.Prompt)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "prompt", false))
+			}
+		}
+		if in.Command != nil {
+			if !utf8.ValidString(string(*in.Command)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "command", false))
+			}
+		}
+		if !utf8.ValidString(string(in.Workdir)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "workdir", false))
+		}
+		for index1, item1 := range in.AllowedTools {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "allowed_tools", false), strconv.Itoa(index1), true))
+			}
+		}
+		if in.PermissionMode != nil {
+			if !utf8.ValidString(string(*in.PermissionMode)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "permission_mode", false))
+			}
+		}
+		if in.Model != nil {
+			if !utf8.ValidString(string(*in.Model)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "model", false))
+			}
+		}
+		for index1, item1 := range in.Groups {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "groups", false), strconv.Itoa(index1), true))
+			}
+		}
+		for index1, item1 := range in.Tags {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "tags", false), strconv.Itoa(index1), true))
+			}
+		}
+		if in.MaxWait != nil {
+			if !utf8.ValidString(string(*in.MaxWait)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "max_wait", false))
+			}
+		}
+		if in.StopGrace != nil {
+			if !utf8.ValidString(string(*in.StopGrace)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "stop_grace", false))
+			}
+		}
+		if !utf8.ValidString(string(in.ScheduleText)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "schedule_text", false))
+		}
+		if in.ScheduleSource != nil {
+			if !utf8.ValidString(string(*in.ScheduleSource)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "schedule_source", false))
+			}
+		}
+		for index1, item1 := range in.NextRuns {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "next_runs", false), strconv.Itoa(index1), true))
+			}
+		}
+		if !utf8.ValidString(string(in.CatchUp)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "catch_up", false))
+		}
+		if in.QueueReason != nil {
+			if !utf8.ValidString(string(*in.QueueReason)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "queue_reason", false))
+			}
+		}
+		if in.QueueDeadline != nil {
+			if !utf8.ValidString(string(*in.QueueDeadline)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "queue_deadline", false))
+			}
+		}
+		if !utf8.ValidString(string(in.State)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "state", false))
+		}
+		if in.NextRunAt != nil {
+			if !utf8.ValidString(string(*in.NextRunAt)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "next_run_at", false))
+			}
+		}
+		if err := checkBulkItemRunValue(in.LastRun, generatedJSONChildPath(field, "last_run", false), active); err != nil {
+			return err
+		}
+		if !utf8.ValidString(string(in.CreatedAt)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "created_at", false))
+		}
+		if !utf8.ValidString(string(in.UpdatedAt)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "updated_at", false))
+		}
+		if !utf8.ValidString(string(in.Version)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "version", false))
+		}
+		if in.FileError != nil {
+			if !utf8.ValidString(string(*in.FileError)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "file_error", false))
+			}
+		}
+	}
+	return nil
+}
+
+// checkBulkItemScheduleValue checks one generated value on the active path.
+func checkBulkItemScheduleValue(in *Schedule, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.Type)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "type", false))
+		}
+		if in.Interval != nil {
+			if !utf8.ValidString(string(*in.Interval)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "interval", false))
+			}
+		}
+		for index1, item1 := range in.At {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "at", false), strconv.Itoa(index1), true))
+			}
+		}
+		for index1, item1 := range in.Days {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "days", false), strconv.Itoa(index1), true))
+			}
+		}
+		if in.Expr != nil {
+			if !utf8.ValidString(string(*in.Expr)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "expr", false))
+			}
+		}
+		if in.Timezone != nil {
+			if !utf8.ValidString(string(*in.Timezone)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "timezone", false))
+			}
+		}
+	}
+	return nil
+}
+
+// checkBulkItemRunValue checks one generated value on the active path.
+func checkBulkItemRunValue(in *Run, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.Trigger)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "trigger", false))
+		}
+		if !utf8.ValidString(string(in.Status)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "status", false))
+		}
+		if in.QueuedAt != nil {
+			if !utf8.ValidString(string(*in.QueuedAt)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "queued_at", false))
+			}
+		}
+		if !utf8.ValidString(string(in.StartedAt)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "started_at", false))
+		}
+		if in.FinishedAt != nil {
+			if !utf8.ValidString(string(*in.FinishedAt)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "finished_at", false))
+			}
+		}
+		if in.Error != nil {
+			if !utf8.ValidString(string(*in.Error)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "error", false))
+			}
+		}
+	}
+	return nil
+}
+
+// checkBulkResultValue checks text and cycles before conversion.
+func checkBulkResultValue(in *BulkResult) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkBulkResultBulkResultValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkBulkResultBulkResultValue checks one generated value on the active path.
+func checkBulkResultBulkResultValue(in *BulkResult, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		for index1, item1 := range in.Jobs {
+			_ = index1
+			_ = item1
+			if err := checkBulkItemBulkItemValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "jobs", false), strconv.Itoa(index1), true), active); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // checkFileErrorValue checks text and cycles before conversion.
 func checkFileErrorValue(in *FileError) error {
 	if in == nil {
@@ -6258,225 +7572,8 @@ func checkJobValue(in *Job) error {
 		return fmt.Errorf("missing root value")
 	}
 	active := make(map[any]bool)
-	if err := checkJobJobValue(in, "$", active); err != nil {
+	if err := checkBulkItemJobValue(in, "$", active); err != nil {
 		return err
-	}
-	return nil
-}
-
-// checkJobJobValue checks one generated value on the active path.
-func checkJobJobValue(in *Job, field string, active map[any]bool) error {
-	if in == nil {
-		return nil
-	}
-	if active[in] {
-		return fmt.Errorf("%s: cyclic Go value", field)
-	}
-	active[in] = true
-	defer delete(active, in)
-	if in != nil {
-		if !utf8.ValidString(string(in.Name)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "name", false))
-		}
-		if in.Description != nil {
-			if !utf8.ValidString(string(*in.Description)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "description", false))
-			}
-		}
-		if err := checkJobScheduleValue(in.Schedule, generatedJSONChildPath(field, "schedule", false), active); err != nil {
-			return err
-		}
-		if !utf8.ValidString(string(in.Kind)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "kind", false))
-		}
-		if in.Prompt != nil {
-			if !utf8.ValidString(string(*in.Prompt)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "prompt", false))
-			}
-		}
-		if in.Command != nil {
-			if !utf8.ValidString(string(*in.Command)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "command", false))
-			}
-		}
-		if !utf8.ValidString(string(in.Workdir)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "workdir", false))
-		}
-		for index1, item1 := range in.AllowedTools {
-			_ = index1
-			_ = item1
-			if !utf8.ValidString(string(item1)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "allowed_tools", false), strconv.Itoa(index1), true))
-			}
-		}
-		if in.PermissionMode != nil {
-			if !utf8.ValidString(string(*in.PermissionMode)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "permission_mode", false))
-			}
-		}
-		if in.Model != nil {
-			if !utf8.ValidString(string(*in.Model)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "model", false))
-			}
-		}
-		for index1, item1 := range in.Groups {
-			_ = index1
-			_ = item1
-			if !utf8.ValidString(string(item1)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "groups", false), strconv.Itoa(index1), true))
-			}
-		}
-		for index1, item1 := range in.Tags {
-			_ = index1
-			_ = item1
-			if !utf8.ValidString(string(item1)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "tags", false), strconv.Itoa(index1), true))
-			}
-		}
-		if in.MaxWait != nil {
-			if !utf8.ValidString(string(*in.MaxWait)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "max_wait", false))
-			}
-		}
-		if !utf8.ValidString(string(in.ScheduleText)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "schedule_text", false))
-		}
-		if in.ScheduleSource != nil {
-			if !utf8.ValidString(string(*in.ScheduleSource)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "schedule_source", false))
-			}
-		}
-		for index1, item1 := range in.NextRuns {
-			_ = index1
-			_ = item1
-			if !utf8.ValidString(string(item1)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "next_runs", false), strconv.Itoa(index1), true))
-			}
-		}
-		if !utf8.ValidString(string(in.CatchUp)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "catch_up", false))
-		}
-		if in.QueueReason != nil {
-			if !utf8.ValidString(string(*in.QueueReason)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "queue_reason", false))
-			}
-		}
-		if in.QueueDeadline != nil {
-			if !utf8.ValidString(string(*in.QueueDeadline)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "queue_deadline", false))
-			}
-		}
-		if !utf8.ValidString(string(in.State)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "state", false))
-		}
-		if in.NextRunAt != nil {
-			if !utf8.ValidString(string(*in.NextRunAt)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "next_run_at", false))
-			}
-		}
-		if err := checkJobRunValue(in.LastRun, generatedJSONChildPath(field, "last_run", false), active); err != nil {
-			return err
-		}
-		if !utf8.ValidString(string(in.CreatedAt)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "created_at", false))
-		}
-		if !utf8.ValidString(string(in.UpdatedAt)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "updated_at", false))
-		}
-		if !utf8.ValidString(string(in.Version)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "version", false))
-		}
-		if in.FileError != nil {
-			if !utf8.ValidString(string(*in.FileError)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "file_error", false))
-			}
-		}
-	}
-	return nil
-}
-
-// checkJobScheduleValue checks one generated value on the active path.
-func checkJobScheduleValue(in *Schedule, field string, active map[any]bool) error {
-	if in == nil {
-		return nil
-	}
-	if active[in] {
-		return fmt.Errorf("%s: cyclic Go value", field)
-	}
-	active[in] = true
-	defer delete(active, in)
-	if in != nil {
-		if !utf8.ValidString(string(in.Type)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "type", false))
-		}
-		if in.Interval != nil {
-			if !utf8.ValidString(string(*in.Interval)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "interval", false))
-			}
-		}
-		for index1, item1 := range in.At {
-			_ = index1
-			_ = item1
-			if !utf8.ValidString(string(item1)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "at", false), strconv.Itoa(index1), true))
-			}
-		}
-		for index1, item1 := range in.Days {
-			_ = index1
-			_ = item1
-			if !utf8.ValidString(string(item1)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "days", false), strconv.Itoa(index1), true))
-			}
-		}
-		if in.Expr != nil {
-			if !utf8.ValidString(string(*in.Expr)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "expr", false))
-			}
-		}
-		if in.Timezone != nil {
-			if !utf8.ValidString(string(*in.Timezone)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "timezone", false))
-			}
-		}
-	}
-	return nil
-}
-
-// checkJobRunValue checks one generated value on the active path.
-func checkJobRunValue(in *Run, field string, active map[any]bool) error {
-	if in == nil {
-		return nil
-	}
-	if active[in] {
-		return fmt.Errorf("%s: cyclic Go value", field)
-	}
-	active[in] = true
-	defer delete(active, in)
-	if in != nil {
-		if !utf8.ValidString(string(in.Trigger)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "trigger", false))
-		}
-		if !utf8.ValidString(string(in.Status)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "status", false))
-		}
-		if in.QueuedAt != nil {
-			if !utf8.ValidString(string(*in.QueuedAt)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "queued_at", false))
-			}
-		}
-		if !utf8.ValidString(string(in.StartedAt)) {
-			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "started_at", false))
-		}
-		if in.FinishedAt != nil {
-			if !utf8.ValidString(string(*in.FinishedAt)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "finished_at", false))
-			}
-		}
-		if in.Error != nil {
-			if !utf8.ValidString(string(*in.Error)) {
-				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "error", false))
-			}
-		}
 	}
 	return nil
 }
@@ -6504,13 +7601,13 @@ func checkJobDetailJobDetailValue(in *JobDetail, field string, active map[any]bo
 	active[in] = true
 	defer delete(active, in)
 	if in != nil {
-		if err := checkJobJobValue(in.Job, generatedJSONChildPath(field, "job", false), active); err != nil {
+		if err := checkBulkItemJobValue(in.Job, generatedJSONChildPath(field, "job", false), active); err != nil {
 			return err
 		}
 		for index1, item1 := range in.Runs {
 			_ = index1
 			_ = item1
-			if err := checkJobRunValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "runs", false), strconv.Itoa(index1), true), active); err != nil {
+			if err := checkBulkItemRunValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "runs", false), strconv.Itoa(index1), true), active); err != nil {
 				return err
 			}
 		}
@@ -6544,7 +7641,7 @@ func checkJobListJobListValue(in *JobList, field string, active map[any]bool) er
 		for index1, item1 := range in.Jobs {
 			_ = index1
 			_ = item1
-			if err := checkJobJobValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "jobs", false), strconv.Itoa(index1), true), active); err != nil {
+			if err := checkBulkItemJobValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "jobs", false), strconv.Itoa(index1), true), active); err != nil {
 				return err
 			}
 		}
@@ -6602,6 +7699,59 @@ func checkJobListTagCountValue(in *TagCount, field string, active map[any]bool) 
 	return nil
 }
 
+// checkJobSelectorValue checks text and cycles before conversion.
+func checkJobSelectorValue(in *JobSelector) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkJobSelectorJobSelectorValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkJobSelectorJobSelectorValue checks one generated value on the active path.
+func checkJobSelectorJobSelectorValue(in *JobSelector, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		for index1, item1 := range in.Names {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "names", false), strconv.Itoa(index1), true))
+			}
+		}
+		for index1, item1 := range in.Tag {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "tag", false), strconv.Itoa(index1), true))
+			}
+		}
+		if in.Group != nil {
+			if !utf8.ValidString(string(*in.Group)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "group", false))
+			}
+		}
+		for index1, item1 := range in.State {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "state", false), strconv.Itoa(index1), true))
+			}
+		}
+	}
+	return nil
+}
+
 // checkJobSpecValue checks text and cycles before conversion.
 func checkJobSpecValue(in *JobSpec) error {
 	if in == nil {
@@ -6633,7 +7783,7 @@ func checkJobSpecJobSpecValue(in *JobSpec, field string, active map[any]bool) er
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "description", false))
 			}
 		}
-		if err := checkJobScheduleValue(in.Schedule, generatedJSONChildPath(field, "schedule", false), active); err != nil {
+		if err := checkBulkItemScheduleValue(in.Schedule, generatedJSONChildPath(field, "schedule", false), active); err != nil {
 			return err
 		}
 		if !utf8.ValidString(string(in.Kind)) {
@@ -6688,6 +7838,11 @@ func checkJobSpecJobSpecValue(in *JobSpec, field string, active map[any]bool) er
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "max_wait", false))
 			}
 		}
+		if in.StopGrace != nil {
+			if !utf8.ValidString(string(*in.StopGrace)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "stop_grace", false))
+			}
+		}
 		if !utf8.ValidString(string(in.CatchUp)) {
 			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "catch_up", false))
 		}
@@ -6701,7 +7856,7 @@ func checkRunValue(in *Run) error {
 		return fmt.Errorf("missing root value")
 	}
 	active := make(map[any]bool)
-	if err := checkJobRunValue(in, "$", active); err != nil {
+	if err := checkBulkItemRunValue(in, "$", active); err != nil {
 		return err
 	}
 	return nil
@@ -6733,7 +7888,7 @@ func checkRunLogRunLogValue(in *RunLog, field string, active map[any]bool) error
 		if !utf8.ValidString(string(in.Job)) {
 			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "job", false))
 		}
-		if err := checkJobRunValue(in.Run, generatedJSONChildPath(field, "run", false), active); err != nil {
+		if err := checkBulkItemRunValue(in.Run, generatedJSONChildPath(field, "run", false), active); err != nil {
 			return err
 		}
 		if !utf8.ValidString(string(in.Output)) {
@@ -6749,7 +7904,7 @@ func checkScheduleValue(in *Schedule) error {
 		return fmt.Errorf("missing root value")
 	}
 	active := make(map[any]bool)
-	if err := checkJobScheduleValue(in, "$", active); err != nil {
+	if err := checkBulkItemScheduleValue(in, "$", active); err != nil {
 		return err
 	}
 	return nil
@@ -6778,7 +7933,7 @@ func checkSchedulePreviewSchedulePreviewValue(in *SchedulePreview, field string,
 	active[in] = true
 	defer delete(active, in)
 	if in != nil {
-		if err := checkJobScheduleValue(in.Schedule, generatedJSONChildPath(field, "schedule", false), active); err != nil {
+		if err := checkBulkItemScheduleValue(in.Schedule, generatedJSONChildPath(field, "schedule", false), active); err != nil {
 			return err
 		}
 		if !utf8.ValidString(string(in.ScheduleText)) {
