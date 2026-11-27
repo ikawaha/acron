@@ -144,6 +144,9 @@ func Validate(j *store.Job) error {
 	if err := validRetry(j); err != nil {
 		return err
 	}
+	if err := validCheck(j.Check); err != nil {
+		return err
+	}
 	if j.Blackout, err = schedule.NormalizeBlackout(j.Blackout); err != nil {
 		return err
 	}
@@ -733,4 +736,48 @@ func CheckBlackouts(j *store.Job, groups map[string]*store.Group, now time.Time)
 		return err
 	}
 	return bs.Check(j.Schedule, now)
+}
+
+// Limits of check.
+const (
+	maxCheckTimeout  = time.Hour
+	maxItems         = 100
+	maxItemAttempts  = 10
+	maxDedupeTTLDays = 365
+	minCheckTimeout  = time.Second
+)
+
+// validCheck checks the check of a job and fills in its defaults.
+func validCheck(c *store.Check) error {
+	if c == nil {
+		return nil
+	}
+	if strings.TrimSpace(c.Command) == "" {
+		return errors.New("check.command: give the command that writes the items to do, one a line")
+	}
+	if c.Timeout == 0 {
+		c.Timeout = store.DefaultCheckTimeout
+	}
+	if c.Timeout < minCheckTimeout || c.Timeout > maxCheckTimeout || c.Timeout%time.Second != 0 {
+		return fmt.Errorf("check.timeout %s: give whole seconds from 1s to 1h", FormatDuration(c.Timeout))
+	}
+	if c.DedupeTTL == 0 {
+		c.DedupeTTL = store.DefaultDedupeTTL
+	}
+	if days := c.DedupeTTL / (24 * time.Hour); days < 1 || days > maxDedupeTTLDays || c.DedupeTTL%(24*time.Hour) != 0 {
+		return fmt.Errorf("check.dedupe_ttl_days: give the days an item is kept as done, from 1 to %d", maxDedupeTTLDays)
+	}
+	if c.MaxItems == 0 {
+		c.MaxItems = store.DefaultMaxItems
+	}
+	if c.MaxItems < 1 || c.MaxItems > maxItems {
+		return fmt.Errorf("check.max_items %d: give the items a run takes, from 1 to %d", c.MaxItems, maxItems)
+	}
+	if c.MaxItemAttempts == 0 {
+		c.MaxItemAttempts = store.DefaultMaxItemAttempts
+	}
+	if c.MaxItemAttempts < 1 || c.MaxItemAttempts > maxItemAttempts {
+		return fmt.Errorf("check.max_item_attempts %d: give the failures after which an item is left out, from 1 to %d", c.MaxItemAttempts, maxItemAttempts)
+	}
+	return nil
 }

@@ -24,9 +24,18 @@ func PlanWithin(ctx context.Context, st *store.Store, j *store.Job) (schedule.Pl
 	if err != nil {
 		return schedule.Plan{}, err
 	}
-	var results []schedule.Result
+	var (
+		results []schedule.Result
+		last    *time.Time
+	)
 	for _, r := range runs {
 		switch {
+		// A check that found nothing to do did the job: nothing was due.
+		case r.Status == store.StatusNoItems:
+			results = append(results, schedule.Result{Start: r.StartedAt, End: endOf(r), Success: true})
+			if t := endOf(r); last == nil || t.After(*last) {
+				last = &t
+			}
 		case r.Status == store.StatusSuccess:
 			results = append(results, schedule.Result{Start: r.StartedAt, End: endOf(r), Success: true})
 		case r.Failed():
@@ -35,10 +44,10 @@ func PlanWithin(ctx context.Context, st *store.Store, j *store.Job) (schedule.Pl
 		// Stopped, aborted and skipped runs did not do the work, and are
 		// left out; queued and running ones have not ended.
 	}
-	var last *time.Time
 	if sum.LastSuccess != nil {
-		t := endOf(sum.LastSuccess)
-		last = &t
+		if t := endOf(sum.LastSuccess); last == nil || t.After(*last) {
+			last = &t
+		}
 	}
 	plan, err := j.Schedule.PlanWithin(j.CreatedAt, results, last)
 	if err != nil {

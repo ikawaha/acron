@@ -146,7 +146,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	if err != nil {
 		return fmt.Errorf("history: %w", err)
 	}
-	runner := &scheduler.Runner{LogDir: cfg.LogDir(), ClaudeBin: os.Getenv("ACRON_CLAUDE"), Log: logger}
+	runner := &scheduler.Runner{LogDir: cfg.LogDir(), StateDir: filepath.Join(cfg.Home, "state"), ClaudeBin: os.Getenv("ACRON_CLAUDE"), Log: logger}
 	sched := scheduler.New(st, runner, logger, scheduler.WithHistory(history),
 		scheduler.WithFinished(func(j *store.Job, run *store.Run, before store.FailureState) {
 			notifier.RunFinished(context.Background(), j, run, before)

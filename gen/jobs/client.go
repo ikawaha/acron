@@ -26,6 +26,8 @@ type Client struct {
 	ResumeJobsEndpoint      goa.Endpoint
 	RunEndpoint             goa.Endpoint
 	RerunEndpoint           goa.Endpoint
+	ListItemsEndpoint       goa.Endpoint
+	ResetItemsEndpoint      goa.Endpoint
 	CancelEndpoint          goa.Endpoint
 	LogEndpoint             goa.Endpoint
 	ListGroupsEndpoint      goa.Endpoint
@@ -39,7 +41,7 @@ type Client struct {
 }
 
 // NewClient initializes a "jobs" service client given the endpoints.
-func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, resumeJobs, run, rerun, cancel, log, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, previewSchedule, status goa.Endpoint) *Client {
+func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, resumeJobs, run, rerun, listItems, resetItems, cancel, log, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, previewSchedule, status goa.Endpoint) *Client {
 	return &Client{
 		ListEndpoint:            list,
 		GetEndpoint:             get,
@@ -52,6 +54,8 @@ func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, res
 		ResumeJobsEndpoint:      resumeJobs,
 		RunEndpoint:             run,
 		RerunEndpoint:           rerun,
+		ListItemsEndpoint:       listItems,
+		ResetItemsEndpoint:      resetItems,
 		CancelEndpoint:          cancel,
 		LogEndpoint:             log,
 		ListGroupsEndpoint:      listGroups,
@@ -206,6 +210,32 @@ func (c *Client) Rerun(ctx context.Context, p *RerunPayload) (res *Run, err erro
 		return
 	}
 	return ires.(*Run), nil
+}
+
+// ListItems calls the "list_items" endpoint of the "jobs" service.
+// ListItems may return the following errors:
+//   - "not_found" (type *goa.ServiceError): No job has the name
+//   - error: internal error
+func (c *Client) ListItems(ctx context.Context, p *ListItemsPayload) (res *ListItemsResult, err error) {
+	var ires any
+	ires, err = c.ListItemsEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*ListItemsResult), nil
+}
+
+// ResetItems calls the "reset_items" endpoint of the "jobs" service.
+// ResetItems may return the following errors:
+//   - "not_found" (type *goa.ServiceError): No job has the name
+//   - error: internal error
+func (c *Client) ResetItems(ctx context.Context, p *ResetItemsPayload) (res *ResetItemsResult, err error) {
+	var ires any
+	ires, err = c.ResetItemsEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*ResetItemsResult), nil
 }
 
 // Cancel calls the "cancel" endpoint of the "jobs" service.

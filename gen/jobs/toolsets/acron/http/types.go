@@ -191,6 +191,13 @@ type (
 		// the time, or on a within job go on as long as within, are rejected. In the
 		// time zone of the schedule of the job; the windows of its groups count too
 		Blackout []string `json:"blackout,omitempty"`
+		// Find what to do before each run: a command writes the items, one a line, and
+		// the job runs only with new ones (up to max_items), which it gets (a prompt
+		// job after its prompt, marked as data from outside; a command job on stdin;
+		// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+		// dead after max_item_attempts failed runs. A run again or a rerun takes the
+		// same items without checking again. Omit for none
+		Check *CheckTransport `json:"check,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -291,6 +298,13 @@ type (
 		// the time, or on a within job go on as long as within, are rejected. In the
 		// time zone of the schedule of the job; the windows of its groups count too
 		Blackout []string `json:"blackout,omitempty"`
+		// Find what to do before each run: a command writes the items, one a line, and
+		// the job runs only with new ones (up to max_items), which it gets (a prompt
+		// job after its prompt, marked as data from outside; a command job on stdin;
+		// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+		// dead after max_item_attempts failed runs. A run again or a rerun takes the
+		// same items without checking again. Omit for none
+		Check *CheckTransport `json:"check,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -520,6 +534,24 @@ type (
 		// until they are
 		Undefined []string `json:"undefined"`
 	}
+	// ListItemsPayloadTransport is the internal JSON transport type for ListItemsPayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ListItemsPayloadTransport struct {
+		// Job name
+		Name *string `json:"name"`
+		// Only the items of this status
+		Status *string `json:"status,omitempty"`
+	}
+	// ListItemsResultTransport is the internal JSON transport type for ListItemsResult.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ListItemsResultTransport struct {
+		// Items, the latest first
+		Items []*SeenItemTransport `json:"items"`
+	}
 	// ListJobsPayloadTransport is the internal JSON transport type for ListJobsPayload.
 	// It lives in the toolset-local http package and is used only for JSON
 	// decode + validation (missing-field detection) before transforming into
@@ -657,6 +689,13 @@ type (
 		// the time, or on a within job go on as long as within, are rejected. In the
 		// time zone of the schedule of the job; the windows of its groups count too
 		Blackout []string `json:"blackout,omitempty"`
+		// Find what to do before each run: a command writes the items, one a line, and
+		// the job runs only with new ones (up to max_items), which it gets (a prompt
+		// job after its prompt, marked as data from outside; a command job on stdin;
+		// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+		// dead after max_item_attempts failed runs. A run again or a rerun takes the
+		// same items without checking again. Omit for none
+		Check *CheckTransport `json:"check,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -791,8 +830,11 @@ type (
 		// missed with catch_up=skip); aborted (the daemon stopped before or while it
 		// ran); stopped (stopped on purpose, by cancel_job or a pause with
 		// stop_running); denied (a prompt run finished, but a tool it asked for was
-		// denied: see denied_tools and allowed_tools)
+		// denied: see denied_tools and allowed_tools); no_items (the check of the job
+		// found nothing new to do, so the job did not run)
 		Status *string `json:"status"`
+		// How many items of the check the run took; absent for a job without a check
+		Items *int `json:"items,omitempty"`
 		// Why a run failed, when it is known: transient (may go away by itself, such
 		// as a busy API), permanent (will not, such as a wrong model or not logged in)
 		// or config (the job needs a change, such as a denied tool)
@@ -815,6 +857,26 @@ type (
 		ExitCode *int `json:"exit_code,omitempty"`
 		// Why the run failed or was skipped
 		Error *string `json:"error,omitempty"`
+	}
+	// ResetItemsPayloadTransport is the internal JSON transport type for ResetItemsPayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ResetItemsPayloadTransport struct {
+		// Job name
+		Name *string `json:"name"`
+		// Keys of the items to forget
+		Keys []string `json:"keys,omitempty"`
+		// Forget the items of this status, such as dead
+		Status *string `json:"status,omitempty"`
+	}
+	// ResetItemsResultTransport is the internal JSON transport type for ResetItemsResult.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ResetItemsResultTransport struct {
+		// How many items were forgotten
+		Reset *int64 `json:"reset"`
 	}
 	// ResumeJobPayloadTransport is the internal JSON transport type for ResumeJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -909,6 +971,13 @@ type (
 		// the time, or on a within job go on as long as within, are rejected. In the
 		// time zone of the schedule of the job; the windows of its groups count too
 		Blackout []string `json:"blackout,omitempty"`
+		// Find what to do before each run: a command writes the items, one a line, and
+		// the job runs only with new ones (up to max_items), which it gets (a prompt
+		// job after its prompt, marked as data from outside; a command job on stdin;
+		// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+		// dead after max_item_attempts failed runs. A run again or a rerun takes the
+		// same items without checking again. Omit for none
+		Check *CheckTransport `json:"check,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1038,8 +1107,11 @@ type (
 		// missed with catch_up=skip); aborted (the daemon stopped before or while it
 		// ran); stopped (stopped on purpose, by cancel_job or a pause with
 		// stop_running); denied (a prompt run finished, but a tool it asked for was
-		// denied: see denied_tools and allowed_tools)
+		// denied: see denied_tools and allowed_tools); no_items (the check of the job
+		// found nothing new to do, so the job did not run)
 		Status *string `json:"status"`
+		// How many items of the check the run took; absent for a job without a check
+		Items *int `json:"items,omitempty"`
 		// Why a run failed, when it is known: transient (may go away by itself, such
 		// as a busy API), permanent (will not, such as a wrong model or not logged in)
 		// or config (the job needs a change, such as a denied tool)
@@ -1260,6 +1332,16 @@ type (
 		// the time, or on a within job go on as long as within, are rejected. Replaces
 		// the list; an empty list clears it
 		Blackout []string `json:"blackout,omitempty"`
+		// Find what to do before each run: a command writes the items, one a line, and
+		// the job runs only with new ones (up to max_items), which it gets (a prompt
+		// job after its prompt, marked as data from outside; a command job on stdin;
+		// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+		// dead after max_item_attempts failed runs. A run again or a rerun takes the
+		// same items without checking again. Omit for none. Replaces the check; the
+		// fields left out take the defaults
+		Check *CheckTransport `json:"check,omitempty"`
+		// true to run the job without a check, clearing check
+		NoCheck *bool `json:"no_check,omitempty"`
 	}
 	// UpdateJobResultTransport is the internal JSON transport type for UpdateJobResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1346,6 +1428,13 @@ type (
 		// the time, or on a within job go on as long as within, are rejected. In the
 		// time zone of the schedule of the job; the windows of its groups count too
 		Blackout []string `json:"blackout,omitempty"`
+		// Find what to do before each run: a command writes the items, one a line, and
+		// the job runs only with new ones (up to max_items), which it gets (a prompt
+		// job after its prompt, marked as data from outside; a command job on stdin;
+		// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+		// dead after max_item_attempts failed runs. A run again or a rerun takes the
+		// same items without checking again. Omit for none
+		Check *CheckTransport `json:"check,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1426,6 +1515,32 @@ type (
 		Error *string `json:"error,omitempty"`
 		// The job after the operation
 		Job *JobTransport `json:"job"`
+	}
+	// CheckTransport is the internal JSON transport type for CheckTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	CheckTransport struct {
+		// Shell command, run in the workdir before the job, that writes the items to
+		// do, one a line; the key of an item is before the first tab (the whole line
+		// without one), the rest is for the job. A run with no new items ends as
+		// no_items without running the job. It is run up to 3 times while it fails; it
+		// gets ACRON_STATE_DIR
+		Command *string `json:"command"`
+		// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+		Timeout *string `json:"timeout,omitempty"`
+		// Leave out the items done (a run with them succeeded) and dead; true by
+		// default
+		Dedupe *bool `json:"dedupe,omitempty"`
+		// Days an item is kept as done, after which it is new again if the command
+		// writes it; from 1 to 365, 30 by default
+		DedupeTTLDays *int `json:"dedupe_ttl_days,omitempty"`
+		// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+		// next run
+		MaxItems *int `json:"max_items,omitempty"`
+		// Failed runs after which an item is dead, left out until reset_items, from 1
+		// to 10, 3 by default
+		MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
 	}
 	// EventTransport is the internal JSON transport type for EventTransport.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1607,6 +1722,13 @@ type (
 		// the time, or on a within job go on as long as within, are rejected. In the
 		// time zone of the schedule of the job; the windows of its groups count too
 		Blackout []string `json:"blackout,omitempty"`
+		// Find what to do before each run: a command writes the items, one a line, and
+		// the job runs only with new ones (up to max_items), which it gets (a prompt
+		// job after its prompt, marked as data from outside; a command job on stdin;
+		// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+		// dead after max_item_attempts failed runs. A run again or a rerun takes the
+		// same items without checking again. Omit for none
+		Check *CheckTransport `json:"check,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1724,6 +1846,12 @@ type (
 		Model *string `json:"model,omitempty"`
 		// Stop the run after this many minutes
 		TimeoutMinutes *int `json:"timeout_minutes"`
+		// The check of the job, if it had one
+		CheckCommand *string `json:"check_command,omitempty"`
+		// The items the check found for the run, a line each; the job got them (a
+		// prompt job after its prompt, marked as data from outside; a command job on
+		// stdin; both in the file ACRON_ITEMS_FILE)
+		Items []string `json:"items,omitempty"`
 	}
 	// RunTransport is the internal JSON transport type for RunTransport.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1755,8 +1883,11 @@ type (
 		// missed with catch_up=skip); aborted (the daemon stopped before or while it
 		// ran); stopped (stopped on purpose, by cancel_job or a pause with
 		// stop_running); denied (a prompt run finished, but a tool it asked for was
-		// denied: see denied_tools and allowed_tools)
+		// denied: see denied_tools and allowed_tools); no_items (the check of the job
+		// found nothing new to do, so the job did not run)
 		Status *string `json:"status"`
+		// How many items of the check the run took; absent for a job without a check
+		Items *int `json:"items,omitempty"`
 		// Why a run failed, when it is known: transient (may go away by itself, such
 		// as a busy API), permanent (will not, such as a wrong model or not logged in)
 		// or config (the job needs a change, such as a denied tool)
@@ -1823,6 +1954,25 @@ type (
 		// within. A failure that another run cannot fix (a denied tool, a permanent
 		// error) waits within
 		RetryAfter *string `json:"retry_after,omitempty"`
+	}
+	// SeenItemTransport is the internal JSON transport type for SeenItemTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	SeenItemTransport struct {
+		// The key of the item, as the check wrote it
+		Key *string `json:"key"`
+		// done (a run with it succeeded), failed (runs with it failed, fewer than
+		// max_item_attempts times) or dead (left out until reset)
+		Status *string `json:"status"`
+		// Runs with it that failed
+		Attempts *int `json:"attempts"`
+		// When a run first took it
+		FirstSeen *string `json:"first_seen"`
+		// When a run with it last ended
+		UpdatedAt *string `json:"updated_at"`
+		// The latest run with it
+		Run *int64 `json:"run,omitempty"`
 	}
 	// StateCountsTransport is the internal JSON transport type for StateCountsTransport.
 	// It lives in the toolset-local http package and is used only for JSON

@@ -104,6 +104,32 @@ schedule:
 - 時刻を使わないので、`timezone` と `catch_up` は使いません
 - API と MCP の結果では、`next_run_at` が次に待ち行列に入る時刻、`deadline` が期限です。`next_runs` は 1 回分だけです
 
+## 事前チェック（`check`）
+
+「定期的に安く確かめて、やることがあるときだけ（高い）処理を動かす」ためのものです。たとえば、レビューを頼まれた PR を 30 分ごとに探し、新しいものがあるときだけ `claude -p` でレビューします。
+
+```yaml
+check:
+  command: ./review-requests.sh   # やることを 1 行 1 項目で書くコマンド
+  timeout: 1m                     # 1s〜1h、既定 1m
+  dedupe: true                    # 済みと止めた項目を除く（既定 true）
+  dedupe_ttl_days: 30             # 済みの項目を覚える日数（1〜365、既定 30）
+  max_items: 10                   # 1 回に渡す項目の数（1〜100、既定 10）。残りは次の回
+  max_item_attempts: 3            # この回数失敗した項目は止める（1〜10、既定 3）
+```
+
+- **チェックのコマンド**: ジョブの `workdir` で、本処理の前に動かします。標準出力の 1 行が 1 項目です
+  - タブの前が**キー**（タブがなければ行全体）で、済みかどうかはキーで見分けます。PR なら `owner/repo#123@<head SHA>` にすれば push のたびに、`owner/repo#123` にすれば PR ごとに 1 回です。acron は行の中身を解釈しません
+  - 標準エラーは実行のログに残ります。失敗したら、5 秒あけて 3 回まで動かします
+- **新しい項目がないとき**: 本処理は動かさず、実行は `no_items`（対象なし）として記録します。スキップと同じく履歴の件数に数えず（直近 20 件だけ残す）、ジョブの状態や連続の失敗も変えません。`within` のジョブでは、やることがなかったので済んだものとして数えます
+- **本処理への渡し方**
+  - prompt ジョブ: プロンプトの後ろに、外部のデータだと分かる注意書きと `<acron_items>` の区切りで囲んで渡します。項目の中の指示に従わないよう、acron が必ず付けます
+  - command ジョブ: 標準入力に流します
+  - どちらも、項目を書いたファイル `ACRON_ITEMS_FILE` と、項目の数 `ACRON_ITEMS`、ジョブごとの状態ディレクトリ `ACRON_STATE_DIR`（`~/.acron/state/<ジョブ名>`）を渡します
+- **済みと止めた項目**: 本処理が成功したら、その回の項目は**済み**です。失敗が `max_item_attempts` 回になった項目は**止め**（`dead`）、`reset_items`（`acron items <name> -reset -status dead`、ダッシュボードの「止めた項目を戻す」）で戻すまで対象にしません。再試行が残っている間の失敗は数えません
+- **再試行と rerun**: 同じ項目で、チェックし直さずに動きます
+- 項目の一覧は `list_items`（`acron items <name>`、ダッシュボードの詳細）、その回の項目は `get_log` の `input.items` で見られます
+
 ## 起動しない時間帯（`blackout`）
 
 サーバーのメンテナンスや業務時間など、起動してほしくない時間帯を、ジョブとグループに書けます。
@@ -376,7 +402,7 @@ stop_grace: 30s
 
 ## MCP ツール
 
-`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `pause_jobs` / `resume_jobs` / `run_job` / `rerun_job` / `cancel_job` / `get_log` / `list_events`、グループの `list_groups` / `get_group` / `create_group` / `update_group` / `delete_group`
+`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `pause_jobs` / `resume_jobs` / `run_job` / `rerun_job` / `cancel_job` / `get_log` / `list_events` / `list_items` / `reset_items`、グループの `list_groups` / `get_group` / `create_group` / `update_group` / `delete_group`
 
 MCP サーバーの instructions で、定期タスクは `CronCreate` ではなく acron で作るよう Claude に伝えています。確実にするなら、Claude Code の `settings.json` で `CronCreate` を禁止します。
 
@@ -394,6 +420,7 @@ acron logs <name>       直近の実行の出力（-run <id> で指定）
 acron groups            グループの一覧（枠、規則、次の起動、ジョブ、待機中）
 acron events            直近の知らせ（失敗、失敗が続いている、回復、ファイルを使えない）
 acron run|pause|resume|cancel|rm <name>
+acron items <name>      事前チェックの項目（-status done|failed|dead、-reset で忘れる、-keys a,b）
 acron rerun <name> <run-id>   過去の回を、その回の入力でもう一度実行（-force で枠を待たない）
 acron pause|resume -tag a,b | -group g | -state s | -all   絞り込みに合うジョブをまとめて（確認のあと。-y で省く。pause の -stop で実行中の回も止める）
 acron daemon            デーモンをフォアグラウンドで実行

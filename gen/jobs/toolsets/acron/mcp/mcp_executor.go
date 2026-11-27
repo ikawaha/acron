@@ -43,6 +43,8 @@ func NewMCPExecutor(caller mcpruntime.Caller) runtime.ToolCallExecutor {
 			return runtime.ExecuteMCPTool(ctx, caller, call, "list_events", genacron.SpecListEvents())
 		case genacron.ListGroups:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "list_groups", genacron.SpecListGroups())
+		case genacron.ListItems:
+			return runtime.ExecuteMCPTool(ctx, caller, call, "list_items", genacron.SpecListItems())
 		case genacron.ListJobs:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "list_jobs", genacron.SpecListJobs())
 		case genacron.PauseJob:
@@ -51,6 +53,8 @@ func NewMCPExecutor(caller mcpruntime.Caller) runtime.ToolCallExecutor {
 			return runtime.ExecuteMCPTool(ctx, caller, call, "pause_jobs", genacron.SpecPauseJobs())
 		case genacron.RerunJob:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "rerun_job", genacron.SpecRerunJob())
+		case genacron.ResetItems:
+			return runtime.ExecuteMCPTool(ctx, caller, call, "reset_items", genacron.SpecResetItems())
 		case genacron.ResumeJob:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "resume_job", genacron.SpecResumeJob())
 		case genacron.ResumeJobs:

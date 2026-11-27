@@ -217,6 +217,41 @@ func ValidateCreateGroupResultTransport(value *CreateGroupResultTransport) (err 
 	return err
 }
 
+// CreatePayloadCheckTransport stores JSON fields until they have been validated.
+type CreatePayloadCheckTransport struct {
+	// Shell command, run in the workdir before the job, that writes the items to
+	// do, one a line; the key of an item is before the first tab (the whole line
+	// without one), the rest is for the job. A run with no new items ends as
+	// no_items without running the job. It is run up to 3 times while it fails; it
+	// gets ACRON_STATE_DIR
+	Command *string `json:"command"`
+	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+	Timeout *string `json:"timeout,omitempty"`
+	// Leave out the items done (a run with them succeeded) and dead; true by
+	// default
+	Dedupe *bool `json:"dedupe,omitempty"`
+	// Days an item is kept as done, after which it is new again if the command
+	// writes it; from 1 to 365, 30 by default
+	DedupeTTLDays *CreatePayloadIntTransport `json:"dedupe_ttl_days,omitempty"`
+	// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+	// next run
+	MaxItems *CreatePayloadIntTransport `json:"max_items,omitempty"`
+	// Failed runs after which an item is dead, left out until reset_items, from 1
+	// to 10, 3 by default
+	MaxItemAttempts *CreatePayloadIntTransport `json:"max_item_attempts,omitempty"`
+}
+
+// ValidateCreatePayloadCheckTransport checks decoded JSON before it becomes a service value.
+func ValidateCreatePayloadCheckTransport(value *CreatePayloadCheckTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	return err
+}
+
 // CreatePayloadIntTransport stores JSON fields until they have been validated.
 type CreatePayloadIntTransport int
 
@@ -431,6 +466,13 @@ type CreatePayloadTransport struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `json:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CreatePayloadCheckTransport `json:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -493,6 +535,11 @@ func ValidateCreatePayloadTransport(value *CreatePayloadTransport) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.Check != nil {
+		if err2 := ValidateCreatePayloadCheckTransport(value.Check); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.TimeoutMinutes != nil {
 		if int(*value.TimeoutMinutes) < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.timeout_minutes", int(*value.TimeoutMinutes), 1, true))
@@ -510,6 +557,41 @@ func ValidateCreatePayloadTransport(value *CreatePayloadTransport) (err error) {
 		if int(*value.Weight) < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.weight", int(*value.Weight), 1, true))
 		}
+	}
+	return err
+}
+
+// CreateResultCheckTransport stores JSON fields until they have been validated.
+type CreateResultCheckTransport struct {
+	// Shell command, run in the workdir before the job, that writes the items to
+	// do, one a line; the key of an item is before the first tab (the whole line
+	// without one), the rest is for the job. A run with no new items ends as
+	// no_items without running the job. It is run up to 3 times while it fails; it
+	// gets ACRON_STATE_DIR
+	Command *string `json:"command"`
+	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+	Timeout *string `json:"timeout,omitempty"`
+	// Leave out the items done (a run with them succeeded) and dead; true by
+	// default
+	Dedupe *bool `json:"dedupe,omitempty"`
+	// Days an item is kept as done, after which it is new again if the command
+	// writes it; from 1 to 365, 30 by default
+	DedupeTTLDays *int `json:"dedupe_ttl_days,omitempty"`
+	// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+	// next run
+	MaxItems *int `json:"max_items,omitempty"`
+	// Failed runs after which an item is dead, left out until reset_items, from 1
+	// to 10, 3 by default
+	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+}
+
+// ValidateCreateResultCheckTransport checks decoded JSON before it becomes a service value.
+func ValidateCreateResultCheckTransport(value *CreateResultCheckTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
 	}
 	return err
 }
@@ -577,8 +659,11 @@ type CreateResultRunTransport struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status *string `json:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `json:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -638,8 +723,8 @@ func ValidateCreateResultRunTransport(value *CreateResultRunTransport) (err erro
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied" || *value.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if value.ErrorKind != nil {
@@ -817,6 +902,13 @@ type CreateResultTransport struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `json:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CreateResultCheckTransport `json:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -958,6 +1050,11 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 	}
 	if value.Retry != nil {
 		if err2 := ValidateCreateResultRetryTransport(value.Retry); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Check != nil {
+		if err2 := ValidateCreateResultCheckTransport(value.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -1218,6 +1315,41 @@ func ValidateGetPayloadTransport(value *GetPayloadTransport) (err error) {
 	return err
 }
 
+// GetResultCheckTransport stores JSON fields until they have been validated.
+type GetResultCheckTransport struct {
+	// Shell command, run in the workdir before the job, that writes the items to
+	// do, one a line; the key of an item is before the first tab (the whole line
+	// without one), the rest is for the job. A run with no new items ends as
+	// no_items without running the job. It is run up to 3 times while it fails; it
+	// gets ACRON_STATE_DIR
+	Command *string `json:"command"`
+	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+	Timeout *string `json:"timeout,omitempty"`
+	// Leave out the items done (a run with them succeeded) and dead; true by
+	// default
+	Dedupe *bool `json:"dedupe,omitempty"`
+	// Days an item is kept as done, after which it is new again if the command
+	// writes it; from 1 to 365, 30 by default
+	DedupeTTLDays *int `json:"dedupe_ttl_days,omitempty"`
+	// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+	// next run
+	MaxItems *int `json:"max_items,omitempty"`
+	// Failed runs after which an item is dead, left out until reset_items, from 1
+	// to 10, 3 by default
+	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+}
+
+// ValidateGetResultCheckTransport checks decoded JSON before it becomes a service value.
+func ValidateGetResultCheckTransport(value *GetResultCheckTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	return err
+}
+
 // GetResultJobTransport stores JSON fields until they have been validated.
 type GetResultJobTransport struct {
 	// Unique job name
@@ -1300,6 +1432,13 @@ type GetResultJobTransport struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `json:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *GetResultCheckTransport `json:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1444,6 +1583,11 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.Check != nil {
+		if err2 := ValidateGetResultCheckTransport(value.Check); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -1555,8 +1699,11 @@ type GetResultRunTransport struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status *string `json:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `json:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -1616,8 +1763,8 @@ func ValidateGetResultRunTransport(value *GetResultRunTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied" || *value.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if value.ErrorKind != nil {
@@ -2035,6 +2182,108 @@ func ValidateListGroupsResultTransport(value *ListGroupsResultTransport) (err er
 	return err
 }
 
+// ListItemsPayloadTransport stores JSON fields until they have been validated.
+type ListItemsPayloadTransport struct {
+	// Job name
+	Name *string `json:"name"`
+	// Only the items of this status
+	Status *string `json:"status,omitempty"`
+}
+
+// ValidateListItemsPayloadTransport checks decoded JSON before it becomes a service value.
+func ValidateListItemsPayloadTransport(value *ListItemsPayloadTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if value.Status != nil {
+		if !(*value.Status == "done" || *value.Status == "failed" || *value.Status == "dead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"done", "failed", "dead"}))
+		}
+	}
+	return err
+}
+
+// ListItemsResultSeenItemTransport stores JSON fields until they have been validated.
+type ListItemsResultSeenItemTransport struct {
+	// The key of the item, as the check wrote it
+	Key *string `json:"key"`
+	// done (a run with it succeeded), failed (runs with it failed, fewer than
+	// max_item_attempts times) or dead (left out until reset)
+	Status *string `json:"status"`
+	// Runs with it that failed
+	Attempts *int `json:"attempts"`
+	// When a run first took it
+	FirstSeen *string `json:"first_seen"`
+	// When a run with it last ended
+	UpdatedAt *string `json:"updated_at"`
+	// The latest run with it
+	Run *int64 `json:"run,omitempty"`
+}
+
+// ValidateListItemsResultSeenItemTransport checks decoded JSON before it becomes a service value.
+func ValidateListItemsResultSeenItemTransport(value *ListItemsResultSeenItemTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Key == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("key", "body"))
+	}
+	if value.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if value.Attempts == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempts", "body"))
+	}
+	if value.FirstSeen == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("first_seen", "body"))
+	}
+	if value.UpdatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", "body"))
+	}
+	if value.Status != nil {
+		if !(*value.Status == "done" || *value.Status == "failed" || *value.Status == "dead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"done", "failed", "dead"}))
+		}
+	}
+	if value.FirstSeen != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.first_seen", *value.FirstSeen, goa.FormatDateTime))
+	}
+	if value.UpdatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// ListItemsResultTransport stores JSON fields until they have been validated.
+type ListItemsResultTransport struct {
+	// Items, the latest first
+	Items []*ListItemsResultSeenItemTransport `json:"items"`
+}
+
+// ValidateListItemsResultTransport checks decoded JSON before it becomes a service value.
+func ValidateListItemsResultTransport(value *ListItemsResultTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Items == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("items", "body"))
+	}
+	for _, e := range value.Items {
+		if e != nil {
+			if err2 := ValidateListItemsResultSeenItemTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
 // ListPayloadIntTransport stores JSON fields until they have been validated.
 type ListPayloadIntTransport int
 
@@ -2113,6 +2362,41 @@ func ValidateListPayloadTransport(value *ListPayloadTransport) (err error) {
 		if int(*value.Offset) < 0 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.offset", int(*value.Offset), 0, true))
 		}
+	}
+	return err
+}
+
+// ListResultCheckTransport stores JSON fields until they have been validated.
+type ListResultCheckTransport struct {
+	// Shell command, run in the workdir before the job, that writes the items to
+	// do, one a line; the key of an item is before the first tab (the whole line
+	// without one), the rest is for the job. A run with no new items ends as
+	// no_items without running the job. It is run up to 3 times while it fails; it
+	// gets ACRON_STATE_DIR
+	Command *string `json:"command"`
+	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+	Timeout *string `json:"timeout,omitempty"`
+	// Leave out the items done (a run with them succeeded) and dead; true by
+	// default
+	Dedupe *bool `json:"dedupe,omitempty"`
+	// Days an item is kept as done, after which it is new again if the command
+	// writes it; from 1 to 365, 30 by default
+	DedupeTTLDays *int `json:"dedupe_ttl_days,omitempty"`
+	// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+	// next run
+	MaxItems *int `json:"max_items,omitempty"`
+	// Failed runs after which an item is dead, left out until reset_items, from 1
+	// to 10, 3 by default
+	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+}
+
+// ValidateListResultCheckTransport checks decoded JSON before it becomes a service value.
+func ValidateListResultCheckTransport(value *ListResultCheckTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
 	}
 	return err
 }
@@ -2234,6 +2518,13 @@ type ListResultJobTransport struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `json:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *ListResultCheckTransport `json:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -2378,6 +2669,11 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.Check != nil {
+		if err2 := ValidateListResultCheckTransport(value.Check); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -2489,8 +2785,11 @@ type ListResultRunTransport struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status *string `json:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `json:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -2550,8 +2849,8 @@ func ValidateListResultRunTransport(value *ListResultRunTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied" || *value.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if value.ErrorKind != nil {
@@ -2891,6 +3190,12 @@ type LogResultRunInputTransport struct {
 	Model *string `json:"model,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `json:"timeout_minutes"`
+	// The check of the job, if it had one
+	CheckCommand *string `json:"check_command,omitempty"`
+	// The items the check found for the run, a line each; the job got them (a
+	// prompt job after its prompt, marked as data from outside; a command job on
+	// stdin; both in the file ACRON_ITEMS_FILE)
+	Items []string `json:"items,omitempty"`
 }
 
 // ValidateLogResultRunInputTransport checks decoded JSON before it becomes a service value.
@@ -2942,8 +3247,11 @@ type LogResultRunTransport struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status *string `json:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `json:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -3003,8 +3311,8 @@ func ValidateLogResultRunTransport(value *LogResultRunTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied" || *value.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if value.ErrorKind != nil {
@@ -3156,6 +3464,41 @@ func ValidatePauseJobsResultBulkItemTransport(value *PauseJobsResultBulkItemTran
 	return err
 }
 
+// PauseJobsResultCheckTransport stores JSON fields until they have been validated.
+type PauseJobsResultCheckTransport struct {
+	// Shell command, run in the workdir before the job, that writes the items to
+	// do, one a line; the key of an item is before the first tab (the whole line
+	// without one), the rest is for the job. A run with no new items ends as
+	// no_items without running the job. It is run up to 3 times while it fails; it
+	// gets ACRON_STATE_DIR
+	Command *string `json:"command"`
+	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+	Timeout *string `json:"timeout,omitempty"`
+	// Leave out the items done (a run with them succeeded) and dead; true by
+	// default
+	Dedupe *bool `json:"dedupe,omitempty"`
+	// Days an item is kept as done, after which it is new again if the command
+	// writes it; from 1 to 365, 30 by default
+	DedupeTTLDays *int `json:"dedupe_ttl_days,omitempty"`
+	// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+	// next run
+	MaxItems *int `json:"max_items,omitempty"`
+	// Failed runs after which an item is dead, left out until reset_items, from 1
+	// to 10, 3 by default
+	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+}
+
+// ValidatePauseJobsResultCheckTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseJobsResultCheckTransport(value *PauseJobsResultCheckTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	return err
+}
+
 // PauseJobsResultJobTransport stores JSON fields until they have been validated.
 type PauseJobsResultJobTransport struct {
 	// Unique job name
@@ -3238,6 +3581,13 @@ type PauseJobsResultJobTransport struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `json:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *PauseJobsResultCheckTransport `json:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -3382,6 +3732,11 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.Check != nil {
+		if err2 := ValidatePauseJobsResultCheckTransport(value.Check); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -3493,8 +3848,11 @@ type PauseJobsResultRunTransport struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status *string `json:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `json:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -3554,8 +3912,8 @@ func ValidatePauseJobsResultRunTransport(value *PauseJobsResultRunTransport) (er
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied" || *value.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if value.ErrorKind != nil {
@@ -3698,6 +4056,41 @@ func ValidatePausePayloadTransport(value *PausePayloadTransport) (err error) {
 	return err
 }
 
+// PauseResultCheckTransport stores JSON fields until they have been validated.
+type PauseResultCheckTransport struct {
+	// Shell command, run in the workdir before the job, that writes the items to
+	// do, one a line; the key of an item is before the first tab (the whole line
+	// without one), the rest is for the job. A run with no new items ends as
+	// no_items without running the job. It is run up to 3 times while it fails; it
+	// gets ACRON_STATE_DIR
+	Command *string `json:"command"`
+	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+	Timeout *string `json:"timeout,omitempty"`
+	// Leave out the items done (a run with them succeeded) and dead; true by
+	// default
+	Dedupe *bool `json:"dedupe,omitempty"`
+	// Days an item is kept as done, after which it is new again if the command
+	// writes it; from 1 to 365, 30 by default
+	DedupeTTLDays *int `json:"dedupe_ttl_days,omitempty"`
+	// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+	// next run
+	MaxItems *int `json:"max_items,omitempty"`
+	// Failed runs after which an item is dead, left out until reset_items, from 1
+	// to 10, 3 by default
+	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+}
+
+// ValidatePauseResultCheckTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseResultCheckTransport(value *PauseResultCheckTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	return err
+}
+
 // PauseResultRetryTransport stores JSON fields until they have been validated.
 type PauseResultRetryTransport struct {
 	// Runs in all, the first one too, from 2 to 10; 3 by default
@@ -3761,8 +4154,11 @@ type PauseResultRunTransport struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status *string `json:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `json:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -3822,8 +4218,8 @@ func ValidatePauseResultRunTransport(value *PauseResultRunTransport) (err error)
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied" || *value.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if value.ErrorKind != nil {
@@ -4001,6 +4397,13 @@ type PauseResultTransport struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `json:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *PauseResultCheckTransport `json:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -4145,6 +4548,11 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.Check != nil {
+		if err2 := ValidatePauseResultCheckTransport(value.Check); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -4267,8 +4675,11 @@ type RerunResultTransport struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status *string `json:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `json:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -4328,8 +4739,8 @@ func ValidateRerunResultTransport(value *RerunResultTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied" || *value.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if value.ErrorKind != nil {
@@ -4345,6 +4756,52 @@ func ValidateRerunResultTransport(value *RerunResultTransport) (err error) {
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// ResetItemsPayloadTransport stores JSON fields until they have been validated.
+type ResetItemsPayloadTransport struct {
+	// Job name
+	Name *string `json:"name"`
+	// Keys of the items to forget
+	Keys []string `json:"keys,omitempty"`
+	// Forget the items of this status, such as dead
+	Status *string `json:"status,omitempty"`
+}
+
+// ValidateResetItemsPayloadTransport checks decoded JSON before it becomes a service value.
+func ValidateResetItemsPayloadTransport(value *ResetItemsPayloadTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if value.Status != nil {
+		if !(*value.Status == "done" || *value.Status == "failed" || *value.Status == "dead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"done", "failed", "dead"}))
+		}
+	}
+	return err
+}
+
+// ResetItemsResultTransport stores JSON fields until they have been validated.
+type ResetItemsResultTransport struct {
+	// How many items were forgotten
+	Reset *int64 `json:"reset"`
+}
+
+// ValidateResetItemsResultTransport checks decoded JSON before it becomes a service value.
+func ValidateResetItemsResultTransport(value *ResetItemsResultTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Reset == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("reset", "body"))
 	}
 	return err
 }
@@ -4426,6 +4883,41 @@ func ValidateResumeJobsResultBulkItemTransport(value *ResumeJobsResultBulkItemTr
 		if err2 := ValidateResumeJobsResultJobTransport(value.Job); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
+	}
+	return err
+}
+
+// ResumeJobsResultCheckTransport stores JSON fields until they have been validated.
+type ResumeJobsResultCheckTransport struct {
+	// Shell command, run in the workdir before the job, that writes the items to
+	// do, one a line; the key of an item is before the first tab (the whole line
+	// without one), the rest is for the job. A run with no new items ends as
+	// no_items without running the job. It is run up to 3 times while it fails; it
+	// gets ACRON_STATE_DIR
+	Command *string `json:"command"`
+	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+	Timeout *string `json:"timeout,omitempty"`
+	// Leave out the items done (a run with them succeeded) and dead; true by
+	// default
+	Dedupe *bool `json:"dedupe,omitempty"`
+	// Days an item is kept as done, after which it is new again if the command
+	// writes it; from 1 to 365, 30 by default
+	DedupeTTLDays *int `json:"dedupe_ttl_days,omitempty"`
+	// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+	// next run
+	MaxItems *int `json:"max_items,omitempty"`
+	// Failed runs after which an item is dead, left out until reset_items, from 1
+	// to 10, 3 by default
+	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+}
+
+// ValidateResumeJobsResultCheckTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeJobsResultCheckTransport(value *ResumeJobsResultCheckTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
 	}
 	return err
 }
@@ -4512,6 +5004,13 @@ type ResumeJobsResultJobTransport struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `json:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *ResumeJobsResultCheckTransport `json:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -4656,6 +5155,11 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.Check != nil {
+		if err2 := ValidateResumeJobsResultCheckTransport(value.Check); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -4767,8 +5271,11 @@ type ResumeJobsResultRunTransport struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status *string `json:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `json:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -4828,8 +5335,8 @@ func ValidateResumeJobsResultRunTransport(value *ResumeJobsResultRunTransport) (
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied" || *value.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if value.ErrorKind != nil {
@@ -4969,6 +5476,41 @@ func ValidateResumePayloadTransport(value *ResumePayloadTransport) (err error) {
 	return err
 }
 
+// ResumeResultCheckTransport stores JSON fields until they have been validated.
+type ResumeResultCheckTransport struct {
+	// Shell command, run in the workdir before the job, that writes the items to
+	// do, one a line; the key of an item is before the first tab (the whole line
+	// without one), the rest is for the job. A run with no new items ends as
+	// no_items without running the job. It is run up to 3 times while it fails; it
+	// gets ACRON_STATE_DIR
+	Command *string `json:"command"`
+	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+	Timeout *string `json:"timeout,omitempty"`
+	// Leave out the items done (a run with them succeeded) and dead; true by
+	// default
+	Dedupe *bool `json:"dedupe,omitempty"`
+	// Days an item is kept as done, after which it is new again if the command
+	// writes it; from 1 to 365, 30 by default
+	DedupeTTLDays *int `json:"dedupe_ttl_days,omitempty"`
+	// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+	// next run
+	MaxItems *int `json:"max_items,omitempty"`
+	// Failed runs after which an item is dead, left out until reset_items, from 1
+	// to 10, 3 by default
+	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+}
+
+// ValidateResumeResultCheckTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeResultCheckTransport(value *ResumeResultCheckTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	return err
+}
+
 // ResumeResultRetryTransport stores JSON fields until they have been validated.
 type ResumeResultRetryTransport struct {
 	// Runs in all, the first one too, from 2 to 10; 3 by default
@@ -5032,8 +5574,11 @@ type ResumeResultRunTransport struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status *string `json:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `json:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -5093,8 +5638,8 @@ func ValidateResumeResultRunTransport(value *ResumeResultRunTransport) (err erro
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied" || *value.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if value.ErrorKind != nil {
@@ -5272,6 +5817,13 @@ type ResumeResultTransport struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `json:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *ResumeResultCheckTransport `json:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -5416,6 +5968,11 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.Check != nil {
+		if err2 := ValidateResumeResultCheckTransport(value.Check); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -5513,8 +6070,11 @@ type RunResultTransport struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status *string `json:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `json:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -5574,8 +6134,8 @@ func ValidateRunResultTransport(value *RunResultTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied" || *value.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if value.ErrorKind != nil {
@@ -5771,6 +6331,41 @@ func ValidateUpdateGroupResultTransport(value *UpdateGroupResultTransport) (err 
 	}
 	if value.NextStartAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_start_at", *value.NextStartAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// UpdatePayloadCheckTransport stores JSON fields until they have been validated.
+type UpdatePayloadCheckTransport struct {
+	// Shell command, run in the workdir before the job, that writes the items to
+	// do, one a line; the key of an item is before the first tab (the whole line
+	// without one), the rest is for the job. A run with no new items ends as
+	// no_items without running the job. It is run up to 3 times while it fails; it
+	// gets ACRON_STATE_DIR
+	Command *string `json:"command"`
+	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+	Timeout *string `json:"timeout,omitempty"`
+	// Leave out the items done (a run with them succeeded) and dead; true by
+	// default
+	Dedupe *bool `json:"dedupe,omitempty"`
+	// Days an item is kept as done, after which it is new again if the command
+	// writes it; from 1 to 365, 30 by default
+	DedupeTTLDays *UpdatePayloadIntTransport `json:"dedupe_ttl_days,omitempty"`
+	// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+	// next run
+	MaxItems *UpdatePayloadIntTransport `json:"max_items,omitempty"`
+	// Failed runs after which an item is dead, left out until reset_items, from 1
+	// to 10, 3 by default
+	MaxItemAttempts *UpdatePayloadIntTransport `json:"max_item_attempts,omitempty"`
+}
+
+// ValidateUpdatePayloadCheckTransport checks decoded JSON before it becomes a service value.
+func ValidateUpdatePayloadCheckTransport(value *UpdatePayloadCheckTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
 	}
 	return err
 }
@@ -6010,6 +6605,16 @@ type UpdatePayloadTransport struct {
 	// the time, or on a within job go on as long as within, are rejected. Replaces
 	// the list; an empty list clears it
 	Blackout []string `json:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none. Replaces the check; the
+	// fields left out take the defaults
+	Check *UpdatePayloadCheckTransport `json:"check,omitempty"`
+	// true to run the job without a check, clearing check
+	NoCheck *bool `json:"no_check,omitempty"`
 }
 
 // ValidateUpdatePayloadTransport checks decoded JSON before it becomes a service value.
@@ -6061,6 +6666,46 @@ func ValidateUpdatePayloadTransport(value *UpdatePayloadTransport) (err error) {
 		if err2 := ValidateUpdatePayloadRetryTransport(value.Retry); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
+	}
+	if value.Check != nil {
+		if err2 := ValidateUpdatePayloadCheckTransport(value.Check); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return err
+}
+
+// UpdateResultCheckTransport stores JSON fields until they have been validated.
+type UpdateResultCheckTransport struct {
+	// Shell command, run in the workdir before the job, that writes the items to
+	// do, one a line; the key of an item is before the first tab (the whole line
+	// without one), the rest is for the job. A run with no new items ends as
+	// no_items without running the job. It is run up to 3 times while it fails; it
+	// gets ACRON_STATE_DIR
+	Command *string `json:"command"`
+	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+	Timeout *string `json:"timeout,omitempty"`
+	// Leave out the items done (a run with them succeeded) and dead; true by
+	// default
+	Dedupe *bool `json:"dedupe,omitempty"`
+	// Days an item is kept as done, after which it is new again if the command
+	// writes it; from 1 to 365, 30 by default
+	DedupeTTLDays *int `json:"dedupe_ttl_days,omitempty"`
+	// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+	// next run
+	MaxItems *int `json:"max_items,omitempty"`
+	// Failed runs after which an item is dead, left out until reset_items, from 1
+	// to 10, 3 by default
+	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+}
+
+// ValidateUpdateResultCheckTransport checks decoded JSON before it becomes a service value.
+func ValidateUpdateResultCheckTransport(value *UpdateResultCheckTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
 	}
 	return err
 }
@@ -6128,8 +6773,11 @@ type UpdateResultRunTransport struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status *string `json:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `json:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -6189,8 +6837,8 @@ func ValidateUpdateResultRunTransport(value *UpdateResultRunTransport) (err erro
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied" || *value.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
 		}
 	}
 	if value.ErrorKind != nil {
@@ -6368,6 +7016,13 @@ type UpdateResultTransport struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `json:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *UpdateResultCheckTransport `json:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -6509,6 +7164,11 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	}
 	if value.Retry != nil {
 		if err2 := ValidateUpdateResultRetryTransport(value.Retry); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Check != nil {
+		if err2 := ValidateUpdateResultCheckTransport(value.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -6766,6 +7426,9 @@ func DecodeCreatePayload(data []byte) (out *jobs.JobSpec, err error) {
 				out.Blackout[i] = val
 			}
 		}
+		if body.Check != nil {
+			out.Check = decodeCreatePayloadCheckTransportToCheck(body.Check)
+		}
 		if body.TimeoutMinutes == nil {
 			out.TimeoutMinutes = 30
 		}
@@ -6858,6 +7521,9 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			for i, val := range in.Blackout {
 				body.Blackout[i] = val
 			}
+		}
+		if in.Check != nil {
+			body.Check = encodeCheckToCreateResultCheckTransport(in.Check)
 		}
 		if in.NextRuns != nil {
 			body.NextRuns = make([]string, len(in.NextRuns))
@@ -7150,6 +7816,56 @@ func EncodeListGroupsResult(in *jobs.GroupList) ([]byte, error) {
 	data, err := json.Marshal(body)
 	if err != nil {
 		return nil, fmt.Errorf("encode ListGroupsResult JSON: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeListItemsPayload checks JSON field names from the Goa design and returns a service value.
+func DecodeListItemsPayload(data []byte) (out *jobs.ListItemsPayload, err error) {
+	var body *ListItemsPayloadTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode ListItemsPayload JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode ListItemsPayload JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode ListItemsPayload JSON after first value: %w", err)
+	}
+	if err := ValidateListItemsPayloadTransport(body); err != nil {
+		return out, fmt.Errorf("validate ListItemsPayload JSON: %w", err)
+	}
+	{
+		out = &jobs.ListItemsPayload{
+			Name:   *body.Name,
+			Status: body.Status,
+		}
+	}
+	return out, nil
+}
+
+// EncodeListItemsResult turns a service value into JSON using the field names in the Goa design.
+func EncodeListItemsResult(in *jobs.ListItemsResult) ([]byte, error) {
+	var body *ListItemsResultTransport
+	{
+		body = &ListItemsResultTransport{}
+		body.Items = make([]*ListItemsResultSeenItemTransport, len(in.Items))
+		for i, val := range in.Items {
+			if val == nil {
+				body.Items[i] = nil
+				continue
+			}
+			body.Items[i] = encodeSeenItemToListItemsResultSeenItemTransport(val)
+		}
+	}
+	if err := ValidateListItemsResultTransport(body); err != nil {
+		return nil, fmt.Errorf("validate ListItemsResult JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode ListItemsResult JSON: %w", err)
 	}
 	return data, nil
 }
@@ -7499,6 +8215,9 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 				body.Blackout[i] = val
 			}
 		}
+		if in.Check != nil {
+			body.Check = encodeCheckToPauseResultCheckTransport(in.Check)
+		}
 		if in.NextRuns != nil {
 			body.NextRuns = make([]string, len(in.NextRuns))
 			for i, val := range in.NextRuns {
@@ -7575,6 +8294,7 @@ func EncodeRerunResult(in *jobs.Run) ([]byte, error) {
 			RetryOf:     in.RetryOf,
 			NotBefore:   in.NotBefore,
 			Status:      &in.Status,
+			Items:       in.Items,
 			ErrorKind:   in.ErrorKind,
 			CostUsd:     in.CostUsd,
 			NumTurns:    in.NumTurns,
@@ -7598,6 +8318,56 @@ func EncodeRerunResult(in *jobs.Run) ([]byte, error) {
 	data, err := json.Marshal(body)
 	if err != nil {
 		return nil, fmt.Errorf("encode RerunResult JSON: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeResetItemsPayload checks JSON field names from the Goa design and returns a service value.
+func DecodeResetItemsPayload(data []byte) (out *jobs.ResetItemsPayload, err error) {
+	var body *ResetItemsPayloadTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode ResetItemsPayload JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode ResetItemsPayload JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode ResetItemsPayload JSON after first value: %w", err)
+	}
+	if err := ValidateResetItemsPayloadTransport(body); err != nil {
+		return out, fmt.Errorf("validate ResetItemsPayload JSON: %w", err)
+	}
+	{
+		out = &jobs.ResetItemsPayload{
+			Name:   *body.Name,
+			Status: body.Status,
+		}
+		if body.Keys != nil {
+			out.Keys = make([]string, len(body.Keys))
+			for i, val := range body.Keys {
+				out.Keys[i] = val
+			}
+		}
+	}
+	return out, nil
+}
+
+// EncodeResetItemsResult turns a service value into JSON using the field names in the Goa design.
+func EncodeResetItemsResult(in *jobs.ResetItemsResult) ([]byte, error) {
+	var body *ResetItemsResultTransport
+	{
+		body = &ResetItemsResultTransport{
+			Reset: &in.Reset,
+		}
+	}
+	if err := ValidateResetItemsResultTransport(body); err != nil {
+		return nil, fmt.Errorf("validate ResetItemsResult JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode ResetItemsResult JSON: %w", err)
 	}
 	return data, nil
 }
@@ -7777,6 +8547,9 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 				body.Blackout[i] = val
 			}
 		}
+		if in.Check != nil {
+			body.Check = encodeCheckToResumeResultCheckTransport(in.Check)
+		}
 		if in.NextRuns != nil {
 			body.NextRuns = make([]string, len(in.NextRuns))
 			for i, val := range in.NextRuns {
@@ -7852,6 +8625,7 @@ func EncodeRunResult(in *jobs.Run) ([]byte, error) {
 			RetryOf:     in.RetryOf,
 			NotBefore:   in.NotBefore,
 			Status:      &in.Status,
+			Items:       in.Items,
 			ErrorKind:   in.ErrorKind,
 			CostUsd:     in.CostUsd,
 			NumTurns:    in.NumTurns,
@@ -8000,6 +8774,7 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 			Notify:         body.Notify,
 			NotifyCommand:  body.NotifyCommand,
 			NoRetry:        body.NoRetry,
+			NoCheck:        body.NoCheck,
 		}
 		if body.TimeoutMinutes != nil {
 			timeoutMinutes := int(*body.TimeoutMinutes)
@@ -8054,6 +8829,9 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 			for i, val := range body.Blackout {
 				out.Blackout[i] = val
 			}
+		}
+		if body.Check != nil {
+			out.Check = decodeUpdatePayloadCheckTransportToCheck(body.Check)
 		}
 	}
 	return out, nil
@@ -8136,6 +8914,9 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 				body.Blackout[i] = val
 			}
 		}
+		if in.Check != nil {
+			body.Check = encodeCheckToUpdateResultCheckTransport(in.Check)
+		}
 		if in.NextRuns != nil {
 			body.NextRuns = make([]string, len(in.NextRuns))
 			for i, val := range in.NextRuns {
@@ -8165,6 +8946,28 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 		return nil, fmt.Errorf("encode UpdateResult JSON: %w", err)
 	}
 	return data, nil
+}
+
+func decodeCreatePayloadCheckTransportToCheck(v *CreatePayloadCheckTransport) *jobs.Check {
+	res := &jobs.Check{
+		Command: *v.Command,
+		Timeout: v.Timeout,
+		Dedupe:  v.Dedupe,
+	}
+	if v.DedupeTTLDays != nil {
+		dedupeTTLDays := int(*v.DedupeTTLDays)
+		res.DedupeTTLDays = &dedupeTTLDays
+	}
+	if v.MaxItems != nil {
+		maxItems := int(*v.MaxItems)
+		res.MaxItems = &maxItems
+	}
+	if v.MaxItemAttempts != nil {
+		maxItemAttempts := int(*v.MaxItemAttempts)
+		res.MaxItemAttempts = &maxItemAttempts
+	}
+
+	return res
 }
 
 func decodeCreatePayloadRetryTransportToRetry(v *CreatePayloadRetryTransport) *jobs.Retry {
@@ -8211,6 +9014,28 @@ func decodeCreatePayloadScheduleTransportToSchedule(v *CreatePayloadScheduleTran
 		for i, val := range v.Days {
 			res.Days[i] = val
 		}
+	}
+
+	return res
+}
+
+func decodeUpdatePayloadCheckTransportToCheck(v *UpdatePayloadCheckTransport) *jobs.Check {
+	res := &jobs.Check{
+		Command: *v.Command,
+		Timeout: v.Timeout,
+		Dedupe:  v.Dedupe,
+	}
+	if v.DedupeTTLDays != nil {
+		dedupeTTLDays := int(*v.DedupeTTLDays)
+		res.DedupeTTLDays = &dedupeTTLDays
+	}
+	if v.MaxItems != nil {
+		maxItems := int(*v.MaxItems)
+		res.MaxItems = &maxItems
+	}
+	if v.MaxItemAttempts != nil {
+		maxItemAttempts := int(*v.MaxItemAttempts)
+		res.MaxItemAttempts = &maxItemAttempts
 	}
 
 	return res
@@ -8285,6 +9110,110 @@ func encodeBulkItemToResumeJobsResultBulkItemTransport(v *jobs.BulkItem) *Resume
 		Error:  v.Error,
 	}
 	res.Job = encodeJobToResumeJobsResultJobTransport(v.Job)
+
+	return res
+}
+
+func encodeCheckToCreateResultCheckTransport(v *jobs.Check) *CreateResultCheckTransport {
+	res := &CreateResultCheckTransport{
+		Command:         &v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
+
+func encodeCheckToGetResultCheckTransport(v *jobs.Check) *GetResultCheckTransport {
+	res := &GetResultCheckTransport{
+		Command:         &v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
+
+func encodeCheckToListResultCheckTransport(v *jobs.Check) *ListResultCheckTransport {
+	res := &ListResultCheckTransport{
+		Command:         &v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
+
+func encodeCheckToPauseJobsResultCheckTransport(v *jobs.Check) *PauseJobsResultCheckTransport {
+	res := &PauseJobsResultCheckTransport{
+		Command:         &v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
+
+func encodeCheckToPauseResultCheckTransport(v *jobs.Check) *PauseResultCheckTransport {
+	res := &PauseResultCheckTransport{
+		Command:         &v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
+
+func encodeCheckToResumeJobsResultCheckTransport(v *jobs.Check) *ResumeJobsResultCheckTransport {
+	res := &ResumeJobsResultCheckTransport{
+		Command:         &v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
+
+func encodeCheckToResumeResultCheckTransport(v *jobs.Check) *ResumeResultCheckTransport {
+	res := &ResumeResultCheckTransport{
+		Command:         &v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
+
+func encodeCheckToUpdateResultCheckTransport(v *jobs.Check) *UpdateResultCheckTransport {
+	res := &UpdateResultCheckTransport{
+		Command:         &v.Command,
+		Timeout:         v.Timeout,
+		Dedupe:          v.Dedupe,
+		DedupeTTLDays:   v.DedupeTTLDays,
+		MaxItems:        v.MaxItems,
+		MaxItemAttempts: v.MaxItemAttempts,
+	}
 
 	return res
 }
@@ -8425,6 +9354,9 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 			res.Blackout[i] = val
 		}
 	}
+	if v.Check != nil {
+		res.Check = encodeCheckToGetResultCheckTransport(v.Check)
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -8522,6 +9454,9 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		for i, val := range v.Blackout {
 			res.Blackout[i] = val
 		}
+	}
+	if v.Check != nil {
+		res.Check = encodeCheckToListResultCheckTransport(v.Check)
 	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
@@ -8621,6 +9556,9 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 			res.Blackout[i] = val
 		}
 	}
+	if v.Check != nil {
+		res.Check = encodeCheckToPauseJobsResultCheckTransport(v.Check)
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -8718,6 +9656,9 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 		for i, val := range v.Blackout {
 			res.Blackout[i] = val
 		}
+	}
+	if v.Check != nil {
+		res.Check = encodeCheckToResumeJobsResultCheckTransport(v.Check)
 	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
@@ -8873,6 +9814,7 @@ func encodeRunInputToLogResultRunInputTransport(v *jobs.RunInput) *LogResultRunI
 		PermissionMode: v.PermissionMode,
 		Model:          v.Model,
 		TimeoutMinutes: &v.TimeoutMinutes,
+		CheckCommand:   v.CheckCommand,
 	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
@@ -8892,6 +9834,12 @@ func encodeRunInputToLogResultRunInputTransport(v *jobs.RunInput) *LogResultRunI
 			res.Tools[i] = val
 		}
 	}
+	if v.Items != nil {
+		res.Items = make([]string, len(v.Items))
+		for i, val := range v.Items {
+			res.Items[i] = val
+		}
+	}
 
 	return res
 }
@@ -8906,6 +9854,7 @@ func encodeRunToCreateResultRunTransport(v *jobs.Run) *CreateResultRunTransport 
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -8936,6 +9885,7 @@ func encodeRunToCreateResultRunTransport2(v *jobs.Run) *CreateResultRunTransport
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -8966,6 +9916,7 @@ func encodeRunToCreateResultRunTransport3(v *jobs.Run) *CreateResultRunTransport
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -8996,6 +9947,7 @@ func encodeRunToGetResultRunTransport(v *jobs.Run) *GetResultRunTransport {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9026,6 +9978,7 @@ func encodeRunToGetResultRunTransport2(v *jobs.Run) *GetResultRunTransport {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9056,6 +10009,7 @@ func encodeRunToGetResultRunTransport3(v *jobs.Run) *GetResultRunTransport {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9086,6 +10040,7 @@ func encodeRunToGetResultRunTransport4(v *jobs.Run) *GetResultRunTransport {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9116,6 +10071,7 @@ func encodeRunToListResultRunTransport(v *jobs.Run) *ListResultRunTransport {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9146,6 +10102,7 @@ func encodeRunToListResultRunTransport2(v *jobs.Run) *ListResultRunTransport {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9176,6 +10133,7 @@ func encodeRunToListResultRunTransport3(v *jobs.Run) *ListResultRunTransport {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9206,6 +10164,7 @@ func encodeRunToLogResultRunTransport(v *jobs.Run) *LogResultRunTransport {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9236,6 +10195,7 @@ func encodeRunToPauseJobsResultRunTransport(v *jobs.Run) *PauseJobsResultRunTran
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9266,6 +10226,7 @@ func encodeRunToPauseJobsResultRunTransport2(v *jobs.Run) *PauseJobsResultRunTra
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9296,6 +10257,7 @@ func encodeRunToPauseJobsResultRunTransport3(v *jobs.Run) *PauseJobsResultRunTra
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9326,6 +10288,7 @@ func encodeRunToPauseResultRunTransport(v *jobs.Run) *PauseResultRunTransport {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9356,6 +10319,7 @@ func encodeRunToPauseResultRunTransport2(v *jobs.Run) *PauseResultRunTransport {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9386,6 +10350,7 @@ func encodeRunToPauseResultRunTransport3(v *jobs.Run) *PauseResultRunTransport {
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9416,6 +10381,7 @@ func encodeRunToResumeJobsResultRunTransport(v *jobs.Run) *ResumeJobsResultRunTr
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9446,6 +10412,7 @@ func encodeRunToResumeJobsResultRunTransport2(v *jobs.Run) *ResumeJobsResultRunT
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9476,6 +10443,7 @@ func encodeRunToResumeJobsResultRunTransport3(v *jobs.Run) *ResumeJobsResultRunT
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9506,6 +10474,7 @@ func encodeRunToResumeResultRunTransport(v *jobs.Run) *ResumeResultRunTransport 
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9536,6 +10505,7 @@ func encodeRunToResumeResultRunTransport2(v *jobs.Run) *ResumeResultRunTransport
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9566,6 +10536,7 @@ func encodeRunToResumeResultRunTransport3(v *jobs.Run) *ResumeResultRunTransport
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9596,6 +10567,7 @@ func encodeRunToUpdateResultRunTransport(v *jobs.Run) *UpdateResultRunTransport 
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9626,6 +10598,7 @@ func encodeRunToUpdateResultRunTransport2(v *jobs.Run) *UpdateResultRunTransport
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9656,6 +10629,7 @@ func encodeRunToUpdateResultRunTransport3(v *jobs.Run) *UpdateResultRunTransport
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
+		Items:       v.Items,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
 		NumTurns:    v.NumTurns,
@@ -9895,6 +10869,19 @@ func encodeScheduleToUpdateResultScheduleTransport(v *jobs.Schedule) *UpdateResu
 		for i, val := range v.Days {
 			res.Days[i] = val
 		}
+	}
+
+	return res
+}
+
+func encodeSeenItemToListItemsResultSeenItemTransport(v *jobs.SeenItem) *ListItemsResultSeenItemTransport {
+	res := &ListItemsResultSeenItemTransport{
+		Key:       &v.Key,
+		Status:    &v.Status,
+		Attempts:  &v.Attempts,
+		FirstSeen: &v.FirstSeen,
+		UpdatedAt: &v.UpdatedAt,
+		Run:       v.Run,
 	}
 
 	return res

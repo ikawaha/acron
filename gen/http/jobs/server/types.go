@@ -95,6 +95,13 @@ type CreateRequestBody struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CheckRequestBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -213,6 +220,16 @@ type UpdateRequestBody struct {
 	// the time, or on a within job go on as long as within, are rejected. Replaces
 	// the list; an empty list clears it
 	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none. Replaces the check; the
+	// fields left out take the defaults
+	Check *CheckRequestBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
+	// true to run the job without a check, clearing check
+	NoCheck *bool `form:"no_check,omitempty" json:"no_check,omitempty" xml:"no_check,omitempty"`
 }
 
 // PauseJobsRequestBody is the type of the "jobs" service "pause_jobs" endpoint
@@ -248,6 +265,15 @@ type ResumeJobsRequestBody struct {
 	// All jobs, when no other condition is given; a request with neither is
 	// refused, so that no one acts on all jobs by mistake
 	All *bool `form:"all,omitempty" json:"all,omitempty" xml:"all,omitempty"`
+}
+
+// ResetItemsRequestBody is the type of the "jobs" service "reset_items"
+// endpoint HTTP request body.
+type ResetItemsRequestBody struct {
+	// Keys of the items to forget
+	Keys []string `form:"keys,omitempty" json:"keys,omitempty" xml:"keys,omitempty"`
+	// Forget the items of this status, such as dead
+	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
 }
 
 // CreateGroupRequestBody is the type of the "jobs" service "create_group"
@@ -473,6 +499,13 @@ type CreateResponseBody struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -621,6 +654,13 @@ type UpdateResponseBody struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -769,6 +809,13 @@ type PauseResponseBody struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -917,6 +964,13 @@ type ResumeResponseBody struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1024,8 +1078,11 @@ type RunResponseBody2 struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status string `form:"status" json:"status" xml:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `form:"items,omitempty" json:"items,omitempty" xml:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -1078,8 +1135,11 @@ type RerunResponseBody struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status string `form:"status" json:"status" xml:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `form:"items,omitempty" json:"items,omitempty" xml:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -1102,6 +1162,20 @@ type RerunResponseBody struct {
 	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+}
+
+// ListItemsResponseBody is the type of the "jobs" service "list_items"
+// endpoint HTTP response body.
+type ListItemsResponseBody struct {
+	// Items, the latest first
+	Items []*SeenItemResponseBody `form:"items" json:"items" xml:"items"`
+}
+
+// ResetItemsResponseBody is the type of the "jobs" service "reset_items"
+// endpoint HTTP response body.
+type ResetItemsResponseBody struct {
+	// How many items were forgotten
+	Reset int64 `form:"reset" json:"reset" xml:"reset"`
 }
 
 // LogResponseBody is the type of the "jobs" service "log" endpoint HTTP
@@ -1637,6 +1711,42 @@ type RerunConflictResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// ListItemsNotFoundResponseBody is the type of the "jobs" service "list_items"
+// endpoint HTTP response body for the "not_found" error.
+type ListItemsNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// ResetItemsNotFoundResponseBody is the type of the "jobs" service
+// "reset_items" endpoint HTTP response body for the "not_found" error.
+type ResetItemsNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // CancelNotFoundResponseBody is the type of the "jobs" service "cancel"
 // endpoint HTTP response body for the "not_found" error.
 type CancelNotFoundResponseBody struct {
@@ -1953,6 +2063,13 @@ type JobResponseBody struct {
 	// the time, or on a within job go on as long as within, are rejected. In the
 	// time zone of the schedule of the job; the windows of its groups count too
 	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// Find what to do before each run: a command writes the items, one a line, and
+	// the job runs only with new ones (up to max_items), which it gets (a prompt
+	// job after its prompt, marked as data from outside; a command job on stdin;
+	// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+	// dead after max_item_attempts failed runs. A run again or a rerun takes the
+	// same items without checking again. Omit for none
+	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -2075,6 +2192,30 @@ type RetryResponseBody struct {
 	On []string `form:"on,omitempty" json:"on,omitempty" xml:"on,omitempty"`
 }
 
+// CheckResponseBody is used to define fields on response body types.
+type CheckResponseBody struct {
+	// Shell command, run in the workdir before the job, that writes the items to
+	// do, one a line; the key of an item is before the first tab (the whole line
+	// without one), the rest is for the job. A run with no new items ends as
+	// no_items without running the job. It is run up to 3 times while it fails; it
+	// gets ACRON_STATE_DIR
+	Command string `form:"command" json:"command" xml:"command"`
+	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+	Timeout *string `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Leave out the items done (a run with them succeeded) and dead; true by
+	// default
+	Dedupe *bool `form:"dedupe,omitempty" json:"dedupe,omitempty" xml:"dedupe,omitempty"`
+	// Days an item is kept as done, after which it is new again if the command
+	// writes it; from 1 to 365, 30 by default
+	DedupeTTLDays *int `form:"dedupe_ttl_days,omitempty" json:"dedupe_ttl_days,omitempty" xml:"dedupe_ttl_days,omitempty"`
+	// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+	// next run
+	MaxItems *int `form:"max_items,omitempty" json:"max_items,omitempty" xml:"max_items,omitempty"`
+	// Failed runs after which an item is dead, left out until reset_items, from 1
+	// to 10, 3 by default
+	MaxItemAttempts *int `form:"max_item_attempts,omitempty" json:"max_item_attempts,omitempty" xml:"max_item_attempts,omitempty"`
+}
+
 // RunResponseBody is used to define fields on response body types.
 type RunResponseBody struct {
 	// Run ID
@@ -2102,8 +2243,11 @@ type RunResponseBody struct {
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
 	// stop_running); denied (a prompt run finished, but a tool it asked for was
-	// denied: see denied_tools and allowed_tools)
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
 	Status string `form:"status" json:"status" xml:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `form:"items,omitempty" json:"items,omitempty" xml:"items,omitempty"`
 	// Why a run failed, when it is known: transient (may go away by itself, such
 	// as a busy API), permanent (will not, such as a wrong model or not logged in)
 	// or config (the job needs a change, such as a denied tool)
@@ -2185,6 +2329,23 @@ type BulkItemResponseBody struct {
 	Job *JobResponseBody `form:"job" json:"job" xml:"job"`
 }
 
+// SeenItemResponseBody is used to define fields on response body types.
+type SeenItemResponseBody struct {
+	// The key of the item, as the check wrote it
+	Key string `form:"key" json:"key" xml:"key"`
+	// done (a run with it succeeded), failed (runs with it failed, fewer than
+	// max_item_attempts times) or dead (left out until reset)
+	Status string `form:"status" json:"status" xml:"status"`
+	// Runs with it that failed
+	Attempts int `form:"attempts" json:"attempts" xml:"attempts"`
+	// When a run first took it
+	FirstSeen string `form:"first_seen" json:"first_seen" xml:"first_seen"`
+	// When a run with it last ended
+	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// The latest run with it
+	Run *int64 `form:"run,omitempty" json:"run,omitempty" xml:"run,omitempty"`
+}
+
 // RunInputResponseBody is used to define fields on response body types.
 type RunInputResponseBody struct {
 	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
@@ -2218,6 +2379,12 @@ type RunInputResponseBody struct {
 	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes int `form:"timeout_minutes" json:"timeout_minutes" xml:"timeout_minutes"`
+	// The check of the job, if it had one
+	CheckCommand *string `form:"check_command,omitempty" json:"check_command,omitempty" xml:"check_command,omitempty"`
+	// The items the check found for the run, a line each; the job got them (a
+	// prompt job after its prompt, marked as data from outside; a command job on
+	// stdin; both in the file ACRON_ITEMS_FILE)
+	Items []string `form:"items,omitempty" json:"items,omitempty" xml:"items,omitempty"`
 }
 
 // GroupResponseBody is used to define fields on response body types.
@@ -2352,6 +2519,30 @@ type RetryRequestBody struct {
 	// failed for good (error_kind permanent or config) or was denied is not run
 	// again
 	On []string `form:"on,omitempty" json:"on,omitempty" xml:"on,omitempty"`
+}
+
+// CheckRequestBody is used to define fields on request body types.
+type CheckRequestBody struct {
+	// Shell command, run in the workdir before the job, that writes the items to
+	// do, one a line; the key of an item is before the first tab (the whole line
+	// without one), the rest is for the job. A run with no new items ends as
+	// no_items without running the job. It is run up to 3 times while it fails; it
+	// gets ACRON_STATE_DIR
+	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
+	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+	Timeout *string `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Leave out the items done (a run with them succeeded) and dead; true by
+	// default
+	Dedupe *bool `form:"dedupe,omitempty" json:"dedupe,omitempty" xml:"dedupe,omitempty"`
+	// Days an item is kept as done, after which it is new again if the command
+	// writes it; from 1 to 365, 30 by default
+	DedupeTTLDays *int `form:"dedupe_ttl_days,omitempty" json:"dedupe_ttl_days,omitempty" xml:"dedupe_ttl_days,omitempty"`
+	// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+	// next run
+	MaxItems *int `form:"max_items,omitempty" json:"max_items,omitempty" xml:"max_items,omitempty"`
+	// Failed runs after which an item is dead, left out until reset_items, from 1
+	// to 10, 3 by default
+	MaxItemAttempts *int `form:"max_item_attempts,omitempty" json:"max_item_attempts,omitempty" xml:"max_item_attempts,omitempty"`
 }
 
 // NewListResponseBody builds the HTTP response body from the result of the
@@ -2500,6 +2691,9 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 			body.Blackout[i] = val
 		}
 	}
+	if res.Check != nil {
+		body.Check = marshalJobsCheckToCheckResponseBody(res.Check)
+	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
 		for i, val := range res.NextRuns {
@@ -2604,6 +2798,9 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 		for i, val := range res.Blackout {
 			body.Blackout[i] = val
 		}
+	}
+	if res.Check != nil {
+		body.Check = marshalJobsCheckToCheckResponseBody(res.Check)
 	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
@@ -2710,6 +2907,9 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 			body.Blackout[i] = val
 		}
 	}
+	if res.Check != nil {
+		body.Check = marshalJobsCheckToCheckResponseBody(res.Check)
+	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
 		for i, val := range res.NextRuns {
@@ -2815,6 +3015,9 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 			body.Blackout[i] = val
 		}
 	}
+	if res.Check != nil {
+		body.Check = marshalJobsCheckToCheckResponseBody(res.Check)
+	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
 		for i, val := range res.NextRuns {
@@ -2892,6 +3095,7 @@ func NewRunResponseBody2(res *jobs.Run) *RunResponseBody2 {
 		RetryOf:     res.RetryOf,
 		NotBefore:   res.NotBefore,
 		Status:      res.Status,
+		Items:       res.Items,
 		ErrorKind:   res.ErrorKind,
 		CostUsd:     res.CostUsd,
 		NumTurns:    res.NumTurns,
@@ -2923,6 +3127,7 @@ func NewRerunResponseBody(res *jobs.Run) *RerunResponseBody {
 		RetryOf:     res.RetryOf,
 		NotBefore:   res.NotBefore,
 		Status:      res.Status,
+		Items:       res.Items,
 		ErrorKind:   res.ErrorKind,
 		CostUsd:     res.CostUsd,
 		NumTurns:    res.NumTurns,
@@ -2938,6 +3143,34 @@ func NewRerunResponseBody(res *jobs.Run) *RerunResponseBody {
 		for i, val := range res.DeniedTools {
 			body.DeniedTools[i] = val
 		}
+	}
+	return body
+}
+
+// NewListItemsResponseBody builds the HTTP response body from the result of
+// the "list_items" endpoint of the "jobs" service.
+func NewListItemsResponseBody(res *jobs.ListItemsResult) *ListItemsResponseBody {
+	body := &ListItemsResponseBody{}
+	if res.Items != nil {
+		body.Items = make([]*SeenItemResponseBody, len(res.Items))
+		for i, val := range res.Items {
+			if val == nil {
+				body.Items[i] = nil
+				continue
+			}
+			body.Items[i] = marshalJobsSeenItemToSeenItemResponseBody(val)
+		}
+	} else {
+		body.Items = []*SeenItemResponseBody{}
+	}
+	return body
+}
+
+// NewResetItemsResponseBody builds the HTTP response body from the result of
+// the "reset_items" endpoint of the "jobs" service.
+func NewResetItemsResponseBody(res *jobs.ResetItemsResult) *ResetItemsResponseBody {
+	body := &ResetItemsResponseBody{
+		Reset: res.Reset,
 	}
 	return body
 }
@@ -3411,6 +3644,34 @@ func NewRerunConflictResponseBody(res *goa.ServiceError) *RerunConflictResponseB
 	return body
 }
 
+// NewListItemsNotFoundResponseBody builds the HTTP response body from the
+// result of the "list_items" endpoint of the "jobs" service.
+func NewListItemsNotFoundResponseBody(res *goa.ServiceError) *ListItemsNotFoundResponseBody {
+	body := &ListItemsNotFoundResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewResetItemsNotFoundResponseBody builds the HTTP response body from the
+// result of the "reset_items" endpoint of the "jobs" service.
+func NewResetItemsNotFoundResponseBody(res *goa.ServiceError) *ResetItemsNotFoundResponseBody {
+	body := &ResetItemsNotFoundResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewCancelNotFoundResponseBody builds the HTTP response body from the result
 // of the "cancel" endpoint of the "jobs" service.
 func NewCancelNotFoundResponseBody(res *goa.ServiceError) *CancelNotFoundResponseBody {
@@ -3686,6 +3947,9 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 			v.Blackout[i] = val
 		}
 	}
+	if body.Check != nil {
+		v.Check = unmarshalCheckRequestBodyToJobsCheck(body.Check)
+	}
 	if body.TimeoutMinutes == nil {
 		v.TimeoutMinutes = 30
 	}
@@ -3723,6 +3987,7 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		Notify:         body.Notify,
 		NotifyCommand:  body.NotifyCommand,
 		NoRetry:        body.NoRetry,
+		NoCheck:        body.NoCheck,
 	}
 	if body.Schedule != nil {
 		v.Schedule = unmarshalScheduleRequestBodyToJobsSchedule(body.Schedule)
@@ -3765,6 +4030,9 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		for i, val := range body.Blackout {
 			v.Blackout[i] = val
 		}
+	}
+	if body.Check != nil {
+		v.Check = unmarshalCheckRequestBodyToJobsCheck(body.Check)
 	}
 	v.Name = name
 
@@ -3883,6 +4151,31 @@ func NewRerunPayload(name string, run int64, force bool) *jobs.RerunPayload {
 	v.Name = name
 	v.Run = run
 	v.Force = force
+
+	return v
+}
+
+// NewListItemsPayload builds a jobs service list_items endpoint payload.
+func NewListItemsPayload(name string, status *string) *jobs.ListItemsPayload {
+	v := &jobs.ListItemsPayload{}
+	v.Name = name
+	v.Status = status
+
+	return v
+}
+
+// NewResetItemsPayload builds a jobs service reset_items endpoint payload.
+func NewResetItemsPayload(body *ResetItemsRequestBody, name string) *jobs.ResetItemsPayload {
+	v := &jobs.ResetItemsPayload{
+		Status: body.Status,
+	}
+	if body.Keys != nil {
+		v.Keys = make([]string, len(body.Keys))
+		for i, val := range body.Keys {
+			v.Keys[i] = val
+		}
+	}
+	v.Name = name
 
 	return v
 }
@@ -4059,6 +4352,11 @@ func ValidateCreateRequestBody(body *CreateRequestBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Check != nil {
+		if err2 := validateCheckRequestBody(body.Check, "body.check"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.TimeoutMinutes != nil {
 		if *body.TimeoutMinutes < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.timeout_minutes", *body.TimeoutMinutes, 1, true))
@@ -4121,6 +4419,11 @@ func ValidateUpdateRequestBody(body *UpdateRequestBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Check != nil {
+		if err2 := validateCheckRequestBody(body.Check, "body.check"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	return
 }
 
@@ -4153,6 +4456,17 @@ func ValidateResumeJobsRequestBody(body *ResumeJobsRequestBody) (err error) {
 	for _, e := range body.State {
 		if !(e == "failing" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	return
+}
+
+// ValidateResetItemsRequestBody runs the validations defined on
+// ResetItemsRequestBody
+func ValidateResetItemsRequestBody(body *ResetItemsRequestBody) (err error) {
+	if body.Status != nil {
+		if !(*body.Status == "done" || *body.Status == "failed" || *body.Status == "dead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"done", "failed", "dead"}))
 		}
 	}
 	return
@@ -4324,6 +4638,23 @@ func validateRetryRequestBody(body *RetryRequestBody, path string) (err error) {
 		if !(e == "failed" || e == "timeout" || e == "aborted") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".on[*]", e, []any{"failed", "timeout", "aborted"}))
 		}
+	}
+	return
+}
+
+// ValidateCheckRequestBody runs the validations defined on Check
+func ValidateCheckRequestBody(body *CheckRequestBody) (err error) {
+	if body.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	return
+}
+
+// validateCheckRequestBody checks Check and reports errors using the path
+// supplied by its caller
+func validateCheckRequestBody(body *CheckRequestBody, path string) (err error) {
+	if body.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", path))
 	}
 	return
 }

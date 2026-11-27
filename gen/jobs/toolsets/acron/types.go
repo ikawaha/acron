@@ -179,6 +179,13 @@ type (
 		// the time, or on a within job go on as long as within, are rejected. In the
 		// time zone of the schedule of the job; the windows of its groups count too
 		Blackout []string
+		// Find what to do before each run: a command writes the items, one a line, and
+		// the job runs only with new ones (up to max_items), which it gets (a prompt
+		// job after its prompt, marked as data from outside; a command job on stdin;
+		// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+		// dead after max_item_attempts failed runs. A run again or a rerun takes the
+		// same items without checking again. Omit for none
+		Check *Check
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -276,6 +283,13 @@ type (
 		// the time, or on a within job go on as long as within, are rejected. In the
 		// time zone of the schedule of the job; the windows of its groups count too
 		Blackout []string
+		// Find what to do before each run: a command writes the items, one a line, and
+		// the job runs only with new ones (up to max_items), which it gets (a prompt
+		// job after its prompt, marked as data from outside; a command job on stdin;
+		// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+		// dead after max_item_attempts failed runs. A run again or a rerun takes the
+		// same items without checking again. Omit for none
+		Check *Check
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -469,6 +483,18 @@ type (
 		// until they are
 		Undefined []string
 	}
+	// ListItemsPayload defines the JSON payload for the acron.list_items tool.
+	ListItemsPayload = struct {
+		// Job name
+		Name string
+		// Only the items of this status
+		Status *string
+	}
+	// ListItemsResult defines the JSON result for the acron.list_items tool.
+	ListItemsResult = struct {
+		// Items, the latest first
+		Items []*SeenItem
+	}
 	// ListJobsPayload defines the JSON payload for the acron.list_jobs tool.
 	ListJobsPayload = struct {
 		// Order of the jobs: state (the ones that need attention first: failing,
@@ -594,6 +620,13 @@ type (
 		// the time, or on a within job go on as long as within, are rejected. In the
 		// time zone of the schedule of the job; the windows of its groups count too
 		Blackout []string
+		// Find what to do before each run: a command writes the items, one a line, and
+		// the job runs only with new ones (up to max_items), which it gets (a prompt
+		// job after its prompt, marked as data from outside; a command job on stdin;
+		// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+		// dead after max_item_attempts failed runs. A run again or a rerun takes the
+		// same items without checking again. Omit for none
+		Check *Check
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -716,8 +749,11 @@ type (
 		// missed with catch_up=skip); aborted (the daemon stopped before or while it
 		// ran); stopped (stopped on purpose, by cancel_job or a pause with
 		// stop_running); denied (a prompt run finished, but a tool it asked for was
-		// denied: see denied_tools and allowed_tools)
+		// denied: see denied_tools and allowed_tools); no_items (the check of the job
+		// found nothing new to do, so the job did not run)
 		Status string
+		// How many items of the check the run took; absent for a job without a check
+		Items *int
 		// Why a run failed, when it is known: transient (may go away by itself, such
 		// as a busy API), permanent (will not, such as a wrong model or not logged in)
 		// or config (the job needs a change, such as a denied tool)
@@ -740,6 +776,20 @@ type (
 		ExitCode *int
 		// Why the run failed or was skipped
 		Error *string
+	}
+	// ResetItemsPayload defines the JSON payload for the acron.reset_items tool.
+	ResetItemsPayload = struct {
+		// Job name
+		Name string
+		// Keys of the items to forget
+		Keys []string
+		// Forget the items of this status, such as dead
+		Status *string
+	}
+	// ResetItemsResult defines the JSON result for the acron.reset_items tool.
+	ResetItemsResult = struct {
+		// How many items were forgotten
+		Reset int64
 	}
 	// ResumeJobPayload defines the JSON payload for the acron.resume_job tool.
 	ResumeJobPayload = struct {
@@ -828,6 +878,13 @@ type (
 		// the time, or on a within job go on as long as within, are rejected. In the
 		// time zone of the schedule of the job; the windows of its groups count too
 		Blackout []string
+		// Find what to do before each run: a command writes the items, one a line, and
+		// the job runs only with new ones (up to max_items), which it gets (a prompt
+		// job after its prompt, marked as data from outside; a command job on stdin;
+		// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+		// dead after max_item_attempts failed runs. A run again or a rerun takes the
+		// same items without checking again. Omit for none
+		Check *Check
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -945,8 +1002,11 @@ type (
 		// missed with catch_up=skip); aborted (the daemon stopped before or while it
 		// ran); stopped (stopped on purpose, by cancel_job or a pause with
 		// stop_running); denied (a prompt run finished, but a tool it asked for was
-		// denied: see denied_tools and allowed_tools)
+		// denied: see denied_tools and allowed_tools); no_items (the check of the job
+		// found nothing new to do, so the job did not run)
 		Status string
+		// How many items of the check the run took; absent for a job without a check
+		Items *int
 		// Why a run failed, when it is known: transient (may go away by itself, such
 		// as a busy API), permanent (will not, such as a wrong model or not logged in)
 		// or config (the job needs a change, such as a denied tool)
@@ -1158,6 +1218,16 @@ type (
 		// the time, or on a within job go on as long as within, are rejected. Replaces
 		// the list; an empty list clears it
 		Blackout []string
+		// Find what to do before each run: a command writes the items, one a line, and
+		// the job runs only with new ones (up to max_items), which it gets (a prompt
+		// job after its prompt, marked as data from outside; a command job on stdin;
+		// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+		// dead after max_item_attempts failed runs. A run again or a rerun takes the
+		// same items without checking again. Omit for none. Replaces the check; the
+		// fields left out take the defaults
+		Check *Check
+		// true to run the job without a check, clearing check
+		NoCheck *bool
 	}
 	// UpdateJobResult defines the JSON result for the acron.update_job tool.
 	UpdateJobResult = struct {
@@ -1241,6 +1311,13 @@ type (
 		// the time, or on a within job go on as long as within, are rejected. In the
 		// time zone of the schedule of the job; the windows of its groups count too
 		Blackout []string
+		// Find what to do before each run: a command writes the items, one a line, and
+		// the job runs only with new ones (up to max_items), which it gets (a prompt
+		// job after its prompt, marked as data from outside; a command job on stdin;
+		// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+		// dead after max_item_attempts failed runs. A run again or a rerun takes the
+		// same items without checking again. Omit for none
+		Check *Check
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1318,6 +1395,29 @@ type (
 		Error *string
 		// The job after the operation
 		Job *Job
+	}
+	// Check is a nested type used by the generated JSON contract.
+	Check = struct {
+		// Shell command, run in the workdir before the job, that writes the items to
+		// do, one a line; the key of an item is before the first tab (the whole line
+		// without one), the rest is for the job. A run with no new items ends as
+		// no_items without running the job. It is run up to 3 times while it fails; it
+		// gets ACRON_STATE_DIR
+		Command string
+		// How long the command may take, such as 30s; from 1s to 1h, 1m by default
+		Timeout *string
+		// Leave out the items done (a run with them succeeded) and dead; true by
+		// default
+		Dedupe *bool
+		// Days an item is kept as done, after which it is new again if the command
+		// writes it; from 1 to 365, 30 by default
+		DedupeTTLDays *int
+		// Items a run takes, from 1 to 100, 10 by default; the others wait for the
+		// next run
+		MaxItems *int
+		// Failed runs after which an item is dead, left out until reset_items, from 1
+		// to 10, 3 by default
+		MaxItemAttempts *int
 	}
 	// Event is a nested type used by the generated JSON contract.
 	Event = struct {
@@ -1487,6 +1587,13 @@ type (
 		// the time, or on a within job go on as long as within, are rejected. In the
 		// time zone of the schedule of the job; the windows of its groups count too
 		Blackout []string
+		// Find what to do before each run: a command writes the items, one a line, and
+		// the job runs only with new ones (up to max_items), which it gets (a prompt
+		// job after its prompt, marked as data from outside; a command job on stdin;
+		// both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and
+		// dead after max_item_attempts failed runs. A run again or a rerun takes the
+		// same items without checking again. Omit for none
+		Check *Check
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1592,8 +1699,11 @@ type (
 		// missed with catch_up=skip); aborted (the daemon stopped before or while it
 		// ran); stopped (stopped on purpose, by cancel_job or a pause with
 		// stop_running); denied (a prompt run finished, but a tool it asked for was
-		// denied: see denied_tools and allowed_tools)
+		// denied: see denied_tools and allowed_tools); no_items (the check of the job
+		// found nothing new to do, so the job did not run)
 		Status string
+		// How many items of the check the run took; absent for a job without a check
+		Items *int
 		// Why a run failed, when it is known: transient (may go away by itself, such
 		// as a busy API), permanent (will not, such as a wrong model or not logged in)
 		// or config (the job needs a change, such as a denied tool)
@@ -1650,6 +1760,12 @@ type (
 		Model *string
 		// Stop the run after this many minutes
 		TimeoutMinutes int
+		// The check of the job, if it had one
+		CheckCommand *string
+		// The items the check found for the run, a line each; the job got them (a
+		// prompt job after its prompt, marked as data from outside; a command job on
+		// stdin; both in the file ACRON_ITEMS_FILE)
+		Items []string
 	}
 	// Schedule is a nested type used by the generated JSON contract.
 	Schedule = struct {
@@ -1691,6 +1807,22 @@ type (
 		// within. A failure that another run cannot fix (a denied tool, a permanent
 		// error) waits within
 		RetryAfter *string
+	}
+	// SeenItem is a nested type used by the generated JSON contract.
+	SeenItem = struct {
+		// The key of the item, as the check wrote it
+		Key string
+		// done (a run with it succeeded), failed (runs with it failed, fewer than
+		// max_item_attempts times) or dead (left out until reset)
+		Status string
+		// Runs with it that failed
+		Attempts int
+		// When a run first took it
+		FirstSeen string
+		// When a run with it last ended
+		UpdatedAt string
+		// The latest run with it
+		Run *int64
 	}
 	// StateCounts is a nested type used by the generated JSON contract.
 	StateCounts = struct {

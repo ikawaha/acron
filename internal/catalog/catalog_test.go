@@ -779,3 +779,45 @@ func TestBlackoutFile(t *testing.T) {
 		t.Errorf("its own window only: %v", err)
 	}
 }
+
+func TestCheckFile(t *testing.T) {
+	base := "kind: command\nschedule: every 30m\nworkdir: " + t.TempDir() + "\ncommand: \"true\"\n"
+	j, err := decode("j", []byte(base+"check:\n  command: ./find.sh\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Validate(j); err != nil {
+		t.Fatal(err)
+	}
+	c := j.Check
+	if c.Command != "./find.sh" || c.Timeout != time.Minute || !c.Dedupe || c.DedupeTTL != 30*24*time.Hour || c.MaxItems != 10 || c.MaxItemAttempts != 3 {
+		t.Errorf("defaults: %+v", c)
+	}
+	if b, _ := encode(j, nil); !strings.Contains(string(b), "check:\n  command: ./find.sh\n") || strings.Contains(string(b), "max_items") {
+		t.Errorf("file:\n%s", b)
+	}
+	j, err = decode("j", []byte(base+"check:\n  command: ./find.sh\n  timeout: 30s\n  dedupe: false\n  dedupe_ttl_days: 7\n  max_items: 3\n  max_item_attempts: 1\n"))
+	if err != nil || Validate(j) != nil {
+		t.Fatalf("%v", err)
+	}
+	b, _ := encode(j, nil)
+	again, err := decode("j", b)
+	if err != nil || Validate(again) != nil || *again.Check != *j.Check {
+		t.Errorf("round trip: %+v, %v\n%s", again.Check, err, b)
+	}
+	for extra, msg := range map[string]string{
+		"check:\n  timeout: 30s\n":                        "check.command",
+		"check:\n  command: x\n  timeout: 2h\n":           "check.timeout",
+		"check:\n  command: x\n  max_items: 101\n":        "max_items",
+		"check:\n  command: x\n  dedupe_ttl_days: 0\n":    "",
+		"check:\n  command: x\n  max_item_attempts: 11\n": "max_item_attempts",
+	} {
+		j, err := decode("j", []byte(base+extra))
+		if err == nil {
+			err = Validate(j)
+		}
+		if msg == "" && err != nil || msg != "" && (err == nil || !strings.Contains(err.Error(), msg)) {
+			t.Errorf("%q: err = %v, want %q", extra, err, msg)
+		}
+	}
+}

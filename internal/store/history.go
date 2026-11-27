@@ -71,8 +71,8 @@ func (s *Store) runSummaries(ctx context.Context, cond string, args []any) (map[
 	}
 
 	err := scanRuns(`SELECT `+runColumns+` FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY job_id ORDER BY id DESC) AS n
-		FROM runs WHERE status NOT IN (?, ?) `+cond+`) WHERE n <= ? ORDER BY job_id, id`,
-		append(append([]any{StatusSkipped, StatusQueued}, args...), RecentRuns),
+		FROM runs WHERE status NOT IN (?, ?, ?) `+cond+`) WHERE n <= ? ORDER BY job_id, id`,
+		append(append([]any{StatusSkipped, StatusQueued, StatusNoItems}, args...), RecentRuns),
 		func(r *Run) { sum(r.JobID).Recent = append(sum(r.JobID).Recent, r) })
 	if err != nil {
 		return nil, err
@@ -155,7 +155,7 @@ func (s *Store) PruneRuns(ctx context.Context, jobID int64, keep int) ([]string,
 		switch r.status {
 		case StatusQueued, StatusPending, StatusRunning:
 			continue
-		case StatusSkipped:
+		case StatusSkipped, StatusNoItems:
 			if skipped++; skipped <= KeepSkipped {
 				continue
 			}

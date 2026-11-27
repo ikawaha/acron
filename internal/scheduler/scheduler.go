@@ -789,22 +789,28 @@ func (s *Scheduler) execute(j *store.Job, run *store.Run, runCtx context.Context
 		if run.Input != nil {
 			runJob = run.Input.With(j)
 		}
-		s.runner.Run(runCtx, runJob, run, func() error {
-			// Mark the run running before the process starts: a run left
-			// pending is then known to have done nothing.
-			return s.store.SetRunStatus(context.Background(), run.ID, store.StatusRunning)
-		})
+		// A job with a check runs only when the check finds something to do;
+		// a run that repeats one with items does not check again.
+		if !s.checkFirst(runCtx, j, runJob, run) {
+			s.runner.Run(runCtx, runJob, run, func() error {
+				// Mark the run running before the process starts: a run left
+				// pending is then known to have done nothing.
+				return s.store.SetRunStatus(context.Background(), run.ID, store.StatusRunning)
+			})
+		}
 		before, err := s.store.JobFailureState(context.Background(), j.ID)
 		if err != nil {
 			s.log.Error("read failures", "job", j.Name, "err", err)
 		}
+		retried := false
 		if err := s.store.FinishRun(context.Background(), run); err != nil {
 			s.log.Error("record run", "job", j.Name, "run", run.ID, "err", err)
 		} else if now, err := s.store.GetJob(context.Background(), j.ID); err == nil && s.retry(context.Background(), now, run) {
-			// Only the last attempt is told of.
+			retried = true // only the last attempt is told of
 		} else if s.finished != nil {
 			s.finished(j, run, before)
 		}
+		s.markItems(j, run, retried)
 		// The next run of a within job follows from this one. It is planned
 		// while the job still counts as running, so that no check queues it
 		// from the time set when this run was queued.

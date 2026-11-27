@@ -120,6 +120,9 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 	if j.Retry, err = fromRetry(p.Retry); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
 	}
+	if j.Check, err = fromCheck(p.Check); err != nil {
+		return nil, genjobs.MakeBadRequest(err)
+	}
 	if j.MaxWait, err = catalog.ParseDuration("max_wait", deref(p.MaxWait)); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
 	}
@@ -220,6 +223,14 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	}
 	if p.Blackout != nil {
 		j.Blackout = p.Blackout
+	}
+	if p.Check != nil {
+		if j.Check, err = fromCheck(p.Check); err != nil {
+			return nil, genjobs.MakeBadRequest(err)
+		}
+	}
+	if p.NoCheck != nil && *p.NoCheck {
+		j.Check = nil
 	}
 	if p.StopGrace != nil {
 		if j.StopGrace, err = catalog.ParseDuration("stop_grace", *p.StopGrace); err != nil {
