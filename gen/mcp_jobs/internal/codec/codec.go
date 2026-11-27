@@ -213,6 +213,42 @@ func ValidateCreatePayloadIntTransport(value CreatePayloadIntTransport) (err err
 	return err
 }
 
+// CreatePayloadRetryTransport stores JSON fields until they have been validated.
+type CreatePayloadRetryTransport struct {
+	// Runs in all, the first one too, from 2 to 10; 3 by default
+	MaxAttempts *CreatePayloadIntTransport `json:"max_attempts,omitempty"`
+	// The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by
+	// default); it doubles after each attempt, up to 30m, plus up to a tenth so
+	// that many runs do not start at once
+	Backoff *string `json:"backoff,omitempty"`
+	// The runs to run again: failed (the default), timeout, aborted (the daemon
+	// stopped while it ran: it may have done some of its work). A prompt run that
+	// failed for good (error_kind permanent or config) or was denied is not run
+	// again
+	On []string `json:"on,omitempty"`
+}
+
+// ValidateCreatePayloadRetryTransport checks decoded JSON before it becomes a service value.
+func ValidateCreatePayloadRetryTransport(value *CreatePayloadRetryTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MaxAttempts != nil {
+		if int(*value.MaxAttempts) < 2 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", int(*value.MaxAttempts), 2, true))
+		}
+		if int(*value.MaxAttempts) > 10 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", int(*value.MaxAttempts), 10, false))
+		}
+	}
+	for _, e := range value.On {
+		if !(e == "failed" || e == "timeout" || e == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on[*]", e, []any{"failed", "timeout", "aborted"}))
+		}
+	}
+	return err
+}
+
 // CreatePayloadScheduleTransport stores JSON fields until they have been validated.
 type CreatePayloadScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
@@ -356,6 +392,12 @@ type CreatePayloadTransport struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *CreatePayloadRetryTransport `json:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -413,6 +455,11 @@ func ValidateCreatePayloadTransport(value *CreatePayloadTransport) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", int(*value.History), 10000, false))
 		}
 	}
+	if value.Retry != nil {
+		if err2 := ValidateCreatePayloadRetryTransport(value.Retry); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.TimeoutMinutes != nil {
 		if int(*value.TimeoutMinutes) < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.timeout_minutes", int(*value.TimeoutMinutes), 1, true))
@@ -434,13 +481,56 @@ func ValidateCreatePayloadTransport(value *CreatePayloadTransport) (err error) {
 	return err
 }
 
+// CreateResultRetryTransport stores JSON fields until they have been validated.
+type CreateResultRetryTransport struct {
+	// Runs in all, the first one too, from 2 to 10; 3 by default
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by
+	// default); it doubles after each attempt, up to 30m, plus up to a tenth so
+	// that many runs do not start at once
+	Backoff *string `json:"backoff,omitempty"`
+	// The runs to run again: failed (the default), timeout, aborted (the daemon
+	// stopped while it ran: it may have done some of its work). A prompt run that
+	// failed for good (error_kind permanent or config) or was denied is not run
+	// again
+	On []string `json:"on,omitempty"`
+}
+
+// ValidateCreateResultRetryTransport checks decoded JSON before it becomes a service value.
+func ValidateCreateResultRetryTransport(value *CreateResultRetryTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MaxAttempts != nil {
+		if *value.MaxAttempts < 2 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 2, true))
+		}
+		if *value.MaxAttempts > 10 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 10, false))
+		}
+	}
+	for _, e := range value.On {
+		if !(e == "failed" || e == "timeout" || e == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on[*]", e, []any{"failed", "timeout", "aborted"}))
+		}
+	}
+	return err
+}
+
 // CreateResultRunTransport stores JSON fields until they have been validated.
 type CreateResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down) or manual
+	// slept or the daemon was down), manual, or retry (a run again of a failed
+	// run, by the retry of the job)
 	Trigger *string `json:"trigger"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt *int `json:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `json:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `json:"not_before,omitempty"`
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
@@ -484,6 +574,9 @@ func ValidateCreateResultRunTransport(value *CreateResultRunTransport) (err erro
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.Attempt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
+	}
 	if value.Status == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
 	}
@@ -494,9 +587,12 @@ func ValidateCreateResultRunTransport(value *CreateResultRunTransport) (err erro
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
 		}
+	}
+	if value.NotBefore != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
 		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
@@ -663,6 +759,12 @@ type CreateResultTransport struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *CreateResultRetryTransport `json:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -800,6 +902,11 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 		}
 		if *value.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
+	if value.Retry != nil {
+		if err2 := ValidateCreateResultRetryTransport(value.Retry); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	for _, e := range value.NextRuns {
@@ -1114,6 +1221,12 @@ type GetResultJobTransport struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *GetResultRetryTransport `json:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1253,6 +1366,11 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
 		}
 	}
+	if value.Retry != nil {
+		if err2 := ValidateGetResultRetryTransport(value.Retry); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -1301,13 +1419,56 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 	return err
 }
 
+// GetResultRetryTransport stores JSON fields until they have been validated.
+type GetResultRetryTransport struct {
+	// Runs in all, the first one too, from 2 to 10; 3 by default
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by
+	// default); it doubles after each attempt, up to 30m, plus up to a tenth so
+	// that many runs do not start at once
+	Backoff *string `json:"backoff,omitempty"`
+	// The runs to run again: failed (the default), timeout, aborted (the daemon
+	// stopped while it ran: it may have done some of its work). A prompt run that
+	// failed for good (error_kind permanent or config) or was denied is not run
+	// again
+	On []string `json:"on,omitempty"`
+}
+
+// ValidateGetResultRetryTransport checks decoded JSON before it becomes a service value.
+func ValidateGetResultRetryTransport(value *GetResultRetryTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MaxAttempts != nil {
+		if *value.MaxAttempts < 2 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 2, true))
+		}
+		if *value.MaxAttempts > 10 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 10, false))
+		}
+	}
+	for _, e := range value.On {
+		if !(e == "failed" || e == "timeout" || e == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on[*]", e, []any{"failed", "timeout", "aborted"}))
+		}
+	}
+	return err
+}
+
 // GetResultRunTransport stores JSON fields until they have been validated.
 type GetResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down) or manual
+	// slept or the daemon was down), manual, or retry (a run again of a failed
+	// run, by the retry of the job)
 	Trigger *string `json:"trigger"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt *int `json:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `json:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `json:"not_before,omitempty"`
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
@@ -1351,6 +1512,9 @@ func ValidateGetResultRunTransport(value *GetResultRunTransport) (err error) {
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.Attempt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
+	}
 	if value.Status == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
 	}
@@ -1361,9 +1525,12 @@ func ValidateGetResultRunTransport(value *GetResultRunTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
 		}
+	}
+	if value.NotBefore != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
 		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
@@ -1957,6 +2124,12 @@ type ListResultJobTransport struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *ListResultRetryTransport `json:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -2096,6 +2269,11 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
 		}
 	}
+	if value.Retry != nil {
+		if err2 := ValidateListResultRetryTransport(value.Retry); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -2144,13 +2322,56 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 	return err
 }
 
+// ListResultRetryTransport stores JSON fields until they have been validated.
+type ListResultRetryTransport struct {
+	// Runs in all, the first one too, from 2 to 10; 3 by default
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by
+	// default); it doubles after each attempt, up to 30m, plus up to a tenth so
+	// that many runs do not start at once
+	Backoff *string `json:"backoff,omitempty"`
+	// The runs to run again: failed (the default), timeout, aborted (the daemon
+	// stopped while it ran: it may have done some of its work). A prompt run that
+	// failed for good (error_kind permanent or config) or was denied is not run
+	// again
+	On []string `json:"on,omitempty"`
+}
+
+// ValidateListResultRetryTransport checks decoded JSON before it becomes a service value.
+func ValidateListResultRetryTransport(value *ListResultRetryTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MaxAttempts != nil {
+		if *value.MaxAttempts < 2 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 2, true))
+		}
+		if *value.MaxAttempts > 10 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 10, false))
+		}
+	}
+	for _, e := range value.On {
+		if !(e == "failed" || e == "timeout" || e == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on[*]", e, []any{"failed", "timeout", "aborted"}))
+		}
+	}
+	return err
+}
+
 // ListResultRunTransport stores JSON fields until they have been validated.
 type ListResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down) or manual
+	// slept or the daemon was down), manual, or retry (a run again of a failed
+	// run, by the retry of the job)
 	Trigger *string `json:"trigger"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt *int `json:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `json:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `json:"not_before,omitempty"`
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
@@ -2194,6 +2415,9 @@ func ValidateListResultRunTransport(value *ListResultRunTransport) (err error) {
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.Attempt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
+	}
 	if value.Status == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
 	}
@@ -2204,9 +2428,12 @@ func ValidateListResultRunTransport(value *ListResultRunTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
 		}
+	}
+	if value.NotBefore != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
 		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
@@ -2522,8 +2749,15 @@ type LogResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down) or manual
+	// slept or the daemon was down), manual, or retry (a run again of a failed
+	// run, by the retry of the job)
 	Trigger *string `json:"trigger"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt *int `json:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `json:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `json:"not_before,omitempty"`
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
@@ -2567,6 +2801,9 @@ func ValidateLogResultRunTransport(value *LogResultRunTransport) (err error) {
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.Attempt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
+	}
 	if value.Status == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
 	}
@@ -2577,9 +2814,12 @@ func ValidateLogResultRunTransport(value *LogResultRunTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
 		}
+	}
+	if value.NotBefore != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
 		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
@@ -2794,6 +3034,12 @@ type PauseJobsResultJobTransport struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *PauseJobsResultRetryTransport `json:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -2933,6 +3179,11 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
 		}
 	}
+	if value.Retry != nil {
+		if err2 := ValidatePauseJobsResultRetryTransport(value.Retry); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -2981,13 +3232,56 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 	return err
 }
 
+// PauseJobsResultRetryTransport stores JSON fields until they have been validated.
+type PauseJobsResultRetryTransport struct {
+	// Runs in all, the first one too, from 2 to 10; 3 by default
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by
+	// default); it doubles after each attempt, up to 30m, plus up to a tenth so
+	// that many runs do not start at once
+	Backoff *string `json:"backoff,omitempty"`
+	// The runs to run again: failed (the default), timeout, aborted (the daemon
+	// stopped while it ran: it may have done some of its work). A prompt run that
+	// failed for good (error_kind permanent or config) or was denied is not run
+	// again
+	On []string `json:"on,omitempty"`
+}
+
+// ValidatePauseJobsResultRetryTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseJobsResultRetryTransport(value *PauseJobsResultRetryTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MaxAttempts != nil {
+		if *value.MaxAttempts < 2 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 2, true))
+		}
+		if *value.MaxAttempts > 10 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 10, false))
+		}
+	}
+	for _, e := range value.On {
+		if !(e == "failed" || e == "timeout" || e == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on[*]", e, []any{"failed", "timeout", "aborted"}))
+		}
+	}
+	return err
+}
+
 // PauseJobsResultRunTransport stores JSON fields until they have been validated.
 type PauseJobsResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down) or manual
+	// slept or the daemon was down), manual, or retry (a run again of a failed
+	// run, by the retry of the job)
 	Trigger *string `json:"trigger"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt *int `json:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `json:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `json:"not_before,omitempty"`
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
@@ -3031,6 +3325,9 @@ func ValidatePauseJobsResultRunTransport(value *PauseJobsResultRunTransport) (er
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.Attempt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
+	}
 	if value.Status == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
 	}
@@ -3041,9 +3338,12 @@ func ValidatePauseJobsResultRunTransport(value *PauseJobsResultRunTransport) (er
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
 		}
+	}
+	if value.NotBefore != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
 		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
@@ -3190,13 +3490,56 @@ func ValidatePausePayloadTransport(value *PausePayloadTransport) (err error) {
 	return err
 }
 
+// PauseResultRetryTransport stores JSON fields until they have been validated.
+type PauseResultRetryTransport struct {
+	// Runs in all, the first one too, from 2 to 10; 3 by default
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by
+	// default); it doubles after each attempt, up to 30m, plus up to a tenth so
+	// that many runs do not start at once
+	Backoff *string `json:"backoff,omitempty"`
+	// The runs to run again: failed (the default), timeout, aborted (the daemon
+	// stopped while it ran: it may have done some of its work). A prompt run that
+	// failed for good (error_kind permanent or config) or was denied is not run
+	// again
+	On []string `json:"on,omitempty"`
+}
+
+// ValidatePauseResultRetryTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseResultRetryTransport(value *PauseResultRetryTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MaxAttempts != nil {
+		if *value.MaxAttempts < 2 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 2, true))
+		}
+		if *value.MaxAttempts > 10 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 10, false))
+		}
+	}
+	for _, e := range value.On {
+		if !(e == "failed" || e == "timeout" || e == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on[*]", e, []any{"failed", "timeout", "aborted"}))
+		}
+	}
+	return err
+}
+
 // PauseResultRunTransport stores JSON fields until they have been validated.
 type PauseResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down) or manual
+	// slept or the daemon was down), manual, or retry (a run again of a failed
+	// run, by the retry of the job)
 	Trigger *string `json:"trigger"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt *int `json:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `json:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `json:"not_before,omitempty"`
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
@@ -3240,6 +3583,9 @@ func ValidatePauseResultRunTransport(value *PauseResultRunTransport) (err error)
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.Attempt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
+	}
 	if value.Status == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
 	}
@@ -3250,9 +3596,12 @@ func ValidatePauseResultRunTransport(value *PauseResultRunTransport) (err error)
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
 		}
+	}
+	if value.NotBefore != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
 		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
@@ -3419,6 +3768,12 @@ type PauseResultTransport struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *PauseResultRetryTransport `json:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -3556,6 +3911,11 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 		}
 		if *value.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
+	if value.Retry != nil {
+		if err2 := ValidatePauseResultRetryTransport(value.Retry); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	for _, e := range value.NextRuns {
@@ -3754,6 +4114,12 @@ type ResumeJobsResultJobTransport struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *ResumeJobsResultRetryTransport `json:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -3893,6 +4259,11 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
 		}
 	}
+	if value.Retry != nil {
+		if err2 := ValidateResumeJobsResultRetryTransport(value.Retry); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -3941,13 +4312,56 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 	return err
 }
 
+// ResumeJobsResultRetryTransport stores JSON fields until they have been validated.
+type ResumeJobsResultRetryTransport struct {
+	// Runs in all, the first one too, from 2 to 10; 3 by default
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by
+	// default); it doubles after each attempt, up to 30m, plus up to a tenth so
+	// that many runs do not start at once
+	Backoff *string `json:"backoff,omitempty"`
+	// The runs to run again: failed (the default), timeout, aborted (the daemon
+	// stopped while it ran: it may have done some of its work). A prompt run that
+	// failed for good (error_kind permanent or config) or was denied is not run
+	// again
+	On []string `json:"on,omitempty"`
+}
+
+// ValidateResumeJobsResultRetryTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeJobsResultRetryTransport(value *ResumeJobsResultRetryTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MaxAttempts != nil {
+		if *value.MaxAttempts < 2 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 2, true))
+		}
+		if *value.MaxAttempts > 10 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 10, false))
+		}
+	}
+	for _, e := range value.On {
+		if !(e == "failed" || e == "timeout" || e == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on[*]", e, []any{"failed", "timeout", "aborted"}))
+		}
+	}
+	return err
+}
+
 // ResumeJobsResultRunTransport stores JSON fields until they have been validated.
 type ResumeJobsResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down) or manual
+	// slept or the daemon was down), manual, or retry (a run again of a failed
+	// run, by the retry of the job)
 	Trigger *string `json:"trigger"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt *int `json:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `json:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `json:"not_before,omitempty"`
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
@@ -3991,6 +4405,9 @@ func ValidateResumeJobsResultRunTransport(value *ResumeJobsResultRunTransport) (
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.Attempt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
+	}
 	if value.Status == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
 	}
@@ -4001,9 +4418,12 @@ func ValidateResumeJobsResultRunTransport(value *ResumeJobsResultRunTransport) (
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
 		}
+	}
+	if value.NotBefore != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
 		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
@@ -4147,13 +4567,56 @@ func ValidateResumePayloadTransport(value *ResumePayloadTransport) (err error) {
 	return err
 }
 
+// ResumeResultRetryTransport stores JSON fields until they have been validated.
+type ResumeResultRetryTransport struct {
+	// Runs in all, the first one too, from 2 to 10; 3 by default
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by
+	// default); it doubles after each attempt, up to 30m, plus up to a tenth so
+	// that many runs do not start at once
+	Backoff *string `json:"backoff,omitempty"`
+	// The runs to run again: failed (the default), timeout, aborted (the daemon
+	// stopped while it ran: it may have done some of its work). A prompt run that
+	// failed for good (error_kind permanent or config) or was denied is not run
+	// again
+	On []string `json:"on,omitempty"`
+}
+
+// ValidateResumeResultRetryTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeResultRetryTransport(value *ResumeResultRetryTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MaxAttempts != nil {
+		if *value.MaxAttempts < 2 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 2, true))
+		}
+		if *value.MaxAttempts > 10 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 10, false))
+		}
+	}
+	for _, e := range value.On {
+		if !(e == "failed" || e == "timeout" || e == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on[*]", e, []any{"failed", "timeout", "aborted"}))
+		}
+	}
+	return err
+}
+
 // ResumeResultRunTransport stores JSON fields until they have been validated.
 type ResumeResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down) or manual
+	// slept or the daemon was down), manual, or retry (a run again of a failed
+	// run, by the retry of the job)
 	Trigger *string `json:"trigger"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt *int `json:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `json:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `json:"not_before,omitempty"`
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
@@ -4197,6 +4660,9 @@ func ValidateResumeResultRunTransport(value *ResumeResultRunTransport) (err erro
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.Attempt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
+	}
 	if value.Status == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
 	}
@@ -4207,9 +4673,12 @@ func ValidateResumeResultRunTransport(value *ResumeResultRunTransport) (err erro
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
 		}
+	}
+	if value.NotBefore != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
 		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
@@ -4376,6 +4845,12 @@ type ResumeResultTransport struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *ResumeResultRetryTransport `json:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -4515,6 +4990,11 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
 		}
 	}
+	if value.Retry != nil {
+		if err2 := ValidateResumeResultRetryTransport(value.Retry); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -4590,8 +5070,15 @@ type RunResultTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down) or manual
+	// slept or the daemon was down), manual, or retry (a run again of a failed
+	// run, by the retry of the job)
 	Trigger *string `json:"trigger"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt *int `json:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `json:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `json:"not_before,omitempty"`
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
@@ -4635,6 +5122,9 @@ func ValidateRunResultTransport(value *RunResultTransport) (err error) {
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.Attempt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
+	}
 	if value.Status == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
 	}
@@ -4645,9 +5135,12 @@ func ValidateRunResultTransport(value *RunResultTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
 		}
+	}
+	if value.NotBefore != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
 		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
@@ -4848,6 +5341,42 @@ func ValidateUpdatePayloadIntTransport(value UpdatePayloadIntTransport) (err err
 	return err
 }
 
+// UpdatePayloadRetryTransport stores JSON fields until they have been validated.
+type UpdatePayloadRetryTransport struct {
+	// Runs in all, the first one too, from 2 to 10; 3 by default
+	MaxAttempts *UpdatePayloadIntTransport `json:"max_attempts,omitempty"`
+	// The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by
+	// default); it doubles after each attempt, up to 30m, plus up to a tenth so
+	// that many runs do not start at once
+	Backoff *string `json:"backoff,omitempty"`
+	// The runs to run again: failed (the default), timeout, aborted (the daemon
+	// stopped while it ran: it may have done some of its work). A prompt run that
+	// failed for good (error_kind permanent or config) or was denied is not run
+	// again
+	On []string `json:"on,omitempty"`
+}
+
+// ValidateUpdatePayloadRetryTransport checks decoded JSON before it becomes a service value.
+func ValidateUpdatePayloadRetryTransport(value *UpdatePayloadRetryTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MaxAttempts != nil {
+		if int(*value.MaxAttempts) < 2 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", int(*value.MaxAttempts), 2, true))
+		}
+		if int(*value.MaxAttempts) > 10 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", int(*value.MaxAttempts), 10, false))
+		}
+	}
+	for _, e := range value.On {
+		if !(e == "failed" || e == "timeout" || e == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on[*]", e, []any{"failed", "timeout", "aborted"}))
+		}
+	}
+	return err
+}
+
 // UpdatePayloadScheduleTransport stores JSON fields until they have been validated.
 type UpdatePayloadScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
@@ -5010,6 +5539,14 @@ type UpdatePayloadTransport struct {
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
 	// ACRON_TEXT. Omit to use the one of config.yaml; empty to clear
 	NotifyCommand *string `json:"notify_command,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done. Replaces the retry; the fields left out take the defaults
+	Retry *UpdatePayloadRetryTransport `json:"retry,omitempty"`
+	// true to run a failed run no more again, clearing retry
+	NoRetry *bool `json:"no_retry,omitempty"`
 }
 
 // ValidateUpdatePayloadTransport checks decoded JSON before it becomes a service value.
@@ -5057,6 +5594,47 @@ func ValidateUpdatePayloadTransport(value *UpdatePayloadTransport) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", int(*value.History), 10000, false))
 		}
 	}
+	if value.Retry != nil {
+		if err2 := ValidateUpdatePayloadRetryTransport(value.Retry); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return err
+}
+
+// UpdateResultRetryTransport stores JSON fields until they have been validated.
+type UpdateResultRetryTransport struct {
+	// Runs in all, the first one too, from 2 to 10; 3 by default
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by
+	// default); it doubles after each attempt, up to 30m, plus up to a tenth so
+	// that many runs do not start at once
+	Backoff *string `json:"backoff,omitempty"`
+	// The runs to run again: failed (the default), timeout, aborted (the daemon
+	// stopped while it ran: it may have done some of its work). A prompt run that
+	// failed for good (error_kind permanent or config) or was denied is not run
+	// again
+	On []string `json:"on,omitempty"`
+}
+
+// ValidateUpdateResultRetryTransport checks decoded JSON before it becomes a service value.
+func ValidateUpdateResultRetryTransport(value *UpdateResultRetryTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MaxAttempts != nil {
+		if *value.MaxAttempts < 2 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 2, true))
+		}
+		if *value.MaxAttempts > 10 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *value.MaxAttempts, 10, false))
+		}
+	}
+	for _, e := range value.On {
+		if !(e == "failed" || e == "timeout" || e == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on[*]", e, []any{"failed", "timeout", "aborted"}))
+		}
+	}
 	return err
 }
 
@@ -5065,8 +5643,15 @@ type UpdateResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down) or manual
+	// slept or the daemon was down), manual, or retry (a run again of a failed
+	// run, by the retry of the job)
 	Trigger *string `json:"trigger"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt *int `json:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `json:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `json:"not_before,omitempty"`
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
@@ -5110,6 +5695,9 @@ func ValidateUpdateResultRunTransport(value *UpdateResultRunTransport) (err erro
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.Attempt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
+	}
 	if value.Status == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
 	}
@@ -5120,9 +5708,12 @@ func ValidateUpdateResultRunTransport(value *UpdateResultRunTransport) (err erro
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
 		}
+	}
+	if value.NotBefore != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
 	}
 	if value.Status != nil {
 		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
@@ -5289,6 +5880,12 @@ type UpdateResultTransport struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *UpdateResultRetryTransport `json:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -5426,6 +6023,11 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 		}
 		if *value.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
+	if value.Retry != nil {
+		if err2 := ValidateUpdateResultRetryTransport(value.Retry); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	for _, e := range value.NextRuns {
@@ -5659,6 +6261,9 @@ func DecodeCreatePayload(data []byte) (out *jobs.JobSpec, err error) {
 				out.Tags[i] = val
 			}
 		}
+		if body.Retry != nil {
+			out.Retry = decodeCreatePayloadRetryTransportToRetry(body.Retry)
+		}
 		if body.TimeoutMinutes == nil {
 			out.TimeoutMinutes = 30
 		}
@@ -5742,6 +6347,9 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			for i, val := range in.Tags {
 				body.Tags[i] = val
 			}
+		}
+		if in.Retry != nil {
+			body.Retry = encodeRetryToCreateResultRetryTransport(in.Retry)
 		}
 		if in.NextRuns != nil {
 			body.NextRuns = make([]string, len(in.NextRuns))
@@ -6364,6 +6972,9 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 				body.Tags[i] = val
 			}
 		}
+		if in.Retry != nil {
+			body.Retry = encodeRetryToPauseResultRetryTransport(in.Retry)
+		}
 		if in.NextRuns != nil {
 			body.NextRuns = make([]string, len(in.NextRuns))
 			for i, val := range in.NextRuns {
@@ -6561,6 +7172,9 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 				body.Tags[i] = val
 			}
 		}
+		if in.Retry != nil {
+			body.Retry = encodeRetryToResumeResultRetryTransport(in.Retry)
+		}
 		if in.NextRuns != nil {
 			body.NextRuns = make([]string, len(in.NextRuns))
 			for i, val := range in.NextRuns {
@@ -6630,6 +7244,9 @@ func EncodeRunResult(in *jobs.Run) ([]byte, error) {
 		body = &RunResultTransport{
 			ID:          &in.ID,
 			Trigger:     &in.Trigger,
+			Attempt:     &in.Attempt,
+			RetryOf:     in.RetryOf,
+			NotBefore:   in.NotBefore,
 			Status:      &in.Status,
 			ErrorKind:   in.ErrorKind,
 			CostUsd:     in.CostUsd,
@@ -6764,6 +7381,7 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 			StopGrace:      body.StopGrace,
 			Notify:         body.Notify,
 			NotifyCommand:  body.NotifyCommand,
+			NoRetry:        body.NoRetry,
 		}
 		if body.TimeoutMinutes != nil {
 			timeoutMinutes := int(*body.TimeoutMinutes)
@@ -6809,6 +7427,9 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 			for i, val := range body.Tags {
 				out.Tags[i] = val
 			}
+		}
+		if body.Retry != nil {
+			out.Retry = decodeUpdatePayloadRetryTransportToRetry(body.Retry)
 		}
 	}
 	return out, nil
@@ -6882,6 +7503,9 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 				body.Tags[i] = val
 			}
 		}
+		if in.Retry != nil {
+			body.Retry = encodeRetryToUpdateResultRetryTransport(in.Retry)
+		}
 		if in.NextRuns != nil {
 			body.NextRuns = make([]string, len(in.NextRuns))
 			for i, val := range in.NextRuns {
@@ -6913,6 +7537,24 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 	return data, nil
 }
 
+func decodeCreatePayloadRetryTransportToRetry(v *CreatePayloadRetryTransport) *jobs.Retry {
+	res := &jobs.Retry{
+		Backoff: v.Backoff,
+	}
+	if v.MaxAttempts != nil {
+		maxAttempts := int(*v.MaxAttempts)
+		res.MaxAttempts = &maxAttempts
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
+		}
+	}
+
+	return res
+}
+
 func decodeCreatePayloadScheduleTransportToSchedule(v *CreatePayloadScheduleTransport) *jobs.Schedule {
 	res := &jobs.Schedule{
 		Type:        *v.Type,
@@ -6938,6 +7580,24 @@ func decodeCreatePayloadScheduleTransportToSchedule(v *CreatePayloadScheduleTran
 		res.Days = make([]string, len(v.Days))
 		for i, val := range v.Days {
 			res.Days[i] = val
+		}
+	}
+
+	return res
+}
+
+func decodeUpdatePayloadRetryTransportToRetry(v *UpdatePayloadRetryTransport) *jobs.Retry {
+	res := &jobs.Retry{
+		Backoff: v.Backoff,
+	}
+	if v.MaxAttempts != nil {
+		maxAttempts := int(*v.MaxAttempts)
+		res.MaxAttempts = &maxAttempts
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
 		}
 	}
 
@@ -7119,6 +7779,9 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 			res.Tags[i] = val
 		}
 	}
+	if v.Retry != nil {
+		res.Retry = encodeRetryToGetResultRetryTransport(v.Retry)
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -7207,6 +7870,9 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		for i, val := range v.Tags {
 			res.Tags[i] = val
 		}
+	}
+	if v.Retry != nil {
+		res.Retry = encodeRetryToListResultRetryTransport(v.Retry)
 	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
@@ -7297,6 +7963,9 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 			res.Tags[i] = val
 		}
 	}
+	if v.Retry != nil {
+		res.Retry = encodeRetryToPauseJobsResultRetryTransport(v.Retry)
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -7386,6 +8055,9 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 			res.Tags[i] = val
 		}
 	}
+	if v.Retry != nil {
+		res.Retry = encodeRetryToResumeJobsResultRetryTransport(v.Retry)
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -7410,10 +8082,133 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 	return res
 }
 
+func encodeRetryToCreateResultRetryTransport(v *jobs.Retry) *CreateResultRetryTransport {
+	res := &CreateResultRetryTransport{
+		MaxAttempts: v.MaxAttempts,
+		Backoff:     v.Backoff,
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeRetryToGetResultRetryTransport(v *jobs.Retry) *GetResultRetryTransport {
+	res := &GetResultRetryTransport{
+		MaxAttempts: v.MaxAttempts,
+		Backoff:     v.Backoff,
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeRetryToListResultRetryTransport(v *jobs.Retry) *ListResultRetryTransport {
+	res := &ListResultRetryTransport{
+		MaxAttempts: v.MaxAttempts,
+		Backoff:     v.Backoff,
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeRetryToPauseJobsResultRetryTransport(v *jobs.Retry) *PauseJobsResultRetryTransport {
+	res := &PauseJobsResultRetryTransport{
+		MaxAttempts: v.MaxAttempts,
+		Backoff:     v.Backoff,
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeRetryToPauseResultRetryTransport(v *jobs.Retry) *PauseResultRetryTransport {
+	res := &PauseResultRetryTransport{
+		MaxAttempts: v.MaxAttempts,
+		Backoff:     v.Backoff,
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeRetryToResumeJobsResultRetryTransport(v *jobs.Retry) *ResumeJobsResultRetryTransport {
+	res := &ResumeJobsResultRetryTransport{
+		MaxAttempts: v.MaxAttempts,
+		Backoff:     v.Backoff,
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeRetryToResumeResultRetryTransport(v *jobs.Retry) *ResumeResultRetryTransport {
+	res := &ResumeResultRetryTransport{
+		MaxAttempts: v.MaxAttempts,
+		Backoff:     v.Backoff,
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeRetryToUpdateResultRetryTransport(v *jobs.Retry) *UpdateResultRetryTransport {
+	res := &UpdateResultRetryTransport{
+		MaxAttempts: v.MaxAttempts,
+		Backoff:     v.Backoff,
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
+		}
+	}
+
+	return res
+}
+
 func encodeRunToCreateResultRunTransport(v *jobs.Run) *CreateResultRunTransport {
 	res := &CreateResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7439,6 +8234,9 @@ func encodeRunToCreateResultRunTransport2(v *jobs.Run) *CreateResultRunTransport
 	res := &CreateResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7464,6 +8262,9 @@ func encodeRunToCreateResultRunTransport3(v *jobs.Run) *CreateResultRunTransport
 	res := &CreateResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7489,6 +8290,9 @@ func encodeRunToGetResultRunTransport(v *jobs.Run) *GetResultRunTransport {
 	res := &GetResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7514,6 +8318,9 @@ func encodeRunToGetResultRunTransport2(v *jobs.Run) *GetResultRunTransport {
 	res := &GetResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7539,6 +8346,9 @@ func encodeRunToGetResultRunTransport3(v *jobs.Run) *GetResultRunTransport {
 	res := &GetResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7564,6 +8374,9 @@ func encodeRunToGetResultRunTransport4(v *jobs.Run) *GetResultRunTransport {
 	res := &GetResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7589,6 +8402,9 @@ func encodeRunToListResultRunTransport(v *jobs.Run) *ListResultRunTransport {
 	res := &ListResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7614,6 +8430,9 @@ func encodeRunToListResultRunTransport2(v *jobs.Run) *ListResultRunTransport {
 	res := &ListResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7639,6 +8458,9 @@ func encodeRunToListResultRunTransport3(v *jobs.Run) *ListResultRunTransport {
 	res := &ListResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7664,6 +8486,9 @@ func encodeRunToLogResultRunTransport(v *jobs.Run) *LogResultRunTransport {
 	res := &LogResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7689,6 +8514,9 @@ func encodeRunToPauseJobsResultRunTransport(v *jobs.Run) *PauseJobsResultRunTran
 	res := &PauseJobsResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7714,6 +8542,9 @@ func encodeRunToPauseJobsResultRunTransport2(v *jobs.Run) *PauseJobsResultRunTra
 	res := &PauseJobsResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7739,6 +8570,9 @@ func encodeRunToPauseJobsResultRunTransport3(v *jobs.Run) *PauseJobsResultRunTra
 	res := &PauseJobsResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7764,6 +8598,9 @@ func encodeRunToPauseResultRunTransport(v *jobs.Run) *PauseResultRunTransport {
 	res := &PauseResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7789,6 +8626,9 @@ func encodeRunToPauseResultRunTransport2(v *jobs.Run) *PauseResultRunTransport {
 	res := &PauseResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7814,6 +8654,9 @@ func encodeRunToPauseResultRunTransport3(v *jobs.Run) *PauseResultRunTransport {
 	res := &PauseResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7839,6 +8682,9 @@ func encodeRunToResumeJobsResultRunTransport(v *jobs.Run) *ResumeJobsResultRunTr
 	res := &ResumeJobsResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7864,6 +8710,9 @@ func encodeRunToResumeJobsResultRunTransport2(v *jobs.Run) *ResumeJobsResultRunT
 	res := &ResumeJobsResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7889,6 +8738,9 @@ func encodeRunToResumeJobsResultRunTransport3(v *jobs.Run) *ResumeJobsResultRunT
 	res := &ResumeJobsResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7914,6 +8766,9 @@ func encodeRunToResumeResultRunTransport(v *jobs.Run) *ResumeResultRunTransport 
 	res := &ResumeResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7939,6 +8794,9 @@ func encodeRunToResumeResultRunTransport2(v *jobs.Run) *ResumeResultRunTransport
 	res := &ResumeResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7964,6 +8822,9 @@ func encodeRunToResumeResultRunTransport3(v *jobs.Run) *ResumeResultRunTransport
 	res := &ResumeResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -7989,6 +8850,9 @@ func encodeRunToUpdateResultRunTransport(v *jobs.Run) *UpdateResultRunTransport 
 	res := &UpdateResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -8014,6 +8878,9 @@ func encodeRunToUpdateResultRunTransport2(v *jobs.Run) *UpdateResultRunTransport
 	res := &UpdateResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -8039,6 +8906,9 @@ func encodeRunToUpdateResultRunTransport3(v *jobs.Run) *UpdateResultRunTransport
 	res := &UpdateResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,

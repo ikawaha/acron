@@ -70,7 +70,12 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started 
 		defer result.Close()
 		cmd.Stdout = result
 	}
-	cmd.Env = append(os.Environ(), "ACRON_JOB="+j.Name, "ACRON_RUN_ID="+strconv.FormatInt(run.ID, 10))
+	cmd.Env = append(os.Environ(), "ACRON_JOB="+j.Name, "ACRON_RUN_ID="+strconv.FormatInt(run.ID, 10),
+		"ACRON_ATTEMPT="+strconv.Itoa(max(run.Attempt, 1)))
+	if run.RetryOf != 0 {
+		// A run again may check what the first one left done.
+		cmd.Env = append(cmd.Env, "ACRON_RETRY_OF="+strconv.FormatInt(run.RetryOf, 10))
+	}
 	setProcessGroup(cmd, j.Grace())
 	cmd.WaitDelay = j.Grace() + 5*time.Second // in case the group outlives its SIGKILL
 

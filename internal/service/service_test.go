@@ -449,3 +449,27 @@ func mustJob(t *testing.T, st *store.Store, name string) *store.Job {
 	}
 	return j
 }
+
+func TestRetry(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newTestService(t, time.Date(2026, 11, 27, 12, 0, 0, 0, time.Local))
+	spec := onceSpec(t, "daily 09:00")
+	spec.Name, spec.Retry = "r", &genjobs.Retry{Backoff: ptr("30s")}
+	j, err := s.Create(ctx, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j.Retry == nil || *j.Retry.MaxAttempts != 3 || *j.Retry.Backoff != "30s" || !slices.Equal(j.Retry.On, []string{"failed"}) {
+		t.Errorf("retry %+v", j.Retry)
+	}
+	if j, err = s.Update(ctx, &genjobs.UpdatePayload{Name: "r", Retry: &genjobs.Retry{MaxAttempts: ptr(5), On: []string{"timeout"}}}); err != nil ||
+		*j.Retry.MaxAttempts != 5 || *j.Retry.Backoff != "1m" || !slices.Equal(j.Retry.On, []string{"timeout"}) {
+		t.Errorf("update: %+v, %v", j, err)
+	}
+	if _, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "r", Retry: &genjobs.Retry{Backoff: ptr("soon")}}); !isBadRequest(err) {
+		t.Errorf("a bad backoff: err = %v", err)
+	}
+	if j, err = s.Update(ctx, &genjobs.UpdatePayload{Name: "r", NoRetry: ptr(true)}); err != nil || j.Retry != nil {
+		t.Errorf("no_retry: %+v, %v", j, err)
+	}
+}

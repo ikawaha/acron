@@ -826,6 +826,7 @@ paths:
                         required:
                             - id
                             - trigger
+                            - attempt
                             - status
                             - started_at
                             - duration_sec
@@ -1042,6 +1043,7 @@ definitions:
                 interruptible: false
                 kind: command
                 last_run:
+                    attempt: 442729074156447483
                     cost_usd: 0.8912258327441396
                     denied_tools:
                         - Omnis atque molestiae est molestiae.
@@ -1052,12 +1054,15 @@ definitions:
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
+                    retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
                     status: success
-                    trigger: schedule
+                    trigger: retry
                 last_success:
+                    attempt: 442729074156447483
                     cost_usd: 0.8912258327441396
                     denied_tools:
                         - Omnis atque molestiae est molestiae.
@@ -1068,11 +1073,13 @@ definitions:
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
+                    retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
                     status: success
-                    trigger: schedule
+                    trigger: retry
                 max_wait: 20m
                 model: Rerum est natus reprehenderit et.
                 name: daily-report
@@ -1087,7 +1094,8 @@ definitions:
                 queue_deadline: "2026-11-26T09:00:00+09:00"
                 queue_reason: 'group example-api: 1 of 1 slots in use'
                 recent_runs:
-                    - cost_usd: 0.8912258327441396
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -1097,12 +1105,15 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
-                    - cost_usd: 0.8912258327441396
+                      trigger: retry
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -1112,12 +1123,15 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
-                    - cost_usd: 0.8912258327441396
+                      trigger: retry
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -1127,11 +1141,21 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
+                      trigger: retry
+                retry:
+                    backoff: 1m
+                    max_attempts: 7
+                    "on":
+                        - timeout
+                        - failed
+                        - failed
+                        - aborted
                 schedule:
                     anchor: success
                     at:
@@ -1206,6 +1230,7 @@ definitions:
                         interruptible: false
                         kind: command
                         last_run:
+                            attempt: 442729074156447483
                             cost_usd: 0.8912258327441396
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
@@ -1216,12 +1241,15 @@ definitions:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: schedule
+                            trigger: retry
                         last_success:
+                            attempt: 442729074156447483
                             cost_usd: 0.8912258327441396
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
@@ -1232,11 +1260,13 @@ definitions:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: schedule
+                            trigger: retry
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
                         name: daily-report
@@ -1251,7 +1281,8 @@ definitions:
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
                         recent_runs:
-                            - cost_usd: 0.8912258327441396
+                            - attempt: 442729074156447483
+                              cost_usd: 0.8912258327441396
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
@@ -1261,12 +1292,15 @@ definitions:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: schedule
-                            - cost_usd: 0.8912258327441396
+                              trigger: retry
+                            - attempt: 442729074156447483
+                              cost_usd: 0.8912258327441396
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
@@ -1276,12 +1310,15 @@ definitions:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: schedule
-                            - cost_usd: 0.8912258327441396
+                              trigger: retry
+                            - attempt: 442729074156447483
+                              cost_usd: 0.8912258327441396
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
@@ -1291,11 +1328,21 @@ definitions:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: schedule
+                              trigger: retry
+                        retry:
+                            backoff: 1m
+                            max_attempts: 7
+                            "on":
+                                - timeout
+                                - failed
+                                - failed
+                                - aborted
                         schedule:
                             anchor: success
                             at:
@@ -1356,6 +1403,7 @@ definitions:
                         interruptible: false
                         kind: command
                         last_run:
+                            attempt: 442729074156447483
                             cost_usd: 0.8912258327441396
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
@@ -1366,12 +1414,15 @@ definitions:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: schedule
+                            trigger: retry
                         last_success:
+                            attempt: 442729074156447483
                             cost_usd: 0.8912258327441396
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
@@ -1382,11 +1433,13 @@ definitions:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: schedule
+                            trigger: retry
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
                         name: daily-report
@@ -1401,7 +1454,8 @@ definitions:
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
                         recent_runs:
-                            - cost_usd: 0.8912258327441396
+                            - attempt: 442729074156447483
+                              cost_usd: 0.8912258327441396
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
@@ -1411,12 +1465,15 @@ definitions:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: schedule
-                            - cost_usd: 0.8912258327441396
+                              trigger: retry
+                            - attempt: 442729074156447483
+                              cost_usd: 0.8912258327441396
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
@@ -1426,12 +1483,15 @@ definitions:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: schedule
-                            - cost_usd: 0.8912258327441396
+                              trigger: retry
+                            - attempt: 442729074156447483
+                              cost_usd: 0.8912258327441396
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
@@ -1441,11 +1501,21 @@ definitions:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: schedule
+                              trigger: retry
+                        retry:
+                            backoff: 1m
+                            max_attempts: 7
+                            "on":
+                                - timeout
+                                - failed
+                                - failed
+                                - aborted
                         schedule:
                             anchor: success
                             at:
@@ -1506,6 +1576,7 @@ definitions:
                         interruptible: false
                         kind: command
                         last_run:
+                            attempt: 442729074156447483
                             cost_usd: 0.8912258327441396
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
@@ -1516,12 +1587,15 @@ definitions:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: schedule
+                            trigger: retry
                         last_success:
+                            attempt: 442729074156447483
                             cost_usd: 0.8912258327441396
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
@@ -1532,11 +1606,13 @@ definitions:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: schedule
+                            trigger: retry
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
                         name: daily-report
@@ -1551,7 +1627,8 @@ definitions:
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
                         recent_runs:
-                            - cost_usd: 0.8912258327441396
+                            - attempt: 442729074156447483
+                              cost_usd: 0.8912258327441396
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
@@ -1561,12 +1638,15 @@ definitions:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: schedule
-                            - cost_usd: 0.8912258327441396
+                              trigger: retry
+                            - attempt: 442729074156447483
+                              cost_usd: 0.8912258327441396
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
@@ -1576,12 +1656,15 @@ definitions:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: schedule
-                            - cost_usd: 0.8912258327441396
+                              trigger: retry
+                            - attempt: 442729074156447483
+                              cost_usd: 0.8912258327441396
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
@@ -1591,11 +1674,21 @@ definitions:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: schedule
+                              trigger: retry
+                        retry:
+                            backoff: 1m
+                            max_attempts: 7
+                            "on":
+                                - timeout
+                                - failed
+                                - failed
+                                - aborted
                         schedule:
                             anchor: success
                             at:
@@ -1656,6 +1749,7 @@ definitions:
                         interruptible: false
                         kind: command
                         last_run:
+                            attempt: 442729074156447483
                             cost_usd: 0.8912258327441396
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
@@ -1666,12 +1760,15 @@ definitions:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: schedule
+                            trigger: retry
                         last_success:
+                            attempt: 442729074156447483
                             cost_usd: 0.8912258327441396
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
@@ -1682,11 +1779,13 @@ definitions:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: schedule
+                            trigger: retry
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
                         name: daily-report
@@ -1701,7 +1800,8 @@ definitions:
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
                         recent_runs:
-                            - cost_usd: 0.8912258327441396
+                            - attempt: 442729074156447483
+                              cost_usd: 0.8912258327441396
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
@@ -1711,12 +1811,15 @@ definitions:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: schedule
-                            - cost_usd: 0.8912258327441396
+                              trigger: retry
+                            - attempt: 442729074156447483
+                              cost_usd: 0.8912258327441396
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
@@ -1726,12 +1829,15 @@ definitions:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: schedule
-                            - cost_usd: 0.8912258327441396
+                              trigger: retry
+                            - attempt: 442729074156447483
+                              cost_usd: 0.8912258327441396
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
@@ -1741,11 +1847,21 @@ definitions:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: schedule
+                              trigger: retry
+                        retry:
+                            backoff: 1m
+                            max_attempts: 7
+                            "on":
+                                - timeout
+                                - failed
+                                - failed
+                                - aborted
                         schedule:
                             anchor: success
                             at:
@@ -1808,6 +1924,7 @@ definitions:
                     interruptible: false
                     kind: command
                     last_run:
+                        attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
@@ -1818,12 +1935,15 @@ definitions:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: schedule
+                        trigger: retry
                     last_success:
+                        attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
@@ -1834,11 +1954,13 @@ definitions:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: schedule
+                        trigger: retry
                     max_wait: 20m
                     model: Rerum est natus reprehenderit et.
                     name: daily-report
@@ -1853,7 +1975,8 @@ definitions:
                     queue_deadline: "2026-11-26T09:00:00+09:00"
                     queue_reason: 'group example-api: 1 of 1 slots in use'
                     recent_runs:
-                        - cost_usd: 0.8912258327441396
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -1863,12 +1986,15 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
-                        - cost_usd: 0.8912258327441396
+                          trigger: retry
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -1878,12 +2004,15 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
-                        - cost_usd: 0.8912258327441396
+                          trigger: retry
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -1893,11 +2022,21 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
+                          trigger: retry
+                    retry:
+                        backoff: 1m
+                        max_attempts: 7
+                        "on":
+                            - timeout
+                            - failed
+                            - failed
+                            - aborted
                     schedule:
                         anchor: success
                         at:
@@ -1958,6 +2097,7 @@ definitions:
                     interruptible: false
                     kind: command
                     last_run:
+                        attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
@@ -1968,12 +2108,15 @@ definitions:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: schedule
+                        trigger: retry
                     last_success:
+                        attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
@@ -1984,11 +2127,13 @@ definitions:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: schedule
+                        trigger: retry
                     max_wait: 20m
                     model: Rerum est natus reprehenderit et.
                     name: daily-report
@@ -2003,7 +2148,8 @@ definitions:
                     queue_deadline: "2026-11-26T09:00:00+09:00"
                     queue_reason: 'group example-api: 1 of 1 slots in use'
                     recent_runs:
-                        - cost_usd: 0.8912258327441396
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -2013,12 +2159,15 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
-                        - cost_usd: 0.8912258327441396
+                          trigger: retry
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -2028,12 +2177,15 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
-                        - cost_usd: 0.8912258327441396
+                          trigger: retry
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -2043,11 +2195,21 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
+                          trigger: retry
+                    retry:
+                        backoff: 1m
+                        max_attempts: 7
+                        "on":
+                            - timeout
+                            - failed
+                            - failed
+                            - aborted
                     schedule:
                         anchor: success
                         at:
@@ -2108,6 +2270,7 @@ definitions:
                     interruptible: false
                     kind: command
                     last_run:
+                        attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
@@ -2118,12 +2281,15 @@ definitions:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: schedule
+                        trigger: retry
                     last_success:
+                        attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
@@ -2134,11 +2300,13 @@ definitions:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: schedule
+                        trigger: retry
                     max_wait: 20m
                     model: Rerum est natus reprehenderit et.
                     name: daily-report
@@ -2153,7 +2321,8 @@ definitions:
                     queue_deadline: "2026-11-26T09:00:00+09:00"
                     queue_reason: 'group example-api: 1 of 1 slots in use'
                     recent_runs:
-                        - cost_usd: 0.8912258327441396
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -2163,12 +2332,15 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
-                        - cost_usd: 0.8912258327441396
+                          trigger: retry
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -2178,12 +2350,15 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
-                        - cost_usd: 0.8912258327441396
+                          trigger: retry
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -2193,11 +2368,21 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
+                          trigger: retry
+                    retry:
+                        backoff: 1m
+                        max_attempts: 7
+                        "on":
+                            - timeout
+                            - failed
+                            - failed
+                            - aborted
                     schedule:
                         anchor: success
                         at:
@@ -2258,6 +2443,7 @@ definitions:
                     interruptible: false
                     kind: command
                     last_run:
+                        attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
@@ -2268,12 +2454,15 @@ definitions:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: schedule
+                        trigger: retry
                     last_success:
+                        attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
@@ -2284,11 +2473,13 @@ definitions:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: schedule
+                        trigger: retry
                     max_wait: 20m
                     model: Rerum est natus reprehenderit et.
                     name: daily-report
@@ -2303,7 +2494,8 @@ definitions:
                     queue_deadline: "2026-11-26T09:00:00+09:00"
                     queue_reason: 'group example-api: 1 of 1 slots in use'
                     recent_runs:
-                        - cost_usd: 0.8912258327441396
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -2313,12 +2505,15 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
-                        - cost_usd: 0.8912258327441396
+                          trigger: retry
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -2328,12 +2523,15 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
-                        - cost_usd: 0.8912258327441396
+                          trigger: retry
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -2343,11 +2541,21 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
+                          trigger: retry
+                    retry:
+                        backoff: 1m
+                        max_attempts: 7
+                        "on":
+                            - timeout
+                            - failed
+                            - failed
+                            - aborted
                     schedule:
                         anchor: success
                         at:
@@ -2957,7 +3165,8 @@ definitions:
                     $ref: '#/definitions/Run'
                 description: The latest runs, up to 5, oldest first; skipped and queued runs are left out
                 example:
-                    - cost_usd: 0.8912258327441396
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -2967,12 +3176,15 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
-                    - cost_usd: 0.8912258327441396
+                      trigger: retry
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -2982,12 +3194,15 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
-                    - cost_usd: 0.8912258327441396
+                      trigger: retry
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -2997,11 +3212,15 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
+                      trigger: retry
+            retry:
+                $ref: '#/definitions/Retry'
             schedule:
                 $ref: '#/definitions/Schedule'
             schedule_source:
@@ -3096,6 +3315,7 @@ definitions:
             interruptible: false
             kind: command
             last_run:
+                attempt: 442729074156447483
                 cost_usd: 0.8912258327441396
                 denied_tools:
                     - Omnis atque molestiae est molestiae.
@@ -3106,12 +3326,15 @@ definitions:
                 exit_code: 4506721918775667816
                 finished_at: "2026-11-26T09:00:00+09:00"
                 id: 59604969906299401
+                not_before: "2026-11-26T09:00:00+09:00"
                 num_turns: 6992777022483913561
                 queued_at: "2026-11-26T09:00:00+09:00"
+                retry_of: 5449080332021717677
                 started_at: "2026-11-26T09:00:00+09:00"
                 status: success
-                trigger: schedule
+                trigger: retry
             last_success:
+                attempt: 442729074156447483
                 cost_usd: 0.8912258327441396
                 denied_tools:
                     - Omnis atque molestiae est molestiae.
@@ -3122,11 +3345,13 @@ definitions:
                 exit_code: 4506721918775667816
                 finished_at: "2026-11-26T09:00:00+09:00"
                 id: 59604969906299401
+                not_before: "2026-11-26T09:00:00+09:00"
                 num_turns: 6992777022483913561
                 queued_at: "2026-11-26T09:00:00+09:00"
+                retry_of: 5449080332021717677
                 started_at: "2026-11-26T09:00:00+09:00"
                 status: success
-                trigger: schedule
+                trigger: retry
             max_wait: 20m
             model: Rerum est natus reprehenderit et.
             name: daily-report
@@ -3141,7 +3366,8 @@ definitions:
             queue_deadline: "2026-11-26T09:00:00+09:00"
             queue_reason: 'group example-api: 1 of 1 slots in use'
             recent_runs:
-                - cost_usd: 0.8912258327441396
+                - attempt: 442729074156447483
+                  cost_usd: 0.8912258327441396
                   denied_tools:
                     - Omnis atque molestiae est molestiae.
                     - Temporibus similique quisquam quos suscipit.
@@ -3151,12 +3377,15 @@ definitions:
                   exit_code: 4506721918775667816
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
+                  not_before: "2026-11-26T09:00:00+09:00"
                   num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
+                  retry_of: 5449080332021717677
                   started_at: "2026-11-26T09:00:00+09:00"
                   status: success
-                  trigger: schedule
-                - cost_usd: 0.8912258327441396
+                  trigger: retry
+                - attempt: 442729074156447483
+                  cost_usd: 0.8912258327441396
                   denied_tools:
                     - Omnis atque molestiae est molestiae.
                     - Temporibus similique quisquam quos suscipit.
@@ -3166,12 +3395,15 @@ definitions:
                   exit_code: 4506721918775667816
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
+                  not_before: "2026-11-26T09:00:00+09:00"
                   num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
+                  retry_of: 5449080332021717677
                   started_at: "2026-11-26T09:00:00+09:00"
                   status: success
-                  trigger: schedule
-                - cost_usd: 0.8912258327441396
+                  trigger: retry
+                - attempt: 442729074156447483
+                  cost_usd: 0.8912258327441396
                   denied_tools:
                     - Omnis atque molestiae est molestiae.
                     - Temporibus similique quisquam quos suscipit.
@@ -3181,11 +3413,21 @@ definitions:
                   exit_code: 4506721918775667816
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
+                  not_before: "2026-11-26T09:00:00+09:00"
                   num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
+                  retry_of: 5449080332021717677
                   started_at: "2026-11-26T09:00:00+09:00"
                   status: success
-                  trigger: schedule
+                  trigger: retry
+            retry:
+                backoff: 1m
+                max_attempts: 7
+                "on":
+                    - timeout
+                    - failed
+                    - failed
+                    - aborted
             schedule:
                 anchor: success
                 at:
@@ -3246,7 +3488,8 @@ definitions:
                     $ref: '#/definitions/Run'
                 description: Latest runs, newest first
                 example:
-                    - cost_usd: 0.8912258327441396
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -3256,12 +3499,15 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
-                    - cost_usd: 0.8912258327441396
+                      trigger: retry
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -3271,12 +3517,15 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
-                    - cost_usd: 0.8912258327441396
+                      trigger: retry
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -3286,12 +3535,15 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
-                    - cost_usd: 0.8912258327441396
+                      trigger: retry
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -3301,11 +3553,13 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
+                      trigger: retry
         example:
             job:
                 allowed_tools:
@@ -3331,6 +3585,7 @@ definitions:
                 interruptible: false
                 kind: command
                 last_run:
+                    attempt: 442729074156447483
                     cost_usd: 0.8912258327441396
                     denied_tools:
                         - Omnis atque molestiae est molestiae.
@@ -3341,12 +3596,15 @@ definitions:
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
+                    retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
                     status: success
-                    trigger: schedule
+                    trigger: retry
                 last_success:
+                    attempt: 442729074156447483
                     cost_usd: 0.8912258327441396
                     denied_tools:
                         - Omnis atque molestiae est molestiae.
@@ -3357,11 +3615,13 @@ definitions:
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
+                    retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
                     status: success
-                    trigger: schedule
+                    trigger: retry
                 max_wait: 20m
                 model: Rerum est natus reprehenderit et.
                 name: daily-report
@@ -3376,7 +3636,8 @@ definitions:
                 queue_deadline: "2026-11-26T09:00:00+09:00"
                 queue_reason: 'group example-api: 1 of 1 slots in use'
                 recent_runs:
-                    - cost_usd: 0.8912258327441396
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -3386,12 +3647,15 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
-                    - cost_usd: 0.8912258327441396
+                      trigger: retry
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -3401,12 +3665,15 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
-                    - cost_usd: 0.8912258327441396
+                      trigger: retry
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -3416,11 +3683,21 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
+                      trigger: retry
+                retry:
+                    backoff: 1m
+                    max_attempts: 7
+                    "on":
+                        - timeout
+                        - failed
+                        - failed
+                        - aborted
                 schedule:
                     anchor: success
                     at:
@@ -3454,7 +3731,8 @@ definitions:
                 weight: 5914844731386143583
                 workdir: /Users/me/src/project
             runs:
-                - cost_usd: 0.8912258327441396
+                - attempt: 442729074156447483
+                  cost_usd: 0.8912258327441396
                   denied_tools:
                     - Omnis atque molestiae est molestiae.
                     - Temporibus similique quisquam quos suscipit.
@@ -3464,12 +3742,15 @@ definitions:
                   exit_code: 4506721918775667816
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
+                  not_before: "2026-11-26T09:00:00+09:00"
                   num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
+                  retry_of: 5449080332021717677
                   started_at: "2026-11-26T09:00:00+09:00"
                   status: success
-                  trigger: schedule
-                - cost_usd: 0.8912258327441396
+                  trigger: retry
+                - attempt: 442729074156447483
+                  cost_usd: 0.8912258327441396
                   denied_tools:
                     - Omnis atque molestiae est molestiae.
                     - Temporibus similique quisquam quos suscipit.
@@ -3479,12 +3760,15 @@ definitions:
                   exit_code: 4506721918775667816
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
+                  not_before: "2026-11-26T09:00:00+09:00"
                   num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
+                  retry_of: 5449080332021717677
                   started_at: "2026-11-26T09:00:00+09:00"
                   status: success
-                  trigger: schedule
-                - cost_usd: 0.8912258327441396
+                  trigger: retry
+                - attempt: 442729074156447483
+                  cost_usd: 0.8912258327441396
                   denied_tools:
                     - Omnis atque molestiae est molestiae.
                     - Temporibus similique quisquam quos suscipit.
@@ -3494,12 +3778,15 @@ definitions:
                   exit_code: 4506721918775667816
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
+                  not_before: "2026-11-26T09:00:00+09:00"
                   num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
+                  retry_of: 5449080332021717677
                   started_at: "2026-11-26T09:00:00+09:00"
                   status: success
-                  trigger: schedule
-                - cost_usd: 0.8912258327441396
+                  trigger: retry
+                - attempt: 442729074156447483
+                  cost_usd: 0.8912258327441396
                   denied_tools:
                     - Omnis atque molestiae est molestiae.
                     - Temporibus similique quisquam quos suscipit.
@@ -3509,11 +3796,13 @@ definitions:
                   exit_code: 4506721918775667816
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
+                  not_before: "2026-11-26T09:00:00+09:00"
                   num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
+                  retry_of: 5449080332021717677
                   started_at: "2026-11-26T09:00:00+09:00"
                   status: success
-                  trigger: schedule
+                  trigger: retry
         required:
             - job
             - runs
@@ -3566,6 +3855,7 @@ definitions:
                       interruptible: false
                       kind: command
                       last_run:
+                        attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
@@ -3576,12 +3866,15 @@ definitions:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: schedule
+                        trigger: retry
                       last_success:
+                        attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
@@ -3592,11 +3885,13 @@ definitions:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: schedule
+                        trigger: retry
                       max_wait: 20m
                       model: Rerum est natus reprehenderit et.
                       name: daily-report
@@ -3611,7 +3906,8 @@ definitions:
                       queue_deadline: "2026-11-26T09:00:00+09:00"
                       queue_reason: 'group example-api: 1 of 1 slots in use'
                       recent_runs:
-                        - cost_usd: 0.8912258327441396
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -3621,12 +3917,15 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
-                        - cost_usd: 0.8912258327441396
+                          trigger: retry
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -3636,12 +3935,15 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
-                        - cost_usd: 0.8912258327441396
+                          trigger: retry
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -3651,11 +3953,21 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
+                          trigger: retry
+                      retry:
+                        backoff: 1m
+                        max_attempts: 7
+                        "on":
+                            - timeout
+                            - failed
+                            - failed
+                            - aborted
                       schedule:
                         anchor: success
                         at:
@@ -3711,6 +4023,7 @@ definitions:
                       interruptible: false
                       kind: command
                       last_run:
+                        attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
@@ -3721,12 +4034,15 @@ definitions:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: schedule
+                        trigger: retry
                       last_success:
+                        attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
@@ -3737,11 +4053,13 @@ definitions:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: schedule
+                        trigger: retry
                       max_wait: 20m
                       model: Rerum est natus reprehenderit et.
                       name: daily-report
@@ -3756,7 +4074,8 @@ definitions:
                       queue_deadline: "2026-11-26T09:00:00+09:00"
                       queue_reason: 'group example-api: 1 of 1 slots in use'
                       recent_runs:
-                        - cost_usd: 0.8912258327441396
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -3766,12 +4085,15 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
-                        - cost_usd: 0.8912258327441396
+                          trigger: retry
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -3781,12 +4103,15 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
-                        - cost_usd: 0.8912258327441396
+                          trigger: retry
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
@@ -3796,11 +4121,21 @@ definitions:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: schedule
+                          trigger: retry
+                      retry:
+                        backoff: 1m
+                        max_attempts: 7
+                        "on":
+                            - timeout
+                            - failed
+                            - failed
+                            - aborted
                       schedule:
                         anchor: success
                         at:
@@ -3892,6 +4227,7 @@ definitions:
                   interruptible: false
                   kind: command
                   last_run:
+                    attempt: 442729074156447483
                     cost_usd: 0.8912258327441396
                     denied_tools:
                         - Omnis atque molestiae est molestiae.
@@ -3902,12 +4238,15 @@ definitions:
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
+                    retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
                     status: success
-                    trigger: schedule
+                    trigger: retry
                   last_success:
+                    attempt: 442729074156447483
                     cost_usd: 0.8912258327441396
                     denied_tools:
                         - Omnis atque molestiae est molestiae.
@@ -3918,11 +4257,13 @@ definitions:
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
+                    retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
                     status: success
-                    trigger: schedule
+                    trigger: retry
                   max_wait: 20m
                   model: Rerum est natus reprehenderit et.
                   name: daily-report
@@ -3937,7 +4278,8 @@ definitions:
                   queue_deadline: "2026-11-26T09:00:00+09:00"
                   queue_reason: 'group example-api: 1 of 1 slots in use'
                   recent_runs:
-                    - cost_usd: 0.8912258327441396
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -3947,12 +4289,15 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
-                    - cost_usd: 0.8912258327441396
+                      trigger: retry
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -3962,12 +4307,15 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
-                    - cost_usd: 0.8912258327441396
+                      trigger: retry
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -3977,11 +4325,21 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
+                      trigger: retry
+                  retry:
+                    backoff: 1m
+                    max_attempts: 7
+                    "on":
+                        - timeout
+                        - failed
+                        - failed
+                        - aborted
                   schedule:
                     anchor: success
                     at:
@@ -4037,6 +4395,7 @@ definitions:
                   interruptible: false
                   kind: command
                   last_run:
+                    attempt: 442729074156447483
                     cost_usd: 0.8912258327441396
                     denied_tools:
                         - Omnis atque molestiae est molestiae.
@@ -4047,12 +4406,15 @@ definitions:
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
+                    retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
                     status: success
-                    trigger: schedule
+                    trigger: retry
                   last_success:
+                    attempt: 442729074156447483
                     cost_usd: 0.8912258327441396
                     denied_tools:
                         - Omnis atque molestiae est molestiae.
@@ -4063,11 +4425,13 @@ definitions:
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
+                    retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
                     status: success
-                    trigger: schedule
+                    trigger: retry
                   max_wait: 20m
                   model: Rerum est natus reprehenderit et.
                   name: daily-report
@@ -4082,7 +4446,8 @@ definitions:
                   queue_deadline: "2026-11-26T09:00:00+09:00"
                   queue_reason: 'group example-api: 1 of 1 slots in use'
                   recent_runs:
-                    - cost_usd: 0.8912258327441396
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -4092,12 +4457,15 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
-                    - cost_usd: 0.8912258327441396
+                      trigger: retry
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -4107,12 +4475,15 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
-                    - cost_usd: 0.8912258327441396
+                      trigger: retry
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
@@ -4122,11 +4493,21 @@ definitions:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: schedule
+                      trigger: retry
+                  retry:
+                    backoff: 1m
+                    max_attempts: 7
+                    "on":
+                        - timeout
+                        - failed
+                        - failed
+                        - aborted
                   schedule:
                     anchor: success
                     at:
@@ -4348,6 +4729,8 @@ definitions:
                 type: string
                 description: 'Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result'
                 example: Aperiam eius iusto et tempore.
+            retry:
+                $ref: '#/definitions/Retry'
             schedule:
                 $ref: '#/definitions/Schedule'
             stop_grace:
@@ -4417,6 +4800,14 @@ definitions:
             paused: true
             permission_mode: Neque quis veritatis aut at.
             prompt: Aperiam eius iusto et tempore.
+            retry:
+                backoff: 1m
+                max_attempts: 7
+                "on":
+                    - timeout
+                    - failed
+                    - failed
+                    - aborted
             schedule:
                 anchor: success
                 at:
@@ -5847,6 +6238,10 @@ definitions:
                 type: string
                 description: 'kind=prompt: claude --model; omit for the default; empty to clear'
                 example: Facilis maiores qui et ratione ut deleniti.
+            no_retry:
+                type: boolean
+                description: true to run a failed run no more again, clearing retry
+                example: true
             notify:
                 type: boolean
                 description: Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default
@@ -5863,6 +6258,8 @@ definitions:
                 type: string
                 description: 'Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result'
                 example: Distinctio dolor similique laborum ab.
+            retry:
+                $ref: '#/definitions/Retry'
             schedule:
                 $ref: '#/definitions/Schedule'
             stop_grace:
@@ -5928,10 +6325,19 @@ definitions:
             interruptible: true
             max_wait: 20m
             model: Facilis maiores qui et ratione ut deleniti.
+            no_retry: true
             notify: true
             notify_command: ~/bin/notify-slack.sh
             permission_mode: Vero suscipit corrupti.
             prompt: Distinctio dolor similique laborum ab.
+            retry:
+                backoff: 1m
+                max_attempts: 7
+                "on":
+                    - timeout
+                    - failed
+                    - failed
+                    - aborted
             schedule:
                 anchor: success
                 at:
@@ -5960,10 +6366,53 @@ definitions:
             version: Explicabo quasi.
             weight: 5139969022670935866
             workdir: /Users/me/src/project
+    Retry:
+        title: Retry
+        type: object
+        properties:
+            backoff:
+                type: string
+                description: The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once
+                example: 1m
+            max_attempts:
+                type: integer
+                description: Runs in all, the first one too, from 2 to 10; 3 by default
+                example: 7
+                format: int64
+                minimum: 2
+                maximum: 10
+            "on":
+                type: array
+                items:
+                    type: string
+                    example: timeout
+                    enum:
+                        - failed
+                        - timeout
+                        - aborted
+                description: 'The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again'
+                example:
+                    - timeout
+                    - failed
+                    - failed
+                    - aborted
+        example:
+            backoff: 1m
+            max_attempts: 7
+            "on":
+                - timeout
+                - failed
+                - failed
+                - aborted
     Run:
         title: Run
         type: object
         properties:
+            attempt:
+                type: integer
+                description: 1 for a run; 2 and on for its runs again (trigger retry)
+                example: 442729074156447483
+                format: int64
             cost_usd:
                 type: number
                 description: 'kind=prompt: what the run cost, as claude reports it'
@@ -6010,6 +6459,11 @@ definitions:
                 description: Run ID
                 example: 59604969906299401
                 format: int64
+            not_before:
+                type: string
+                description: A queued run again does not start before this time
+                example: "2026-11-26T09:00:00+09:00"
+                format: date-time
             num_turns:
                 type: integer
                 description: 'kind=prompt: the turns the run took'
@@ -6020,6 +6474,11 @@ definitions:
                 description: When the run was queued; absent for a run that started at once
                 example: "2026-11-26T09:00:00+09:00"
                 format: date-time
+            retry_of:
+                type: integer
+                description: The first run of the attempts of a run again; absent for a first run
+                example: 5449080332021717677
+                format: int64
             started_at:
                 type: string
                 description: When the run started, or for a queued run when it was queued
@@ -6042,13 +6501,15 @@ definitions:
                     - denied
             trigger:
                 type: string
-                description: 'What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual'
-                example: schedule
+                description: 'What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)'
+                example: retry
                 enum:
                     - schedule
                     - catchup
                     - manual
+                    - retry
         example:
+            attempt: 442729074156447483
             cost_usd: 0.8912258327441396
             denied_tools:
                 - Omnis atque molestiae est molestiae.
@@ -6059,14 +6520,17 @@ definitions:
             exit_code: 4506721918775667816
             finished_at: "2026-11-26T09:00:00+09:00"
             id: 59604969906299401
+            not_before: "2026-11-26T09:00:00+09:00"
             num_turns: 6992777022483913561
             queued_at: "2026-11-26T09:00:00+09:00"
+            retry_of: 5449080332021717677
             started_at: "2026-11-26T09:00:00+09:00"
             status: success
-            trigger: schedule
+            trigger: retry
         required:
             - id
             - trigger
+            - attempt
             - status
             - started_at
             - duration_sec
@@ -6093,6 +6557,7 @@ definitions:
             job: daily-report
             output: Deleniti quia ad quia ab perspiciatis.
             run:
+                attempt: 442729074156447483
                 cost_usd: 0.8912258327441396
                 denied_tools:
                     - Omnis atque molestiae est molestiae.
@@ -6103,11 +6568,13 @@ definitions:
                 exit_code: 4506721918775667816
                 finished_at: "2026-11-26T09:00:00+09:00"
                 id: 59604969906299401
+                not_before: "2026-11-26T09:00:00+09:00"
                 num_turns: 6992777022483913561
                 queued_at: "2026-11-26T09:00:00+09:00"
+                retry_of: 5449080332021717677
                 started_at: "2026-11-26T09:00:00+09:00"
                 status: success
-                trigger: schedule
+                trigger: retry
             truncated: false
         required:
             - job

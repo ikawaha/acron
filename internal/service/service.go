@@ -116,6 +116,9 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		Enabled:         !p.Paused,
 	}
 	var err error
+	if j.Retry, err = fromRetry(p.Retry); err != nil {
+		return nil, genjobs.MakeBadRequest(err)
+	}
 	if j.MaxWait, err = catalog.ParseDuration("max_wait", deref(p.MaxWait)); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
 	}
@@ -202,6 +205,14 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	}
 	if p.Notify != nil {
 		j.Quiet = !*p.Notify
+	}
+	if p.Retry != nil {
+		if j.Retry, err = fromRetry(p.Retry); err != nil {
+			return nil, genjobs.MakeBadRequest(err)
+		}
+	}
+	if p.NoRetry != nil && *p.NoRetry {
+		j.Retry = nil
 	}
 	if p.StopGrace != nil {
 		if j.StopGrace, err = catalog.ParseDuration("stop_grace", *p.StopGrace); err != nil {

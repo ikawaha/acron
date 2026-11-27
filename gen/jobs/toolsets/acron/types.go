@@ -140,6 +140,12 @@ type (
 		// Whether acron tells of the failures of the job (an event in list_events, a
 		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
+		// Run again a run that failed, up to max_attempts runs in all; omit for never.
+		// Only the last attempt is told of (events, notifications). A job of a within
+		// schedule takes none: its schedule has retry_after. The run gets
+		// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+		// attempt left done
+		Retry *Retry
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -222,6 +228,12 @@ type (
 		// Whether acron tells of the failures of the job (an event in list_events, a
 		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
+		// Run again a run that failed, up to max_attempts runs in all; omit for never.
+		// Only the last attempt is told of (events, notifications). A job of a within
+		// schedule takes none: its schedule has retry_after. The run gets
+		// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+		// attempt left done
+		Retry *Retry
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -510,6 +522,12 @@ type (
 		// Whether acron tells of the failures of the job (an event in list_events, a
 		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
+		// Run again a run that failed, up to max_attempts runs in all; omit for never.
+		// Only the last attempt is told of (events, notifications). A job of a within
+		// schedule takes none: its schedule has retry_after. The run gets
+		// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+		// attempt left done
+		Retry *Retry
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -668,6 +686,12 @@ type (
 		// Whether acron tells of the failures of the job (an event in list_events, a
 		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
+		// Run again a run that failed, up to max_attempts runs in all; omit for never.
+		// Only the last attempt is told of (events, notifications). A job of a within
+		// schedule takes none: its schedule has retry_after. The run gets
+		// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+		// attempt left done
+		Retry *Retry
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -763,8 +787,15 @@ type (
 		// Run ID
 		ID int64
 		// What started the run: schedule, catchup (a run missed while the machine
-		// slept or the daemon was down) or manual
+		// slept or the daemon was down), manual, or retry (a run again of a failed
+		// run, by the retry of the job)
 		Trigger string
+		// 1 for a run; 2 and on for its runs again (trigger retry)
+		Attempt int
+		// The first run of the attempts of a run again; absent for a first run
+		RetryOf *int64
+		// A queued run again does not start before this time
+		NotBefore *string
 		// queued (waiting for slots of its groups); pending (recorded, process not
 		// started yet); running; success; failed (non-zero exit or could not start);
 		// timeout; skipped (not started: the previous run was still running, or it was
@@ -944,6 +975,14 @@ type (
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
 		// ACRON_TEXT. Omit to use the one of config.yaml; empty to clear
 		NotifyCommand *string
+		// Run again a run that failed, up to max_attempts runs in all; omit for never.
+		// Only the last attempt is told of (events, notifications). A job of a within
+		// schedule takes none: its schedule has retry_after. The run gets
+		// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+		// attempt left done. Replaces the retry; the fields left out take the defaults
+		Retry *Retry
+		// true to run a failed run no more again, clearing retry
+		NoRetry *bool
 	}
 	// UpdateJobResult defines the JSON result for the acron.update_job tool.
 	UpdateJobResult = struct {
@@ -1012,6 +1051,12 @@ type (
 		// Whether acron tells of the failures of the job (an event in list_events, a
 		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
+		// Run again a run that failed, up to max_attempts runs in all; omit for never.
+		// Only the last attempt is told of (events, notifications). A job of a within
+		// schedule takes none: its schedule has retry_after. The run gets
+		// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+		// attempt left done
+		Retry *Retry
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1231,6 +1276,12 @@ type (
 		// Whether acron tells of the failures of the job (an event in list_events, a
 		// notification of the OS, the dashboard, the notify command); true by default
 		Notify *bool
+		// Run again a run that failed, up to max_attempts runs in all; omit for never.
+		// Only the last attempt is told of (events, notifications). A job of a within
+		// schedule takes none: its schedule has retry_after. The run gets
+		// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+		// attempt left done
+		Retry *Retry
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1295,13 +1346,34 @@ type (
 		// good definition until the file is fixed
 		FileError *string
 	}
+	// Retry is a nested type used by the generated JSON contract.
+	Retry = struct {
+		// Runs in all, the first one too, from 2 to 10; 3 by default
+		MaxAttempts *int
+		// The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by
+		// default); it doubles after each attempt, up to 30m, plus up to a tenth so
+		// that many runs do not start at once
+		Backoff *string
+		// The runs to run again: failed (the default), timeout, aborted (the daemon
+		// stopped while it ran: it may have done some of its work). A prompt run that
+		// failed for good (error_kind permanent or config) or was denied is not run
+		// again
+		On []string
+	}
 	// Run is a nested type used by the generated JSON contract.
 	Run = struct {
 		// Run ID
 		ID int64
 		// What started the run: schedule, catchup (a run missed while the machine
-		// slept or the daemon was down) or manual
+		// slept or the daemon was down), manual, or retry (a run again of a failed
+		// run, by the retry of the job)
 		Trigger string
+		// 1 for a run; 2 and on for its runs again (trigger retry)
+		Attempt int
+		// The first run of the attempts of a run again; absent for a first run
+		RetryOf *int64
+		// A queued run again does not start before this time
+		NotBefore *string
 		// queued (waiting for slots of its groups); pending (recorded, process not
 		// started yet); running; success; failed (non-zero exit or could not start);
 		// timeout; skipped (not started: the previous run was still running, or it was

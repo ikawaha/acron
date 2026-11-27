@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -47,12 +48,13 @@ type jobFile struct {
 	AllowedTools   []string      `yaml:"allowed_tools,omitempty"`
 	// DisallowedTools are denied; Tools, when given, are the only built-in
 	// tools ([] for none). Left out, Tools keeps the default set.
-	DisallowedTools []string  `yaml:"disallowed_tools,omitempty"`
-	Tools           *[]string `yaml:"tools,omitempty,flow"`
-	Notify          *bool     `yaml:"notify,omitempty"` // false: do not tell of its failures
-	NotifyCommand   string    `yaml:"notify_command,omitempty"`
-	Command         string    `yaml:"command,omitempty"`
-	Prompt          string    `yaml:"prompt,omitempty"`
+	DisallowedTools []string   `yaml:"disallowed_tools,omitempty"`
+	Tools           *[]string  `yaml:"tools,omitempty,flow"`
+	Notify          *bool      `yaml:"notify,omitempty"` // false: do not tell of its failures
+	NotifyCommand   string     `yaml:"notify_command,omitempty"`
+	Retry           *fileRetry `yaml:"retry,omitempty"`
+	Command         string     `yaml:"command,omitempty"`
+	Prompt          string     `yaml:"prompt,omitempty"`
 }
 
 // Defaults of the fields a file may leave out.
@@ -102,6 +104,10 @@ func decode(name string, b []byte) (*store.Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	retry, err := f.Retry.retry()
+	if err != nil {
+		return nil, err
+	}
 	catchUp := f.CatchUp
 	if catchUp == "" {
 		catchUp = store.CatchUpOnce
@@ -121,6 +127,7 @@ func decode(name string, b []byte) (*store.Job, error) {
 		Tools:           toolsOf(f.Tools),
 		Quiet:           f.Notify != nil && !*f.Notify,
 		NotifyCommand:   f.NotifyCommand,
+		Retry:           retry,
 		PermissionMode:  f.PermissionMode,
 		Model:           f.Model,
 		TimeoutSec:      int(timeout / time.Second),
@@ -149,6 +156,7 @@ func toFile(j *store.Job) jobFile {
 		Tools:           toolsPtr(j.Tools),
 		Notify:          notifyOf(j),
 		NotifyCommand:   j.NotifyCommand,
+		Retry:           retryFile(j.Retry),
 		Command:         j.Command,
 		Prompt:          j.Prompt,
 		CatchUp:         j.CatchUp,
@@ -161,6 +169,47 @@ func toFile(j *store.Job) jobFile {
 		History:         j.History,
 		Timeout:         formatTimeout(time.Duration(j.TimeoutSec) * time.Second),
 	}
+}
+
+// fileRetry is the retry of a job as a file writes it; the fields left out
+// take the defaults.
+type fileRetry struct {
+	MaxAttempts int      `yaml:"max_attempts,omitempty"`
+	Backoff     string   `yaml:"backoff,omitempty"`
+	On          []string `yaml:"on,omitempty,flow"`
+}
+
+func (f *fileRetry) retry() (*store.Retry, error) {
+	if f == nil {
+		return nil, nil
+	}
+	r := &store.Retry{MaxAttempts: f.MaxAttempts, On: f.On}
+	if f.Backoff != "" {
+		d, err := time.ParseDuration(f.Backoff)
+		if err != nil {
+			return nil, fmt.Errorf("retry.backoff %q: write it as a duration such as 1m or 30s", f.Backoff)
+		}
+		r.Backoff = d
+	}
+	return r, nil
+}
+
+// retryFile writes a retry, leaving out the defaults.
+func retryFile(r *store.Retry) *fileRetry {
+	if r == nil {
+		return nil
+	}
+	f := &fileRetry{}
+	if r.MaxAttempts != store.DefaultRetryAttempts {
+		f.MaxAttempts = r.MaxAttempts
+	}
+	if r.Backoff != store.DefaultRetryBackoff {
+		f.Backoff = FormatDuration(r.Backoff)
+	}
+	if !slices.Equal(r.On, store.DefaultRetryOn) {
+		f.On = r.On
+	}
+	return f
 }
 
 // weightOf is the weight of a job as a file writes it: left out when it is 1.
