@@ -595,7 +595,7 @@ func TestToolSettings(t *testing.T) {
 
 // A command job does not take the settings of claude: they would be ignored.
 func TestCommandJobRejectsAgentSettings(t *testing.T) {
-	base := "kind: command\nschedule: daily 09:00\nworkdir: /tmp\ncommand: \"true\"\n"
+	base := "kind: command\nschedule: daily 09:00\nworkdir: " + t.TempDir() + "\ncommand: \"true\"\n"
 	j, err := decode("j", []byte(base))
 	if err != nil {
 		t.Fatal(err)
