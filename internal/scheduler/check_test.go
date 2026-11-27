@@ -168,3 +168,60 @@ func TestPromptGetsItems(t *testing.T) {
 		}
 	}
 }
+
+// A check of mode per_item runs the job once for each item, goes on after
+// one fails, and runs again the failed ones only.
+func TestPerItem(t *testing.T) {
+	s, st, now, _ := newRetryScheduler(t)
+	ctx := context.Background()
+	j := checkJob(t, st, &store.Check{Dedupe: true, DedupeTTL: time.Hour, MaxItems: 10, MaxItemAttempts: 3, Mode: store.CheckPerItem})
+	j.Command = `read -r line; echo "$ACRON_ITEM_KEY:$ACRON_ITEMS:$line" >> got; test "$ACRON_ITEM_KEY" != b || test ! -f fail`
+	j.Retry = &store.Retry{MaxAttempts: 2, Backoff: 10 * time.Second, On: []string{store.StatusFailed}}
+	if err := st.IndexJob(ctx, j, store.File{Path: "c.yaml"}); err != nil {
+		t.Fatal(err)
+	}
+	write(t, j.Workdir, "items", "a\tone\nb\ttwo\nc\tthree\n")
+	write(t, j.Workdir, "fail", "")
+
+	r := runOnce(t, s, st, j)
+	if r.Status != store.StatusFailed || !slices.Equal(r.FailedItems, []string{"b"}) || !strings.HasPrefix(r.Error, "1 of 3 items failed: b: ") ||
+		r.ExitCode == nil || *r.ExitCode != 1 {
+		t.Fatalf("run: %s %q %v", r.Status, r.Error, r.FailedItems)
+	}
+	if got, _ := os.ReadFile(filepath.Join(j.Workdir, "got")); string(got) != "a:1:a\tone\nb:1:b\ttwo\nc:1:c\tthree\n" {
+		t.Errorf("the job got:\n%s", got)
+	}
+	log, _ := os.ReadFile(r.LogPath)
+	if !strings.Contains(string(log), "== item 2 of 3: b\n") {
+		t.Errorf("log:\n%s", log)
+	}
+	seen, _ := st.SeenItems(ctx, j.ID)
+	if seen["a"].Status != store.ItemDone || seen["c"].Status != store.ItemDone || seen["b"].Status != "" {
+		t.Errorf("seen after the first try: %+v", seen) // b is retried: its failure does not count yet
+	}
+	// The retry takes b only.
+	retry := lastRun(t, st, j.ID)
+	if retry.Trigger != store.TriggerRetry || !slices.Equal(retry.Input.ItemKeys(), []string{"b"}) {
+		t.Fatalf("retry: %+v %v", retry, retry.Input.ItemKeys())
+	}
+	*now = now.Add(time.Minute)
+	s.step(ctx)
+	wait(t, "the retry", func() bool { r, _ := st.GetRun(ctx, retry.ID); return r.Status == store.StatusFailed })
+	waitIdle(t, s, j.ID)
+	if seen, _ := st.SeenItems(ctx, j.ID); seen["b"].Status != store.ItemFailed || seen["b"].Attempts != 1 {
+		t.Errorf("b after the last try: %+v", seen["b"])
+	}
+	// A rerun of the first run takes the failed item only.
+	os.Remove(filepath.Join(j.Workdir, "fail"))
+	again, err := s.RerunNow(ctx, j, r, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, s, j.ID)
+	if got, _ := st.GetRun(ctx, again.ID); got.Status != store.StatusSuccess || !slices.Equal(got.Input.ItemKeys(), []string{"b"}) {
+		t.Errorf("rerun: %s %v", got.Status, got.Input.ItemKeys())
+	}
+	if seen, _ := st.SeenItems(ctx, j.ID); seen["b"].Status != store.ItemDone {
+		t.Errorf("b after the rerun: %+v", seen["b"])
+	}
+}

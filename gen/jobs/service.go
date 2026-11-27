@@ -154,6 +154,12 @@ type Check struct {
 	// Failed runs after which an item is dead, left out until reset_items, from 1
 	// to 10, 3 by default
 	MaxItemAttempts *int
+	// batch (the default): the job runs once with all the items; per_item: the job
+	// runs once for each item, one after another in the same run, each with the
+	// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+	// with the others, is failed, and a run again or a rerun takes the failed ones
+	// only
+	Mode *string
 }
 
 // CreateGroupPayload is the payload type of the jobs service create_group
@@ -241,8 +247,12 @@ type DryRun struct {
 	// The command line of the process of the run
 	Args []string
 	// What the process would get on stdin: the prompt with the items after it, or
-	// the items of a command job
+	// the items of a command job; with a check of mode per_item, what the process
+	// of the first item would get
 	Stdin *string
+	// How many processes the run would start: 1, or one for each item with a check
+	// of mode per_item
+	Processes *int
 	// The variables acron would add to the environment of the process; the values
 	// that depend on the run are placeholders
 	Env []string
@@ -1488,6 +1498,12 @@ type jsonCheckTransport struct {
 	// Failed runs after which an item is dead, left out until reset_items, from 1
 	// to 10, 3 by default
 	MaxItemAttempts *bulkItemIntTransport `json:"max_item_attempts,omitempty"`
+	// batch (the default): the job runs once with all the items; per_item: the job
+	// runs once for each item, one after another in the same run, each with the
+	// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+	// with the others, is failed, and a run again or a rerun takes the failed ones
+	// only
+	Mode *string `json:"mode,omitempty"`
 }
 
 // validatejsonCheckTransport checks decoded JSON before it becomes a service value.
@@ -1497,6 +1513,11 @@ func validatejsonCheckTransport(value *jsonCheckTransport) (err error) {
 	}
 	if value.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if value.Mode != nil {
+		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
+		}
 	}
 	return err
 }
@@ -1581,8 +1602,12 @@ type jsonDryRunTransport struct {
 	// The command line of the process of the run
 	Args []string `json:"args,omitempty"`
 	// What the process would get on stdin: the prompt with the items after it, or
-	// the items of a command job
+	// the items of a command job; with a check of mode per_item, what the process
+	// of the first item would get
 	Stdin *string `json:"stdin,omitempty"`
+	// How many processes the run would start: 1, or one for each item with a check
+	// of mode per_item
+	Processes *dryRunIntTransport `json:"processes,omitempty"`
 	// The variables acron would add to the environment of the process; the values
 	// that depend on the run are placeholders
 	Env []string `json:"env,omitempty"`
@@ -3157,6 +3182,11 @@ func validateJobOriginal(value *Job) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.Check != nil {
+		if err2 := validateCheckOriginal(value.Check); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("value.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -3236,6 +3266,16 @@ func validateRetryOriginal(value *Retry) (err error) {
 	for _, e := range value.On {
 		if !(e == "failed" || e == "timeout" || e == "aborted") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.on[*]", e, []any{"failed", "timeout", "aborted"}))
+		}
+	}
+	return err
+}
+
+// validateCheckOriginal checks the original typed value before JSON conversion.
+func validateCheckOriginal(value *Check) (err error) {
+	if value.Mode != nil {
+		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.mode", *value.Mode, []any{"batch", "per_item"}))
 		}
 	}
 	return err
@@ -3481,6 +3521,11 @@ func validateJobSpecOriginal(value *JobSpec) (err error) {
 	}
 	if value.Retry != nil {
 		if err2 := validateRetryOriginal(value.Retry); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Check != nil {
+		if err2 := validateCheckOriginal(value.Check); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -3762,12 +3807,16 @@ func EncodeCheck(in *Check) ([]byte, error) {
 	if err := checkCheckValue(in); err != nil {
 		return nil, fmt.Errorf("encode Check JSON: %w", err)
 	}
+	if err := validateCheckOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate Check value: %w", err)
+	}
 	var body *jsonCheckTransport
 	{
 		body = &jsonCheckTransport{
 			Command: &in.Command,
 			Timeout: in.Timeout,
 			Dedupe:  in.Dedupe,
+			Mode:    in.Mode,
 		}
 		if in.DedupeTTLDays != nil {
 			dedupeTTLDays := bulkItemIntTransport(*in.DedupeTTLDays)
@@ -3799,6 +3848,9 @@ func ValidateCheckValue(in *Check) error {
 	if err := checkCheckValue(in); err != nil {
 		return fmt.Errorf("validate Check value: %w", err)
 	}
+	if err := validateCheckOriginal(in); err != nil {
+		return fmt.Errorf("validate Check value: %w", err)
+	}
 
 	if in == nil {
 		return goa.MissingFieldError("result", "Check")
@@ -3810,6 +3862,7 @@ func ValidateCheckValue(in *Check) error {
 			Command: &in.Command,
 			Timeout: in.Timeout,
 			Dedupe:  in.Dedupe,
+			Mode:    in.Mode,
 		}
 		if in.DedupeTTLDays != nil {
 			dedupeTTLDays := bulkItemIntTransport(*in.DedupeTTLDays)
@@ -3859,6 +3912,7 @@ func DecodeCheck(data []byte) (out *Check, err error) {
 			Command: *body.Command,
 			Timeout: body.Timeout,
 			Dedupe:  body.Dedupe,
+			Mode:    body.Mode,
 		}
 		if body.DedupeTTLDays != nil {
 			dedupeTTLDays := int(*body.DedupeTTLDays)
@@ -4095,6 +4149,10 @@ func EncodeDryRun(in *DryRun) ([]byte, error) {
 			Workdir:    &in.Workdir,
 			Error:      in.Error,
 		}
+		if in.Processes != nil {
+			processes := dryRunIntTransport(*in.Processes)
+			body.Processes = &processes
+		}
 		timeoutMinutes := dryRunIntTransport(in.TimeoutMinutes)
 		body.TimeoutMinutes = &timeoutMinutes
 		if in.Check != nil {
@@ -4146,6 +4204,10 @@ func ValidateDryRunValue(in *DryRun) error {
 			Stdin:      in.Stdin,
 			Workdir:    &in.Workdir,
 			Error:      in.Error,
+		}
+		if in.Processes != nil {
+			processes := dryRunIntTransport(*in.Processes)
+			body.Processes = &processes
 		}
 		timeoutMinutes := dryRunIntTransport(in.TimeoutMinutes)
 		body.TimeoutMinutes = &timeoutMinutes
@@ -4203,6 +4265,10 @@ func DecodeDryRun(data []byte) (out *DryRun, err error) {
 			Workdir:        *body.Workdir,
 			TimeoutMinutes: int(*body.TimeoutMinutes),
 			Error:          body.Error,
+		}
+		if body.Processes != nil {
+			processes := int(*body.Processes)
+			out.Processes = &processes
 		}
 		if body.Check != nil {
 			out.Check = decodeDryCheckTransportToDryCheck(body.Check)
@@ -7206,6 +7272,7 @@ func decodeCheckTransportToCheck(v *jsonCheckTransport) *Check {
 		Command: *v.Command,
 		Timeout: v.Timeout,
 		Dedupe:  v.Dedupe,
+		Mode:    v.Mode,
 	}
 	if v.DedupeTTLDays != nil {
 		dedupeTTLDays := int(*v.DedupeTTLDays)
@@ -7600,6 +7667,7 @@ func encodeCheckToCheckTransport(v *Check) *jsonCheckTransport {
 		Command: &v.Command,
 		Timeout: v.Timeout,
 		Dedupe:  v.Dedupe,
+		Mode:    v.Mode,
 	}
 	if v.DedupeTTLDays != nil {
 		dedupeTTLDays := bulkItemIntTransport(*v.DedupeTTLDays)
@@ -8955,6 +9023,13 @@ func validateBulkItemJSONValue19(path string, value any, description string) err
 			); err != nil {
 				return err
 			}
+		case "mode":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
+			); err != nil {
+				return err
+			}
 		case "timeout":
 			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -8969,6 +9044,7 @@ func validateBulkItemJSONValue19(path string, value any, description string) err
 				"dedupe_ttl_days",
 				"max_item_attempts",
 				"max_items",
+				"mode",
 				"timeout",
 			})
 		}
@@ -9881,10 +9957,17 @@ func validateDryRunJSONValue(path string, value any, description string) error {
 			); err != nil {
 				return err
 			}
+		case "processes":
+			if err := validateBulkItemJSONValue21(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How many processes the run would start: 1, or one for each item with a check of mode per_item",
+			); err != nil {
+				return err
+			}
 		case "stdin":
 			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "What the process would get on stdin: the prompt with the items after it, or the items of a command job",
+				typed[key], "What the process would get on stdin: the prompt with the items after it, or the items of a command job; with a check of mode per_item, what the process of the first item would get",
 			); err != nil {
 				return err
 			}
@@ -9922,6 +10005,7 @@ func validateDryRunJSONValue(path string, value any, description string) error {
 				"check",
 				"env",
 				"error",
+				"processes",
 				"stdin",
 				"timeout_minutes",
 				"wait_reason",
@@ -12480,6 +12564,11 @@ func checkBulkItemCheckValue(in *Check, field string, active map[any]bool) error
 		if in.Timeout != nil {
 			if !utf8.ValidString(string(*in.Timeout)) {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "timeout", false))
+			}
+		}
+		if in.Mode != nil {
+			if !utf8.ValidString(string(*in.Mode)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "mode", false))
 			}
 		}
 	}

@@ -23,6 +23,23 @@ type Input struct {
 	// check again (a run again or a rerun of it).
 	CheckCommand string `json:"check_command,omitempty"`
 	Items        []Item `json:"items,omitempty"`
+	// PerItem: the job runs a process for each item (Check.Mode per_item).
+	PerItem bool `json:"per_item,omitempty"`
+}
+
+// WithItems returns a copy of the input that has only the items of the keys.
+func (in *Input) WithItems(keys []string) *Input {
+	c := *in
+	c.Items = nil
+	for _, it := range in.Items {
+		for _, k := range keys {
+			if it.Key == k {
+				c.Items = append(c.Items, it)
+				break
+			}
+		}
+	}
+	return &c
 }
 
 // ItemKeys returns the keys of the items.
@@ -44,6 +61,7 @@ func InputOf(j *Job) *Input {
 		AllowedTools: slices.Clone(j.AllowedTools), DisallowedTools: slices.Clone(j.DisallowedTools), Tools: slices.Clone(j.Tools),
 		PermissionMode: j.PermissionMode, Model: j.Model, TimeoutSec: j.TimeoutSec,
 		CheckCommand: checkCommand(j.Check),
+		PerItem:      j.Check.PerItem(),
 	}
 }
 

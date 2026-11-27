@@ -34,7 +34,8 @@ import (
 //	13: runs.input (what the process of the run got) and rerun_of.
 //	14: jobs.blackout, groups.blackout and timezone.
 //	15: jobs.check_spec and seen_items (the items the checks of jobs found).
-const schemaVersion = 15
+//	16: runs.failed_items.
+const schemaVersion = 16
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -65,7 +66,8 @@ CREATE TABLE IF NOT EXISTS runs (
 	retry_of     INTEGER,
 	not_before   INTEGER,
 	input        TEXT,
-	rerun_of     INTEGER
+	rerun_of     INTEGER,
+	failed_items TEXT NOT NULL DEFAULT 'null'
 );
 CREATE INDEX IF NOT EXISTS runs_job_id ON runs(job_id, id DESC);
 CREATE TABLE IF NOT EXISTS events (
@@ -250,6 +252,7 @@ var upgrades = map[int]string{
 			run_id     INTEGER,
 			PRIMARY KEY (job_id, key)
 		);`,
+	15: `ALTER TABLE runs ADD COLUMN failed_items TEXT NOT NULL DEFAULT 'null';`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {

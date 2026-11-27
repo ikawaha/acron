@@ -31,6 +31,10 @@ type DryRun struct {
 	Workdir string
 	Timeout time.Duration
 	Error   string
+	// Processes is how many processes the run would start: 1, or one for
+	// each item (a check of mode per_item); Args, Stdin and Env are those of
+	// the first.
+	Processes int
 }
 
 // DryCheck is what the check of a job found in a dry run.
@@ -122,7 +126,15 @@ func (s *Scheduler) DryRun(ctx context.Context, j *store.Job) (*DryRun, error) {
 			return res, nil
 		}
 	}
+	res.Processes = 1
+	if j.Check.PerItem() && len(take) > 0 {
+		res.Processes = len(take)
+		take = take[:1]
+	}
 	args, stdin, env, err := dr.Preview(j, take)
+	if j.Check.PerItem() && len(take) > 0 {
+		env = append(env, "ACRON_ITEM_KEY="+take[0].Key)
+	}
 	res.Args, res.Stdin, res.Env = args, stdin, env
 	if err != nil {
 		res.Error = err.Error()

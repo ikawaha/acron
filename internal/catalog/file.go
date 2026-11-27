@@ -231,13 +231,14 @@ type fileCheck struct {
 	DedupeTTLDays   int    `yaml:"dedupe_ttl_days,omitempty"`
 	MaxItems        int    `yaml:"max_items,omitempty"`
 	MaxItemAttempts int    `yaml:"max_item_attempts,omitempty"`
+	Mode            string `yaml:"mode,omitempty"`
 }
 
 func (f *fileCheck) check() (*store.Check, error) {
 	if f == nil {
 		return nil, nil
 	}
-	c := &store.Check{Command: f.Command, Dedupe: f.Dedupe == nil || *f.Dedupe, MaxItems: f.MaxItems, MaxItemAttempts: f.MaxItemAttempts,
+	c := &store.Check{Command: f.Command, Dedupe: f.Dedupe == nil || *f.Dedupe, MaxItems: f.MaxItems, MaxItemAttempts: f.MaxItemAttempts, Mode: f.Mode,
 		DedupeTTL: time.Duration(f.DedupeTTLDays) * 24 * time.Hour}
 	if f.Timeout != "" {
 		d, err := time.ParseDuration(f.Timeout)
@@ -255,6 +256,9 @@ func checkFile(c *store.Check) *fileCheck {
 		return nil
 	}
 	f := &fileCheck{Command: c.Command}
+	if c.Mode == store.CheckPerItem {
+		f.Mode = c.Mode
+	}
 	if c.Timeout != store.DefaultCheckTimeout {
 		f.Timeout = FormatDuration(c.Timeout)
 	}

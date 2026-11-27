@@ -2669,6 +2669,7 @@ func unmarshalCheckResponseBodyToJobsCheck(v *CheckResponseBody) *jobs.Check {
 		DedupeTTLDays:   v.DedupeTTLDays,
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
+		Mode:            v.Mode,
 	}
 
 	return res
@@ -2806,6 +2807,7 @@ func marshalJobsCheckToCheckRequestBody(v *jobs.Check) *CheckRequestBody {
 		DedupeTTLDays:   v.DedupeTTLDays,
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
+		Mode:            v.Mode,
 	}
 
 	return res
@@ -2868,6 +2870,7 @@ func marshalCheckRequestBodyToJobsCheck(v *CheckRequestBody) *jobs.Check {
 		DedupeTTLDays:   v.DedupeTTLDays,
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
+		Mode:            v.Mode,
 	}
 
 	return res

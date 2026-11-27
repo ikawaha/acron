@@ -1310,6 +1310,11 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("mode")},
+		JSONType:    "string",
+		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -1593,6 +1598,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("max_item_attempts")},
 		JSONType:    "integer",
 		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("mode")},
+		JSONType:    "string",
+		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
@@ -2117,7 +2127,12 @@ var dryRunJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("stdin")},
 		JSONType:    "string",
-		Description: "What the process would get on stdin: the prompt with the items after it, or the items of a command job",
+		Description: "What the process would get on stdin: the prompt with the items after it, or the items of a command job; with a check of mode per_item, what the process of the first item would get",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("processes")},
+		JSONType:    "integer",
+		Description: "How many processes the run would start: 1, or one for each item with a check of mode per_item",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("env")},
@@ -2533,6 +2548,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("max_item_attempts")},
 		JSONType:    "integer",
 		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("mode")},
+		JSONType:    "string",
+		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("notify_command")},
@@ -3895,6 +3915,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("check"), tools.FixedField("mode")},
+		JSONType:    "string",
+		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -4695,6 +4720,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("mode")},
+		JSONType:    "string",
+		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -5458,6 +5488,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("max_item_attempts")},
 		JSONType:    "integer",
 		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("mode")},
+		JSONType:    "string",
+		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
@@ -6310,6 +6345,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("mode")},
+		JSONType:    "string",
+		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -7068,6 +7108,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("max_item_attempts")},
 		JSONType:    "integer",
 		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("mode")},
+		JSONType:    "string",
+		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
@@ -8060,6 +8105,11 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("mode")},
+		JSONType:    "string",
+		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("no_check")},
 		JSONType:    "boolean",
 		Description: "true to run the job without a check, clearing check",
@@ -8323,6 +8373,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("max_item_attempts")},
 		JSONType:    "integer",
 		Description: "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("mode")},
+		JSONType:    "string",
+		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
@@ -11475,6 +11530,7 @@ func MarshalDryRunJobResult(v *DryRunJobResult) ([]byte, error) {
 		WouldRun:       &in.WouldRun,
 		WaitReason:     in.WaitReason,
 		Stdin:          in.Stdin,
+		Processes:      in.Processes,
 		Workdir:        &in.Workdir,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		Error:          in.Error,
@@ -11521,6 +11577,7 @@ func UnmarshalDryRunJobResult(data []byte) (*DryRunJobResult, error) {
 		WouldRun:       *in.WouldRun,
 		WaitReason:     in.WaitReason,
 		Stdin:          in.Stdin,
+		Processes:      in.Processes,
 		Workdir:        *in.Workdir,
 		TimeoutMinutes: *in.TimeoutMinutes,
 		Error:          in.Error,
@@ -15352,6 +15409,13 @@ func validateListJobsResultCheckTransportJSONValue(path string, value any, descr
 			); err != nil {
 				return err
 			}
+		case "mode":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
+			); err != nil {
+				return err
+			}
 		case "timeout":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -15366,6 +15430,7 @@ func validateListJobsResultCheckTransportJSONValue(path string, value any, descr
 				"dedupe_ttl_days",
 				"max_item_attempts",
 				"max_items",
+				"mode",
 				"timeout",
 			})
 		}
@@ -16952,10 +17017,17 @@ func validateDryRunJobResultJSONValue(path string, value any, description string
 			); err != nil {
 				return err
 			}
+		case "processes":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How many processes the run would start: 1, or one for each item with a check of mode per_item",
+			); err != nil {
+				return err
+			}
 		case "stdin":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "What the process would get on stdin: the prompt with the items after it, or the items of a command job",
+				typed[key], "What the process would get on stdin: the prompt with the items after it, or the items of a command job; with a check of mode per_item, what the process of the first item would get",
 			); err != nil {
 				return err
 			}
@@ -16993,6 +17065,7 @@ func validateDryRunJobResultJSONValue(path string, value any, description string
 				"check",
 				"env",
 				"error",
+				"processes",
 				"stdin",
 				"timeout_minutes",
 				"wait_reason",
@@ -18535,6 +18608,7 @@ func decodeCheckTransportToCheck(v *toolhttp.CheckTransport) *Check {
 		DedupeTTLDays:   v.DedupeTTLDays,
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
+		Mode:            v.Mode,
 	}
 
 	return res
@@ -18588,6 +18662,7 @@ func encodeCheckToCheckTransport(v *Check) *toolhttp.CheckTransport {
 		DedupeTTLDays:   v.DedupeTTLDays,
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
+		Mode:            v.Mode,
 	}
 
 	return res

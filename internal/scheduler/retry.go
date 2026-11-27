@@ -35,6 +35,9 @@ func (s *Scheduler) retry(ctx context.Context, j *store.Job, run *store.Run) boo
 	now := time.Unix(s.now().Unix(), 0)
 	again := &store.Run{JobID: j.ID, Trigger: store.TriggerRetry, Status: store.StatusQueued, StartedAt: now,
 		QueuedAt: &at, Attempt: run.Attempt + 1, RetryOf: first, NotBefore: &at, Input: run.Input}
+	if len(run.FailedItems) > 0 && run.Input != nil {
+		again.Input = run.Input.WithItems(run.FailedItems) // the items done are done
+	}
 	// Marked before it is recorded, like reserve, so that a check meanwhile
 	// does not queue the job too.
 	s.mu.Lock()

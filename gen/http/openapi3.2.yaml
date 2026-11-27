@@ -641,6 +641,7 @@ paths:
                                         dedupe_ttl_days: 5862467634967503001
                                         max_item_attempts: 2679073553664097714
                                         max_items: 641740773650428981
+                                        mode: batch
                                         timeout: Ea vero.
                                       command: Voluptates exercitationem enim quia voluptatem omnis.
                                       consecutive_failures: 5775816273116909052
@@ -835,6 +836,7 @@ paths:
                                         dedupe_ttl_days: 5862467634967503001
                                         max_item_attempts: 2679073553664097714
                                         max_items: 641740773650428981
+                                        mode: batch
                                         timeout: Ea vero.
                                       command: Voluptates exercitationem enim quia voluptatem omnis.
                                       consecutive_failures: 5775816273116909052
@@ -1049,6 +1051,7 @@ paths:
                                 dedupe_ttl_days: 5862467634967503001
                                 max_item_attempts: 2679073553664097714
                                 max_items: 641740773650428981
+                                mode: batch
                                 timeout: Ea vero.
                             command: Culpa sequi et qui.
                             description: Nostrum delectus illo enim dignissimos doloremque.
@@ -1126,6 +1129,7 @@ paths:
                                     dedupe_ttl_days: 5862467634967503001
                                     max_item_attempts: 2679073553664097714
                                     max_items: 641740773650428981
+                                    mode: batch
                                     timeout: Ea vero.
                                 command: Labore earum ea ut repellat corrupti.
                                 consecutive_failures: 8083171987565650618
@@ -1441,6 +1445,7 @@ paths:
                                         dedupe_ttl_days: 5862467634967503001
                                         max_item_attempts: 2679073553664097714
                                         max_items: 641740773650428981
+                                        mode: batch
                                         timeout: Ea vero.
                                     command: Voluptates exercitationem enim quia voluptatem omnis.
                                     consecutive_failures: 5775816273116909052
@@ -1760,6 +1765,7 @@ paths:
                                 dedupe_ttl_days: 5862467634967503001
                                 max_item_attempts: 2679073553664097714
                                 max_items: 641740773650428981
+                                mode: batch
                                 timeout: Ea vero.
                             command: Magnam perferendis non.
                             default_tools: false
@@ -1839,6 +1845,7 @@ paths:
                                     dedupe_ttl_days: 5862467634967503001
                                     max_item_attempts: 2679073553664097714
                                     max_items: 641740773650428981
+                                    mode: batch
                                     timeout: Ea vero.
                                 command: Eveniet assumenda nihil veniam molestias.
                                 consecutive_failures: 8216542574094661151
@@ -2134,6 +2141,7 @@ paths:
                                     - Magnam hic sed voluptas labore.
                                     - Sint asperiores asperiores velit.
                                 error: Non consequuntur pariatur at labore et.
+                                processes: 1319833511157366460
                                 stdin: Cumque et blanditiis odit.
                                 timeout_minutes: 1808438467516727543
                                 wait_reason: Quibusdam sint sit.
@@ -2433,6 +2441,7 @@ paths:
                                     dedupe_ttl_days: 5862467634967503001
                                     max_item_attempts: 2679073553664097714
                                     max_items: 641740773650428981
+                                    mode: batch
                                     timeout: Ea vero.
                                 command: Commodi placeat et temporibus.
                                 consecutive_failures: 2203463063663419814
@@ -2647,6 +2656,7 @@ paths:
                                     dedupe_ttl_days: 5862467634967503001
                                     max_item_attempts: 2679073553664097714
                                     max_items: 641740773650428981
+                                    mode: batch
                                     timeout: Ea vero.
                                 command: In perferendis est voluptatem eveniet exercitationem.
                                 consecutive_failures: 7959478451028482975
@@ -3079,6 +3089,7 @@ paths:
                                             dedupe_ttl_days: 5862467634967503001
                                             max_item_attempts: 2679073553664097714
                                             max_items: 641740773650428981
+                                            mode: batch
                                             timeout: Ea vero.
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
                                         consecutive_failures: 5775816273116909052
@@ -3278,6 +3289,7 @@ paths:
                                             dedupe_ttl_days: 5862467634967503001
                                             max_item_attempts: 2679073553664097714
                                             max_items: 641740773650428981
+                                            mode: batch
                                             timeout: Ea vero.
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
                                         consecutive_failures: 5775816273116909052
@@ -3477,6 +3489,7 @@ paths:
                                             dedupe_ttl_days: 5862467634967503001
                                             max_item_attempts: 2679073553664097714
                                             max_items: 641740773650428981
+                                            mode: batch
                                             timeout: Ea vero.
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
                                         consecutive_failures: 5775816273116909052
@@ -3676,6 +3689,7 @@ paths:
                                             dedupe_ttl_days: 5862467634967503001
                                             max_item_attempts: 2679073553664097714
                                             max_items: 641740773650428981
+                                            mode: batch
                                             timeout: Ea vero.
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
                                         consecutive_failures: 5775816273116909052
@@ -3929,6 +3943,7 @@ paths:
                                             dedupe_ttl_days: 5862467634967503001
                                             max_item_attempts: 2679073553664097714
                                             max_items: 641740773650428981
+                                            mode: batch
                                             timeout: Ea vero.
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
                                         consecutive_failures: 5775816273116909052
@@ -4128,6 +4143,7 @@ paths:
                                             dedupe_ttl_days: 5862467634967503001
                                             max_item_attempts: 2679073553664097714
                                             max_items: 641740773650428981
+                                            mode: batch
                                             timeout: Ea vero.
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
                                         consecutive_failures: 5775816273116909052
@@ -4327,6 +4343,7 @@ paths:
                                             dedupe_ttl_days: 5862467634967503001
                                             max_item_attempts: 2679073553664097714
                                             max_items: 641740773650428981
+                                            mode: batch
                                             timeout: Ea vero.
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
                                         consecutive_failures: 5775816273116909052
@@ -4666,6 +4683,7 @@ components:
                         dedupe_ttl_days: 5862467634967503001
                         max_item_attempts: 2679073553664097714
                         max_items: 641740773650428981
+                        mode: batch
                         timeout: Ea vero.
                     command: Voluptates exercitationem enim quia voluptatem omnis.
                     consecutive_failures: 5775816273116909052
@@ -4878,6 +4896,7 @@ components:
                                 dedupe_ttl_days: 5862467634967503001
                                 max_item_attempts: 2679073553664097714
                                 max_items: 641740773650428981
+                                mode: batch
                                 timeout: Ea vero.
                             command: Voluptates exercitationem enim quia voluptatem omnis.
                             consecutive_failures: 5775816273116909052
@@ -5077,6 +5096,7 @@ components:
                                 dedupe_ttl_days: 5862467634967503001
                                 max_item_attempts: 2679073553664097714
                                 max_items: 641740773650428981
+                                mode: batch
                                 timeout: Ea vero.
                             command: Voluptates exercitationem enim quia voluptatem omnis.
                             consecutive_failures: 5775816273116909052
@@ -5276,6 +5296,7 @@ components:
                                 dedupe_ttl_days: 5862467634967503001
                                 max_item_attempts: 2679073553664097714
                                 max_items: 641740773650428981
+                                mode: batch
                                 timeout: Ea vero.
                             command: Voluptates exercitationem enim quia voluptatem omnis.
                             consecutive_failures: 5775816273116909052
@@ -5475,6 +5496,7 @@ components:
                                 dedupe_ttl_days: 5862467634967503001
                                 max_item_attempts: 2679073553664097714
                                 max_items: 641740773650428981
+                                mode: batch
                                 timeout: Ea vero.
                             command: Voluptates exercitationem enim quia voluptatem omnis.
                             consecutive_failures: 5775816273116909052
@@ -5676,6 +5698,7 @@ components:
                             dedupe_ttl_days: 5862467634967503001
                             max_item_attempts: 2679073553664097714
                             max_items: 641740773650428981
+                            mode: batch
                             timeout: Ea vero.
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
@@ -5875,6 +5898,7 @@ components:
                             dedupe_ttl_days: 5862467634967503001
                             max_item_attempts: 2679073553664097714
                             max_items: 641740773650428981
+                            mode: batch
                             timeout: Ea vero.
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
@@ -6074,6 +6098,7 @@ components:
                             dedupe_ttl_days: 5862467634967503001
                             max_item_attempts: 2679073553664097714
                             max_items: 641740773650428981
+                            mode: batch
                             timeout: Ea vero.
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
@@ -6273,6 +6298,7 @@ components:
                             dedupe_ttl_days: 5862467634967503001
                             max_item_attempts: 2679073553664097714
                             max_items: 641740773650428981
+                            mode: batch
                             timeout: Ea vero.
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
@@ -6484,6 +6510,13 @@ components:
                     description: Items a run takes, from 1 to 100, 10 by default; the others wait for the next run
                     example: 641740773650428981
                     format: int64
+                mode:
+                    type: string
+                    description: 'batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only'
+                    example: batch
+                    enum:
+                        - batch
+                        - per_item
                 timeout:
                     type: string
                     description: How long the command may take, such as 30s; from 1s to 1h, 1m by default
@@ -6494,6 +6527,7 @@ components:
                 dedupe_ttl_days: 5862467634967503001
                 max_item_attempts: 2679073553664097714
                 max_items: 641740773650428981
+                mode: batch
                 timeout: Ea vero.
             required:
                 - command
@@ -6668,9 +6702,14 @@ components:
                     type: string
                     description: Why the command line is not known, such as claude not found
                     example: Non consequuntur pariatur at labore et.
+                processes:
+                    type: integer
+                    description: 'How many processes the run would start: 1, or one for each item with a check of mode per_item'
+                    example: 1319833511157366460
+                    format: int64
                 stdin:
                     type: string
-                    description: 'What the process would get on stdin: the prompt with the items after it, or the items of a command job'
+                    description: 'What the process would get on stdin: the prompt with the items after it, or the items of a command job; with a check of mode per_item, what the process of the first item would get'
                     example: Cumque et blanditiis odit.
                 timeout_minutes:
                     type: integer
@@ -6713,6 +6752,7 @@ components:
                     - Magnam hic sed voluptas labore.
                     - Sint asperiores asperiores velit.
                 error: Non consequuntur pariatur at labore et.
+                processes: 1319833511157366460
                 stdin: Cumque et blanditiis odit.
                 timeout_minutes: 1808438467516727543
                 wait_reason: Quibusdam sint sit.
@@ -7531,6 +7571,7 @@ components:
                     dedupe_ttl_days: 5862467634967503001
                     max_item_attempts: 2679073553664097714
                     max_items: 641740773650428981
+                    mode: batch
                     timeout: Ea vero.
                 command: Voluptates exercitationem enim quia voluptatem omnis.
                 consecutive_failures: 5775816273116909052
@@ -7838,6 +7879,7 @@ components:
                         dedupe_ttl_days: 5862467634967503001
                         max_item_attempts: 2679073553664097714
                         max_items: 641740773650428981
+                        mode: batch
                         timeout: Ea vero.
                     command: Voluptates exercitationem enim quia voluptatem omnis.
                     consecutive_failures: 5775816273116909052
@@ -8145,6 +8187,7 @@ components:
                             dedupe_ttl_days: 5862467634967503001
                             max_item_attempts: 2679073553664097714
                             max_items: 641740773650428981
+                            mode: batch
                             timeout: Ea vero.
                           command: Voluptates exercitationem enim quia voluptatem omnis.
                           consecutive_failures: 5775816273116909052
@@ -8339,6 +8382,7 @@ components:
                             dedupe_ttl_days: 5862467634967503001
                             max_item_attempts: 2679073553664097714
                             max_items: 641740773650428981
+                            mode: batch
                             timeout: Ea vero.
                           command: Voluptates exercitationem enim quia voluptatem omnis.
                           consecutive_failures: 5775816273116909052
@@ -8569,6 +8613,7 @@ components:
                         dedupe_ttl_days: 5862467634967503001
                         max_item_attempts: 2679073553664097714
                         max_items: 641740773650428981
+                        mode: batch
                         timeout: Ea vero.
                       command: Voluptates exercitationem enim quia voluptatem omnis.
                       consecutive_failures: 5775816273116909052
@@ -8763,6 +8808,7 @@ components:
                         dedupe_ttl_days: 5862467634967503001
                         max_item_attempts: 2679073553664097714
                         max_items: 641740773650428981
+                        mode: batch
                         timeout: Ea vero.
                       command: Voluptates exercitationem enim quia voluptatem omnis.
                       consecutive_failures: 5775816273116909052
@@ -9204,6 +9250,7 @@ components:
                     dedupe_ttl_days: 5862467634967503001
                     max_item_attempts: 2679073553664097714
                     max_items: 641740773650428981
+                    mode: batch
                     timeout: Ea vero.
                 command: Culpa sequi et qui.
                 description: Nostrum delectus illo enim dignissimos doloremque.
@@ -10364,6 +10411,7 @@ components:
                     dedupe_ttl_days: 5862467634967503001
                     max_item_attempts: 2679073553664097714
                     max_items: 641740773650428981
+                    mode: batch
                     timeout: Ea vero.
                 command: Magnam perferendis non.
                 default_tools: false

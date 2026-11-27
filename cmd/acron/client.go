@@ -359,7 +359,11 @@ func cmdShow(cfg *config.Config, args []string) error {
 		if !*j.Check.Dedupe {
 			dedupe = "takes the items every time"
 		}
-		fmt.Fprintf(w, "check\t%s\n\tup to %d items a run, %s; see `acron items %s`\n", j.Check.Command, *j.Check.MaxItems, dedupe, j.Name)
+		each := ""
+		if j.Check.Mode != nil && *j.Check.Mode == "per_item" {
+			each = ", the job once for each"
+		}
+		fmt.Fprintf(w, "check\t%s\n\tup to %d items a run%s, %s; see `acron items %s`\n", j.Check.Command, *j.Check.MaxItems, each, dedupe, j.Name)
 	}
 	if j.Retry != nil {
 		fmt.Fprintf(w, "retry\tup to %d runs, waiting %s and doubling, on %s\n", *j.Retry.MaxAttempts, *j.Retry.Backoff, strings.Join(j.Retry.On, ", "))
@@ -537,6 +541,9 @@ func dryRun(ctx context.Context, c *genjobs.Client, name string) error {
 		return nil
 	}
 	fmt.Printf("run:     in %s, timeout %dm\n", d.Workdir, d.TimeoutMinutes)
+	if d.Processes != nil && *d.Processes > 1 {
+		fmt.Printf("         a process for each of %d items; below, what the first gets\n", *d.Processes)
+	}
 	if d.Error != nil {
 		fmt.Printf("         %s\n", *d.Error)
 	}

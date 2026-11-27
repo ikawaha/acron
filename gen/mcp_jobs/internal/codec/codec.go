@@ -239,6 +239,12 @@ type CreatePayloadCheckTransport struct {
 	// Failed runs after which an item is dead, left out until reset_items, from 1
 	// to 10, 3 by default
 	MaxItemAttempts *CreatePayloadIntTransport `json:"max_item_attempts,omitempty"`
+	// batch (the default): the job runs once with all the items; per_item: the job
+	// runs once for each item, one after another in the same run, each with the
+	// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+	// with the others, is failed, and a run again or a rerun takes the failed ones
+	// only
+	Mode *string `json:"mode,omitempty"`
 }
 
 // ValidateCreatePayloadCheckTransport checks decoded JSON before it becomes a service value.
@@ -248,6 +254,11 @@ func ValidateCreatePayloadCheckTransport(value *CreatePayloadCheckTransport) (er
 	}
 	if value.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if value.Mode != nil {
+		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
+		}
 	}
 	return err
 }
@@ -583,6 +594,12 @@ type CreateResultCheckTransport struct {
 	// Failed runs after which an item is dead, left out until reset_items, from 1
 	// to 10, 3 by default
 	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+	// batch (the default): the job runs once with all the items; per_item: the job
+	// runs once for each item, one after another in the same run, each with the
+	// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+	// with the others, is failed, and a run again or a rerun takes the failed ones
+	// only
+	Mode *string `json:"mode,omitempty"`
 }
 
 // ValidateCreateResultCheckTransport checks decoded JSON before it becomes a service value.
@@ -592,6 +609,11 @@ func ValidateCreateResultCheckTransport(value *CreateResultCheckTransport) (err 
 	}
 	if value.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if value.Mode != nil {
+		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
+		}
 	}
 	return err
 }
@@ -1246,8 +1268,12 @@ type DryRunResultTransport struct {
 	// The command line of the process of the run
 	Args []string `json:"args,omitempty"`
 	// What the process would get on stdin: the prompt with the items after it, or
-	// the items of a command job
+	// the items of a command job; with a check of mode per_item, what the process
+	// of the first item would get
 	Stdin *string `json:"stdin,omitempty"`
+	// How many processes the run would start: 1, or one for each item with a check
+	// of mode per_item
+	Processes *int `json:"processes,omitempty"`
 	// The variables acron would add to the environment of the process; the values
 	// that depend on the run are placeholders
 	Env []string `json:"env,omitempty"`
@@ -1472,6 +1498,12 @@ type GetResultCheckTransport struct {
 	// Failed runs after which an item is dead, left out until reset_items, from 1
 	// to 10, 3 by default
 	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+	// batch (the default): the job runs once with all the items; per_item: the job
+	// runs once for each item, one after another in the same run, each with the
+	// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+	// with the others, is failed, and a run again or a rerun takes the failed ones
+	// only
+	Mode *string `json:"mode,omitempty"`
 }
 
 // ValidateGetResultCheckTransport checks decoded JSON before it becomes a service value.
@@ -1481,6 +1513,11 @@ func ValidateGetResultCheckTransport(value *GetResultCheckTransport) (err error)
 	}
 	if value.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if value.Mode != nil {
+		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
+		}
 	}
 	return err
 }
@@ -2523,6 +2560,12 @@ type ListResultCheckTransport struct {
 	// Failed runs after which an item is dead, left out until reset_items, from 1
 	// to 10, 3 by default
 	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+	// batch (the default): the job runs once with all the items; per_item: the job
+	// runs once for each item, one after another in the same run, each with the
+	// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+	// with the others, is failed, and a run again or a rerun takes the failed ones
+	// only
+	Mode *string `json:"mode,omitempty"`
 }
 
 // ValidateListResultCheckTransport checks decoded JSON before it becomes a service value.
@@ -2532,6 +2575,11 @@ func ValidateListResultCheckTransport(value *ListResultCheckTransport) (err erro
 	}
 	if value.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if value.Mode != nil {
+		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
+		}
 	}
 	return err
 }
@@ -3621,6 +3669,12 @@ type PauseJobsResultCheckTransport struct {
 	// Failed runs after which an item is dead, left out until reset_items, from 1
 	// to 10, 3 by default
 	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+	// batch (the default): the job runs once with all the items; per_item: the job
+	// runs once for each item, one after another in the same run, each with the
+	// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+	// with the others, is failed, and a run again or a rerun takes the failed ones
+	// only
+	Mode *string `json:"mode,omitempty"`
 }
 
 // ValidatePauseJobsResultCheckTransport checks decoded JSON before it becomes a service value.
@@ -3630,6 +3684,11 @@ func ValidatePauseJobsResultCheckTransport(value *PauseJobsResultCheckTransport)
 	}
 	if value.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if value.Mode != nil {
+		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
+		}
 	}
 	return err
 }
@@ -4213,6 +4272,12 @@ type PauseResultCheckTransport struct {
 	// Failed runs after which an item is dead, left out until reset_items, from 1
 	// to 10, 3 by default
 	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+	// batch (the default): the job runs once with all the items; per_item: the job
+	// runs once for each item, one after another in the same run, each with the
+	// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+	// with the others, is failed, and a run again or a rerun takes the failed ones
+	// only
+	Mode *string `json:"mode,omitempty"`
 }
 
 // ValidatePauseResultCheckTransport checks decoded JSON before it becomes a service value.
@@ -4222,6 +4287,11 @@ func ValidatePauseResultCheckTransport(value *PauseResultCheckTransport) (err er
 	}
 	if value.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if value.Mode != nil {
+		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
+		}
 	}
 	return err
 }
@@ -5044,6 +5114,12 @@ type ResumeJobsResultCheckTransport struct {
 	// Failed runs after which an item is dead, left out until reset_items, from 1
 	// to 10, 3 by default
 	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+	// batch (the default): the job runs once with all the items; per_item: the job
+	// runs once for each item, one after another in the same run, each with the
+	// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+	// with the others, is failed, and a run again or a rerun takes the failed ones
+	// only
+	Mode *string `json:"mode,omitempty"`
 }
 
 // ValidateResumeJobsResultCheckTransport checks decoded JSON before it becomes a service value.
@@ -5053,6 +5129,11 @@ func ValidateResumeJobsResultCheckTransport(value *ResumeJobsResultCheckTranspor
 	}
 	if value.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if value.Mode != nil {
+		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
+		}
 	}
 	return err
 }
@@ -5633,6 +5714,12 @@ type ResumeResultCheckTransport struct {
 	// Failed runs after which an item is dead, left out until reset_items, from 1
 	// to 10, 3 by default
 	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+	// batch (the default): the job runs once with all the items; per_item: the job
+	// runs once for each item, one after another in the same run, each with the
+	// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+	// with the others, is failed, and a run again or a rerun takes the failed ones
+	// only
+	Mode *string `json:"mode,omitempty"`
 }
 
 // ValidateResumeResultCheckTransport checks decoded JSON before it becomes a service value.
@@ -5642,6 +5729,11 @@ func ValidateResumeResultCheckTransport(value *ResumeResultCheckTransport) (err 
 	}
 	if value.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if value.Mode != nil {
+		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
+		}
 	}
 	return err
 }
@@ -6492,6 +6584,12 @@ type UpdatePayloadCheckTransport struct {
 	// Failed runs after which an item is dead, left out until reset_items, from 1
 	// to 10, 3 by default
 	MaxItemAttempts *UpdatePayloadIntTransport `json:"max_item_attempts,omitempty"`
+	// batch (the default): the job runs once with all the items; per_item: the job
+	// runs once for each item, one after another in the same run, each with the
+	// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+	// with the others, is failed, and a run again or a rerun takes the failed ones
+	// only
+	Mode *string `json:"mode,omitempty"`
 }
 
 // ValidateUpdatePayloadCheckTransport checks decoded JSON before it becomes a service value.
@@ -6501,6 +6599,11 @@ func ValidateUpdatePayloadCheckTransport(value *UpdatePayloadCheckTransport) (er
 	}
 	if value.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if value.Mode != nil {
+		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
+		}
 	}
 	return err
 }
@@ -6832,6 +6935,12 @@ type UpdateResultCheckTransport struct {
 	// Failed runs after which an item is dead, left out until reset_items, from 1
 	// to 10, 3 by default
 	MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+	// batch (the default): the job runs once with all the items; per_item: the job
+	// runs once for each item, one after another in the same run, each with the
+	// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+	// with the others, is failed, and a run again or a rerun takes the failed ones
+	// only
+	Mode *string `json:"mode,omitempty"`
 }
 
 // ValidateUpdateResultCheckTransport checks decoded JSON before it becomes a service value.
@@ -6841,6 +6950,11 @@ func ValidateUpdateResultCheckTransport(value *UpdateResultCheckTransport) (err 
 	}
 	if value.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if value.Mode != nil {
+		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
+		}
 	}
 	return err
 }
@@ -7774,6 +7888,7 @@ func EncodeDryRunResult(in *jobs.DryRun) ([]byte, error) {
 			WouldRun:       &in.WouldRun,
 			WaitReason:     in.WaitReason,
 			Stdin:          in.Stdin,
+			Processes:      in.Processes,
 			Workdir:        &in.Workdir,
 			TimeoutMinutes: &in.TimeoutMinutes,
 			Error:          in.Error,
@@ -9151,6 +9266,7 @@ func decodeCreatePayloadCheckTransportToCheck(v *CreatePayloadCheckTransport) *j
 		Command: *v.Command,
 		Timeout: v.Timeout,
 		Dedupe:  v.Dedupe,
+		Mode:    v.Mode,
 	}
 	if v.DedupeTTLDays != nil {
 		dedupeTTLDays := int(*v.DedupeTTLDays)
@@ -9222,6 +9338,7 @@ func decodeUpdatePayloadCheckTransportToCheck(v *UpdatePayloadCheckTransport) *j
 		Command: *v.Command,
 		Timeout: v.Timeout,
 		Dedupe:  v.Dedupe,
+		Mode:    v.Mode,
 	}
 	if v.DedupeTTLDays != nil {
 		dedupeTTLDays := int(*v.DedupeTTLDays)
@@ -9320,6 +9437,7 @@ func encodeCheckToCreateResultCheckTransport(v *jobs.Check) *CreateResultCheckTr
 		DedupeTTLDays:   v.DedupeTTLDays,
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
+		Mode:            v.Mode,
 	}
 
 	return res
@@ -9333,6 +9451,7 @@ func encodeCheckToGetResultCheckTransport(v *jobs.Check) *GetResultCheckTranspor
 		DedupeTTLDays:   v.DedupeTTLDays,
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
+		Mode:            v.Mode,
 	}
 
 	return res
@@ -9346,6 +9465,7 @@ func encodeCheckToListResultCheckTransport(v *jobs.Check) *ListResultCheckTransp
 		DedupeTTLDays:   v.DedupeTTLDays,
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
+		Mode:            v.Mode,
 	}
 
 	return res
@@ -9359,6 +9479,7 @@ func encodeCheckToPauseJobsResultCheckTransport(v *jobs.Check) *PauseJobsResultC
 		DedupeTTLDays:   v.DedupeTTLDays,
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
+		Mode:            v.Mode,
 	}
 
 	return res
@@ -9372,6 +9493,7 @@ func encodeCheckToPauseResultCheckTransport(v *jobs.Check) *PauseResultCheckTran
 		DedupeTTLDays:   v.DedupeTTLDays,
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
+		Mode:            v.Mode,
 	}
 
 	return res
@@ -9385,6 +9507,7 @@ func encodeCheckToResumeJobsResultCheckTransport(v *jobs.Check) *ResumeJobsResul
 		DedupeTTLDays:   v.DedupeTTLDays,
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
+		Mode:            v.Mode,
 	}
 
 	return res
@@ -9398,6 +9521,7 @@ func encodeCheckToResumeResultCheckTransport(v *jobs.Check) *ResumeResultCheckTr
 		DedupeTTLDays:   v.DedupeTTLDays,
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
+		Mode:            v.Mode,
 	}
 
 	return res
@@ -9411,6 +9535,7 @@ func encodeCheckToUpdateResultCheckTransport(v *jobs.Check) *UpdateResultCheckTr
 		DedupeTTLDays:   v.DedupeTTLDays,
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
+		Mode:            v.Mode,
 	}
 
 	return res

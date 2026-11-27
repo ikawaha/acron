@@ -17,7 +17,17 @@ type Check struct {
 	DedupeTTL       time.Duration `json:"dedupe_ttl"`        // how long an item is kept as done
 	MaxItems        int           `json:"max_items"`         // items a run takes; the others wait for the next
 	MaxItemAttempts int           `json:"max_item_attempts"` // failures after which an item is dead
+	Mode            string        `json:"mode,omitempty"`    // CheckBatch (the default) or CheckPerItem
 }
+
+// Modes of a check: how the job gets the items.
+const (
+	CheckBatch   = "batch"    // one process with all the items
+	CheckPerItem = "per_item" // a process for each item, one after another, in the same run
+)
+
+// PerItem reports whether the job runs a process for each item.
+func (c *Check) PerItem() bool { return c != nil && c.Mode == CheckPerItem }
 
 // Defaults and limits of Check.
 const (

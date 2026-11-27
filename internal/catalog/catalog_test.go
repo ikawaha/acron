@@ -821,3 +821,24 @@ func TestCheckFile(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckMode(t *testing.T) {
+	base := "kind: command\nschedule: every 30m\nworkdir: " + t.TempDir() + "\ncommand: \"true\"\n"
+	j, err := decode("j", []byte(base+"check:\n  command: x\n  mode: per_item\n"))
+	if err != nil || Validate(j) != nil || !j.Check.PerItem() {
+		t.Fatalf("per_item: %+v, %v", j.Check, err)
+	}
+	if b, _ := encode(j, nil); !strings.Contains(string(b), "mode: per_item") {
+		t.Errorf("file:\n%s", b)
+	}
+	j, _ = decode("j", []byte(base+"check:\n  command: x\n"))
+	if Validate(j); j.Check.Mode != store.CheckBatch {
+		t.Errorf("default mode %q", j.Check.Mode)
+	}
+	if b, _ := encode(j, nil); strings.Contains(string(b), "mode:") {
+		t.Errorf("the default mode is written:\n%s", b)
+	}
+	if j, err := decode("j", []byte(base+"check:\n  command: x\n  mode: each\n")); err != nil || Validate(j) == nil {
+		t.Errorf("a bad mode: %v", err)
+	}
+}

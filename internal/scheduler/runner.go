@@ -26,33 +26,125 @@ type Runner struct {
 
 // Run executes the job and fills in the result fields of run. started, if not
 // nil, is called right before the process starts; if it fails, the process
-// is not started.
+// is not started. A run of a process for each item (Input.PerItem) runs them
+// one after another, each with the timeout of the job, and goes on after
+// one fails.
 func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started func() error) {
-	timeout := time.Duration(j.TimeoutSec) * time.Second
-	ctx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-
-	finish := func(status string, code *int, errMsg string) {
+	fail := func(msg string) {
 		now := time.Now()
-		run.Status = status
-		run.FinishedAt = &now
-		run.ExitCode = code
-		run.Error = errMsg
+		run.Status, run.FinishedAt, run.Error = store.StatusFailed, &now, msg
 	}
-
 	logPath := r.logPath(j, run)
 	if err := os.MkdirAll(filepath.Dir(logPath), 0o700); err != nil {
-		finish(store.StatusFailed, nil, "create log directory: "+err.Error())
+		fail("create log directory: " + err.Error())
 		return
 	}
 	// The check of the run, if any, wrote first: the run goes after it.
 	f, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
-		finish(store.StatusFailed, nil, "create log file: "+err.Error())
+		fail("create log file: " + err.Error())
 		return
 	}
 	defer f.Close()
 	run.LogPath = logPath
+
+	items := run.Input.ItemList()
+	if run.Input == nil || !run.Input.PerItem || len(items) == 0 {
+		r.process(ctx, j, run, run, f, items, "", started)
+		return
+	}
+	r.perItem(ctx, j, run, f, items, started)
+}
+
+// perItem runs a process for each item and sums up their results in run:
+// a success when all succeeded; otherwise failed, with the items that did
+// in FailedItems. A run that is stopped (canceled, paused, the daemon
+// stops) ends there, and the items not run yet are neither.
+func (r *Runner) perItem(ctx context.Context, j *store.Job, run *store.Run, f *os.File, items []store.Item, started func() error) {
+	var (
+		failures []string
+		kinds    = map[string]bool{}
+		denied   []string
+		last     store.Run
+		failed   *int // the exit code of the last item that failed
+	)
+	for i, it := range items {
+		fmt.Fprintf(f, "== item %d of %d: %s\n", i+1, len(items), it.Key)
+		sub := &store.Run{ID: run.ID, JobID: run.JobID, Attempt: run.Attempt, RetryOf: run.RetryOf, RerunOf: run.RerunOf, Input: run.Input}
+		r.process(ctx, j, run, sub, f, []store.Item{it}, it.Key, started)
+		started = nil // the run is running from the first
+		last = *sub
+		if sub.CostUSD != nil {
+			cost := *sub.CostUSD
+			if run.CostUSD != nil {
+				cost += *run.CostUSD
+			}
+			run.CostUSD = &cost
+		}
+		run.Turns += sub.Turns
+		denied = append(denied, sub.DeniedTools...)
+		if sub.Status == store.StatusStopped || sub.Status == store.StatusAborted {
+			run.Status, run.Error, run.ExitCode, run.FinishedAt = sub.Status, sub.Error, sub.ExitCode, sub.FinishedAt
+			run.DeniedTools = uniq(denied)
+			return
+		}
+		if sub.Status == store.StatusSuccess {
+			run.DoneItems = append(run.DoneItems, it.Key)
+			continue
+		}
+		run.FailedItems = append(run.FailedItems, it.Key)
+		failures = append(failures, it.Key+": "+firstLine(sub.Error))
+		failed = sub.ExitCode
+		kind := sub.ErrorKind
+		if sub.Status == store.StatusDenied {
+			kind = store.ErrorConfig
+		}
+		kinds[kind] = true
+	}
+	run.ExitCode, run.FinishedAt = last.ExitCode, last.FinishedAt
+	run.DeniedTools = uniq(denied)
+	if len(run.FailedItems) == 0 {
+		run.Status, run.Error = store.StatusSuccess, ""
+		return
+	}
+	run.Status, run.ExitCode = store.StatusFailed, failed
+	run.Error = fmt.Sprintf("%d of %d items failed: %s", len(run.FailedItems), len(items), strings.Join(failures, "; "))
+	// The failures say whether a run again may fix them: only when none may
+	// is the run one that may not.
+	switch {
+	case len(kinds) == 1 && kinds[store.ErrorConfig]:
+		run.ErrorKind = store.ErrorConfig
+	case len(kinds) == 1 && kinds[store.ErrorPermanent]:
+		run.ErrorKind = store.ErrorPermanent
+	case !kinds[""] && !kinds[store.ErrorTransient]:
+		run.ErrorKind = store.ErrorPermanent
+	}
+}
+
+func uniq(s []string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, v := range s {
+		if !seen[v] {
+			seen[v] = true
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// process runs one process of a run, with the items (all of them, or one
+// for a run of a process for each item, whose key is item), and fills in
+// out: its status, its error, and what the result of claude tells. run is
+// the run, for the environment.
+func (r *Runner) process(ctx context.Context, j *store.Job, run, out *store.Run, f *os.File, items []store.Item, item string, started func() error) {
+	timeout := time.Duration(j.TimeoutSec) * time.Second
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	finish := func(status string, code *int, errMsg string) {
+		now := time.Now()
+		out.Status, out.FinishedAt, out.ExitCode, out.Error = status, &now, code, errMsg
+	}
 
 	cmd, err := r.command(ctx, j)
 	if err != nil {
@@ -65,7 +157,7 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started 
 	// and its answer goes to the log once read.
 	var result *os.File
 	if j.Kind == store.KindPrompt {
-		if result, err = os.OpenFile(ResultPath(logPath), os.O_CREATE|os.O_RDWR|os.O_TRUNC, 0o600); err != nil {
+		if result, err = os.OpenFile(ResultPath(run.LogPath), os.O_CREATE|os.O_RDWR|os.O_TRUNC, 0o600); err != nil {
 			finish(store.StatusFailed, nil, "create result file: "+err.Error())
 			return
 		}
@@ -75,13 +167,16 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started 
 	cmd.Env = r.env(j, run)
 	// The items the check found: after the prompt, marked as data from
 	// outside, or on the stdin of a command; and in a file for both.
-	if items := run.Input.ItemList(); len(items) > 0 {
-		itemsPath := logPath + ".items"
+	if len(items) > 0 {
+		itemsPath := run.LogPath + ".items"
 		if err := os.WriteFile(itemsPath, []byte(itemLines(items)), 0o600); err != nil {
 			finish(store.StatusFailed, nil, "write the items: "+err.Error())
 			return
 		}
 		cmd.Env = append(cmd.Env, "ACRON_ITEMS_FILE="+itemsPath, "ACRON_ITEMS="+strconv.Itoa(len(items)))
+		if item != "" {
+			cmd.Env = append(cmd.Env, "ACRON_ITEM_KEY="+item)
+		}
 		cmd.Stdin = strings.NewReader(stdinOf(j, items))
 	}
 	if run.RerunOf != 0 {
@@ -122,14 +217,14 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started 
 		finish(status, codePtr, why.Error())
 	case result != nil:
 		// The result of claude -p says more than its exit code.
-		readResult(result, f, run, err)
-		finish(run.Status, codePtr, run.Error)
+		readResult(result, f, out, err)
+		finish(out.Status, codePtr, out.Error)
 	case err != nil:
 		finish(store.StatusFailed, codePtr, err.Error())
 	default:
 		finish(store.StatusSuccess, codePtr, "")
 	}
-	if result != nil && run.Status != store.StatusSuccess && run.Status != store.StatusDenied && run.Status != store.StatusFailed {
+	if result != nil && out.Status != store.StatusSuccess && out.Status != store.StatusDenied && out.Status != store.StatusFailed {
 		copyRaw(result, f) // stopped or timed out: whatever it wrote
 	}
 }

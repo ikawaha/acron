@@ -55,8 +55,12 @@ func toCheck(c *store.Check) *genjobs.Check {
 	}
 	timeout := catalog.FormatDuration(c.Timeout)
 	days := int(c.DedupeTTL / (24 * time.Hour))
+	mode := c.Mode
+	if mode == "" {
+		mode = store.CheckBatch
+	}
 	return &genjobs.Check{Command: c.Command, Timeout: &timeout, Dedupe: &c.Dedupe, DedupeTTLDays: &days,
-		MaxItems: &c.MaxItems, MaxItemAttempts: &c.MaxItemAttempts}
+		MaxItems: &c.MaxItems, MaxItemAttempts: &c.MaxItemAttempts, Mode: &mode}
 }
 
 // fromCheck reads a check from a client; the job checks it and fills in the
@@ -65,7 +69,7 @@ func fromCheck(p *genjobs.Check) (*store.Check, error) {
 	if p == nil {
 		return nil, nil
 	}
-	c := &store.Check{Command: p.Command, Dedupe: p.Dedupe == nil || *p.Dedupe}
+	c := &store.Check{Command: p.Command, Dedupe: p.Dedupe == nil || *p.Dedupe, Mode: deref(p.Mode)}
 	if p.Timeout != nil && *p.Timeout != "" {
 		d, err := time.ParseDuration(*p.Timeout)
 		if err != nil {
@@ -102,6 +106,7 @@ func (s *Service) DryRun(ctx context.Context, p *genjobs.DryRunPayload) (*genjob
 	}
 	if d.WouldRun {
 		res.Stdin = &d.Stdin
+		res.Processes = &d.Processes
 	}
 	if c := d.Check; c != nil {
 		res.Check = &genjobs.DryCheck{Command: c.Command, Log: optional(c.Log), Error: optional(c.Error), Items: []*genjobs.DryItem{}}

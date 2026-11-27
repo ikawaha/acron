@@ -1431,6 +1431,11 @@ func ValidateCheckTransport(body *CheckTransport) (err error) {
 	if body.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
 	}
+	if body.Mode != nil {
+		if !(*body.Mode == "batch" || *body.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *body.Mode, []any{"batch", "per_item"}))
+		}
+	}
 	return
 }
 
