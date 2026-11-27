@@ -59,6 +59,7 @@ const (
 	TriggerCatchUp  = "catchup"
 	TriggerManual   = "manual"
 	TriggerRetry    = "retry" // a run again of a failed run of the job (see Job.Retry)
+	TriggerRerun    = "rerun" // a run again of a past run by hand, with its input
 )
 
 // Run is one execution of a job.
@@ -86,6 +87,13 @@ type Run struct {
 	Attempt   int
 	RetryOf   int64
 	NotBefore *time.Time
+
+	// Input is what the run gives its process, saved when it starts; a run
+	// again or a rerun is queued with the input of the run it repeats. Nil
+	// for a run that has not started, or ran before inputs were saved.
+	Input *Input
+	// RerunOf is the run a rerun repeats; 0 for none.
+	RerunOf int64
 }
 
 // Kinds of failures of a run, for a retry to tell which are worth it.
@@ -130,7 +138,7 @@ func (s *Store) Close() error { return s.db.Close() }
 type scanner interface{ Scan(dest ...any) error }
 
 const runColumns = `id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path, queued_at,
-	cost_usd, num_turns, denied_tools, error_kind, attempt, retry_of, not_before`
+	cost_usd, num_turns, denied_tools, error_kind, attempt, retry_of, not_before, input, rerun_of`
 
 func scanRun(row scanner) (*Run, error) {
 	var (
@@ -143,9 +151,11 @@ func scanRun(row scanner) (*Run, error) {
 		denied   string
 		retryOf  sql.NullInt64
 		notBef   sql.NullInt64
+		input    sql.NullString
+		rerunOf  sql.NullInt64
 	)
 	err := row.Scan(&r.ID, &r.JobID, &r.Trigger, &r.Status, &started, &finished, &code, &r.Error, &r.LogPath, &queued,
-		&cost, &r.Turns, &denied, &r.ErrorKind, &r.Attempt, &retryOf, &notBef)
+		&cost, &r.Turns, &denied, &r.ErrorKind, &r.Attempt, &retryOf, &notBef, &input, &rerunOf)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -157,6 +167,12 @@ func scanRun(row scanner) (*Run, error) {
 	r.QueuedAt = fromNull(queued)
 	r.RetryOf = retryOf.Int64
 	r.NotBefore = fromNull(notBef)
+	r.RerunOf = rerunOf.Int64
+	if input.Valid {
+		if err := json.Unmarshal([]byte(input.String), &r.Input); err != nil {
+			return nil, fmt.Errorf("run %d: input: %w", r.ID, err)
+		}
+	}
 	if cost.Valid {
 		r.CostUSD = &cost.Float64
 	}
@@ -217,10 +233,14 @@ func (s *Store) insertRun(ctx context.Context, db execer, r *Run) error {
 	if r.Attempt < 1 {
 		r.Attempt = 1
 	}
+	input, err := inputJSON(r.Input)
+	if err != nil {
+		return err
+	}
 	res, err := db.ExecContext(ctx, `INSERT INTO runs (job_id, trigger, status, started_at, finished_at, exit_code,
-		error, log_path, queued_at, attempt, retry_of, not_before) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		error, log_path, queued_at, attempt, retry_of, not_before, input, rerun_of) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		r.JobID, r.Trigger, r.Status, r.StartedAt.Unix(), toNull(r.FinishedAt), code, r.Error, r.LogPath, toNull(r.QueuedAt),
-		r.Attempt, nullID(r.RetryOf), toNull(r.NotBefore))
+		r.Attempt, nullID(r.RetryOf), toNull(r.NotBefore), input, nullID(r.RerunOf))
 	if err != nil {
 		return err
 	}
@@ -353,10 +373,14 @@ func (s *Store) QueuedRuns(ctx context.Context) ([]*Run, error) {
 var ErrNotQueued = errors.New("the run is not queued")
 
 // StartQueuedRun takes a run out of the queue to start it: it becomes pending,
-// started at the given time.
+// started at the given time, with its input (r.Input).
 func (s *Store) StartQueuedRun(ctx context.Context, r *Run, at time.Time) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE runs SET status=?, started_at=? WHERE id=? AND status=?`,
-		StatusPending, at.Unix(), r.ID, StatusQueued)
+	input, err := inputJSON(r.Input)
+	if err != nil {
+		return err
+	}
+	res, err := s.db.ExecContext(ctx, `UPDATE runs SET status=?, started_at=?, input=? WHERE id=? AND status=?`,
+		StatusPending, at.Unix(), input, r.ID, StatusQueued)
 	if err != nil {
 		return err
 	}
@@ -431,6 +455,18 @@ func (s *Store) AbortRunning(ctx context.Context) (requeued int64, aborted []*Ru
 		return 0, nil, err
 	}
 	return requeued, aborted, tx.Commit()
+}
+
+// inputJSON is the input of a run as the database keeps it: NULL for none.
+func inputJSON(in *Input) (any, error) {
+	if in == nil {
+		return nil, nil
+	}
+	b, err := json.Marshal(in)
+	if err != nil {
+		return nil, err
+	}
+	return string(b), nil
 }
 
 func toNull(t *time.Time) any {

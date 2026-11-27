@@ -23,7 +23,7 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|cancel|log|list-groups|get-group|create-group|update-group|delete-group|list-events|preview-schedule|status)",
+		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|rerun|cancel|log|list-groups|get-group|create-group|update-group|delete-group|list-events|preview-schedule|status)",
 	}
 }
 
@@ -104,6 +104,11 @@ func ParseEndpoint(
 		jobsRunNameFlag  = new(cliStringFlag)
 		jobsRunForceFlag = jobsRunFlags.String("force", "false", "")
 
+		jobsRerunFlags     = flag.NewFlagSet("rerun", flag.ExitOnError)
+		jobsRerunNameFlag  = new(cliStringFlag)
+		jobsRerunRunFlag   = new(cliStringFlag)
+		jobsRerunForceFlag = jobsRerunFlags.String("force", "false", "")
+
 		jobsCancelFlags    = flag.NewFlagSet("cancel", flag.ExitOnError)
 		jobsCancelNameFlag = new(cliStringFlag)
 
@@ -152,6 +157,8 @@ func ParseEndpoint(
 	jobsPauseJobsFlags.Var(jobsPauseJobsBodyFlag, "body", "")
 	jobsResumeJobsFlags.Var(jobsResumeJobsBodyFlag, "body", "")
 	jobsRunFlags.Var(jobsRunNameFlag, "name", "Job name")
+	jobsRerunFlags.Var(jobsRerunNameFlag, "name", "Job name")
+	jobsRerunFlags.Var(jobsRerunRunFlag, "run", "ID of the past run, from get_job or get_log")
 	jobsCancelFlags.Var(jobsCancelNameFlag, "name", "Job name")
 	jobsLogFlags.Var(jobsLogNameFlag, "name", "Job name")
 	jobsLogFlags.Var(jobsLogRunFlag, "run", "")
@@ -175,6 +182,7 @@ func ParseEndpoint(
 	jobsPauseJobsFlags.Usage = jobsPauseJobsUsage
 	jobsResumeJobsFlags.Usage = jobsResumeJobsUsage
 	jobsRunFlags.Usage = jobsRunUsage
+	jobsRerunFlags.Usage = jobsRerunUsage
 	jobsCancelFlags.Usage = jobsCancelUsage
 	jobsLogFlags.Usage = jobsLogUsage
 	jobsListGroupsFlags.Usage = jobsListGroupsUsage
@@ -249,6 +257,9 @@ func ParseEndpoint(
 
 			case "run":
 				epf = jobsRunFlags
+
+			case "rerun":
+				epf = jobsRerunFlags
 
 			case "cancel":
 				epf = jobsCancelFlags
@@ -335,6 +346,9 @@ func ParseEndpoint(
 			case "run":
 				endpoint = c.Run()
 				data, err = jobsc.BuildRunPayload(jobsRunNameFlag.value, *jobsRunForceFlag)
+			case "rerun":
+				endpoint = c.Rerun()
+				data, err = jobsc.BuildRerunPayload(jobsRerunNameFlag.value, jobsRerunRunFlag.value, *jobsRerunForceFlag)
 			case "cancel":
 				endpoint = c.Cancel()
 				data, err = jobsc.BuildCancelPayload(jobsCancelNameFlag.value)
@@ -388,6 +402,7 @@ func jobsUsage() {
 	fmt.Fprintln(os.Stderr, `    pause-jobs: Pause the jobs that match all the conditions given (names, tag, group, state), or all jobs with all. A running run goes on, unless stop_running is given and its job is interruptible.`)
 	fmt.Fprintln(os.Stderr, `    resume-jobs: Resume the jobs that match all the conditions given (names, tag, group, state), or all jobs with all. A job with a once schedule whose time has passed is left paused.`)
 	fmt.Fprintln(os.Stderr, `    run: Run a job now, whether or not it is paused. The run waits for slots of the groups of the job, as a scheduled one; force starts it at once. It returns when the run is queued or started, not when it ends.`)
+	fmt.Fprintln(os.Stderr, `    rerun: Run a past run of a job again, with the input it had (its prompt or command, workdir, tools, model and timeout), whatever the job says now. The groups, retry and notifications of the job are those of now. The run waits for slots of the groups, as run does; force starts it at once.`)
 	fmt.Fprintln(os.Stderr, `    cancel: Stop the running run of a job, or take its run out of the queue.`)
 	fmt.Fprintln(os.Stderr, `    log: Get the output of a run of a job.`)
 	fmt.Fprintln(os.Stderr, `    list-groups: List the groups of jobs with the slots in use and the jobs that wait.`)
@@ -600,6 +615,28 @@ func jobsRunUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs run --name \"daily-report\" --force true")
+}
+
+func jobsRerunUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs rerun", os.Args[0])
+	fmt.Fprint(os.Stderr, " -name STRING")
+	fmt.Fprint(os.Stderr, " -run INT64")
+	fmt.Fprint(os.Stderr, " -force BOOL")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Run a past run of a job again, with the input it had (its prompt or command, workdir, tools, model and timeout), whatever the job says now. The groups, retry and notifications of the job are those of now. The run waits for slots of the groups, as run does; force starts it at once.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -name STRING: Job name`)
+	fmt.Fprintln(os.Stderr, `    -run INT64: ID of the past run, from get_job or get_log`)
+	fmt.Fprintln(os.Stderr, `    -force BOOL: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs rerun --name \"daily-report\" --run 7880638552922150987 --force false")
 }
 
 func jobsCancelUsage() {

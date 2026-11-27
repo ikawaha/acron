@@ -379,6 +379,9 @@ type (
 		Job string
 		// The run
 		Run *Run
+		// What the run gave its process, as the job defined it when the run started; a
+		// rerun does it again. Absent when it was not saved
+		Input *RunInput
 		// Output of the run (stdout and stderr together)
 		Output string
 		// Whether only the tail of the output is included
@@ -614,6 +617,67 @@ type (
 		// The jobs that matched, by name
 		Jobs []*BulkItem
 	}
+	// RerunJobPayload defines the JSON payload for the acron.rerun_job tool.
+	RerunJobPayload = struct {
+		// Job name
+		Name string
+		// ID of the past run, from get_job or get_log
+		Run int64
+		// Start at once, even if the groups of the job have no free slots
+		Force bool
+	}
+	// RerunJobResult defines the JSON result for the acron.rerun_job tool.
+	RerunJobResult = struct {
+		// Run ID
+		ID int64
+		// What started the run: schedule, catchup (a run missed while the machine
+		// slept or the daemon was down), manual, retry (a run again of a failed run,
+		// by the retry of the job) or rerun (a past run run again by hand, with its
+		// input)
+		Trigger string
+		// The past run a rerun repeats
+		RerunOf *int64
+		// Whether the input of the run (its prompt or command, workdir, tools, model,
+		// timeout) was saved: a run with it can be rerun; one that ran before acron
+		// saved inputs cannot
+		InputSaved bool
+		// 1 for a run; 2 and on for its runs again (trigger retry)
+		Attempt int
+		// The first run of the attempts of a run again; absent for a first run
+		RetryOf *int64
+		// A queued run again does not start before this time
+		NotBefore *string
+		// queued (waiting for slots of its groups); pending (recorded, process not
+		// started yet); running; success; failed (non-zero exit or could not start);
+		// timeout; skipped (not started: the previous run was still running, or it was
+		// missed with catch_up=skip); aborted (the daemon stopped before or while it
+		// ran); stopped (stopped on purpose, by cancel_job or a pause with
+		// stop_running); denied (a prompt run finished, but a tool it asked for was
+		// denied: see denied_tools and allowed_tools)
+		Status string
+		// Why a run failed, when it is known: transient (may go away by itself, such
+		// as a busy API), permanent (will not, such as a wrong model or not logged in)
+		// or config (the job needs a change, such as a denied tool)
+		ErrorKind *string
+		// kind=prompt: what the run cost, as claude reports it
+		CostUsd *float64
+		// kind=prompt: the turns the run took
+		NumTurns *int
+		// kind=prompt: the tools that asked for permission and were denied
+		DeniedTools []string
+		// When the run was queued; absent for a run that started at once
+		QueuedAt *string
+		// When the run started, or for a queued run when it was queued
+		StartedAt string
+		// When the run finished; absent while it is running
+		FinishedAt *string
+		// How long the run took, or has taken so far, in seconds
+		DurationSec int64
+		// Exit code of the process; absent when it did not run
+		ExitCode *int
+		// Why the run failed or was skipped
+		Error *string
+	}
 	// ResumeJobPayload defines the JSON payload for the acron.resume_job tool.
 	ResumeJobPayload = struct {
 		// Job name
@@ -787,9 +851,16 @@ type (
 		// Run ID
 		ID int64
 		// What started the run: schedule, catchup (a run missed while the machine
-		// slept or the daemon was down), manual, or retry (a run again of a failed
-		// run, by the retry of the job)
+		// slept or the daemon was down), manual, retry (a run again of a failed run,
+		// by the retry of the job) or rerun (a past run run again by hand, with its
+		// input)
 		Trigger string
+		// The past run a rerun repeats
+		RerunOf *int64
+		// Whether the input of the run (its prompt or command, workdir, tools, model,
+		// timeout) was saved: a run with it can be rerun; one that ran before acron
+		// saved inputs cannot
+		InputSaved bool
 		// 1 for a run; 2 and on for its runs again (trigger retry)
 		Attempt int
 		// The first run of the attempts of a run again; absent for a first run
@@ -1365,9 +1436,16 @@ type (
 		// Run ID
 		ID int64
 		// What started the run: schedule, catchup (a run missed while the machine
-		// slept or the daemon was down), manual, or retry (a run again of a failed
-		// run, by the retry of the job)
+		// slept or the daemon was down), manual, retry (a run again of a failed run,
+		// by the retry of the job) or rerun (a past run run again by hand, with its
+		// input)
 		Trigger string
+		// The past run a rerun repeats
+		RerunOf *int64
+		// Whether the input of the run (its prompt or command, workdir, tools, model,
+		// timeout) was saved: a run with it can be rerun; one that ran before acron
+		// saved inputs cannot
+		InputSaved bool
 		// 1 for a run; 2 and on for its runs again (trigger retry)
 		Attempt int
 		// The first run of the attempts of a run again; absent for a first run
@@ -1404,6 +1482,40 @@ type (
 		ExitCode *int
 		// Why the run failed or was skipped
 		Error *string
+	}
+	// RunInput is a nested type used by the generated JSON contract.
+	RunInput = struct {
+		// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
+		// command
+		Kind string
+		// kind=prompt: the prompt
+		Prompt *string
+		// kind=command: the command
+		Command *string
+		// Working directory
+		Workdir string
+		// kind=prompt: tools the run may use without asking, as for claude
+		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
+		// permission prompts in an unattended run, so a tool that asks and is not
+		// listed here is denied, and the run is recorded as denied. This adds to what
+		// Claude Code allows anyway (read-only commands, its settings); it does not
+		// limit the run: use disallowed_tools or tools for that
+		AllowedTools []string
+		// kind=prompt: tools the run cannot use at all, as for claude
+		// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+		DisallowedTools []string
+		// kind=prompt: the only built-in tools; absent for the default set (see
+		// default_tools)
+		Tools []string
+		// kind=prompt: whether the run had the default set of built-in tools
+		DefaultTools *bool
+		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
+		// omit for the default
+		PermissionMode *string
+		// kind=prompt: claude --model; omit for the default
+		Model *string
+		// Stop the run after this many minutes
+		TimeoutMinutes int
 	}
 	// Schedule is a nested type used by the generated JSON contract.
 	Schedule = struct {

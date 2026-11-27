@@ -1086,6 +1086,146 @@ func DecodeRunResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody
 	}
 }
 
+// BuildRerunRequest instantiates a HTTP request object with method and path
+// set to call the "jobs" service "rerun" endpoint
+func (c *Client) BuildRerunRequest(ctx context.Context, v any) (*http.Request, error) {
+	var (
+		name string
+		run  int64
+	)
+	{
+		p, ok := v.(*jobs.RerunPayload)
+		if !ok {
+			return nil, goahttp.ErrInvalidType("jobs", "rerun", "*jobs.RerunPayload", v)
+		}
+		name = p.Name
+		run = p.Run
+	}
+
+	rawPath := fmt.Sprintf("/api/jobs/%v/runs/%v/rerun", url.PathEscape(fmt.Sprint(name)), url.PathEscape(fmt.Sprint(run)))
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: RerunJobsPath(name, run), RawPath: rawPath}
+	req, err := http.NewRequest("POST", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "rerun", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodeRerunRequest returns an encoder for requests sent to the jobs rerun
+// server.
+func EncodeRerunRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.RerunPayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "rerun", "*jobs.RerunPayload", v)
+		}
+		values := req.URL.Query()
+		values.Add("force", strconv.FormatBool(p.Force))
+		req.URL.RawQuery = values.Encode()
+		return nil
+	}
+}
+
+// DecodeRerunResponse returns a decoder for responses returned by the jobs
+// rerun endpoint. restoreBody controls whether the response body should be
+// restored after having been read.
+// DecodeRerunResponse may return the following errors:
+//   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
+//   - "conflict" (type *goa.ServiceError): http.StatusConflict
+//   - error: internal error
+func DecodeRerunResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "rerun", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "rerun", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusAccepted:
+			var (
+				body RerunResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "rerun", err)
+			}
+			err = ValidateRerunResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "rerun", err)
+			}
+			res := NewRerunRunAccepted(&body)
+			return res, nil
+		case http.StatusNotFound:
+			var (
+				body RerunNotFoundResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "rerun", err)
+			}
+			err = ValidateRerunNotFoundResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "rerun", err)
+			}
+			return nil, NewRerunNotFound(&body)
+		case http.StatusBadRequest:
+			var (
+				body RerunBadRequestResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "rerun", err)
+			}
+			err = ValidateRerunBadRequestResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "rerun", err)
+			}
+			return nil, NewRerunBadRequest(&body)
+		case http.StatusConflict:
+			var (
+				body RerunConflictResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "rerun", err)
+			}
+			err = ValidateRerunConflictResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "rerun", err)
+			}
+			return nil, NewRerunConflict(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "rerun", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "rerun", resp.StatusCode, string(body))
+		}
+	}
+}
+
 // BuildCancelRequest instantiates a HTTP request object with method and path
 // set to call the "jobs" service "cancel" endpoint
 func (c *Client) BuildCancelRequest(ctx context.Context, v any) (*http.Request, error) {
@@ -2204,6 +2344,8 @@ func unmarshalRunResponseBodyToJobsRun(v *RunResponseBody) *jobs.Run {
 	res := &jobs.Run{
 		ID:          *v.ID,
 		Trigger:     *v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  *v.InputSaved,
 		Attempt:     *v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -2374,6 +2516,41 @@ func unmarshalBulkItemResponseBodyToJobsBulkItem(v *BulkItemResponseBody) *jobs.
 		Error:  v.Error,
 	}
 	res.Job = unmarshalJobResponseBodyToJobsJob(v.Job)
+
+	return res
+}
+
+// unmarshalRunInputResponseBodyToJobsRunInput builds a value of type
+// *jobs.RunInput from a value of type *RunInputResponseBody.
+func unmarshalRunInputResponseBodyToJobsRunInput(v *RunInputResponseBody) *jobs.RunInput {
+	res := &jobs.RunInput{
+		Kind:           *v.Kind,
+		Prompt:         v.Prompt,
+		Command:        v.Command,
+		Workdir:        *v.Workdir,
+		DefaultTools:   v.DefaultTools,
+		PermissionMode: v.PermissionMode,
+		Model:          v.Model,
+		TimeoutMinutes: *v.TimeoutMinutes,
+	}
+	if v.AllowedTools != nil {
+		res.AllowedTools = make([]string, len(v.AllowedTools))
+		for i, val := range v.AllowedTools {
+			res.AllowedTools[i] = val
+		}
+	}
+	if v.DisallowedTools != nil {
+		res.DisallowedTools = make([]string, len(v.DisallowedTools))
+		for i, val := range v.DisallowedTools {
+			res.DisallowedTools[i] = val
+		}
+	}
+	if v.Tools != nil {
+		res.Tools = make([]string, len(v.Tools))
+		for i, val := range v.Tools {
+			res.Tools[i] = val
+		}
+	}
 
 	return res
 }

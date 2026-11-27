@@ -10,9 +10,11 @@ import (
 // Run is one execution of a job.
 var Run = Type("Run", func() {
 	RequiredAttribute("id", Int64, "Run ID")
-	RequiredAttribute("trigger", String, "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)", func() {
-		Enum("schedule", "catchup", "manual", "retry")
+	RequiredAttribute("trigger", String, "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)", func() {
+		Enum("schedule", "catchup", "manual", "retry", "rerun")
 	})
+	Attribute("rerun_of", Int64, "The past run a rerun repeats")
+	RequiredAttribute("input_saved", Boolean, "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot")
 	RequiredAttribute("attempt", Int, "1 for a run; 2 and on for its runs again (trigger retry)")
 	Attribute("retry_of", Int64, "The first run of the attempts of a run again; absent for a first run")
 	Attribute("not_before", String, "A queued run again does not start before this time", timeDSL)
@@ -292,9 +294,25 @@ var JobDetail = Type("JobDetail", func() {
 	RequiredAttribute("runs", ArrayOf(Run), "Latest runs, newest first")
 })
 
+// RunInput is what a run gave its process.
+var RunInput = Type("RunInput", func() {
+	RequiredAttribute("kind", String, kindDesc, kindDSL)
+	Attribute("prompt", String, "kind=prompt: the prompt")
+	Attribute("command", String, "kind=command: the command")
+	RequiredAttribute("workdir", String, "Working directory")
+	Attribute("allowed_tools", ArrayOf(String), allowedToolsDesc)
+	Attribute("disallowed_tools", ArrayOf(String), disallowedToolsDesc)
+	Attribute("tools", ArrayOf(String), "kind=prompt: the only built-in tools; absent for the default set (see default_tools)")
+	Attribute("default_tools", Boolean, "kind=prompt: whether the run had the default set of built-in tools")
+	Attribute("permission_mode", String, permissionModeDesc)
+	Attribute("model", String, modelDesc)
+	RequiredAttribute("timeout_minutes", Int, timeoutDesc)
+})
+
 var RunLog = Type("RunLog", func() {
 	RequiredAttribute("job", String, "Job name", jobNameDSL)
 	RequiredAttribute("run", Run, "The run")
+	Attribute("input", RunInput, "What the run gave its process, as the job defined it when the run started; a rerun does it again. Absent when it was not saved")
 	RequiredAttribute("output", String, "Output of the run (stdout and stderr together)")
 	RequiredAttribute("truncated", Boolean, "Whether only the tail of the output is included")
 })
@@ -582,6 +600,31 @@ var _ = Service("jobs", func() {
 			Response("conflict", StatusConflict)
 		})
 		Tool("run_job", "Run a job now, e.g. to test it after creating it. The run waits for slots of the groups of the job unless force is given. It returns when the run is queued or starts; follow it with get_job and read the output with get_log", func() {
+			DestructiveHint(false)
+			OpenWorldHint(true)
+		})
+	})
+
+	Method("rerun", func() {
+		Description("Run a past run of a job again, with the input it had (its prompt or command, workdir, tools, model and timeout), whatever the job says now. The groups, retry and notifications of the job are those of now. The run waits for slots of the groups, as run does; force starts it at once.")
+		Payload(func() {
+			nameDSL()
+			RequiredAttribute("run", Int64, "ID of the past run, from get_job or get_log")
+			Attribute("force", Boolean, "Start at once, even if the groups of the job have no free slots", func() { Default(false) })
+		})
+		Result(Run)
+		Error("not_found", ErrorResult, "No job has the name, or the job has no run of the ID")
+		Error("bad_request", ErrorResult, "The input of the run was not saved (it ran before acron saved inputs, or did not start)")
+		Error("conflict", ErrorResult, "The job is running, or a run of it is queued")
+		HTTP(func() {
+			POST("/api/jobs/{name}/runs/{run}/rerun")
+			Param("force")
+			Response(StatusAccepted)
+			Response("not_found", StatusNotFound)
+			Response("bad_request", StatusBadRequest)
+			Response("conflict", StatusConflict)
+		})
+		Tool("rerun_job", "Run a past run of a job again with the same input (prompt or command, workdir, tools, model), e.g. after a failure that was not the fault of the job; use run_job to run the job as it is defined now. It returns when the run is queued or starts; follow it with get_job and get_log", func() {
 			DestructiveHint(false)
 			OpenWorldHint(true)
 		})

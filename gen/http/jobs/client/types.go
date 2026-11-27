@@ -925,9 +925,70 @@ type RunResponseBody2 struct {
 	// Run ID
 	ID *int64 `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger *string `form:"trigger,omitempty" json:"trigger,omitempty" xml:"trigger,omitempty"`
+	// The past run a rerun repeats
+	RerunOf *int64 `form:"rerun_of,omitempty" json:"rerun_of,omitempty" xml:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `form:"input_saved,omitempty" json:"input_saved,omitempty" xml:"input_saved,omitempty"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt *int `form:"attempt,omitempty" json:"attempt,omitempty" xml:"attempt,omitempty"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `form:"retry_of,omitempty" json:"retry_of,omitempty" xml:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `form:"not_before,omitempty" json:"not_before,omitempty" xml:"not_before,omitempty"`
+	// queued (waiting for slots of its groups); pending (recorded, process not
+	// started yet); running; success; failed (non-zero exit or could not start);
+	// timeout; skipped (not started: the previous run was still running, or it was
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
+	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `form:"error_kind,omitempty" json:"error_kind,omitempty" xml:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `form:"cost_usd,omitempty" json:"cost_usd,omitempty" xml:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `form:"num_turns,omitempty" json:"num_turns,omitempty" xml:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `form:"denied_tools,omitempty" json:"denied_tools,omitempty" xml:"denied_tools,omitempty"`
+	// When the run was queued; absent for a run that started at once
+	QueuedAt *string `form:"queued_at,omitempty" json:"queued_at,omitempty" xml:"queued_at,omitempty"`
+	// When the run started, or for a queued run when it was queued
+	StartedAt *string `form:"started_at,omitempty" json:"started_at,omitempty" xml:"started_at,omitempty"`
+	// When the run finished; absent while it is running
+	FinishedAt *string `form:"finished_at,omitempty" json:"finished_at,omitempty" xml:"finished_at,omitempty"`
+	// How long the run took, or has taken so far, in seconds
+	DurationSec *int64 `form:"duration_sec,omitempty" json:"duration_sec,omitempty" xml:"duration_sec,omitempty"`
+	// Exit code of the process; absent when it did not run
+	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
+	// Why the run failed or was skipped
+	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+}
+
+// RerunResponseBody is the type of the "jobs" service "rerun" endpoint HTTP
+// response body.
+type RerunResponseBody struct {
+	// Run ID
+	ID *int64 `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// What started the run: schedule, catchup (a run missed while the machine
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
+	Trigger *string `form:"trigger,omitempty" json:"trigger,omitempty" xml:"trigger,omitempty"`
+	// The past run a rerun repeats
+	RerunOf *int64 `form:"rerun_of,omitempty" json:"rerun_of,omitempty" xml:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `form:"input_saved,omitempty" json:"input_saved,omitempty" xml:"input_saved,omitempty"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt *int `form:"attempt,omitempty" json:"attempt,omitempty" xml:"attempt,omitempty"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -973,6 +1034,9 @@ type LogResponseBody struct {
 	Job *string `form:"job,omitempty" json:"job,omitempty" xml:"job,omitempty"`
 	// The run
 	Run *RunResponseBody `form:"run,omitempty" json:"run,omitempty" xml:"run,omitempty"`
+	// What the run gave its process, as the job defined it when the run started; a
+	// rerun does it again. Absent when it was not saved
+	Input *RunInputResponseBody `form:"input,omitempty" json:"input,omitempty" xml:"input,omitempty"`
 	// Output of the run (stdout and stderr together)
 	Output *string `form:"output,omitempty" json:"output,omitempty" xml:"output,omitempty"`
 	// Whether only the tail of the output is included
@@ -1391,6 +1455,60 @@ type RunNotFoundResponseBody struct {
 // RunConflictResponseBody is the type of the "jobs" service "run" endpoint
 // HTTP response body for the "conflict" error.
 type RunConflictResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// RerunNotFoundResponseBody is the type of the "jobs" service "rerun" endpoint
+// HTTP response body for the "not_found" error.
+type RerunNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// RerunBadRequestResponseBody is the type of the "jobs" service "rerun"
+// endpoint HTTP response body for the "bad_request" error.
+type RerunBadRequestResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// RerunConflictResponseBody is the type of the "jobs" service "rerun" endpoint
+// HTTP response body for the "conflict" error.
+type RerunConflictResponseBody struct {
 	// Name is the name of this class of errors.
 	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -1840,9 +1958,16 @@ type RunResponseBody struct {
 	// Run ID
 	ID *int64 `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger *string `form:"trigger,omitempty" json:"trigger,omitempty" xml:"trigger,omitempty"`
+	// The past run a rerun repeats
+	RerunOf *int64 `form:"rerun_of,omitempty" json:"rerun_of,omitempty" xml:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `form:"input_saved,omitempty" json:"input_saved,omitempty" xml:"input_saved,omitempty"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt *int `form:"attempt,omitempty" json:"attempt,omitempty" xml:"attempt,omitempty"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -1936,6 +2061,41 @@ type BulkItemResponseBody struct {
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
 	// The job after the operation
 	Job *JobResponseBody `form:"job,omitempty" json:"job,omitempty" xml:"job,omitempty"`
+}
+
+// RunInputResponseBody is used to define fields on response body types.
+type RunInputResponseBody struct {
+	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
+	// command
+	Kind *string `form:"kind,omitempty" json:"kind,omitempty" xml:"kind,omitempty"`
+	// kind=prompt: the prompt
+	Prompt *string `form:"prompt,omitempty" json:"prompt,omitempty" xml:"prompt,omitempty"`
+	// kind=command: the command
+	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
+	// Working directory
+	Workdir *string `form:"workdir,omitempty" json:"workdir,omitempty" xml:"workdir,omitempty"`
+	// kind=prompt: tools the run may use without asking, as for claude
+	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
+	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `form:"disallowed_tools,omitempty" json:"disallowed_tools,omitempty" xml:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools; absent for the default set (see
+	// default_tools)
+	Tools []string `form:"tools,omitempty" json:"tools,omitempty" xml:"tools,omitempty"`
+	// kind=prompt: whether the run had the default set of built-in tools
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
+	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
+	// omit for the default
+	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
+	// kind=prompt: claude --model; omit for the default
+	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// Stop the run after this many minutes
+	TimeoutMinutes *int `form:"timeout_minutes,omitempty" json:"timeout_minutes,omitempty" xml:"timeout_minutes,omitempty"`
 }
 
 // GroupResponseBody is used to define fields on response body types.
@@ -2992,6 +3152,8 @@ func NewRunRunAccepted(body *RunResponseBody2) *jobs.Run {
 	v := &jobs.Run{
 		ID:          *body.ID,
 		Trigger:     *body.Trigger,
+		RerunOf:     body.RerunOf,
+		InputSaved:  *body.InputSaved,
 		Attempt:     *body.Attempt,
 		RetryOf:     body.RetryOf,
 		NotBefore:   body.NotBefore,
@@ -3044,6 +3206,80 @@ func NewRunConflict(body *RunConflictResponseBody) *goa.ServiceError {
 	return v
 }
 
+// NewRerunRunAccepted builds a "jobs" service "rerun" endpoint result from a
+// HTTP "Accepted" response.
+func NewRerunRunAccepted(body *RerunResponseBody) *jobs.Run {
+	v := &jobs.Run{
+		ID:          *body.ID,
+		Trigger:     *body.Trigger,
+		RerunOf:     body.RerunOf,
+		InputSaved:  *body.InputSaved,
+		Attempt:     *body.Attempt,
+		RetryOf:     body.RetryOf,
+		NotBefore:   body.NotBefore,
+		Status:      *body.Status,
+		ErrorKind:   body.ErrorKind,
+		CostUsd:     body.CostUsd,
+		NumTurns:    body.NumTurns,
+		QueuedAt:    body.QueuedAt,
+		StartedAt:   *body.StartedAt,
+		FinishedAt:  body.FinishedAt,
+		DurationSec: *body.DurationSec,
+		ExitCode:    body.ExitCode,
+		Error:       body.Error,
+	}
+	if body.DeniedTools != nil {
+		v.DeniedTools = make([]string, len(body.DeniedTools))
+		for i, val := range body.DeniedTools {
+			v.DeniedTools[i] = val
+		}
+	}
+
+	return v
+}
+
+// NewRerunNotFound builds a jobs service rerun endpoint not_found error.
+func NewRerunNotFound(body *RerunNotFoundResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewRerunBadRequest builds a jobs service rerun endpoint bad_request error.
+func NewRerunBadRequest(body *RerunBadRequestResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
+// NewRerunConflict builds a jobs service rerun endpoint conflict error.
+func NewRerunConflict(body *RerunConflictResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
 // NewCancelNotFound builds a jobs service cancel endpoint not_found error.
 func NewCancelNotFound(body *CancelNotFoundResponseBody) *goa.ServiceError {
 	v := &goa.ServiceError{
@@ -3081,6 +3317,9 @@ func NewLogRunLogOK(body *LogResponseBody) *jobs.RunLog {
 		Truncated: *body.Truncated,
 	}
 	v.Run = unmarshalRunResponseBodyToJobsRun(body.Run)
+	if body.Input != nil {
+		v.Input = unmarshalRunInputResponseBodyToJobsRunInput(body.Input)
+	}
 
 	return v
 }
@@ -4008,6 +4247,9 @@ func ValidateRunResponseBody2(body *RunResponseBody2) (err error) {
 	if body.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if body.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
 	if body.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
 	}
@@ -4021,8 +4263,61 @@ func ValidateRunResponseBody2(body *RunResponseBody2) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if body.Trigger != nil {
-		if !(*body.Trigger == "schedule" || *body.Trigger == "catchup" || *body.Trigger == "manual" || *body.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *body.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*body.Trigger == "schedule" || *body.Trigger == "catchup" || *body.Trigger == "manual" || *body.Trigger == "retry" || *body.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *body.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
+		}
+	}
+	if body.NotBefore != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *body.NotBefore, goa.FormatDateTime))
+	}
+	if body.Status != nil {
+		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if body.ErrorKind != nil {
+		if !(*body.ErrorKind == "transient" || *body.ErrorKind == "permanent" || *body.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *body.ErrorKind, []any{"transient", "permanent", "config"}))
+		}
+	}
+	if body.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queued_at", *body.QueuedAt, goa.FormatDateTime))
+	}
+	if body.StartedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *body.StartedAt, goa.FormatDateTime))
+	}
+	if body.FinishedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *body.FinishedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateRerunResponseBody runs the validations defined on RerunResponseBody
+func ValidateRerunResponseBody(body *RerunResponseBody) (err error) {
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Trigger == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
+	}
+	if body.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
+	if body.Attempt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
+	}
+	if body.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if body.StartedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("started_at", "body"))
+	}
+	if body.DurationSec == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
+	}
+	if body.Trigger != nil {
+		if !(*body.Trigger == "schedule" || *body.Trigger == "catchup" || *body.Trigger == "manual" || *body.Trigger == "retry" || *body.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *body.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if body.NotBefore != nil {
@@ -4069,6 +4364,11 @@ func ValidateLogResponseBody(body *LogResponseBody) (err error) {
 	}
 	if body.Run != nil {
 		if err2 := validateRunResponseBody(body.Run, "body.run"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Input != nil {
+		if err2 := validateRunInputResponseBody(body.Input, "body.input"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -4627,6 +4927,78 @@ func ValidateRunNotFoundResponseBody(body *RunNotFoundResponseBody) (err error) 
 // ValidateRunConflictResponseBody runs the validations defined on
 // RunConflictResponseBody
 func ValidateRunConflictResponseBody(body *RunConflictResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateRerunNotFoundResponseBody runs the validations defined on
+// RerunNotFoundResponseBody
+func ValidateRerunNotFoundResponseBody(body *RerunNotFoundResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateRerunBadRequestResponseBody runs the validations defined on
+// RerunBadRequestResponseBody
+func ValidateRerunBadRequestResponseBody(body *RerunBadRequestResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateRerunConflictResponseBody runs the validations defined on
+// RerunConflictResponseBody
+func ValidateRerunConflictResponseBody(body *RerunConflictResponseBody) (err error) {
 	if body.Name == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
 	}
@@ -5317,6 +5689,9 @@ func ValidateRunResponseBody(body *RunResponseBody) (err error) {
 	if body.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if body.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
 	if body.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
 	}
@@ -5330,8 +5705,8 @@ func ValidateRunResponseBody(body *RunResponseBody) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if body.Trigger != nil {
-		if !(*body.Trigger == "schedule" || *body.Trigger == "catchup" || *body.Trigger == "manual" || *body.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *body.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*body.Trigger == "schedule" || *body.Trigger == "catchup" || *body.Trigger == "manual" || *body.Trigger == "retry" || *body.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *body.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if body.NotBefore != nil {
@@ -5368,6 +5743,9 @@ func validateRunResponseBody(body *RunResponseBody, path string) (err error) {
 	if body.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", path))
 	}
+	if body.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", path))
+	}
 	if body.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", path))
 	}
@@ -5381,8 +5759,8 @@ func validateRunResponseBody(body *RunResponseBody, path string) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", path))
 	}
 	if body.Trigger != nil {
-		if !(*body.Trigger == "schedule" || *body.Trigger == "catchup" || *body.Trigger == "manual" || *body.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".trigger", *body.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*body.Trigger == "schedule" || *body.Trigger == "catchup" || *body.Trigger == "manual" || *body.Trigger == "retry" || *body.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".trigger", *body.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if body.NotBefore != nil {
@@ -5593,6 +5971,45 @@ func validateBulkItemResponseBody(body *BulkItemResponseBody, path string) (err 
 	if body.Job != nil {
 		if err2 := validateJobResponseBody(body.Job, path+".job"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return
+}
+
+// ValidateRunInputResponseBody runs the validations defined on RunInput
+func ValidateRunInputResponseBody(body *RunInputResponseBody) (err error) {
+	if body.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if body.Workdir == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
+	}
+	if body.TimeoutMinutes == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
+	}
+	if body.Kind != nil {
+		if !(*body.Kind == "prompt" || *body.Kind == "command") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
+		}
+	}
+	return
+}
+
+// validateRunInputResponseBody checks RunInput and reports errors using the
+// path supplied by its caller
+func validateRunInputResponseBody(body *RunInputResponseBody, path string) (err error) {
+	if body.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", path))
+	}
+	if body.Workdir == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", path))
+	}
+	if body.TimeoutMinutes == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", path))
+	}
+	if body.Kind != nil {
+		if !(*body.Kind == "prompt" || *body.Kind == "command") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".kind", *body.Kind, []any{"prompt", "command"}))
 		}
 	}
 	return

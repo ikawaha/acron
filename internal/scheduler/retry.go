@@ -8,7 +8,7 @@ import (
 )
 
 // retry queues a run again of a run that ended, if the retry of its job says
-// so, and reports whether it did. The run again waits Retry.Wait after the
+// so, and reports whether it did. It runs with the input of the run. The run again waits Retry.Wait after the
 // end of the run, plus up to a tenth of it (by the ID of the run), so that
 // the runs again of many jobs do not start at once; then it takes its slots
 // like any other. It is not queued when the next run on schedule comes
@@ -34,7 +34,7 @@ func (s *Scheduler) retry(ctx context.Context, j *store.Job, run *store.Run) boo
 	}
 	now := time.Unix(s.now().Unix(), 0)
 	again := &store.Run{JobID: j.ID, Trigger: store.TriggerRetry, Status: store.StatusQueued, StartedAt: now,
-		QueuedAt: &at, Attempt: run.Attempt + 1, RetryOf: first, NotBefore: &at}
+		QueuedAt: &at, Attempt: run.Attempt + 1, RetryOf: first, NotBefore: &at, Input: run.Input}
 	// Marked before it is recorded, like reserve, so that a check meanwhile
 	// does not queue the job too.
 	s.mu.Lock()

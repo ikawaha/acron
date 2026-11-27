@@ -925,9 +925,70 @@ type RunResponseBody2 struct {
 	// Run ID
 	ID int64 `form:"id" json:"id" xml:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger string `form:"trigger" json:"trigger" xml:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `form:"rerun_of,omitempty" json:"rerun_of,omitempty" xml:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved bool `form:"input_saved" json:"input_saved" xml:"input_saved"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt int `form:"attempt" json:"attempt" xml:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `form:"retry_of,omitempty" json:"retry_of,omitempty" xml:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `form:"not_before,omitempty" json:"not_before,omitempty" xml:"not_before,omitempty"`
+	// queued (waiting for slots of its groups); pending (recorded, process not
+	// started yet); running; success; failed (non-zero exit or could not start);
+	// timeout; skipped (not started: the previous run was still running, or it was
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
+	Status string `form:"status" json:"status" xml:"status"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `form:"error_kind,omitempty" json:"error_kind,omitempty" xml:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `form:"cost_usd,omitempty" json:"cost_usd,omitempty" xml:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `form:"num_turns,omitempty" json:"num_turns,omitempty" xml:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `form:"denied_tools,omitempty" json:"denied_tools,omitempty" xml:"denied_tools,omitempty"`
+	// When the run was queued; absent for a run that started at once
+	QueuedAt *string `form:"queued_at,omitempty" json:"queued_at,omitempty" xml:"queued_at,omitempty"`
+	// When the run started, or for a queued run when it was queued
+	StartedAt string `form:"started_at" json:"started_at" xml:"started_at"`
+	// When the run finished; absent while it is running
+	FinishedAt *string `form:"finished_at,omitempty" json:"finished_at,omitempty" xml:"finished_at,omitempty"`
+	// How long the run took, or has taken so far, in seconds
+	DurationSec int64 `form:"duration_sec" json:"duration_sec" xml:"duration_sec"`
+	// Exit code of the process; absent when it did not run
+	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
+	// Why the run failed or was skipped
+	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+}
+
+// RerunResponseBody is the type of the "jobs" service "rerun" endpoint HTTP
+// response body.
+type RerunResponseBody struct {
+	// Run ID
+	ID int64 `form:"id" json:"id" xml:"id"`
+	// What started the run: schedule, catchup (a run missed while the machine
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
+	Trigger string `form:"trigger" json:"trigger" xml:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `form:"rerun_of,omitempty" json:"rerun_of,omitempty" xml:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved bool `form:"input_saved" json:"input_saved" xml:"input_saved"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt int `form:"attempt" json:"attempt" xml:"attempt"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -973,6 +1034,9 @@ type LogResponseBody struct {
 	Job string `form:"job" json:"job" xml:"job"`
 	// The run
 	Run *RunResponseBody `form:"run" json:"run" xml:"run"`
+	// What the run gave its process, as the job defined it when the run started; a
+	// rerun does it again. Absent when it was not saved
+	Input *RunInputResponseBody `form:"input,omitempty" json:"input,omitempty" xml:"input,omitempty"`
 	// Output of the run (stdout and stderr together)
 	Output string `form:"output" json:"output" xml:"output"`
 	// Whether only the tail of the output is included
@@ -1391,6 +1455,60 @@ type RunNotFoundResponseBody struct {
 // RunConflictResponseBody is the type of the "jobs" service "run" endpoint
 // HTTP response body for the "conflict" error.
 type RunConflictResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// RerunNotFoundResponseBody is the type of the "jobs" service "rerun" endpoint
+// HTTP response body for the "not_found" error.
+type RerunNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// RerunBadRequestResponseBody is the type of the "jobs" service "rerun"
+// endpoint HTTP response body for the "bad_request" error.
+type RerunBadRequestResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// RerunConflictResponseBody is the type of the "jobs" service "rerun" endpoint
+// HTTP response body for the "conflict" error.
+type RerunConflictResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -1840,9 +1958,16 @@ type RunResponseBody struct {
 	// Run ID
 	ID int64 `form:"id" json:"id" xml:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger string `form:"trigger" json:"trigger" xml:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `form:"rerun_of,omitempty" json:"rerun_of,omitempty" xml:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved bool `form:"input_saved" json:"input_saved" xml:"input_saved"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt int `form:"attempt" json:"attempt" xml:"attempt"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -1936,6 +2061,41 @@ type BulkItemResponseBody struct {
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
 	// The job after the operation
 	Job *JobResponseBody `form:"job" json:"job" xml:"job"`
+}
+
+// RunInputResponseBody is used to define fields on response body types.
+type RunInputResponseBody struct {
+	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
+	// command
+	Kind string `form:"kind" json:"kind" xml:"kind"`
+	// kind=prompt: the prompt
+	Prompt *string `form:"prompt,omitempty" json:"prompt,omitempty" xml:"prompt,omitempty"`
+	// kind=command: the command
+	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
+	// Working directory
+	Workdir string `form:"workdir" json:"workdir" xml:"workdir"`
+	// kind=prompt: tools the run may use without asking, as for claude
+	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
+	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `form:"disallowed_tools,omitempty" json:"disallowed_tools,omitempty" xml:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools; absent for the default set (see
+	// default_tools)
+	Tools []string `form:"tools,omitempty" json:"tools,omitempty" xml:"tools,omitempty"`
+	// kind=prompt: whether the run had the default set of built-in tools
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
+	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
+	// omit for the default
+	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
+	// kind=prompt: claude --model; omit for the default
+	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
+	// Stop the run after this many minutes
+	TimeoutMinutes int `form:"timeout_minutes" json:"timeout_minutes" xml:"timeout_minutes"`
 }
 
 // GroupResponseBody is used to define fields on response body types.
@@ -2568,6 +2728,39 @@ func NewRunResponseBody2(res *jobs.Run) *RunResponseBody2 {
 	body := &RunResponseBody2{
 		ID:          res.ID,
 		Trigger:     res.Trigger,
+		RerunOf:     res.RerunOf,
+		InputSaved:  res.InputSaved,
+		Attempt:     res.Attempt,
+		RetryOf:     res.RetryOf,
+		NotBefore:   res.NotBefore,
+		Status:      res.Status,
+		ErrorKind:   res.ErrorKind,
+		CostUsd:     res.CostUsd,
+		NumTurns:    res.NumTurns,
+		QueuedAt:    res.QueuedAt,
+		StartedAt:   res.StartedAt,
+		FinishedAt:  res.FinishedAt,
+		DurationSec: res.DurationSec,
+		ExitCode:    res.ExitCode,
+		Error:       res.Error,
+	}
+	if res.DeniedTools != nil {
+		body.DeniedTools = make([]string, len(res.DeniedTools))
+		for i, val := range res.DeniedTools {
+			body.DeniedTools[i] = val
+		}
+	}
+	return body
+}
+
+// NewRerunResponseBody builds the HTTP response body from the result of the
+// "rerun" endpoint of the "jobs" service.
+func NewRerunResponseBody(res *jobs.Run) *RerunResponseBody {
+	body := &RerunResponseBody{
+		ID:          res.ID,
+		Trigger:     res.Trigger,
+		RerunOf:     res.RerunOf,
+		InputSaved:  res.InputSaved,
 		Attempt:     res.Attempt,
 		RetryOf:     res.RetryOf,
 		NotBefore:   res.NotBefore,
@@ -2601,6 +2794,9 @@ func NewLogResponseBody(res *jobs.RunLog) *LogResponseBody {
 	}
 	if res.Run != nil {
 		body.Run = marshalJobsRunToRunResponseBody(res.Run)
+	}
+	if res.Input != nil {
+		body.Input = marshalJobsRunInputToRunInputResponseBody(res.Input)
 	}
 	return body
 }
@@ -2984,6 +3180,48 @@ func NewRunNotFoundResponseBody(res *goa.ServiceError) *RunNotFoundResponseBody 
 // the "run" endpoint of the "jobs" service.
 func NewRunConflictResponseBody(res *goa.ServiceError) *RunConflictResponseBody {
 	body := &RunConflictResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewRerunNotFoundResponseBody builds the HTTP response body from the result
+// of the "rerun" endpoint of the "jobs" service.
+func NewRerunNotFoundResponseBody(res *goa.ServiceError) *RerunNotFoundResponseBody {
+	body := &RerunNotFoundResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewRerunBadRequestResponseBody builds the HTTP response body from the result
+// of the "rerun" endpoint of the "jobs" service.
+func NewRerunBadRequestResponseBody(res *goa.ServiceError) *RerunBadRequestResponseBody {
+	body := &RerunBadRequestResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewRerunConflictResponseBody builds the HTTP response body from the result
+// of the "rerun" endpoint of the "jobs" service.
+func NewRerunConflictResponseBody(res *goa.ServiceError) *RerunConflictResponseBody {
+	body := &RerunConflictResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,
@@ -3443,6 +3681,16 @@ func NewResumeJobsJobSelector(body *ResumeJobsRequestBody) *jobs.JobSelector {
 func NewRunPayload(name string, force bool) *jobs.RunPayload {
 	v := &jobs.RunPayload{}
 	v.Name = name
+	v.Force = force
+
+	return v
+}
+
+// NewRerunPayload builds a jobs service rerun endpoint payload.
+func NewRerunPayload(name string, run int64, force bool) *jobs.RerunPayload {
+	v := &jobs.RerunPayload{}
+	v.Name = name
+	v.Run = run
 	v.Force = force
 
 	return v

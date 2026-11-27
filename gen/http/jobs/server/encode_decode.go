@@ -835,6 +835,115 @@ func EncodeRunError(encoder func(context.Context, http.ResponseWriter) goahttp.E
 	}
 }
 
+// EncodeRerunResponse returns an encoder for responses returned by the jobs
+// rerun endpoint.
+func EncodeRerunResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.Run)
+		enc := encoder(ctx, w)
+		body := NewRerunResponseBody(res)
+		w.WriteHeader(http.StatusAccepted)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeRerunRequest returns a decoder for requests sent to the jobs rerun
+// endpoint.
+func DecodeRerunRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.RerunPayload, error) {
+	return func(r *http.Request) (*jobs.RerunPayload, error) {
+		var payload *jobs.RerunPayload
+		var (
+			name  string
+			run   int64
+			force bool
+			err   error
+
+			params = mux.Vars(r)
+		)
+		name = params["name"]
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		{
+			runRaw := params["run"]
+			v, err2 := strconv.ParseInt(runRaw, 10, 64)
+			if err2 != nil {
+				err = goa.MergeErrors(err, goa.InvalidFieldTypeError("run", runRaw, "integer"))
+			}
+			run = v
+		}
+		{
+			forceRaw := r.URL.Query().Get("force")
+			if forceRaw != "" {
+				v, err2 := strconv.ParseBool(forceRaw)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("force", forceRaw, "boolean"))
+				}
+				force = v
+			}
+		}
+		if err != nil {
+			return payload, err
+		}
+		payload = NewRerunPayload(name, run, force)
+
+		return payload, nil
+	}
+}
+
+// EncodeRerunError returns an encoder for errors returned by the rerun jobs
+// endpoint.
+func EncodeRerunError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "not_found":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewRerunNotFoundResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		case "bad_request":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewRerunBadRequestResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusBadRequest)
+			return enc.Encode(body)
+		case "conflict":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewRerunConflictResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusConflict)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
 // EncodeCancelResponse returns an encoder for responses returned by the jobs
 // cancel endpoint.
 func EncodeCancelResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
@@ -1677,6 +1786,8 @@ func marshalJobsRunToRunResponseBody(v *jobs.Run) *RunResponseBody {
 	res := &RunResponseBody{
 		ID:          v.ID,
 		Trigger:     v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  v.InputSaved,
 		Attempt:     v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -1801,6 +1912,41 @@ func marshalJobsBulkItemToBulkItemResponseBody(v *jobs.BulkItem) *BulkItemRespon
 	}
 	if v.Job != nil {
 		res.Job = marshalJobsJobToJobResponseBody(v.Job)
+	}
+
+	return res
+}
+
+// marshalJobsRunInputToRunInputResponseBody builds a value of type
+// *RunInputResponseBody from a value of type *jobs.RunInput.
+func marshalJobsRunInputToRunInputResponseBody(v *jobs.RunInput) *RunInputResponseBody {
+	res := &RunInputResponseBody{
+		Kind:           v.Kind,
+		Prompt:         v.Prompt,
+		Command:        v.Command,
+		Workdir:        v.Workdir,
+		DefaultTools:   v.DefaultTools,
+		PermissionMode: v.PermissionMode,
+		Model:          v.Model,
+		TimeoutMinutes: v.TimeoutMinutes,
+	}
+	if v.AllowedTools != nil {
+		res.AllowedTools = make([]string, len(v.AllowedTools))
+		for i, val := range v.AllowedTools {
+			res.AllowedTools[i] = val
+		}
+	}
+	if v.DisallowedTools != nil {
+		res.DisallowedTools = make([]string, len(v.DisallowedTools))
+		for i, val := range v.DisallowedTools {
+			res.DisallowedTools[i] = val
+		}
+	}
+	if v.Tools != nil {
+		res.Tools = make([]string, len(v.Tools))
+		for i, val := range v.Tools {
+			res.Tools[i] = val
+		}
 	}
 
 	return res

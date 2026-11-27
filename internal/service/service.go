@@ -368,6 +368,33 @@ func (s *Service) Run(ctx context.Context, p *genjobs.RunPayload) (*genjobs.Run,
 	return s.toRun(r), nil
 }
 
+// Rerun runs a past run of a job again, with its input.
+func (s *Service) Rerun(ctx context.Context, p *genjobs.RerunPayload) (*genjobs.Run, error) {
+	j, err := s.job(ctx, p.Name)
+	if err != nil {
+		return nil, err
+	}
+	past, err := s.store.GetRun(ctx, p.Run)
+	if errors.Is(err, store.ErrNotFound) || (err == nil && past.JobID != j.ID) {
+		return nil, genjobs.MakeNotFound(fmt.Errorf("job %q has no run %d", j.Name, p.Run))
+	}
+	if err != nil {
+		return nil, err
+	}
+	r, err := s.sched.RerunNow(ctx, j, past, p.Force)
+	switch {
+	case errors.Is(err, scheduler.ErrNoInput):
+		return nil, genjobs.MakeBadRequest(fmt.Errorf("run %d: %w; run the job as it is now with run_job", past.ID, err))
+	case errors.Is(err, scheduler.ErrAlreadyRunning):
+		return nil, genjobs.MakeConflict(fmt.Errorf("job %q is running", j.Name))
+	case errors.Is(err, scheduler.ErrAlreadyQueued):
+		return nil, genjobs.MakeConflict(fmt.Errorf("a run of job %q is queued; cancel it, or wait for it", j.Name))
+	case err != nil:
+		return nil, err
+	}
+	return s.toRun(r), nil
+}
+
 // Cancel stops the running run of a job.
 func (s *Service) Cancel(ctx context.Context, p *genjobs.CancelPayload) error {
 	j, err := s.job(ctx, p.Name)
@@ -409,7 +436,7 @@ func (s *Service) Log(ctx context.Context, p *genjobs.LogPayload) (*genjobs.RunL
 	if err != nil {
 		return nil, err
 	}
-	return &genjobs.RunLog{Job: j.Name, Run: s.toRun(r), Output: out, Truncated: truncated}, nil
+	return &genjobs.RunLog{Job: j.Name, Run: s.toRun(r), Output: out, Truncated: truncated, Input: toInput(r.Input)}, nil
 }
 
 // Status tells the version of the daemon and counts the jobs by state.

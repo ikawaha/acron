@@ -626,13 +626,15 @@ paths:
                                         exit_code: 4506721918775667816
                                         finished_at: "2026-11-26T09:00:00+09:00"
                                         id: 59604969906299401
+                                        input_saved: true
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
                                         queued_at: "2026-11-26T09:00:00+09:00"
+                                        rerun_of: 1898841862539605792
                                         retry_of: 5449080332021717677
                                         started_at: "2026-11-26T09:00:00+09:00"
                                         status: success
-                                        trigger: retry
+                                        trigger: schedule
                                       last_success:
                                         attempt: 442729074156447483
                                         cost_usd: 0.8912258327441396
@@ -645,13 +647,15 @@ paths:
                                         exit_code: 4506721918775667816
                                         finished_at: "2026-11-26T09:00:00+09:00"
                                         id: 59604969906299401
+                                        input_saved: true
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
                                         queued_at: "2026-11-26T09:00:00+09:00"
+                                        rerun_of: 1898841862539605792
                                         retry_of: 5449080332021717677
                                         started_at: "2026-11-26T09:00:00+09:00"
                                         status: success
-                                        trigger: retry
+                                        trigger: schedule
                                       max_wait: 20m
                                       model: Rerum est natus reprehenderit et.
                                       name: daily-report
@@ -677,13 +681,15 @@ paths:
                                           exit_code: 4506721918775667816
                                           finished_at: "2026-11-26T09:00:00+09:00"
                                           id: 59604969906299401
+                                          input_saved: true
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           queued_at: "2026-11-26T09:00:00+09:00"
+                                          rerun_of: 1898841862539605792
                                           retry_of: 5449080332021717677
                                           started_at: "2026-11-26T09:00:00+09:00"
                                           status: success
-                                          trigger: retry
+                                          trigger: schedule
                                         - attempt: 442729074156447483
                                           cost_usd: 0.8912258327441396
                                           denied_tools:
@@ -695,13 +701,15 @@ paths:
                                           exit_code: 4506721918775667816
                                           finished_at: "2026-11-26T09:00:00+09:00"
                                           id: 59604969906299401
+                                          input_saved: true
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           queued_at: "2026-11-26T09:00:00+09:00"
+                                          rerun_of: 1898841862539605792
                                           retry_of: 5449080332021717677
                                           started_at: "2026-11-26T09:00:00+09:00"
                                           status: success
-                                          trigger: retry
+                                          trigger: schedule
                                         - attempt: 442729074156447483
                                           cost_usd: 0.8912258327441396
                                           denied_tools:
@@ -713,13 +721,15 @@ paths:
                                           exit_code: 4506721918775667816
                                           finished_at: "2026-11-26T09:00:00+09:00"
                                           id: 59604969906299401
+                                          input_saved: true
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           queued_at: "2026-11-26T09:00:00+09:00"
+                                          rerun_of: 1898841862539605792
                                           retry_of: 5449080332021717677
                                           started_at: "2026-11-26T09:00:00+09:00"
                                           status: success
-                                          trigger: retry
+                                          trigger: schedule
                                       retry:
                                         backoff: 1m
                                         max_attempts: 7
@@ -794,13 +804,15 @@ paths:
                                         exit_code: 4506721918775667816
                                         finished_at: "2026-11-26T09:00:00+09:00"
                                         id: 59604969906299401
+                                        input_saved: true
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
                                         queued_at: "2026-11-26T09:00:00+09:00"
+                                        rerun_of: 1898841862539605792
                                         retry_of: 5449080332021717677
                                         started_at: "2026-11-26T09:00:00+09:00"
                                         status: success
-                                        trigger: retry
+                                        trigger: schedule
                                       last_success:
                                         attempt: 442729074156447483
                                         cost_usd: 0.8912258327441396
@@ -813,13 +825,15 @@ paths:
                                         exit_code: 4506721918775667816
                                         finished_at: "2026-11-26T09:00:00+09:00"
                                         id: 59604969906299401
+                                        input_saved: true
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
                                         queued_at: "2026-11-26T09:00:00+09:00"
+                                        rerun_of: 1898841862539605792
                                         retry_of: 5449080332021717677
                                         started_at: "2026-11-26T09:00:00+09:00"
                                         status: success
-                                        trigger: retry
+                                        trigger: schedule
                                       max_wait: 20m
                                       model: Rerum est natus reprehenderit et.
                                       name: daily-report
@@ -845,13 +859,15 @@ paths:
                                           exit_code: 4506721918775667816
                                           finished_at: "2026-11-26T09:00:00+09:00"
                                           id: 59604969906299401
+                                          input_saved: true
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           queued_at: "2026-11-26T09:00:00+09:00"
+                                          rerun_of: 1898841862539605792
                                           retry_of: 5449080332021717677
                                           started_at: "2026-11-26T09:00:00+09:00"
                                           status: success
-                                          trigger: retry
+                                          trigger: schedule
                                         - attempt: 442729074156447483
                                           cost_usd: 0.8912258327441396
                                           denied_tools:
@@ -863,13 +879,15 @@ paths:
                                           exit_code: 4506721918775667816
                                           finished_at: "2026-11-26T09:00:00+09:00"
                                           id: 59604969906299401
+                                          input_saved: true
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           queued_at: "2026-11-26T09:00:00+09:00"
+                                          rerun_of: 1898841862539605792
                                           retry_of: 5449080332021717677
                                           started_at: "2026-11-26T09:00:00+09:00"
                                           status: success
-                                          trigger: retry
+                                          trigger: schedule
                                         - attempt: 442729074156447483
                                           cost_usd: 0.8912258327441396
                                           denied_tools:
@@ -881,13 +899,15 @@ paths:
                                           exit_code: 4506721918775667816
                                           finished_at: "2026-11-26T09:00:00+09:00"
                                           id: 59604969906299401
+                                          input_saved: true
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           queued_at: "2026-11-26T09:00:00+09:00"
+                                          rerun_of: 1898841862539605792
                                           retry_of: 5449080332021717677
                                           started_at: "2026-11-26T09:00:00+09:00"
                                           status: success
-                                          trigger: retry
+                                          trigger: schedule
                                       retry:
                                         backoff: 1m
                                         max_attempts: 7
@@ -1050,13 +1070,15 @@ paths:
                                     exit_code: 4506721918775667816
                                     finished_at: "2026-11-26T09:00:00+09:00"
                                     id: 59604969906299401
+                                    input_saved: true
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     queued_at: "2026-11-26T09:00:00+09:00"
+                                    rerun_of: 1898841862539605792
                                     retry_of: 5449080332021717677
                                     started_at: "2026-11-26T09:00:00+09:00"
                                     status: success
-                                    trigger: retry
+                                    trigger: schedule
                                 last_success:
                                     attempt: 442729074156447483
                                     cost_usd: 0.8912258327441396
@@ -1069,13 +1091,15 @@ paths:
                                     exit_code: 4506721918775667816
                                     finished_at: "2026-11-26T09:00:00+09:00"
                                     id: 59604969906299401
+                                    input_saved: true
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     queued_at: "2026-11-26T09:00:00+09:00"
+                                    rerun_of: 1898841862539605792
                                     retry_of: 5449080332021717677
                                     started_at: "2026-11-26T09:00:00+09:00"
                                     status: success
-                                    trigger: retry
+                                    trigger: schedule
                                 max_wait: 20m
                                 model: Vel laboriosam corrupti incidunt eos.
                                 name: daily-report
@@ -1102,13 +1126,15 @@ paths:
                                       exit_code: 4506721918775667816
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
+                                      input_saved: true
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
                                       retry_of: 5449080332021717677
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: success
-                                      trigger: retry
+                                      trigger: schedule
                                     - attempt: 442729074156447483
                                       cost_usd: 0.8912258327441396
                                       denied_tools:
@@ -1120,13 +1146,15 @@ paths:
                                       exit_code: 4506721918775667816
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
+                                      input_saved: true
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
                                       retry_of: 5449080332021717677
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: success
-                                      trigger: retry
+                                      trigger: schedule
                                     - attempt: 442729074156447483
                                       cost_usd: 0.8912258327441396
                                       denied_tools:
@@ -1138,13 +1166,15 @@ paths:
                                       exit_code: 4506721918775667816
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
+                                      input_saved: true
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
                                       retry_of: 5449080332021717677
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: success
-                                      trigger: retry
+                                      trigger: schedule
                                     - attempt: 442729074156447483
                                       cost_usd: 0.8912258327441396
                                       denied_tools:
@@ -1156,13 +1186,15 @@ paths:
                                       exit_code: 4506721918775667816
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
+                                      input_saved: true
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
                                       retry_of: 5449080332021717677
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: success
-                                      trigger: retry
+                                      trigger: schedule
                                 retry:
                                     backoff: 1m
                                     max_attempts: 7
@@ -1335,13 +1367,15 @@ paths:
                                         exit_code: 4506721918775667816
                                         finished_at: "2026-11-26T09:00:00+09:00"
                                         id: 59604969906299401
+                                        input_saved: true
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
                                         queued_at: "2026-11-26T09:00:00+09:00"
+                                        rerun_of: 1898841862539605792
                                         retry_of: 5449080332021717677
                                         started_at: "2026-11-26T09:00:00+09:00"
                                         status: success
-                                        trigger: retry
+                                        trigger: schedule
                                     last_success:
                                         attempt: 442729074156447483
                                         cost_usd: 0.8912258327441396
@@ -1354,13 +1388,15 @@ paths:
                                         exit_code: 4506721918775667816
                                         finished_at: "2026-11-26T09:00:00+09:00"
                                         id: 59604969906299401
+                                        input_saved: true
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
                                         queued_at: "2026-11-26T09:00:00+09:00"
+                                        rerun_of: 1898841862539605792
                                         retry_of: 5449080332021717677
                                         started_at: "2026-11-26T09:00:00+09:00"
                                         status: success
-                                        trigger: retry
+                                        trigger: schedule
                                     max_wait: 20m
                                     model: Rerum est natus reprehenderit et.
                                     name: daily-report
@@ -1386,13 +1422,15 @@ paths:
                                           exit_code: 4506721918775667816
                                           finished_at: "2026-11-26T09:00:00+09:00"
                                           id: 59604969906299401
+                                          input_saved: true
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           queued_at: "2026-11-26T09:00:00+09:00"
+                                          rerun_of: 1898841862539605792
                                           retry_of: 5449080332021717677
                                           started_at: "2026-11-26T09:00:00+09:00"
                                           status: success
-                                          trigger: retry
+                                          trigger: schedule
                                         - attempt: 442729074156447483
                                           cost_usd: 0.8912258327441396
                                           denied_tools:
@@ -1404,13 +1442,15 @@ paths:
                                           exit_code: 4506721918775667816
                                           finished_at: "2026-11-26T09:00:00+09:00"
                                           id: 59604969906299401
+                                          input_saved: true
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           queued_at: "2026-11-26T09:00:00+09:00"
+                                          rerun_of: 1898841862539605792
                                           retry_of: 5449080332021717677
                                           started_at: "2026-11-26T09:00:00+09:00"
                                           status: success
-                                          trigger: retry
+                                          trigger: schedule
                                         - attempt: 442729074156447483
                                           cost_usd: 0.8912258327441396
                                           denied_tools:
@@ -1422,13 +1462,15 @@ paths:
                                           exit_code: 4506721918775667816
                                           finished_at: "2026-11-26T09:00:00+09:00"
                                           id: 59604969906299401
+                                          input_saved: true
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           queued_at: "2026-11-26T09:00:00+09:00"
+                                          rerun_of: 1898841862539605792
                                           retry_of: 5449080332021717677
                                           started_at: "2026-11-26T09:00:00+09:00"
                                           status: success
-                                          trigger: retry
+                                          trigger: schedule
                                     retry:
                                         backoff: 1m
                                         max_attempts: 7
@@ -1481,13 +1523,15 @@ paths:
                                       exit_code: 4506721918775667816
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
+                                      input_saved: true
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
                                       retry_of: 5449080332021717677
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: success
-                                      trigger: retry
+                                      trigger: schedule
                                     - attempt: 442729074156447483
                                       cost_usd: 0.8912258327441396
                                       denied_tools:
@@ -1499,13 +1543,15 @@ paths:
                                       exit_code: 4506721918775667816
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
+                                      input_saved: true
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
                                       retry_of: 5449080332021717677
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: success
-                                      trigger: retry
+                                      trigger: schedule
                                     - attempt: 442729074156447483
                                       cost_usd: 0.8912258327441396
                                       denied_tools:
@@ -1517,13 +1563,15 @@ paths:
                                       exit_code: 4506721918775667816
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
+                                      input_saved: true
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
                                       retry_of: 5449080332021717677
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: success
-                                      trigger: retry
+                                      trigger: schedule
                                     - attempt: 442729074156447483
                                       cost_usd: 0.8912258327441396
                                       denied_tools:
@@ -1535,13 +1583,15 @@ paths:
                                       exit_code: 4506721918775667816
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
+                                      input_saved: true
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
                                       retry_of: 5449080332021717677
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: success
-                                      trigger: retry
+                                      trigger: schedule
                 "404":
                     description: 'not_found: No job has the name'
                     content:
@@ -1684,13 +1734,15 @@ paths:
                                     exit_code: 4506721918775667816
                                     finished_at: "2026-11-26T09:00:00+09:00"
                                     id: 59604969906299401
+                                    input_saved: true
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     queued_at: "2026-11-26T09:00:00+09:00"
+                                    rerun_of: 1898841862539605792
                                     retry_of: 5449080332021717677
                                     started_at: "2026-11-26T09:00:00+09:00"
                                     status: success
-                                    trigger: retry
+                                    trigger: schedule
                                 last_success:
                                     attempt: 442729074156447483
                                     cost_usd: 0.8912258327441396
@@ -1703,13 +1755,15 @@ paths:
                                     exit_code: 4506721918775667816
                                     finished_at: "2026-11-26T09:00:00+09:00"
                                     id: 59604969906299401
+                                    input_saved: true
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     queued_at: "2026-11-26T09:00:00+09:00"
+                                    rerun_of: 1898841862539605792
                                     retry_of: 5449080332021717677
                                     started_at: "2026-11-26T09:00:00+09:00"
                                     status: success
-                                    trigger: retry
+                                    trigger: schedule
                                 max_wait: 20m
                                 model: Quo modi consequatur laborum.
                                 name: daily-report
@@ -1735,13 +1789,15 @@ paths:
                                       exit_code: 4506721918775667816
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
+                                      input_saved: true
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
                                       retry_of: 5449080332021717677
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: success
-                                      trigger: retry
+                                      trigger: schedule
                                     - attempt: 442729074156447483
                                       cost_usd: 0.8912258327441396
                                       denied_tools:
@@ -1753,13 +1809,15 @@ paths:
                                       exit_code: 4506721918775667816
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
+                                      input_saved: true
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
                                       retry_of: 5449080332021717677
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: success
-                                      trigger: retry
+                                      trigger: schedule
                                 retry:
                                     backoff: 1m
                                     max_attempts: 7
@@ -1936,6 +1994,26 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/RunLog'
                             example:
+                                input:
+                                    allowed_tools:
+                                        - Enim aut velit sit dolorum expedita.
+                                        - Vel at veniam similique.
+                                        - Occaecati porro excepturi at ut aliquam.
+                                    command: Occaecati molestiae.
+                                    default_tools: true
+                                    disallowed_tools:
+                                        - Animi nostrum dolore dolores mollitia quisquam.
+                                        - Totam aut sapiente fugiat.
+                                    kind: command
+                                    model: Rerum qui eveniet itaque repellat.
+                                    permission_mode: Excepturi est sit laudantium minima ut.
+                                    prompt: Est deserunt sunt perspiciatis non quos ut.
+                                    timeout_minutes: 4145950484390374889
+                                    tools:
+                                        - Provident quo libero.
+                                        - Quam laudantium sed.
+                                        - Qui saepe.
+                                    workdir: Adipisci quos dolores dolorem ut.
                                 job: daily-report
                                 output: Deleniti quia ad quia ab perspiciatis.
                                 run:
@@ -1950,13 +2028,15 @@ paths:
                                     exit_code: 4506721918775667816
                                     finished_at: "2026-11-26T09:00:00+09:00"
                                     id: 59604969906299401
+                                    input_saved: true
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     queued_at: "2026-11-26T09:00:00+09:00"
+                                    rerun_of: 1898841862539605792
                                     retry_of: 5449080332021717677
                                     started_at: "2026-11-26T09:00:00+09:00"
                                     status: success
-                                    trigger: retry
+                                    trigger: schedule
                                 truncated: false
                 "404":
                     description: 'not_found: No job has the name, the run is not one of the job''s, or the job never ran'
@@ -2042,13 +2122,15 @@ paths:
                                     exit_code: 4506721918775667816
                                     finished_at: "2026-11-26T09:00:00+09:00"
                                     id: 59604969906299401
+                                    input_saved: true
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     queued_at: "2026-11-26T09:00:00+09:00"
+                                    rerun_of: 1898841862539605792
                                     retry_of: 5449080332021717677
                                     started_at: "2026-11-26T09:00:00+09:00"
                                     status: success
-                                    trigger: retry
+                                    trigger: schedule
                                 last_success:
                                     attempt: 442729074156447483
                                     cost_usd: 0.8912258327441396
@@ -2061,13 +2143,15 @@ paths:
                                     exit_code: 4506721918775667816
                                     finished_at: "2026-11-26T09:00:00+09:00"
                                     id: 59604969906299401
+                                    input_saved: true
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     queued_at: "2026-11-26T09:00:00+09:00"
+                                    rerun_of: 1898841862539605792
                                     retry_of: 5449080332021717677
                                     started_at: "2026-11-26T09:00:00+09:00"
                                     status: success
-                                    trigger: retry
+                                    trigger: schedule
                                 max_wait: 20m
                                 model: Iusto aliquid.
                                 name: daily-report
@@ -2094,13 +2178,15 @@ paths:
                                       exit_code: 4506721918775667816
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
+                                      input_saved: true
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
                                       retry_of: 5449080332021717677
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: success
-                                      trigger: retry
+                                      trigger: schedule
                                     - attempt: 442729074156447483
                                       cost_usd: 0.8912258327441396
                                       denied_tools:
@@ -2112,13 +2198,15 @@ paths:
                                       exit_code: 4506721918775667816
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
+                                      input_saved: true
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
                                       retry_of: 5449080332021717677
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: success
-                                      trigger: retry
+                                      trigger: schedule
                                 retry:
                                     backoff: 1m
                                     max_attempts: 7
@@ -2234,13 +2322,15 @@ paths:
                                     exit_code: 4506721918775667816
                                     finished_at: "2026-11-26T09:00:00+09:00"
                                     id: 59604969906299401
+                                    input_saved: true
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     queued_at: "2026-11-26T09:00:00+09:00"
+                                    rerun_of: 1898841862539605792
                                     retry_of: 5449080332021717677
                                     started_at: "2026-11-26T09:00:00+09:00"
                                     status: success
-                                    trigger: retry
+                                    trigger: schedule
                                 last_success:
                                     attempt: 442729074156447483
                                     cost_usd: 0.8912258327441396
@@ -2253,13 +2343,15 @@ paths:
                                     exit_code: 4506721918775667816
                                     finished_at: "2026-11-26T09:00:00+09:00"
                                     id: 59604969906299401
+                                    input_saved: true
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     queued_at: "2026-11-26T09:00:00+09:00"
+                                    rerun_of: 1898841862539605792
                                     retry_of: 5449080332021717677
                                     started_at: "2026-11-26T09:00:00+09:00"
                                     status: success
-                                    trigger: retry
+                                    trigger: schedule
                                 max_wait: 20m
                                 model: Et deleniti maxime et.
                                 name: daily-report
@@ -2287,13 +2379,15 @@ paths:
                                       exit_code: 4506721918775667816
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
+                                      input_saved: true
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
                                       retry_of: 5449080332021717677
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: success
-                                      trigger: retry
+                                      trigger: schedule
                                     - attempt: 442729074156447483
                                       cost_usd: 0.8912258327441396
                                       denied_tools:
@@ -2305,13 +2399,15 @@ paths:
                                       exit_code: 4506721918775667816
                                       finished_at: "2026-11-26T09:00:00+09:00"
                                       id: 59604969906299401
+                                      input_saved: true
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
                                       retry_of: 5449080332021717677
                                       started_at: "2026-11-26T09:00:00+09:00"
                                       status: success
-                                      trigger: retry
+                                      trigger: schedule
                                 retry:
                                     backoff: 1m
                                     max_attempts: 7
@@ -2425,15 +2521,123 @@ paths:
                                 exit_code: 7006862544647132474
                                 finished_at: "2026-11-26T09:00:00+09:00"
                                 id: 7404179394825711623
+                                input_saved: false
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 1514933433249132850
                                 queued_at: "2026-11-26T09:00:00+09:00"
+                                rerun_of: 3382373025418527510
                                 retry_of: 3625378415464992819
                                 started_at: "2026-11-26T09:00:00+09:00"
                                 status: skipped
-                                trigger: schedule
+                                trigger: catchup
                 "404":
                     description: 'not_found: No job has the name'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: not_found
+                                temporary: false
+                                timeout: false
+                "409":
+                    description: 'conflict: The job is running, or a run of it is queued'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: conflict
+                                temporary: false
+                                timeout: false
+    /api/jobs/{name}/runs/{run}/rerun:
+        post:
+            tags:
+                - jobs
+            summary: rerun jobs
+            description: Run a past run of a job again, with the input it had (its prompt or command, workdir, tools, model and timeout), whatever the job says now. The groups, retry and notifications of the job are those of now. The run waits for slots of the groups, as run does; force starts it at once.
+            operationId: jobs#rerun
+            parameters:
+                - name: force
+                  in: query
+                  description: Start at once, even if the groups of the job have no free slots
+                  allowEmptyValue: true
+                  schema:
+                    type: boolean
+                    description: Start at once, even if the groups of the job have no free slots
+                    default: false
+                    example: false
+                  example: false
+                - name: name
+                  in: path
+                  description: Job name
+                  required: true
+                  schema:
+                    type: string
+                    description: Job name
+                    example: daily-report
+                    pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+                  example: daily-report
+                - name: run
+                  in: path
+                  description: ID of the past run, from get_job or get_log
+                  required: true
+                  schema:
+                    type: integer
+                    description: ID of the past run, from get_job or get_log
+                    example: 7880638552922150987
+                    format: int64
+                  example: 7880638552922150987
+            responses:
+                "202":
+                    description: Accepted response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Run'
+                            example:
+                                attempt: 1515802155824974179
+                                cost_usd: 0.7860350539059167
+                                denied_tools:
+                                    - Qui qui odio.
+                                    - Nihil cum eum provident cumque dolores.
+                                    - Asperiores laudantium eum.
+                                duration_sec: 1786376101613353263
+                                error: Enim est odit repellat eum quos.
+                                error_kind: transient
+                                exit_code: 7960079212195663
+                                finished_at: "2026-11-26T09:00:00+09:00"
+                                id: 734974620002346206
+                                input_saved: true
+                                not_before: "2026-11-26T09:00:00+09:00"
+                                num_turns: 2482471626465209767
+                                queued_at: "2026-11-26T09:00:00+09:00"
+                                rerun_of: 5472178205602792620
+                                retry_of: 8498265546733231833
+                                started_at: "2026-11-26T09:00:00+09:00"
+                                status: success
+                                trigger: retry
+                "400":
+                    description: 'bad_request: The input of the run was not saved (it ran before acron saved inputs, or did not start)'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: bad_request
+                                temporary: false
+                                timeout: false
+                "404":
+                    description: 'not_found: No job has the name, or the job has no run of the ID'
                     content:
                         application/vnd.goa.error:
                             schema:
@@ -2531,13 +2735,15 @@ paths:
                                             exit_code: 4506721918775667816
                                             finished_at: "2026-11-26T09:00:00+09:00"
                                             id: 59604969906299401
+                                            input_saved: true
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             queued_at: "2026-11-26T09:00:00+09:00"
+                                            rerun_of: 1898841862539605792
                                             retry_of: 5449080332021717677
                                             started_at: "2026-11-26T09:00:00+09:00"
                                             status: success
-                                            trigger: retry
+                                            trigger: schedule
                                         last_success:
                                             attempt: 442729074156447483
                                             cost_usd: 0.8912258327441396
@@ -2550,13 +2756,15 @@ paths:
                                             exit_code: 4506721918775667816
                                             finished_at: "2026-11-26T09:00:00+09:00"
                                             id: 59604969906299401
+                                            input_saved: true
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             queued_at: "2026-11-26T09:00:00+09:00"
+                                            rerun_of: 1898841862539605792
                                             retry_of: 5449080332021717677
                                             started_at: "2026-11-26T09:00:00+09:00"
                                             status: success
-                                            trigger: retry
+                                            trigger: schedule
                                         max_wait: 20m
                                         model: Rerum est natus reprehenderit et.
                                         name: daily-report
@@ -2582,13 +2790,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
                                               denied_tools:
@@ -2600,13 +2810,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
                                               denied_tools:
@@ -2618,13 +2830,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                         retry:
                                             backoff: 1m
                                             max_attempts: 7
@@ -2704,13 +2918,15 @@ paths:
                                             exit_code: 4506721918775667816
                                             finished_at: "2026-11-26T09:00:00+09:00"
                                             id: 59604969906299401
+                                            input_saved: true
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             queued_at: "2026-11-26T09:00:00+09:00"
+                                            rerun_of: 1898841862539605792
                                             retry_of: 5449080332021717677
                                             started_at: "2026-11-26T09:00:00+09:00"
                                             status: success
-                                            trigger: retry
+                                            trigger: schedule
                                         last_success:
                                             attempt: 442729074156447483
                                             cost_usd: 0.8912258327441396
@@ -2723,13 +2939,15 @@ paths:
                                             exit_code: 4506721918775667816
                                             finished_at: "2026-11-26T09:00:00+09:00"
                                             id: 59604969906299401
+                                            input_saved: true
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             queued_at: "2026-11-26T09:00:00+09:00"
+                                            rerun_of: 1898841862539605792
                                             retry_of: 5449080332021717677
                                             started_at: "2026-11-26T09:00:00+09:00"
                                             status: success
-                                            trigger: retry
+                                            trigger: schedule
                                         max_wait: 20m
                                         model: Rerum est natus reprehenderit et.
                                         name: daily-report
@@ -2755,13 +2973,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
                                               denied_tools:
@@ -2773,13 +2993,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
                                               denied_tools:
@@ -2791,13 +3013,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                         retry:
                                             backoff: 1m
                                             max_attempts: 7
@@ -2877,13 +3101,15 @@ paths:
                                             exit_code: 4506721918775667816
                                             finished_at: "2026-11-26T09:00:00+09:00"
                                             id: 59604969906299401
+                                            input_saved: true
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             queued_at: "2026-11-26T09:00:00+09:00"
+                                            rerun_of: 1898841862539605792
                                             retry_of: 5449080332021717677
                                             started_at: "2026-11-26T09:00:00+09:00"
                                             status: success
-                                            trigger: retry
+                                            trigger: schedule
                                         last_success:
                                             attempt: 442729074156447483
                                             cost_usd: 0.8912258327441396
@@ -2896,13 +3122,15 @@ paths:
                                             exit_code: 4506721918775667816
                                             finished_at: "2026-11-26T09:00:00+09:00"
                                             id: 59604969906299401
+                                            input_saved: true
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             queued_at: "2026-11-26T09:00:00+09:00"
+                                            rerun_of: 1898841862539605792
                                             retry_of: 5449080332021717677
                                             started_at: "2026-11-26T09:00:00+09:00"
                                             status: success
-                                            trigger: retry
+                                            trigger: schedule
                                         max_wait: 20m
                                         model: Rerum est natus reprehenderit et.
                                         name: daily-report
@@ -2928,13 +3156,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
                                               denied_tools:
@@ -2946,13 +3176,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
                                               denied_tools:
@@ -2964,13 +3196,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                         retry:
                                             backoff: 1m
                                             max_attempts: 7
@@ -3050,13 +3284,15 @@ paths:
                                             exit_code: 4506721918775667816
                                             finished_at: "2026-11-26T09:00:00+09:00"
                                             id: 59604969906299401
+                                            input_saved: true
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             queued_at: "2026-11-26T09:00:00+09:00"
+                                            rerun_of: 1898841862539605792
                                             retry_of: 5449080332021717677
                                             started_at: "2026-11-26T09:00:00+09:00"
                                             status: success
-                                            trigger: retry
+                                            trigger: schedule
                                         last_success:
                                             attempt: 442729074156447483
                                             cost_usd: 0.8912258327441396
@@ -3069,13 +3305,15 @@ paths:
                                             exit_code: 4506721918775667816
                                             finished_at: "2026-11-26T09:00:00+09:00"
                                             id: 59604969906299401
+                                            input_saved: true
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             queued_at: "2026-11-26T09:00:00+09:00"
+                                            rerun_of: 1898841862539605792
                                             retry_of: 5449080332021717677
                                             started_at: "2026-11-26T09:00:00+09:00"
                                             status: success
-                                            trigger: retry
+                                            trigger: schedule
                                         max_wait: 20m
                                         model: Rerum est natus reprehenderit et.
                                         name: daily-report
@@ -3101,13 +3339,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
                                               denied_tools:
@@ -3119,13 +3359,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
                                               denied_tools:
@@ -3137,13 +3379,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                         retry:
                                             backoff: 1m
                                             max_attempts: 7
@@ -3277,13 +3521,15 @@ paths:
                                             exit_code: 4506721918775667816
                                             finished_at: "2026-11-26T09:00:00+09:00"
                                             id: 59604969906299401
+                                            input_saved: true
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             queued_at: "2026-11-26T09:00:00+09:00"
+                                            rerun_of: 1898841862539605792
                                             retry_of: 5449080332021717677
                                             started_at: "2026-11-26T09:00:00+09:00"
                                             status: success
-                                            trigger: retry
+                                            trigger: schedule
                                         last_success:
                                             attempt: 442729074156447483
                                             cost_usd: 0.8912258327441396
@@ -3296,13 +3542,15 @@ paths:
                                             exit_code: 4506721918775667816
                                             finished_at: "2026-11-26T09:00:00+09:00"
                                             id: 59604969906299401
+                                            input_saved: true
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             queued_at: "2026-11-26T09:00:00+09:00"
+                                            rerun_of: 1898841862539605792
                                             retry_of: 5449080332021717677
                                             started_at: "2026-11-26T09:00:00+09:00"
                                             status: success
-                                            trigger: retry
+                                            trigger: schedule
                                         max_wait: 20m
                                         model: Rerum est natus reprehenderit et.
                                         name: daily-report
@@ -3328,13 +3576,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
                                               denied_tools:
@@ -3346,13 +3596,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
                                               denied_tools:
@@ -3364,13 +3616,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                         retry:
                                             backoff: 1m
                                             max_attempts: 7
@@ -3450,13 +3704,15 @@ paths:
                                             exit_code: 4506721918775667816
                                             finished_at: "2026-11-26T09:00:00+09:00"
                                             id: 59604969906299401
+                                            input_saved: true
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             queued_at: "2026-11-26T09:00:00+09:00"
+                                            rerun_of: 1898841862539605792
                                             retry_of: 5449080332021717677
                                             started_at: "2026-11-26T09:00:00+09:00"
                                             status: success
-                                            trigger: retry
+                                            trigger: schedule
                                         last_success:
                                             attempt: 442729074156447483
                                             cost_usd: 0.8912258327441396
@@ -3469,13 +3725,15 @@ paths:
                                             exit_code: 4506721918775667816
                                             finished_at: "2026-11-26T09:00:00+09:00"
                                             id: 59604969906299401
+                                            input_saved: true
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             queued_at: "2026-11-26T09:00:00+09:00"
+                                            rerun_of: 1898841862539605792
                                             retry_of: 5449080332021717677
                                             started_at: "2026-11-26T09:00:00+09:00"
                                             status: success
-                                            trigger: retry
+                                            trigger: schedule
                                         max_wait: 20m
                                         model: Rerum est natus reprehenderit et.
                                         name: daily-report
@@ -3501,13 +3759,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
                                               denied_tools:
@@ -3519,13 +3779,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
                                               denied_tools:
@@ -3537,13 +3799,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                         retry:
                                             backoff: 1m
                                             max_attempts: 7
@@ -3623,13 +3887,15 @@ paths:
                                             exit_code: 4506721918775667816
                                             finished_at: "2026-11-26T09:00:00+09:00"
                                             id: 59604969906299401
+                                            input_saved: true
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             queued_at: "2026-11-26T09:00:00+09:00"
+                                            rerun_of: 1898841862539605792
                                             retry_of: 5449080332021717677
                                             started_at: "2026-11-26T09:00:00+09:00"
                                             status: success
-                                            trigger: retry
+                                            trigger: schedule
                                         last_success:
                                             attempt: 442729074156447483
                                             cost_usd: 0.8912258327441396
@@ -3642,13 +3908,15 @@ paths:
                                             exit_code: 4506721918775667816
                                             finished_at: "2026-11-26T09:00:00+09:00"
                                             id: 59604969906299401
+                                            input_saved: true
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             queued_at: "2026-11-26T09:00:00+09:00"
+                                            rerun_of: 1898841862539605792
                                             retry_of: 5449080332021717677
                                             started_at: "2026-11-26T09:00:00+09:00"
                                             status: success
-                                            trigger: retry
+                                            trigger: schedule
                                         max_wait: 20m
                                         model: Rerum est natus reprehenderit et.
                                         name: daily-report
@@ -3674,13 +3942,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
                                               denied_tools:
@@ -3692,13 +3962,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
                                               denied_tools:
@@ -3710,13 +3982,15 @@ paths:
                                               exit_code: 4506721918775667816
                                               finished_at: "2026-11-26T09:00:00+09:00"
                                               id: 59604969906299401
+                                              input_saved: true
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               queued_at: "2026-11-26T09:00:00+09:00"
+                                              rerun_of: 1898841862539605792
                                               retry_of: 5449080332021717677
                                               started_at: "2026-11-26T09:00:00+09:00"
                                               status: success
-                                              trigger: retry
+                                              trigger: schedule
                                         retry:
                                             backoff: 1m
                                             max_attempts: 7
@@ -3936,13 +4210,15 @@ components:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        input_saved: true
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: retry
+                        trigger: schedule
                     last_success:
                         attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
@@ -3955,13 +4231,15 @@ components:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        input_saved: true
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: retry
+                        trigger: schedule
                     max_wait: 20m
                     model: Rerum est natus reprehenderit et.
                     name: daily-report
@@ -3987,13 +4265,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
                           denied_tools:
@@ -4005,13 +4285,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
                           denied_tools:
@@ -4023,13 +4305,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                     retry:
                         backoff: 1m
                         max_attempts: 7
@@ -4122,13 +4406,15 @@ components:
                                 exit_code: 4506721918775667816
                                 finished_at: "2026-11-26T09:00:00+09:00"
                                 id: 59604969906299401
+                                input_saved: true
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 queued_at: "2026-11-26T09:00:00+09:00"
+                                rerun_of: 1898841862539605792
                                 retry_of: 5449080332021717677
                                 started_at: "2026-11-26T09:00:00+09:00"
                                 status: success
-                                trigger: retry
+                                trigger: schedule
                             last_success:
                                 attempt: 442729074156447483
                                 cost_usd: 0.8912258327441396
@@ -4141,13 +4427,15 @@ components:
                                 exit_code: 4506721918775667816
                                 finished_at: "2026-11-26T09:00:00+09:00"
                                 id: 59604969906299401
+                                input_saved: true
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 queued_at: "2026-11-26T09:00:00+09:00"
+                                rerun_of: 1898841862539605792
                                 retry_of: 5449080332021717677
                                 started_at: "2026-11-26T09:00:00+09:00"
                                 status: success
-                                trigger: retry
+                                trigger: schedule
                             max_wait: 20m
                             model: Rerum est natus reprehenderit et.
                             name: daily-report
@@ -4173,13 +4461,15 @@ components:
                                   exit_code: 4506721918775667816
                                   finished_at: "2026-11-26T09:00:00+09:00"
                                   id: 59604969906299401
+                                  input_saved: true
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   queued_at: "2026-11-26T09:00:00+09:00"
+                                  rerun_of: 1898841862539605792
                                   retry_of: 5449080332021717677
                                   started_at: "2026-11-26T09:00:00+09:00"
                                   status: success
-                                  trigger: retry
+                                  trigger: schedule
                                 - attempt: 442729074156447483
                                   cost_usd: 0.8912258327441396
                                   denied_tools:
@@ -4191,13 +4481,15 @@ components:
                                   exit_code: 4506721918775667816
                                   finished_at: "2026-11-26T09:00:00+09:00"
                                   id: 59604969906299401
+                                  input_saved: true
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   queued_at: "2026-11-26T09:00:00+09:00"
+                                  rerun_of: 1898841862539605792
                                   retry_of: 5449080332021717677
                                   started_at: "2026-11-26T09:00:00+09:00"
                                   status: success
-                                  trigger: retry
+                                  trigger: schedule
                                 - attempt: 442729074156447483
                                   cost_usd: 0.8912258327441396
                                   denied_tools:
@@ -4209,13 +4501,15 @@ components:
                                   exit_code: 4506721918775667816
                                   finished_at: "2026-11-26T09:00:00+09:00"
                                   id: 59604969906299401
+                                  input_saved: true
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   queued_at: "2026-11-26T09:00:00+09:00"
+                                  rerun_of: 1898841862539605792
                                   retry_of: 5449080332021717677
                                   started_at: "2026-11-26T09:00:00+09:00"
                                   status: success
-                                  trigger: retry
+                                  trigger: schedule
                             retry:
                                 backoff: 1m
                                 max_attempts: 7
@@ -4295,13 +4589,15 @@ components:
                                 exit_code: 4506721918775667816
                                 finished_at: "2026-11-26T09:00:00+09:00"
                                 id: 59604969906299401
+                                input_saved: true
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 queued_at: "2026-11-26T09:00:00+09:00"
+                                rerun_of: 1898841862539605792
                                 retry_of: 5449080332021717677
                                 started_at: "2026-11-26T09:00:00+09:00"
                                 status: success
-                                trigger: retry
+                                trigger: schedule
                             last_success:
                                 attempt: 442729074156447483
                                 cost_usd: 0.8912258327441396
@@ -4314,13 +4610,15 @@ components:
                                 exit_code: 4506721918775667816
                                 finished_at: "2026-11-26T09:00:00+09:00"
                                 id: 59604969906299401
+                                input_saved: true
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 queued_at: "2026-11-26T09:00:00+09:00"
+                                rerun_of: 1898841862539605792
                                 retry_of: 5449080332021717677
                                 started_at: "2026-11-26T09:00:00+09:00"
                                 status: success
-                                trigger: retry
+                                trigger: schedule
                             max_wait: 20m
                             model: Rerum est natus reprehenderit et.
                             name: daily-report
@@ -4346,13 +4644,15 @@ components:
                                   exit_code: 4506721918775667816
                                   finished_at: "2026-11-26T09:00:00+09:00"
                                   id: 59604969906299401
+                                  input_saved: true
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   queued_at: "2026-11-26T09:00:00+09:00"
+                                  rerun_of: 1898841862539605792
                                   retry_of: 5449080332021717677
                                   started_at: "2026-11-26T09:00:00+09:00"
                                   status: success
-                                  trigger: retry
+                                  trigger: schedule
                                 - attempt: 442729074156447483
                                   cost_usd: 0.8912258327441396
                                   denied_tools:
@@ -4364,13 +4664,15 @@ components:
                                   exit_code: 4506721918775667816
                                   finished_at: "2026-11-26T09:00:00+09:00"
                                   id: 59604969906299401
+                                  input_saved: true
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   queued_at: "2026-11-26T09:00:00+09:00"
+                                  rerun_of: 1898841862539605792
                                   retry_of: 5449080332021717677
                                   started_at: "2026-11-26T09:00:00+09:00"
                                   status: success
-                                  trigger: retry
+                                  trigger: schedule
                                 - attempt: 442729074156447483
                                   cost_usd: 0.8912258327441396
                                   denied_tools:
@@ -4382,13 +4684,15 @@ components:
                                   exit_code: 4506721918775667816
                                   finished_at: "2026-11-26T09:00:00+09:00"
                                   id: 59604969906299401
+                                  input_saved: true
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   queued_at: "2026-11-26T09:00:00+09:00"
+                                  rerun_of: 1898841862539605792
                                   retry_of: 5449080332021717677
                                   started_at: "2026-11-26T09:00:00+09:00"
                                   status: success
-                                  trigger: retry
+                                  trigger: schedule
                             retry:
                                 backoff: 1m
                                 max_attempts: 7
@@ -4468,13 +4772,15 @@ components:
                                 exit_code: 4506721918775667816
                                 finished_at: "2026-11-26T09:00:00+09:00"
                                 id: 59604969906299401
+                                input_saved: true
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 queued_at: "2026-11-26T09:00:00+09:00"
+                                rerun_of: 1898841862539605792
                                 retry_of: 5449080332021717677
                                 started_at: "2026-11-26T09:00:00+09:00"
                                 status: success
-                                trigger: retry
+                                trigger: schedule
                             last_success:
                                 attempt: 442729074156447483
                                 cost_usd: 0.8912258327441396
@@ -4487,13 +4793,15 @@ components:
                                 exit_code: 4506721918775667816
                                 finished_at: "2026-11-26T09:00:00+09:00"
                                 id: 59604969906299401
+                                input_saved: true
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 queued_at: "2026-11-26T09:00:00+09:00"
+                                rerun_of: 1898841862539605792
                                 retry_of: 5449080332021717677
                                 started_at: "2026-11-26T09:00:00+09:00"
                                 status: success
-                                trigger: retry
+                                trigger: schedule
                             max_wait: 20m
                             model: Rerum est natus reprehenderit et.
                             name: daily-report
@@ -4519,13 +4827,15 @@ components:
                                   exit_code: 4506721918775667816
                                   finished_at: "2026-11-26T09:00:00+09:00"
                                   id: 59604969906299401
+                                  input_saved: true
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   queued_at: "2026-11-26T09:00:00+09:00"
+                                  rerun_of: 1898841862539605792
                                   retry_of: 5449080332021717677
                                   started_at: "2026-11-26T09:00:00+09:00"
                                   status: success
-                                  trigger: retry
+                                  trigger: schedule
                                 - attempt: 442729074156447483
                                   cost_usd: 0.8912258327441396
                                   denied_tools:
@@ -4537,13 +4847,15 @@ components:
                                   exit_code: 4506721918775667816
                                   finished_at: "2026-11-26T09:00:00+09:00"
                                   id: 59604969906299401
+                                  input_saved: true
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   queued_at: "2026-11-26T09:00:00+09:00"
+                                  rerun_of: 1898841862539605792
                                   retry_of: 5449080332021717677
                                   started_at: "2026-11-26T09:00:00+09:00"
                                   status: success
-                                  trigger: retry
+                                  trigger: schedule
                                 - attempt: 442729074156447483
                                   cost_usd: 0.8912258327441396
                                   denied_tools:
@@ -4555,13 +4867,15 @@ components:
                                   exit_code: 4506721918775667816
                                   finished_at: "2026-11-26T09:00:00+09:00"
                                   id: 59604969906299401
+                                  input_saved: true
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   queued_at: "2026-11-26T09:00:00+09:00"
+                                  rerun_of: 1898841862539605792
                                   retry_of: 5449080332021717677
                                   started_at: "2026-11-26T09:00:00+09:00"
                                   status: success
-                                  trigger: retry
+                                  trigger: schedule
                             retry:
                                 backoff: 1m
                                 max_attempts: 7
@@ -4641,13 +4955,15 @@ components:
                                 exit_code: 4506721918775667816
                                 finished_at: "2026-11-26T09:00:00+09:00"
                                 id: 59604969906299401
+                                input_saved: true
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 queued_at: "2026-11-26T09:00:00+09:00"
+                                rerun_of: 1898841862539605792
                                 retry_of: 5449080332021717677
                                 started_at: "2026-11-26T09:00:00+09:00"
                                 status: success
-                                trigger: retry
+                                trigger: schedule
                             last_success:
                                 attempt: 442729074156447483
                                 cost_usd: 0.8912258327441396
@@ -4660,13 +4976,15 @@ components:
                                 exit_code: 4506721918775667816
                                 finished_at: "2026-11-26T09:00:00+09:00"
                                 id: 59604969906299401
+                                input_saved: true
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 queued_at: "2026-11-26T09:00:00+09:00"
+                                rerun_of: 1898841862539605792
                                 retry_of: 5449080332021717677
                                 started_at: "2026-11-26T09:00:00+09:00"
                                 status: success
-                                trigger: retry
+                                trigger: schedule
                             max_wait: 20m
                             model: Rerum est natus reprehenderit et.
                             name: daily-report
@@ -4692,13 +5010,15 @@ components:
                                   exit_code: 4506721918775667816
                                   finished_at: "2026-11-26T09:00:00+09:00"
                                   id: 59604969906299401
+                                  input_saved: true
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   queued_at: "2026-11-26T09:00:00+09:00"
+                                  rerun_of: 1898841862539605792
                                   retry_of: 5449080332021717677
                                   started_at: "2026-11-26T09:00:00+09:00"
                                   status: success
-                                  trigger: retry
+                                  trigger: schedule
                                 - attempt: 442729074156447483
                                   cost_usd: 0.8912258327441396
                                   denied_tools:
@@ -4710,13 +5030,15 @@ components:
                                   exit_code: 4506721918775667816
                                   finished_at: "2026-11-26T09:00:00+09:00"
                                   id: 59604969906299401
+                                  input_saved: true
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   queued_at: "2026-11-26T09:00:00+09:00"
+                                  rerun_of: 1898841862539605792
                                   retry_of: 5449080332021717677
                                   started_at: "2026-11-26T09:00:00+09:00"
                                   status: success
-                                  trigger: retry
+                                  trigger: schedule
                                 - attempt: 442729074156447483
                                   cost_usd: 0.8912258327441396
                                   denied_tools:
@@ -4728,13 +5050,15 @@ components:
                                   exit_code: 4506721918775667816
                                   finished_at: "2026-11-26T09:00:00+09:00"
                                   id: 59604969906299401
+                                  input_saved: true
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   queued_at: "2026-11-26T09:00:00+09:00"
+                                  rerun_of: 1898841862539605792
                                   retry_of: 5449080332021717677
                                   started_at: "2026-11-26T09:00:00+09:00"
                                   status: success
-                                  trigger: retry
+                                  trigger: schedule
                             retry:
                                 backoff: 1m
                                 max_attempts: 7
@@ -4816,13 +5140,15 @@ components:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            input_saved: true
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: retry
+                            trigger: schedule
                         last_success:
                             attempt: 442729074156447483
                             cost_usd: 0.8912258327441396
@@ -4835,13 +5161,15 @@ components:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            input_saved: true
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: retry
+                            trigger: schedule
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
                         name: daily-report
@@ -4867,13 +5195,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
                               denied_tools:
@@ -4885,13 +5215,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
                               denied_tools:
@@ -4903,13 +5235,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                         retry:
                             backoff: 1m
                             max_attempts: 7
@@ -4989,13 +5323,15 @@ components:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            input_saved: true
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: retry
+                            trigger: schedule
                         last_success:
                             attempt: 442729074156447483
                             cost_usd: 0.8912258327441396
@@ -5008,13 +5344,15 @@ components:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            input_saved: true
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: retry
+                            trigger: schedule
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
                         name: daily-report
@@ -5040,13 +5378,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
                               denied_tools:
@@ -5058,13 +5398,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
                               denied_tools:
@@ -5076,13 +5418,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                         retry:
                             backoff: 1m
                             max_attempts: 7
@@ -5162,13 +5506,15 @@ components:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            input_saved: true
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: retry
+                            trigger: schedule
                         last_success:
                             attempt: 442729074156447483
                             cost_usd: 0.8912258327441396
@@ -5181,13 +5527,15 @@ components:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            input_saved: true
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: retry
+                            trigger: schedule
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
                         name: daily-report
@@ -5213,13 +5561,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
                               denied_tools:
@@ -5231,13 +5581,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
                               denied_tools:
@@ -5249,13 +5601,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                         retry:
                             backoff: 1m
                             max_attempts: 7
@@ -5335,13 +5689,15 @@ components:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            input_saved: true
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: retry
+                            trigger: schedule
                         last_success:
                             attempt: 442729074156447483
                             cost_usd: 0.8912258327441396
@@ -5354,13 +5710,15 @@ components:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            input_saved: true
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: retry
+                            trigger: schedule
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
                         name: daily-report
@@ -5386,13 +5744,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
                               denied_tools:
@@ -5404,13 +5764,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
                               denied_tools:
@@ -5422,13 +5784,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                         retry:
                             backoff: 1m
                             max_attempts: 7
@@ -6143,13 +6507,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
                           denied_tools:
@@ -6161,13 +6527,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
                           denied_tools:
@@ -6179,13 +6547,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                 retry:
                     $ref: '#/components/schemas/Retry'
                 schedule:
@@ -6293,13 +6663,15 @@ components:
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    input_saved: true
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
+                    rerun_of: 1898841862539605792
                     retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
                     status: success
-                    trigger: retry
+                    trigger: schedule
                 last_success:
                     attempt: 442729074156447483
                     cost_usd: 0.8912258327441396
@@ -6312,13 +6684,15 @@ components:
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    input_saved: true
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
+                    rerun_of: 1898841862539605792
                     retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
                     status: success
-                    trigger: retry
+                    trigger: schedule
                 max_wait: 20m
                 model: Rerum est natus reprehenderit et.
                 name: daily-report
@@ -6344,13 +6718,15 @@ components:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      input_saved: true
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: retry
+                      trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
                       denied_tools:
@@ -6362,13 +6738,15 @@ components:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      input_saved: true
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: retry
+                      trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
                       denied_tools:
@@ -6380,13 +6758,15 @@ components:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      input_saved: true
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: retry
+                      trigger: schedule
                 retry:
                     backoff: 1m
                     max_attempts: 7
@@ -6465,13 +6845,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
                           denied_tools:
@@ -6483,13 +6865,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
                           denied_tools:
@@ -6501,13 +6885,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
                           denied_tools:
@@ -6519,13 +6905,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
             example:
                 job:
                     allowed_tools:
@@ -6562,13 +6950,15 @@ components:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        input_saved: true
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: retry
+                        trigger: schedule
                     last_success:
                         attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
@@ -6581,13 +6971,15 @@ components:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        input_saved: true
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: retry
+                        trigger: schedule
                     max_wait: 20m
                     model: Rerum est natus reprehenderit et.
                     name: daily-report
@@ -6613,13 +7005,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
                           denied_tools:
@@ -6631,13 +7025,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
                           denied_tools:
@@ -6649,13 +7045,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                     retry:
                         backoff: 1m
                         max_attempts: 7
@@ -6708,13 +7106,15 @@ components:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      input_saved: true
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: retry
+                      trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
                       denied_tools:
@@ -6726,13 +7126,15 @@ components:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      input_saved: true
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: retry
+                      trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
                       denied_tools:
@@ -6744,13 +7146,15 @@ components:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      input_saved: true
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: retry
+                      trigger: schedule
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
                       denied_tools:
@@ -6762,13 +7166,15 @@ components:
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      input_saved: true
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
+                      rerun_of: 1898841862539605792
                       retry_of: 5449080332021717677
                       started_at: "2026-11-26T09:00:00+09:00"
                       status: success
-                      trigger: retry
+                      trigger: schedule
             required:
                 - job
                 - runs
@@ -6831,13 +7237,15 @@ components:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            input_saved: true
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: retry
+                            trigger: schedule
                           last_success:
                             attempt: 442729074156447483
                             cost_usd: 0.8912258327441396
@@ -6850,13 +7258,15 @@ components:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            input_saved: true
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: retry
+                            trigger: schedule
                           max_wait: 20m
                           model: Rerum est natus reprehenderit et.
                           name: daily-report
@@ -6882,13 +7292,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
                               denied_tools:
@@ -6900,13 +7312,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
                               denied_tools:
@@ -6918,13 +7332,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                           retry:
                             backoff: 1m
                             max_attempts: 7
@@ -6999,13 +7415,15 @@ components:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            input_saved: true
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: retry
+                            trigger: schedule
                           last_success:
                             attempt: 442729074156447483
                             cost_usd: 0.8912258327441396
@@ -7018,13 +7436,15 @@ components:
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            input_saved: true
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
+                            rerun_of: 1898841862539605792
                             retry_of: 5449080332021717677
                             started_at: "2026-11-26T09:00:00+09:00"
                             status: success
-                            trigger: retry
+                            trigger: schedule
                           max_wait: 20m
                           model: Rerum est natus reprehenderit et.
                           name: daily-report
@@ -7050,13 +7470,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
                               denied_tools:
@@ -7068,13 +7490,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
                               denied_tools:
@@ -7086,13 +7510,15 @@ components:
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              input_saved: true
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
+                              rerun_of: 1898841862539605792
                               retry_of: 5449080332021717677
                               started_at: "2026-11-26T09:00:00+09:00"
                               status: success
-                              trigger: retry
+                              trigger: schedule
                           retry:
                             backoff: 1m
                             max_attempts: 7
@@ -7203,13 +7629,15 @@ components:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        input_saved: true
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: retry
+                        trigger: schedule
                       last_success:
                         attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
@@ -7222,13 +7650,15 @@ components:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        input_saved: true
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: retry
+                        trigger: schedule
                       max_wait: 20m
                       model: Rerum est natus reprehenderit et.
                       name: daily-report
@@ -7254,13 +7684,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
                           denied_tools:
@@ -7272,13 +7704,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
                           denied_tools:
@@ -7290,13 +7724,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                       retry:
                         backoff: 1m
                         max_attempts: 7
@@ -7371,13 +7807,15 @@ components:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        input_saved: true
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: retry
+                        trigger: schedule
                       last_success:
                         attempt: 442729074156447483
                         cost_usd: 0.8912258327441396
@@ -7390,13 +7828,15 @@ components:
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        input_saved: true
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
+                        rerun_of: 1898841862539605792
                         retry_of: 5449080332021717677
                         started_at: "2026-11-26T09:00:00+09:00"
                         status: success
-                        trigger: retry
+                        trigger: schedule
                       max_wait: 20m
                       model: Rerum est natus reprehenderit et.
                       name: daily-report
@@ -7422,13 +7862,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
                           denied_tools:
@@ -7440,13 +7882,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
                           denied_tools:
@@ -7458,13 +7902,15 @@ components:
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          input_saved: true
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
                           retry_of: 5449080332021717677
                           started_at: "2026-11-26T09:00:00+09:00"
                           status: success
-                          trigger: retry
+                          trigger: schedule
                       retry:
                         backoff: 1m
                         max_attempts: 7
@@ -7967,6 +8413,10 @@ components:
                     description: Run ID
                     example: 59604969906299401
                     format: int64
+                input_saved:
+                    type: boolean
+                    description: 'Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot'
+                    example: true
                 not_before:
                     type: string
                     description: A queued run again does not start before this time
@@ -7982,6 +8432,11 @@ components:
                     description: When the run was queued; absent for a run that started at once
                     example: "2026-11-26T09:00:00+09:00"
                     format: date-time
+                rerun_of:
+                    type: integer
+                    description: The past run a rerun repeats
+                    example: 1898841862539605792
+                    format: int64
                 retry_of:
                     type: integer
                     description: The first run of the attempts of a run again; absent for a first run
@@ -8009,13 +8464,14 @@ components:
                         - denied
                 trigger:
                     type: string
-                    description: 'What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)'
-                    example: retry
+                    description: 'What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)'
+                    example: schedule
                     enum:
                         - schedule
                         - catchup
                         - manual
                         - retry
+                        - rerun
             example:
                 attempt: 442729074156447483
                 cost_usd: 0.8912258327441396
@@ -8028,23 +8484,120 @@ components:
                 exit_code: 4506721918775667816
                 finished_at: "2026-11-26T09:00:00+09:00"
                 id: 59604969906299401
+                input_saved: true
                 not_before: "2026-11-26T09:00:00+09:00"
                 num_turns: 6992777022483913561
                 queued_at: "2026-11-26T09:00:00+09:00"
+                rerun_of: 1898841862539605792
                 retry_of: 5449080332021717677
                 started_at: "2026-11-26T09:00:00+09:00"
                 status: success
-                trigger: retry
+                trigger: schedule
             required:
                 - id
                 - trigger
+                - input_saved
                 - attempt
                 - status
                 - started_at
                 - duration_sec
+        RunInput:
+            type: object
+            properties:
+                allowed_tools:
+                    type: array
+                    items:
+                        type: string
+                        example: Enim aut velit sit dolorum expedita.
+                    description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that'
+                    example:
+                        - Enim aut velit sit dolorum expedita.
+                        - Vel at veniam similique.
+                        - Occaecati porro excepturi at ut aliquam.
+                command:
+                    type: string
+                    description: 'kind=command: the command'
+                    example: Occaecati molestiae.
+                default_tools:
+                    type: boolean
+                    description: 'kind=prompt: whether the run had the default set of built-in tools'
+                    example: true
+                disallowed_tools:
+                    type: array
+                    items:
+                        type: string
+                        example: Animi nostrum dolore dolores mollitia quisquam.
+                    description: 'kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))'
+                    example:
+                        - Animi nostrum dolore dolores mollitia quisquam.
+                        - Totam aut sapiente fugiat.
+                kind:
+                    type: string
+                    description: prompt runs the prompt with the claude CLI (claude -p); command runs a shell command
+                    example: command
+                    enum:
+                        - prompt
+                        - command
+                model:
+                    type: string
+                    description: 'kind=prompt: claude --model; omit for the default'
+                    example: Rerum qui eveniet itaque repellat.
+                permission_mode:
+                    type: string
+                    description: 'kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default'
+                    example: Excepturi est sit laudantium minima ut.
+                prompt:
+                    type: string
+                    description: 'kind=prompt: the prompt'
+                    example: Est deserunt sunt perspiciatis non quos ut.
+                timeout_minutes:
+                    type: integer
+                    description: Stop the run after this many minutes
+                    example: 4145950484390374889
+                    format: int64
+                tools:
+                    type: array
+                    items:
+                        type: string
+                        example: Provident quo libero.
+                    description: 'kind=prompt: the only built-in tools; absent for the default set (see default_tools)'
+                    example:
+                        - Provident quo libero.
+                        - Quam laudantium sed.
+                        - Qui saepe.
+                workdir:
+                    type: string
+                    description: Working directory
+                    example: Adipisci quos dolores dolorem ut.
+            example:
+                allowed_tools:
+                    - Enim aut velit sit dolorum expedita.
+                    - Vel at veniam similique.
+                    - Occaecati porro excepturi at ut aliquam.
+                command: Occaecati molestiae.
+                default_tools: true
+                disallowed_tools:
+                    - Animi nostrum dolore dolores mollitia quisquam.
+                    - Totam aut sapiente fugiat.
+                kind: command
+                model: Rerum qui eveniet itaque repellat.
+                permission_mode: Excepturi est sit laudantium minima ut.
+                prompt: Est deserunt sunt perspiciatis non quos ut.
+                timeout_minutes: 4145950484390374889
+                tools:
+                    - Provident quo libero.
+                    - Quam laudantium sed.
+                    - Qui saepe.
+                workdir: Adipisci quos dolores dolorem ut.
+            required:
+                - kind
+                - workdir
+                - timeout_minutes
         RunLog:
             type: object
             properties:
+                input:
+                    $ref: '#/components/schemas/RunInput'
                 job:
                     type: string
                     description: Job name
@@ -8061,6 +8614,26 @@ components:
                     description: Whether only the tail of the output is included
                     example: false
             example:
+                input:
+                    allowed_tools:
+                        - Enim aut velit sit dolorum expedita.
+                        - Vel at veniam similique.
+                        - Occaecati porro excepturi at ut aliquam.
+                    command: Occaecati molestiae.
+                    default_tools: true
+                    disallowed_tools:
+                        - Animi nostrum dolore dolores mollitia quisquam.
+                        - Totam aut sapiente fugiat.
+                    kind: command
+                    model: Rerum qui eveniet itaque repellat.
+                    permission_mode: Excepturi est sit laudantium minima ut.
+                    prompt: Est deserunt sunt perspiciatis non quos ut.
+                    timeout_minutes: 4145950484390374889
+                    tools:
+                        - Provident quo libero.
+                        - Quam laudantium sed.
+                        - Qui saepe.
+                    workdir: Adipisci quos dolores dolorem ut.
                 job: daily-report
                 output: Deleniti quia ad quia ab perspiciatis.
                 run:
@@ -8075,13 +8648,15 @@ components:
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    input_saved: true
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
+                    rerun_of: 1898841862539605792
                     retry_of: 5449080332021717677
                     started_at: "2026-11-26T09:00:00+09:00"
                     status: success
-                    trigger: retry
+                    trigger: schedule
                 truncated: false
             required:
                 - job

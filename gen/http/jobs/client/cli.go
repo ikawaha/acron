@@ -632,6 +632,46 @@ func BuildRunPayload(jobsRunName *string, jobsRunForce string) (*jobs.RunPayload
 	return v, nil
 }
 
+// BuildRerunPayload builds the payload for the jobs rerun endpoint from CLI
+// flags.
+func BuildRerunPayload(jobsRerunName *string, jobsRerunRun *string, jobsRerunForce string) (*jobs.RerunPayload, error) {
+	var err error
+	var name string
+	{
+		if jobsRerunName == nil {
+			return nil, fmt.Errorf("missing required flag --name")
+		}
+		name = *jobsRerunName
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		if err != nil {
+			return nil, err
+		}
+	}
+	var run int64
+	{
+		if jobsRerunRun == nil {
+			return nil, fmt.Errorf("missing required flag --run")
+		}
+		run, err = strconv.ParseInt(*jobsRerunRun, 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("invalid value for run, must be INT64")
+		}
+	}
+	var force bool
+	{
+		force, err = strconv.ParseBool(jobsRerunForce)
+		if err != nil {
+			return nil, fmt.Errorf("invalid value for force, must be BOOL")
+		}
+	}
+	v := &jobs.RerunPayload{}
+	v.Name = name
+	v.Run = run
+	v.Force = force
+
+	return v, nil
+}
+
 // BuildCancelPayload builds the payload for the jobs cancel endpoint from CLI
 // flags.
 func BuildCancelPayload(jobsCancelName *string) (*jobs.CancelPayload, error) {

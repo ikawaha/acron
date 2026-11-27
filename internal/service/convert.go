@@ -179,6 +179,10 @@ func (s *Service) toRun(r *store.Run) *genjobs.Run {
 		res.QueuedAt = &t
 	}
 	res.Attempt = max(r.Attempt, 1)
+	res.InputSaved = r.Input != nil
+	if r.RerunOf != 0 {
+		res.RerunOf = &r.RerunOf
+	}
 	if r.RetryOf != 0 {
 		res.RetryOf = &r.RetryOf
 	}
@@ -288,4 +292,21 @@ func fromRetry(p *genjobs.Retry) (*store.Retry, error) {
 		r.Backoff = d
 	}
 	return r, nil
+}
+
+// toInput describes what a run gave its process; nil when it was not saved.
+func toInput(in *store.Input) *genjobs.RunInput {
+	if in == nil {
+		return nil
+	}
+	res := &genjobs.RunInput{
+		Kind: in.Kind, Prompt: optional(in.Prompt), Command: optional(in.Command), Workdir: in.Workdir,
+		AllowedTools: in.AllowedTools, DisallowedTools: in.DisallowedTools, Tools: in.Tools,
+		PermissionMode: optional(in.PermissionMode), Model: optional(in.Model), TimeoutMinutes: in.TimeoutSec / 60,
+	}
+	if in.Kind == store.KindPrompt {
+		def := in.Tools == nil
+		res.DefaultTools = &def
+	}
+	return res
 }

@@ -126,6 +126,17 @@ retry:
 - 一時停止すると、待っているやり直しは取り消します
 - `within` のジョブには書けません。スケジュールの `retry_after` でやり直します
 
+### 過去の回をやり直す（`rerun`）
+
+実行は、起動したときにプロセスに渡したもの（入力）を残します。prompt またはコマンド、作業ディレクトリ、ツールの設定（`allowed_tools`、`disallowed_tools`、`tools`）、モデル、permission mode、タイムアウトです。`rerun_job`（`acron rerun <name> <run-id>`、ダッシュボードの出力の「この回の入力でやり直す」）は、その入力でもう一度実行します。
+
+- **今すぐ実行との違い**: `run_job` は今の定義で、`rerun_job` は過去の回の入力で実行します。定義を直したあとで、前の回の入力で試し直したいときなどに使います
+- **今の定義を使うもの**: グループ、枠、再試行、通知は、入力に含めません
+- **起動のしかた**: `run_job` と同じく、グループの枠を待ちます（`force` で待たない）。新しい実行は `trigger: rerun` で、元の回を `rerun_of` に持ちます。プロセスには `ACRON_RERUN_OF` を渡します
+- **失敗したとき**: ジョブに `retry` があれば、やり直しの回を 1 回目として再試行します
+- **再試行の入力**: 再試行も、失敗した回と同じ入力で実行します。失敗のあとで定義を直したら、それは「今すぐ実行」か次の定期実行で動きます
+- `get_log` の結果の `input` で、その回の入力を見られます。入力を残す前の古い回は、やり直せません（`input_saved: false`）
+
 ### デーモンが止まったときの実行
 
 - **起動前の実行**（`pending`）: まだ何もしていないので、次にデーモンが起動したとき待ち行列に戻して実行します
@@ -336,7 +347,7 @@ stop_grace: 30s
 
 ## MCP ツール
 
-`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `pause_jobs` / `resume_jobs` / `run_job` / `cancel_job` / `get_log` / `list_events`、グループの `list_groups` / `get_group` / `create_group` / `update_group` / `delete_group`
+`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `pause_jobs` / `resume_jobs` / `run_job` / `rerun_job` / `cancel_job` / `get_log` / `list_events`、グループの `list_groups` / `get_group` / `create_group` / `update_group` / `delete_group`
 
 MCP サーバーの instructions で、定期タスクは `CronCreate` ではなく acron で作るよう Claude に伝えています。確実にするなら、Claude Code の `settings.json` で `CronCreate` を禁止します。
 
@@ -354,6 +365,7 @@ acron logs <name>       直近の実行の出力（-run <id> で指定）
 acron groups            グループの一覧（枠、規則、次の起動、ジョブ、待機中）
 acron events            直近の知らせ（失敗、失敗が続いている、回復、ファイルを使えない）
 acron run|pause|resume|cancel|rm <name>
+acron rerun <name> <run-id>   過去の回を、その回の入力でもう一度実行（-force で枠を待たない）
 acron pause|resume -tag a,b | -group g | -state s | -all   絞り込みに合うジョブをまとめて（確認のあと。-y で省く。pause の -stop で実行中の回も止める）
 acron daemon            デーモンをフォアグラウンドで実行
 ```

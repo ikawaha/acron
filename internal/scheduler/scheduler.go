@@ -432,8 +432,14 @@ func (s *Scheduler) reserve(jobID int64) error {
 // enqueue records a queued run of a job that reserve marked. A scheduled run
 // passes adv, a manual run nil. If the run cannot be recorded, the mark goes.
 func (s *Scheduler) enqueue(ctx context.Context, j *store.Job, trigger string, adv *advance) (*store.Run, error) {
+	return s.enqueueRun(ctx, j, &store.Run{Trigger: trigger}, adv)
+}
+
+// enqueueRun records run, of which the trigger and what it repeats are
+// given, as queued.
+func (s *Scheduler) enqueueRun(ctx context.Context, j *store.Job, run *store.Run, adv *advance) (*store.Run, error) {
 	now := time.Unix(s.now().Unix(), 0)
-	run := &store.Run{JobID: j.ID, Trigger: trigger, Status: store.StatusQueued, StartedAt: now, QueuedAt: &now}
+	run.JobID, run.Status, run.StartedAt, run.QueuedAt = j.ID, store.StatusQueued, now, &now
 	if err := s.createRun(ctx, run, adv); err != nil {
 		s.mu.Lock()
 		delete(s.waiting, j.ID)
@@ -447,13 +453,30 @@ func (s *Scheduler) enqueue(ctx context.Context, j *store.Job, trigger string, a
 // slots of its groups like a scheduled one; with force, it starts at once,
 // and takes its slots even if they are not free.
 func (s *Scheduler) RunNow(ctx context.Context, j *store.Job, force bool) (*store.Run, error) {
+	return s.runNow(ctx, j, &store.Run{Trigger: store.TriggerManual}, force)
+}
+
+// ErrNoInput is returned by RerunNow for a run whose input was not saved.
+var ErrNoInput = errors.New("the run has no saved input: it ran before acron saved the inputs of runs, or did not start")
+
+// RerunNow runs a past run of a job again, with the input it had, as RunNow
+// runs the job: it waits for the slots of its groups unless force.
+func (s *Scheduler) RerunNow(ctx context.Context, j *store.Job, past *store.Run, force bool) (*store.Run, error) {
+	if past.Input == nil {
+		return nil, ErrNoInput
+	}
+	return s.runNow(ctx, j, &store.Run{Trigger: store.TriggerRerun, RerunOf: past.ID, Input: past.Input}, force)
+}
+
+// runNow queues run, or starts it at once with force, and admits the queue.
+func (s *Scheduler) runNow(ctx context.Context, j *store.Job, run *store.Run, force bool) (*store.Run, error) {
 	if force {
-		return s.startRun(ctx, j, store.TriggerManual)
+		return s.startRun(ctx, j, run)
 	}
 	if err := s.reserve(j.ID); err != nil {
 		return nil, err
 	}
-	run, err := s.enqueue(ctx, j, store.TriggerManual, nil)
+	run, err := s.enqueueRun(ctx, j, run, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -641,6 +664,10 @@ func (s *Scheduler) admit(ctx context.Context) {
 		s.log.Info("queued run dropped", "run", d.run.ID, "reason", d.reason)
 	}
 	for _, a := range starts {
+		// A run gets the input of the job now, unless it repeats a run.
+		if a.run.Input == nil {
+			a.run.Input = store.InputOf(a.job)
+		}
 		if err := s.store.StartQueuedRun(ctx, a.run, s.now()); err != nil {
 			if !errors.Is(err, store.ErrNotQueued) {
 				s.log.Error("start queued run", "job", a.job.Name, "run", a.run.ID, "err", err)
@@ -707,9 +734,9 @@ func (s *Scheduler) fits(j *store.Job, groups map[string]*store.Group, usage map
 // scheduled run. A nil next means the schedule has no more runs.
 type advance struct{ next *time.Time }
 
-// startRun records a manual run and starts it at once, whatever the slots
-// of its groups.
-func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string) (*store.Run, error) {
+// startRun records run, a manual run or a rerun, and starts it at once,
+// whatever the slots of its groups.
+func (s *Scheduler) startRun(ctx context.Context, j *store.Job, run *store.Run) (*store.Run, error) {
 	s.mu.Lock()
 	if _, ok := s.running[j.ID]; ok {
 		s.mu.Unlock()
@@ -723,7 +750,10 @@ func (s *Scheduler) startRun(ctx context.Context, j *store.Job, trigger string) 
 	}
 	s.mu.Unlock()
 
-	run := &store.Run{JobID: j.ID, Trigger: trigger, Status: store.StatusPending, StartedAt: time.Unix(s.now().Unix(), 0)}
+	run.JobID, run.Status, run.StartedAt = j.ID, store.StatusPending, time.Unix(s.now().Unix(), 0)
+	if run.Input == nil {
+		run.Input = store.InputOf(j)
+	}
 	if err := s.store.CreateRun(ctx, run); err != nil {
 		s.release(j.ID)
 		return nil, err
@@ -742,7 +772,13 @@ func (s *Scheduler) execute(j *store.Job, run *store.Run, runCtx context.Context
 		defer s.wg.Done()
 		defer s.Wake() // its slots are free for the queue
 		defer s.release(j.ID)
-		s.runner.Run(runCtx, j, run, func() error {
+		// The run gives its process its input: what the job defined when it
+		// started, or the input of the run it repeats.
+		runJob := j
+		if run.Input != nil {
+			runJob = run.Input.With(j)
+		}
+		s.runner.Run(runCtx, runJob, run, func() error {
 			// Mark the run running before the process starts: a run left
 			// pending is then known to have done nothing.
 			return s.store.SetRunStatus(context.Background(), run.ID, store.StatusRunning)
