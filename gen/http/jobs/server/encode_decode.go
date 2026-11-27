@@ -944,6 +944,69 @@ func EncodeRerunError(encoder func(context.Context, http.ResponseWriter) goahttp
 	}
 }
 
+// EncodeDryRunResponse returns an encoder for responses returned by the jobs
+// dry_run endpoint.
+func EncodeDryRunResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.DryRun)
+		enc := encoder(ctx, w)
+		body := NewDryRunResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeDryRunRequest returns a decoder for requests sent to the jobs dry_run
+// endpoint.
+func DecodeDryRunRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.DryRunPayload, error) {
+	return func(r *http.Request) (*jobs.DryRunPayload, error) {
+		var payload *jobs.DryRunPayload
+		var (
+			name string
+			err  error
+
+			params = mux.Vars(r)
+		)
+		name = params["name"]
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		if err != nil {
+			return payload, err
+		}
+		payload = NewDryRunPayload(name)
+
+		return payload, nil
+	}
+}
+
+// EncodeDryRunError returns an encoder for errors returned by the dry_run jobs
+// endpoint.
+func EncodeDryRunError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "not_found":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewDryRunNotFoundResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
 // EncodeListItemsResponse returns an encoder for responses returned by the
 // jobs list_items endpoint.
 func EncodeListItemsResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
@@ -2107,6 +2170,42 @@ func marshalJobsBulkItemToBulkItemResponseBody(v *jobs.BulkItem) *BulkItemRespon
 	}
 	if v.Job != nil {
 		res.Job = marshalJobsJobToJobResponseBody(v.Job)
+	}
+
+	return res
+}
+
+// marshalJobsDryCheckToDryCheckResponseBody builds a value of type
+// *DryCheckResponseBody from a value of type *jobs.DryCheck.
+func marshalJobsDryCheckToDryCheckResponseBody(v *jobs.DryCheck) *DryCheckResponseBody {
+	res := &DryCheckResponseBody{
+		Command: v.Command,
+		Log:     v.Log,
+		Error:   v.Error,
+	}
+	if v.Items != nil {
+		res.Items = make([]*DryItemResponseBody, len(v.Items))
+		for i, val := range v.Items {
+			if val == nil {
+				res.Items[i] = nil
+				continue
+			}
+			res.Items[i] = marshalJobsDryItemToDryItemResponseBody(val)
+		}
+	} else {
+		res.Items = []*DryItemResponseBody{}
+	}
+
+	return res
+}
+
+// marshalJobsDryItemToDryItemResponseBody builds a value of type
+// *DryItemResponseBody from a value of type *jobs.DryItem.
+func marshalJobsDryItemToDryItemResponseBody(v *jobs.DryItem) *DryItemResponseBody {
+	res := &DryItemResponseBody{
+		Key:    v.Key,
+		Line:   v.Line,
+		Status: v.Status,
 	}
 
 	return res

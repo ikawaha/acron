@@ -582,3 +582,26 @@ func TestCheckAndItems(t *testing.T) {
 		t.Errorf("no_check: %+v, %v", j, err)
 	}
 }
+
+func TestDryRunService(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses /bin/sh")
+	}
+	ctx := context.Background()
+	s, _ := newTestService(t, time.Date(2026, 11, 27, 12, 0, 0, 0, time.Local))
+	spec := onceSpec(t, "every 30m")
+	spec.Name, spec.Check = "c", &genjobs.Check{Command: "printf 'a\\nb\\n'", MaxItems: ptr(1)}
+	if _, err := s.Create(ctx, spec); err != nil {
+		t.Fatal(err)
+	}
+	d, err := s.DryRun(ctx, &genjobs.DryRunPayload{Name: "c"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !d.WouldRun || d.WaitReason != nil || d.Check == nil || len(d.Check.Items) != 2 || d.Check.Items[1].Status != "later" || *d.Stdin != "a\n" {
+		t.Errorf("dry run: %+v, check %+v", d, d.Check)
+	}
+	if _, err := s.DryRun(ctx, &genjobs.DryRunPayload{Name: "none"}); err == nil {
+		t.Error("a job that does not exist")
+	}
+}

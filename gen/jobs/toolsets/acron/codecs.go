@@ -78,6 +78,22 @@ func DeleteJobPayloadCodec() tools.JSONCodec[*DeleteJobPayload] {
 	}
 }
 
+// DryRunJobPayloadCodec returns a fresh codec for *DryRunJobPayload.
+func DryRunJobPayloadCodec() tools.JSONCodec[*DryRunJobPayload] {
+	return tools.JSONCodec[*DryRunJobPayload]{
+		ToJSON:   MarshalDryRunJobPayload,
+		FromJSON: UnmarshalDryRunJobPayload,
+	}
+}
+
+// DryRunJobResultCodec returns a fresh codec for *DryRunJobResult.
+func DryRunJobResultCodec() tools.JSONCodec[*DryRunJobResult] {
+	return tools.JSONCodec[*DryRunJobResult]{
+		ToJSON:   MarshalDryRunJobResult,
+		FromJSON: UnmarshalDryRunJobResult,
+	}
+}
+
 // GetGroupPayloadCodec returns a fresh codec for *GetGroupPayload.
 func GetGroupPayloadCodec() tools.JSONCodec[*GetGroupPayload] {
 	return tools.JSONCodec[*GetGroupPayload]{
@@ -424,6 +440,32 @@ var (
 		},
 		FromJSON: func(data []byte) (any, error) {
 			return UnmarshalDeleteJobPayload(data)
+		},
+	}
+	// dryRunJobPayloadCodec provides an untyped codec for *DryRunJobPayload.
+	dryRunJobPayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*DryRunJobPayload); ok {
+				return MarshalDryRunJobPayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *DryRunJobPayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalDryRunJobPayload(data)
+		},
+	}
+	// dryRunJobResultCodec provides an untyped codec for *DryRunJobResult.
+	dryRunJobResultCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*DryRunJobResult); ok {
+				return MarshalDryRunJobResult(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *DryRunJobResult: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalDryRunJobResult(data)
 		},
 	}
 	// getGroupPayloadCodec provides an untyped codec for *GetGroupPayload.
@@ -1991,6 +2033,116 @@ var deleteJobPayloadFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
 		JSONType:    "string",
 		Description: "Job name",
+	},
+}
+var dryRunJobPayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Job name",
+	},
+}
+var dryRunJobResultFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("would_run")},
+		JSONType:    "boolean",
+		Description: "Whether the job itself would run: it has no check, or its check found new items",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("wait_reason")},
+		JSONType:    "string",
+		Description: "Why a run would wait now (the job runs, a blackout window, the slots of its groups); absent when it would start at once. Runs that wait before it in the queue are not counted",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check")},
+		JSONType:    "object",
+		Description: "What the check of the job found, run once; absent for a job without a check",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("command")},
+		JSONType:    "string",
+		Description: "The check command",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("log")},
+		JSONType:    "string",
+		Description: "What the command wrote to stderr",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the command failed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("items")},
+		JSONType:    "array",
+		Description: "The items, as the check wrote them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("items"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The items, as the check wrote them",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("items"), tools.DynamicField{}, tools.FixedField("key")},
+		JSONType:    "string",
+		Description: "The key of the item",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("items"), tools.DynamicField{}, tools.FixedField("line")},
+		JSONType:    "string",
+		Description: "The line the check wrote",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("items"), tools.DynamicField{}, tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "new (a run would take it), later (new, past max_items: the run after would take it), done or dead (left out)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("args")},
+		JSONType:    "array",
+		Description: "The command line of the process of the run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("args"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The command line of the process of the run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("stdin")},
+		JSONType:    "string",
+		Description: "What the process would get on stdin: the prompt with the items after it, or the items of a command job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("env")},
+		JSONType:    "array",
+		Description: "The variables acron would add to the environment of the process; the values that depend on the run are placeholders",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("env"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The variables acron would add to the environment of the process; the values that depend on the run are placeholders",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("workdir")},
+		JSONType:    "string",
+		Description: "Working directory",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("timeout_minutes")},
+		JSONType:    "integer",
+		Description: "Timeout of the run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the command line is not known, such as claude not found",
 	},
 }
 var getGroupPayloadFields = []tools.FieldMetadata{
@@ -8744,6 +8896,40 @@ func enrichDeleteJobPayloadValidationError(err error) error {
 	}
 	return tools.NewValidationError(ve.Error(), issues, m)
 }
+func enrichDryRunJobPayloadValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(dryRunJobPayloadFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichDryRunJobResultValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(dryRunJobResultFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
 func enrichGetGroupPayloadValidationError(err error) error {
 	var ve *tools.ValidationError
 	if !errors.As(err, &ve) {
@@ -9468,6 +9654,68 @@ func invalidDeleteJobPayloadFieldTypeError(err error) error {
 		field = "$payload"
 	}
 	metadata, ok := tools.LookupFieldMetadata(deleteJobPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidDryRunJobPayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "DryRunJobPayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(dryRunJobPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidDryRunJobResultFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "DryRunJobResultTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(dryRunJobResultFields, field)
 	if !ok || metadata.JSONType == "" {
 		return err
 	}
@@ -11171,6 +11419,126 @@ func UnmarshalDeleteJobPayload(data []byte) (*DeleteJobPayload, error) {
 	var out *DeleteJobPayload
 	out = &DeleteJobPayload{
 		Name: *in.Name,
+	}
+	return out, nil
+}
+
+// MarshalDryRunJobPayload serializes *DryRunJobPayload into JSON.
+func MarshalDryRunJobPayload(v *DryRunJobPayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("dryRunJobPayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.DryRunJobPayloadTransport
+	out = &toolhttp.DryRunJobPayloadTransport{
+		Name: &in.Name,
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalDryRunJobPayload deserializes JSON into *DryRunJobPayload.
+func UnmarshalDryRunJobPayload(data []byte) (*DryRunJobPayload, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("dryRunJobPayload JSON is empty")
+	}
+	var tv toolhttp.DryRunJobPayloadTransport
+	if err := validateDeleteJobPayloadJSON(data); err != nil {
+		return nil, invalidDryRunJobPayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidDryRunJobPayloadFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateDryRunJobPayloadTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichDryRunJobPayloadValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *DryRunJobPayload
+	out = &DryRunJobPayload{
+		Name: *in.Name,
+	}
+	return out, nil
+}
+
+// MarshalDryRunJobResult serializes *DryRunJobResult into JSON.
+func MarshalDryRunJobResult(v *DryRunJobResult) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("dryRunJobResult is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.DryRunJobResultTransport
+	out = &toolhttp.DryRunJobResultTransport{
+		WouldRun:       &in.WouldRun,
+		WaitReason:     in.WaitReason,
+		Stdin:          in.Stdin,
+		Workdir:        &in.Workdir,
+		TimeoutMinutes: &in.TimeoutMinutes,
+		Error:          in.Error,
+	}
+	if in.Check != nil {
+		out.Check = encodeDryCheckToDryCheckTransport(in.Check)
+	}
+	if in.Args != nil {
+		out.Args = make([]string, len(in.Args))
+		for i, val := range in.Args {
+			out.Args[i] = val
+		}
+	}
+	if in.Env != nil {
+		out.Env = make([]string, len(in.Env))
+		for i, val := range in.Env {
+			out.Env[i] = val
+		}
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalDryRunJobResult deserializes JSON into *DryRunJobResult.
+func UnmarshalDryRunJobResult(data []byte) (*DryRunJobResult, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("dryRunJobResult JSON is empty")
+	}
+	var tv toolhttp.DryRunJobResultTransport
+	if err := validateDryRunJobResultJSON(data); err != nil {
+		return nil, invalidDryRunJobResultFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidDryRunJobResultFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateDryRunJobResultTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichDryRunJobResultValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *DryRunJobResult
+	out = &DryRunJobResult{
+		WouldRun:       *in.WouldRun,
+		WaitReason:     in.WaitReason,
+		Stdin:          in.Stdin,
+		Workdir:        *in.Workdir,
+		TimeoutMinutes: *in.TimeoutMinutes,
+		Error:          in.Error,
+	}
+	if in.Check != nil {
+		out.Check = decodeDryCheckTransportToDryCheck(in.Check)
+	}
+	if in.Args != nil {
+		out.Args = make([]string, len(in.Args))
+		for i, val := range in.Args {
+			out.Args[i] = val
+		}
+	}
+	if in.Env != nil {
+		out.Env = make([]string, len(in.Env))
+		for i, val := range in.Env {
+			out.Env[i] = val
+		}
 	}
 	return out, nil
 }
@@ -13858,6 +14226,16 @@ func validateRerunJobPayloadJSON(data []byte) error {
 	return validateRerunJobPayloadJSONValue("", root, "")
 }
 
+// validateDryRunJobResultJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateDryRunJobResultJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateDryRunJobResultJSONValue("", root, "")
+}
+
 // validateListItemsPayloadJSON parses one JSON document and checks the exact value
 // shapes known from this generated Goa type.
 func validateListItemsPayloadJSON(data []byte) error {
@@ -16526,6 +16904,242 @@ func validateRerunJobPayloadJSONValue(path string, value any, description string
 	return nil
 }
 
+// validateDryRunJobResultJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateDryRunJobResultJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "args":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The command line of the process of the run",
+			); err != nil {
+				return err
+			}
+		case "check":
+			if err := validateDryRunJobResultDryCheckTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What the check of the job found, run once; absent for a job without a check",
+			); err != nil {
+				return err
+			}
+		case "env":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The variables acron would add to the environment of the process; the values that depend on the run are placeholders",
+			); err != nil {
+				return err
+			}
+		case "error":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why the command line is not known, such as claude not found",
+			); err != nil {
+				return err
+			}
+		case "stdin":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What the process would get on stdin: the prompt with the items after it, or the items of a command job",
+			); err != nil {
+				return err
+			}
+		case "timeout_minutes":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Timeout of the run",
+			); err != nil {
+				return err
+			}
+		case "wait_reason":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why a run would wait now (the job runs, a blackout window, the slots of its groups); absent when it would start at once. Runs that wait before it in the queue are not counted",
+			); err != nil {
+				return err
+			}
+		case "workdir":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Working directory",
+			); err != nil {
+				return err
+			}
+		case "would_run":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether the job itself would run: it has no check, or its check found new items",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"args",
+				"check",
+				"env",
+				"error",
+				"stdin",
+				"timeout_minutes",
+				"wait_reason",
+				"workdir",
+				"would_run",
+			})
+		}
+	}
+	return nil
+}
+
+// validateDryRunJobResultDryCheckTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateDryRunJobResultDryCheckTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "command":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The check command",
+			); err != nil {
+				return err
+			}
+		case "error":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why the command failed",
+			); err != nil {
+				return err
+			}
+		case "items":
+			if err := validateDryRunJobResultDryCheckTransportItemsJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The items, as the check wrote them",
+			); err != nil {
+				return err
+			}
+		case "log":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What the command wrote to stderr",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"command",
+				"error",
+				"items",
+				"log",
+			})
+		}
+	}
+	return nil
+}
+
+// validateDryRunJobResultDryCheckTransportItemsJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateDryRunJobResultDryCheckTransportItemsJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateDryRunJobResultDryItemTransportJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateDryRunJobResultDryItemTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateDryRunJobResultDryItemTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "key":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The key of the item",
+			); err != nil {
+				return err
+			}
+		case "line":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The line the check wrote",
+			); err != nil {
+				return err
+			}
+		case "status":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "new (a run would take it), later (new, past max_items: the run after would take it), done or dead (left out)",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"key",
+				"line",
+				"status",
+			})
+		}
+	}
+	return nil
+}
+
 // validateListItemsPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
 func validateListItemsPayloadJSONValue(path string, value any, description string) error {
 	field := path
@@ -18034,6 +18648,58 @@ func encodeRunToRunTransport(v *Run) *toolhttp.RunTransport {
 		for i, val := range v.DeniedTools {
 			res.DeniedTools[i] = val
 		}
+	}
+
+	return res
+}
+func decodeDryCheckTransportToDryCheck(v *toolhttp.DryCheckTransport) *DryCheck {
+	res := &DryCheck{
+		Command: *v.Command,
+		Log:     v.Log,
+		Error:   v.Error,
+	}
+	res.Items = make([]*DryItem, len(v.Items))
+	for i, val := range v.Items {
+		if val == nil {
+			res.Items[i] = nil
+			continue
+		}
+		res.Items[i] = decodeDryItemTransportToDryItem(val)
+	}
+
+	return res
+}
+func decodeDryItemTransportToDryItem(v *toolhttp.DryItemTransport) *DryItem {
+	res := &DryItem{
+		Key:    *v.Key,
+		Line:   *v.Line,
+		Status: *v.Status,
+	}
+
+	return res
+}
+func encodeDryCheckToDryCheckTransport(v *DryCheck) *toolhttp.DryCheckTransport {
+	res := &toolhttp.DryCheckTransport{
+		Command: &v.Command,
+		Log:     v.Log,
+		Error:   v.Error,
+	}
+	res.Items = make([]*toolhttp.DryItemTransport, len(v.Items))
+	for i, val := range v.Items {
+		if val == nil {
+			res.Items[i] = nil
+			continue
+		}
+		res.Items[i] = encodeDryItemToDryItemTransport(val)
+	}
+
+	return res
+}
+func encodeDryItemToDryItemTransport(v *DryItem) *toolhttp.DryItemTransport {
+	res := &toolhttp.DryItemTransport{
+		Key:    &v.Key,
+		Line:   &v.Line,
+		Status: &v.Status,
 	}
 
 	return res

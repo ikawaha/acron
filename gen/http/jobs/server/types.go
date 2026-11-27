@@ -1164,6 +1164,34 @@ type RerunResponseBody struct {
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
 }
 
+// DryRunResponseBody is the type of the "jobs" service "dry_run" endpoint HTTP
+// response body.
+type DryRunResponseBody struct {
+	// Whether the job itself would run: it has no check, or its check found new
+	// items
+	WouldRun bool `form:"would_run" json:"would_run" xml:"would_run"`
+	// Why a run would wait now (the job runs, a blackout window, the slots of its
+	// groups); absent when it would start at once. Runs that wait before it in the
+	// queue are not counted
+	WaitReason *string `form:"wait_reason,omitempty" json:"wait_reason,omitempty" xml:"wait_reason,omitempty"`
+	// What the check of the job found, run once; absent for a job without a check
+	Check *DryCheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
+	// The command line of the process of the run
+	Args []string `form:"args,omitempty" json:"args,omitempty" xml:"args,omitempty"`
+	// What the process would get on stdin: the prompt with the items after it, or
+	// the items of a command job
+	Stdin *string `form:"stdin,omitempty" json:"stdin,omitempty" xml:"stdin,omitempty"`
+	// The variables acron would add to the environment of the process; the values
+	// that depend on the run are placeholders
+	Env []string `form:"env,omitempty" json:"env,omitempty" xml:"env,omitempty"`
+	// Working directory
+	Workdir string `form:"workdir" json:"workdir" xml:"workdir"`
+	// Timeout of the run
+	TimeoutMinutes int `form:"timeout_minutes" json:"timeout_minutes" xml:"timeout_minutes"`
+	// Why the command line is not known, such as claude not found
+	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+}
+
 // ListItemsResponseBody is the type of the "jobs" service "list_items"
 // endpoint HTTP response body.
 type ListItemsResponseBody struct {
@@ -1696,6 +1724,24 @@ type RerunBadRequestResponseBody struct {
 // RerunConflictResponseBody is the type of the "jobs" service "rerun" endpoint
 // HTTP response body for the "conflict" error.
 type RerunConflictResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// DryRunNotFoundResponseBody is the type of the "jobs" service "dry_run"
+// endpoint HTTP response body for the "not_found" error.
+type DryRunNotFoundResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -2327,6 +2373,29 @@ type BulkItemResponseBody struct {
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
 	// The job after the operation
 	Job *JobResponseBody `form:"job" json:"job" xml:"job"`
+}
+
+// DryCheckResponseBody is used to define fields on response body types.
+type DryCheckResponseBody struct {
+	// The check command
+	Command string `form:"command" json:"command" xml:"command"`
+	// What the command wrote to stderr
+	Log *string `form:"log,omitempty" json:"log,omitempty" xml:"log,omitempty"`
+	// Why the command failed
+	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+	// The items, as the check wrote them
+	Items []*DryItemResponseBody `form:"items" json:"items" xml:"items"`
+}
+
+// DryItemResponseBody is used to define fields on response body types.
+type DryItemResponseBody struct {
+	// The key of the item
+	Key string `form:"key" json:"key" xml:"key"`
+	// The line the check wrote
+	Line string `form:"line" json:"line" xml:"line"`
+	// new (a run would take it), later (new, past max_items: the run after would
+	// take it), done or dead (left out)
+	Status string `form:"status" json:"status" xml:"status"`
 }
 
 // SeenItemResponseBody is used to define fields on response body types.
@@ -3147,6 +3216,35 @@ func NewRerunResponseBody(res *jobs.Run) *RerunResponseBody {
 	return body
 }
 
+// NewDryRunResponseBody builds the HTTP response body from the result of the
+// "dry_run" endpoint of the "jobs" service.
+func NewDryRunResponseBody(res *jobs.DryRun) *DryRunResponseBody {
+	body := &DryRunResponseBody{
+		WouldRun:       res.WouldRun,
+		WaitReason:     res.WaitReason,
+		Stdin:          res.Stdin,
+		Workdir:        res.Workdir,
+		TimeoutMinutes: res.TimeoutMinutes,
+		Error:          res.Error,
+	}
+	if res.Check != nil {
+		body.Check = marshalJobsDryCheckToDryCheckResponseBody(res.Check)
+	}
+	if res.Args != nil {
+		body.Args = make([]string, len(res.Args))
+		for i, val := range res.Args {
+			body.Args[i] = val
+		}
+	}
+	if res.Env != nil {
+		body.Env = make([]string, len(res.Env))
+		for i, val := range res.Env {
+			body.Env[i] = val
+		}
+	}
+	return body
+}
+
 // NewListItemsResponseBody builds the HTTP response body from the result of
 // the "list_items" endpoint of the "jobs" service.
 func NewListItemsResponseBody(res *jobs.ListItemsResult) *ListItemsResponseBody {
@@ -3634,6 +3732,20 @@ func NewRerunBadRequestResponseBody(res *goa.ServiceError) *RerunBadRequestRespo
 // of the "rerun" endpoint of the "jobs" service.
 func NewRerunConflictResponseBody(res *goa.ServiceError) *RerunConflictResponseBody {
 	body := &RerunConflictResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
+// NewDryRunNotFoundResponseBody builds the HTTP response body from the result
+// of the "dry_run" endpoint of the "jobs" service.
+func NewDryRunNotFoundResponseBody(res *goa.ServiceError) *DryRunNotFoundResponseBody {
+	body := &DryRunNotFoundResponseBody{
 		Name:      res.Name,
 		ID:        res.ID,
 		Message:   res.Message,
@@ -4151,6 +4263,14 @@ func NewRerunPayload(name string, run int64, force bool) *jobs.RerunPayload {
 	v.Name = name
 	v.Run = run
 	v.Force = force
+
+	return v
+}
+
+// NewDryRunPayload builds a jobs service dry_run endpoint payload.
+func NewDryRunPayload(name string) *jobs.DryRunPayload {
+	v := &jobs.DryRunPayload{}
+	v.Name = name
 
 	return v
 }

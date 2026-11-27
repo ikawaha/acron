@@ -130,6 +130,17 @@ check:
 - **再試行と rerun**: 同じ項目で、チェックし直さずに動きます
 - 項目の一覧は `list_items`（`acron items <name>`、ダッシュボードの詳細）、その回の項目は `get_log` の `input.items` で見られます
 
+## 試しに実行する（dry run）
+
+`dry_run_job`（`acron run -dry-run <name>`、ダッシュボードの「試しに実行」）は、ジョブの本処理を動かさずに、今起動したら何をするかを確かめます。事前チェックの作り込みや、prompt ジョブに渡すものの確認に使います。
+
+- **分かること**
+  - 今起動したら待つかどうかと、その理由（実行中、起動しない時間帯、グループの枠や間隔）。待ち行列で前に待っている実行は数えません
+  - 事前チェックが見つけた項目と、それぞれをどうするか: 対象（`new`）、`max_items` を超えて次の回（`later`）、済み（`done`）、止めた（`dead`）。チェックの標準エラーと失敗の理由も
+  - 本処理が動くかどうかと、渡すもの: コマンドライン（`claude -p` の引数など）、標準入力（項目を付けたプロンプト、または項目）、acron が足す環境変数、作業ディレクトリ、タイムアウト
+- **しないこと**: 本処理は動かしません。実行の記録も残さず、枠も取らず、項目も済みにしません
+- **事前チェックのコマンドは実際に 1 回動きます**。`ACRON_DRY_RUN=1` を渡すので、チェックのスクリプトは見分けられます。チェックは副作用のないものにしてください
+
 ## 起動しない時間帯（`blackout`）
 
 サーバーのメンテナンスや業務時間など、起動してほしくない時間帯を、ジョブとグループに書けます。
@@ -402,7 +413,7 @@ stop_grace: 30s
 
 ## MCP ツール
 
-`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `pause_jobs` / `resume_jobs` / `run_job` / `rerun_job` / `cancel_job` / `get_log` / `list_events` / `list_items` / `reset_items`、グループの `list_groups` / `get_group` / `create_group` / `update_group` / `delete_group`
+`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `pause_jobs` / `resume_jobs` / `run_job` / `rerun_job` / `dry_run_job` / `cancel_job` / `get_log` / `list_events` / `list_items` / `reset_items`、グループの `list_groups` / `get_group` / `create_group` / `update_group` / `delete_group`
 
 MCP サーバーの instructions で、定期タスクは `CronCreate` ではなく acron で作るよう Claude に伝えています。確実にするなら、Claude Code の `settings.json` で `CronCreate` を禁止します。
 
@@ -420,6 +431,7 @@ acron logs <name>       直近の実行の出力（-run <id> で指定）
 acron groups            グループの一覧（枠、規則、次の起動、ジョブ、待機中）
 acron events            直近の知らせ（失敗、失敗が続いている、回復、ファイルを使えない）
 acron run|pause|resume|cancel|rm <name>
+acron run -dry-run <name>     本処理を動かさずに、待つか、事前チェックが見つけるもの、渡す入力を確かめる
 acron items <name>      事前チェックの項目（-status done|failed|dead、-reset で忘れる、-keys a,b）
 acron rerun <name> <run-id>   過去の回を、その回の入力でもう一度実行（-force で枠を待たない）
 acron pause|resume -tag a,b | -group g | -state s | -all   絞り込みに合うジョブをまとめて（確認のあと。-y で省く。pause の -stop で実行中の回も止める）

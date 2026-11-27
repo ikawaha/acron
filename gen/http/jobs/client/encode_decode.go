@@ -1226,6 +1226,99 @@ func DecodeRerunResponse(decoder func(*http.Response) goahttp.Decoder, restoreBo
 	}
 }
 
+// BuildDryRunRequest instantiates a HTTP request object with method and path
+// set to call the "jobs" service "dry_run" endpoint
+func (c *Client) BuildDryRunRequest(ctx context.Context, v any) (*http.Request, error) {
+	var (
+		name string
+	)
+	{
+		p, ok := v.(*jobs.DryRunPayload)
+		if !ok {
+			return nil, goahttp.ErrInvalidType("jobs", "dry_run", "*jobs.DryRunPayload", v)
+		}
+		name = p.Name
+	}
+
+	rawPath := fmt.Sprintf("/api/jobs/%v/dry-run", url.PathEscape(fmt.Sprint(name)))
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: DryRunJobsPath(name), RawPath: rawPath}
+	req, err := http.NewRequest("POST", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "dry_run", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// DecodeDryRunResponse returns a decoder for responses returned by the jobs
+// dry_run endpoint. restoreBody controls whether the response body should be
+// restored after having been read.
+// DecodeDryRunResponse may return the following errors:
+//   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - error: internal error
+func DecodeDryRunResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "dry_run", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "dry_run", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body DryRunResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "dry_run", err)
+			}
+			err = ValidateDryRunResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "dry_run", err)
+			}
+			res := NewDryRunDryRunOK(&body)
+			return res, nil
+		case http.StatusNotFound:
+			var (
+				body DryRunNotFoundResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "dry_run", err)
+			}
+			err = ValidateDryRunNotFoundResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "dry_run", err)
+			}
+			return nil, NewDryRunNotFound(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "dry_run", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "dry_run", resp.StatusCode, string(body))
+		}
+	}
+}
+
 // BuildListItemsRequest instantiates a HTTP request object with method and
 // path set to call the "jobs" service "list_items" endpoint
 func (c *Client) BuildListItemsRequest(ctx context.Context, v any) (*http.Request, error) {
@@ -2790,6 +2883,38 @@ func unmarshalBulkItemResponseBodyToJobsBulkItem(v *BulkItemResponseBody) *jobs.
 		Error:  v.Error,
 	}
 	res.Job = unmarshalJobResponseBodyToJobsJob(v.Job)
+
+	return res
+}
+
+// unmarshalDryCheckResponseBodyToJobsDryCheck builds a value of type
+// *jobs.DryCheck from a value of type *DryCheckResponseBody.
+func unmarshalDryCheckResponseBodyToJobsDryCheck(v *DryCheckResponseBody) *jobs.DryCheck {
+	res := &jobs.DryCheck{
+		Command: *v.Command,
+		Log:     v.Log,
+		Error:   v.Error,
+	}
+	res.Items = make([]*jobs.DryItem, len(v.Items))
+	for i, val := range v.Items {
+		if val == nil {
+			res.Items[i] = nil
+			continue
+		}
+		res.Items[i] = unmarshalDryItemResponseBodyToJobsDryItem(val)
+	}
+
+	return res
+}
+
+// unmarshalDryItemResponseBodyToJobsDryItem builds a value of type
+// *jobs.DryItem from a value of type *DryItemResponseBody.
+func unmarshalDryItemResponseBodyToJobsDryItem(v *DryItemResponseBody) *jobs.DryItem {
+	res := &jobs.DryItem{
+		Key:    *v.Key,
+		Line:   *v.Line,
+		Status: *v.Status,
+	}
 
 	return res
 }

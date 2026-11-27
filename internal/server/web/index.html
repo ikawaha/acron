@@ -139,6 +139,7 @@
 <script>
 const $app = document.getElementById("app");
 let jobs = [], selected = null, detail = null, logRun = null, logText = null, logInput = null, lastError = null, detailItems = null;
+let dryResult = null; // { job, res }: the latest dry run
 let showDone = false;
 // The job being edited: its form is kept while the list refreshes.
 let editing = null;
@@ -344,6 +345,13 @@ async function showLog(id) { logRun = id; await loadDetail(false); render(); }
 
 async function act(action) {
   if (action === "edit") return startEdit();
+  if (action === "dry-run") {
+    try {
+      dryResult = { job: selected, res: await api(`/api/jobs/${encodeURIComponent(selected)}/dry-run`, { method: "POST" }) };
+    } catch (e) { alert(e.message); }
+    return render();
+  }
+  if (action === "dry-close") { dryResult = null; return render(); }
   const n = encodeURIComponent(selected);
   try {
     if (action === "delete") {
@@ -584,6 +592,7 @@ function renderDetail() {
     ${j.file_error ? `<div class="desc error">ジョブファイルを使えません（最後に読めた定義で動いています）: ${esc(j.file_error)}</div>` : ""}
     <div class="actions">
       <button data-act="run">今すぐ実行</button>
+      <button data-act="dry-run" title="本処理は動かさず、待つかどうか、事前チェックが見つけるもの、渡す入力を確かめます">試しに実行</button>
       ${j.groups?.length && j.state !== "running" ? '<button data-act="force">制限を無視して実行</button>' : ""}
       ${j.state === "running" ? '<button data-act="cancel">実行を止める</button>' : ""}
       ${j.state === "queued" ? '<button data-act="cancel">待機を取り消す</button>' : ""}
@@ -592,6 +601,7 @@ function renderDetail() {
       <button data-act="edit">編集</button>
       <button data-act="delete" class="danger">削除</button>
     </div>
+    ${dryResult && dryResult.job === j.name ? renderDryRun(dryResult.res) : ""}
     <dl>
       <dt>スケジュール</dt><dd>${esc(j.schedule_text)}<div class="desc mono">${j.schedule_source ? `ファイルの記述: ${esc(j.schedule_source)}` : esc(scheduleFields(j.schedule))}</div>${oncePassed(j) ? '<div class="desc">1回だけのジョブです。予定の時刻を過ぎました。「今すぐ実行」でやり直せます</div>' : ""}</dd>
       <dt>次回</dt><dd>${j.next_run_at ? `${fmtTime(j.next_run_at)}（${rel(j.next_run_at)}）` : "—"}${(j.next_runs || []).length > 1 ? `<div class="desc">その後: ${j.next_runs.slice(1).map(fmtTime).join("、")}</div>` : ""}</dd>
@@ -625,6 +635,25 @@ function renderDetail() {
 }
 
 const itemLabel = { done: "済み", failed: "失敗", dead: "止めた" };
+const dryLabel = { new: "対象", later: "次の回", done: "済み", dead: "止めた" };
+
+// renderDryRun shows what a run would do now.
+function renderDryRun(d) {
+  const c = d.check;
+  return `<div class="panel dry" style="margin:12px 0;padding:12px">
+    <h3 style="margin-top:0">試しに実行した結果 <button data-act="dry-close">閉じる</button></h3>
+    <div>${d.wait_reason ? `今起動すると待ちます: ${esc(d.wait_reason)}` : "今起動すると、すぐ動きます"}</div>
+    ${c ? `<div class="desc mono">事前チェック: ${esc(c.command)}</div>
+      ${c.error ? `<div class="error">チェックが失敗しました: ${esc(c.error)}</div>` : ""}
+      ${c.log?.trim() ? `<pre>${esc(c.log)}</pre>` : ""}
+      ${c.items.length ? `<table class="runs"><tbody>${c.items.map(it => `<tr><td class="${it.status === "new" ? "st-success" : "muted"}">${dryLabel[it.status]}</td><td class="mono">${esc(it.line)}</td></tr>`).join("")}</tbody></table>` : (c.error ? "" : '<div class="muted">項目はありません</div>')}` : ""}
+    <div style="margin-top:8px">${d.would_run ? "本処理が動きます" : "本処理は動きません（対象がないか、チェックが失敗）"}</div>
+    ${d.would_run ? `${d.error ? `<div class="error">${esc(d.error)}</div>` : ""}
+      ${d.args?.length ? `<div class="desc mono">${esc(d.args.join(" "))}</div>` : ""}
+      <div class="desc mono">workdir: ${esc(d.workdir)} · timeout: ${d.timeout_minutes}m${(d.env || []).map(e => ` · ${esc(e)}`).join("")}</div>
+      ${d.stdin ? `<details open><summary class="desc">渡す入力</summary><pre>${esc(d.stdin)}</pre></details>` : ""}` : ""}
+  </div>`;
+}
 
 // renderItems shows the items the runs of the job took.
 function renderItems() {

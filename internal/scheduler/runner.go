@@ -82,11 +82,7 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started 
 			return
 		}
 		cmd.Env = append(cmd.Env, "ACRON_ITEMS_FILE="+itemsPath, "ACRON_ITEMS="+strconv.Itoa(len(items)))
-		if j.Kind == store.KindPrompt {
-			cmd.Stdin = strings.NewReader(j.Prompt + itemsBlock(j.Name, items))
-		} else {
-			cmd.Stdin = strings.NewReader(itemLines(items))
-		}
+		cmd.Stdin = strings.NewReader(stdinOf(j, items))
 	}
 	if run.RerunOf != 0 {
 		cmd.Env = append(cmd.Env, "ACRON_RERUN_OF="+strconv.FormatInt(run.RerunOf, 10))

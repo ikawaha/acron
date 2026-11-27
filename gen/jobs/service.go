@@ -56,6 +56,11 @@ type Service interface {
 	// retry and notifications of the job are those of now. The run waits for slots
 	// of the groups, as run does; force starts it at once.
 	Rerun(context.Context, *RerunPayload) (res *Run, err error)
+	// Tell what a run of a job would do now, without running it: whether it would
+	// wait and why, what its check finds (the check command does run, once), and
+	// what the job would get. It records no run, takes no slots and marks no items
+	// done.
+	DryRun(context.Context, *DryRunPayload) (res *DryRun, err error)
 	// List the items that runs of a job with a check took: done, failed and dead.
 	ListItems(context.Context, *ListItemsPayload) (res *ListItemsResult, err error)
 	// Forget items of a job, so that its check finds them new: those of the keys,
@@ -100,7 +105,7 @@ const ServiceName = "jobs"
 // MethodNames lists the service method names as defined in the design. These
 // are the same values that are set in the endpoint request contexts under the
 // MethodKey key.
-var MethodNames = [23]string{"list", "get", "create", "update", "delete", "pause", "resume", "pause_jobs", "resume_jobs", "run", "rerun", "list_items", "reset_items", "cancel", "log", "list_groups", "get_group", "create_group", "update_group", "delete_group", "list_events", "preview_schedule", "status"}
+var MethodNames = [24]string{"list", "get", "create", "update", "delete", "pause", "resume", "pause_jobs", "resume_jobs", "run", "rerun", "dry_run", "list_items", "reset_items", "cancel", "log", "list_groups", "get_group", "create_group", "update_group", "delete_group", "list_events", "preview_schedule", "status"}
 
 type BulkItem struct {
 	// Job name
@@ -197,6 +202,60 @@ type DeleteGroupPayload struct {
 
 // DeletePayload is the payload type of the jobs service delete method.
 type DeletePayload struct {
+	// Job name
+	Name string
+}
+
+type DryCheck struct {
+	// The check command
+	Command string
+	// What the command wrote to stderr
+	Log *string
+	// Why the command failed
+	Error *string
+	// The items, as the check wrote them
+	Items []*DryItem
+}
+
+type DryItem struct {
+	// The key of the item
+	Key string
+	// The line the check wrote
+	Line string
+	// new (a run would take it), later (new, past max_items: the run after would
+	// take it), done or dead (left out)
+	Status string
+}
+
+// DryRun is the result type of the jobs service dry_run method.
+type DryRun struct {
+	// Whether the job itself would run: it has no check, or its check found new
+	// items
+	WouldRun bool
+	// Why a run would wait now (the job runs, a blackout window, the slots of its
+	// groups); absent when it would start at once. Runs that wait before it in the
+	// queue are not counted
+	WaitReason *string
+	// What the check of the job found, run once; absent for a job without a check
+	Check *DryCheck
+	// The command line of the process of the run
+	Args []string
+	// What the process would get on stdin: the prompt with the items after it, or
+	// the items of a command job
+	Stdin *string
+	// The variables acron would add to the environment of the process; the values
+	// that depend on the run are placeholders
+	Env []string
+	// Working directory
+	Workdir string
+	// Timeout of the run
+	TimeoutMinutes int
+	// Why the command line is not known, such as claude not found
+	Error *string
+}
+
+// DryRunPayload is the payload type of the jobs service dry_run method.
+type DryRunPayload struct {
 	// Job name
 	Name string
 }
@@ -1196,6 +1255,26 @@ func ValidatebulkItemIntTransport(value bulkItemIntTransport) (err error) {
 	return err
 }
 
+// dryRunIntTransport stores JSON fields until they have been validated.
+type dryRunIntTransport int
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *dryRunIntTransport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int](data)
+	if err != nil {
+		return fmt.Errorf("decode dryRunIntTransport integer: %w", err)
+	}
+	*value = dryRunIntTransport(number)
+	return nil
+}
+
+// ValidatedryRunIntTransport checks decoded JSON before it becomes a service value.
+func ValidatedryRunIntTransport(value dryRunIntTransport) (err error) {
+
+	return err
+}
+
 // eventInt64Transport stores JSON fields until they have been validated.
 type eventInt64Transport int64
 
@@ -1418,6 +1497,121 @@ func validatejsonCheckTransport(value *jsonCheckTransport) (err error) {
 	}
 	if value.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	return err
+}
+
+// jsonDryCheckTransport stores JSON fields until they have been validated.
+type jsonDryCheckTransport struct {
+	// The check command
+	Command *string `json:"command"`
+	// What the command wrote to stderr
+	Log *string `json:"log,omitempty"`
+	// Why the command failed
+	Error *string `json:"error,omitempty"`
+	// The items, as the check wrote them
+	Items []*jsonDryItemTransport `json:"items"`
+}
+
+// validatejsonDryCheckTransport checks decoded JSON before it becomes a service value.
+func validatejsonDryCheckTransport(value *jsonDryCheckTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if value.Items == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("items", "body"))
+	}
+	for _, e := range value.Items {
+		if e != nil {
+			if err2 := validatejsonDryItemTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
+// jsonDryItemTransport stores JSON fields until they have been validated.
+type jsonDryItemTransport struct {
+	// The key of the item
+	Key *string `json:"key"`
+	// The line the check wrote
+	Line *string `json:"line"`
+	// new (a run would take it), later (new, past max_items: the run after would
+	// take it), done or dead (left out)
+	Status *string `json:"status"`
+}
+
+// validatejsonDryItemTransport checks decoded JSON before it becomes a service value.
+func validatejsonDryItemTransport(value *jsonDryItemTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Key == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("key", "body"))
+	}
+	if value.Line == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("line", "body"))
+	}
+	if value.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if value.Status != nil {
+		if !(*value.Status == "new" || *value.Status == "later" || *value.Status == "done" || *value.Status == "dead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"new", "later", "done", "dead"}))
+		}
+	}
+	return err
+}
+
+// jsonDryRunTransport stores JSON fields until they have been validated.
+type jsonDryRunTransport struct {
+	// Whether the job itself would run: it has no check, or its check found new
+	// items
+	WouldRun *bool `json:"would_run"`
+	// Why a run would wait now (the job runs, a blackout window, the slots of its
+	// groups); absent when it would start at once. Runs that wait before it in the
+	// queue are not counted
+	WaitReason *string `json:"wait_reason,omitempty"`
+	// What the check of the job found, run once; absent for a job without a check
+	Check *jsonDryCheckTransport `json:"check,omitempty"`
+	// The command line of the process of the run
+	Args []string `json:"args,omitempty"`
+	// What the process would get on stdin: the prompt with the items after it, or
+	// the items of a command job
+	Stdin *string `json:"stdin,omitempty"`
+	// The variables acron would add to the environment of the process; the values
+	// that depend on the run are placeholders
+	Env []string `json:"env,omitempty"`
+	// Working directory
+	Workdir *string `json:"workdir"`
+	// Timeout of the run
+	TimeoutMinutes *dryRunIntTransport `json:"timeout_minutes"`
+	// Why the command line is not known, such as claude not found
+	Error *string `json:"error,omitempty"`
+}
+
+// validatejsonDryRunTransport checks decoded JSON before it becomes a service value.
+func validatejsonDryRunTransport(value *jsonDryRunTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.WouldRun == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("would_run", "body"))
+	}
+	if value.Workdir == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
+	}
+	if value.TimeoutMinutes == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
+	}
+	if value.Check != nil {
+		if err2 := validatejsonDryCheckTransport(value.Check); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return err
 }
@@ -3088,6 +3282,39 @@ func validateBulkResultOriginal(value *BulkResult) (err error) {
 	return err
 }
 
+// validateDryCheckOriginal checks the original typed value before JSON conversion.
+func validateDryCheckOriginal(value *DryCheck) (err error) {
+	if value.Items == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("items", "value"))
+	}
+	for _, e := range value.Items {
+		if e != nil {
+			if err2 := validateDryItemOriginal(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
+// validateDryItemOriginal checks the original typed value before JSON conversion.
+func validateDryItemOriginal(value *DryItem) (err error) {
+	if !(value.Status == "new" || value.Status == "later" || value.Status == "done" || value.Status == "dead") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.status", value.Status, []any{"new", "later", "done", "dead"}))
+	}
+	return err
+}
+
+// validateDryRunOriginal checks the original typed value before JSON conversion.
+func validateDryRunOriginal(value *DryRun) (err error) {
+	if value.Check != nil {
+		if err2 := validateDryCheckOriginal(value.Check); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return err
+}
+
 // validateEventOriginal checks the original typed value before JSON conversion.
 func validateEventOriginal(value *Event) (err error) {
 	if !(value.Kind == "failed" || value.Kind == "still_failing" || value.Kind == "recovered" || value.Kind == "file_error") {
@@ -3644,6 +3871,353 @@ func DecodeCheck(data []byte) (out *Check, err error) {
 		if body.MaxItemAttempts != nil {
 			maxItemAttempts := int(*body.MaxItemAttempts)
 			out.MaxItemAttempts = &maxItemAttempts
+		}
+	}
+	return out, nil
+}
+
+// EncodeDryCheck turns a service value into JSON using the field names in the Goa design.
+func EncodeDryCheck(in *DryCheck) ([]byte, error) {
+	if err := checkDryCheckValue(in); err != nil {
+		return nil, fmt.Errorf("encode DryCheck JSON: %w", err)
+	}
+	if err := validateDryCheckOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate DryCheck value: %w", err)
+	}
+	var body *jsonDryCheckTransport
+	{
+		body = &jsonDryCheckTransport{
+			Command: &in.Command,
+			Log:     in.Log,
+			Error:   in.Error,
+		}
+		body.Items = make([]*jsonDryItemTransport, len(in.Items))
+		for i, val := range in.Items {
+			if val == nil {
+				body.Items[i] = nil
+				continue
+			}
+			body.Items[i] = encodeDryItemToDryItemTransport(val)
+		}
+	}
+	if err := validatejsonDryCheckTransport(body); err != nil {
+		return nil, fmt.Errorf("validate DryCheck JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode DryCheck JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateDryCheckValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateDryCheckValue(in *DryCheck) error {
+	if err := checkDryCheckValue(in); err != nil {
+		return fmt.Errorf("validate DryCheck value: %w", err)
+	}
+	if err := validateDryCheckOriginal(in); err != nil {
+		return fmt.Errorf("validate DryCheck value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "DryCheck")
+	}
+
+	var body *jsonDryCheckTransport
+	{
+		body = &jsonDryCheckTransport{
+			Command: &in.Command,
+			Log:     in.Log,
+			Error:   in.Error,
+		}
+		body.Items = make([]*jsonDryItemTransport, len(in.Items))
+		for i, val := range in.Items {
+			if val == nil {
+				body.Items[i] = nil
+				continue
+			}
+			body.Items[i] = encodeDryItemToDryItemTransport(val)
+		}
+	}
+	if err := validatejsonDryCheckTransport(body); err != nil {
+		return fmt.Errorf("validate DryCheck value: %w", err)
+	}
+	return nil
+}
+
+// DecodeDryCheck checks JSON field names from the Goa design and returns a service value.
+func DecodeDryCheck(data []byte) (out *DryCheck, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode DryCheck JSON: %w", err)
+	}
+	if err := validateDryCheckJSONValue("", root, ""); err != nil {
+		return out, fmt.Errorf("decode DryCheck JSON: %w", err)
+	}
+	var body *jsonDryCheckTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode DryCheck JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode DryCheck JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode DryCheck JSON after first value: %w", err)
+	}
+	if err := validatejsonDryCheckTransport(body); err != nil {
+		return out, fmt.Errorf("validate DryCheck JSON: %w", err)
+	}
+	{
+		out = &DryCheck{
+			Command: *body.Command,
+			Log:     body.Log,
+			Error:   body.Error,
+		}
+		out.Items = make([]*DryItem, len(body.Items))
+		for i, val := range body.Items {
+			if val == nil {
+				out.Items[i] = nil
+				continue
+			}
+			out.Items[i] = decodeDryItemTransportToDryItem(val)
+		}
+	}
+	return out, nil
+}
+
+// EncodeDryItem turns a service value into JSON using the field names in the Goa design.
+func EncodeDryItem(in *DryItem) ([]byte, error) {
+	if err := checkDryItemValue(in); err != nil {
+		return nil, fmt.Errorf("encode DryItem JSON: %w", err)
+	}
+	if err := validateDryItemOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate DryItem value: %w", err)
+	}
+	var body *jsonDryItemTransport
+	{
+		body = &jsonDryItemTransport{
+			Key:    &in.Key,
+			Line:   &in.Line,
+			Status: &in.Status,
+		}
+	}
+	if err := validatejsonDryItemTransport(body); err != nil {
+		return nil, fmt.Errorf("validate DryItem JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode DryItem JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateDryItemValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateDryItemValue(in *DryItem) error {
+	if err := checkDryItemValue(in); err != nil {
+		return fmt.Errorf("validate DryItem value: %w", err)
+	}
+	if err := validateDryItemOriginal(in); err != nil {
+		return fmt.Errorf("validate DryItem value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "DryItem")
+	}
+
+	var body *jsonDryItemTransport
+	{
+		body = &jsonDryItemTransport{
+			Key:    &in.Key,
+			Line:   &in.Line,
+			Status: &in.Status,
+		}
+	}
+	if err := validatejsonDryItemTransport(body); err != nil {
+		return fmt.Errorf("validate DryItem value: %w", err)
+	}
+	return nil
+}
+
+// DecodeDryItem checks JSON field names from the Goa design and returns a service value.
+func DecodeDryItem(data []byte) (out *DryItem, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode DryItem JSON: %w", err)
+	}
+	if err := validateDryCheckJSONValue3("", root, ""); err != nil {
+		return out, fmt.Errorf("decode DryItem JSON: %w", err)
+	}
+	var body *jsonDryItemTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode DryItem JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode DryItem JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode DryItem JSON after first value: %w", err)
+	}
+	if err := validatejsonDryItemTransport(body); err != nil {
+		return out, fmt.Errorf("validate DryItem JSON: %w", err)
+	}
+	{
+		out = &DryItem{
+			Key:    *body.Key,
+			Line:   *body.Line,
+			Status: *body.Status,
+		}
+	}
+	return out, nil
+}
+
+// EncodeDryRun turns a service value into JSON using the field names in the Goa design.
+func EncodeDryRun(in *DryRun) ([]byte, error) {
+	if err := checkDryRunValue(in); err != nil {
+		return nil, fmt.Errorf("encode DryRun JSON: %w", err)
+	}
+	if err := validateDryRunOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate DryRun value: %w", err)
+	}
+	var body *jsonDryRunTransport
+	{
+		body = &jsonDryRunTransport{
+			WouldRun:   &in.WouldRun,
+			WaitReason: in.WaitReason,
+			Stdin:      in.Stdin,
+			Workdir:    &in.Workdir,
+			Error:      in.Error,
+		}
+		timeoutMinutes := dryRunIntTransport(in.TimeoutMinutes)
+		body.TimeoutMinutes = &timeoutMinutes
+		if in.Check != nil {
+			body.Check = encodeDryCheckToDryCheckTransport(in.Check)
+		}
+		if in.Args != nil {
+			body.Args = make([]string, len(in.Args))
+			for i, val := range in.Args {
+				body.Args[i] = val
+			}
+		}
+		if in.Env != nil {
+			body.Env = make([]string, len(in.Env))
+			for i, val := range in.Env {
+				body.Env[i] = val
+			}
+		}
+	}
+	if err := validatejsonDryRunTransport(body); err != nil {
+		return nil, fmt.Errorf("validate DryRun JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode DryRun JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateDryRunValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateDryRunValue(in *DryRun) error {
+	if err := checkDryRunValue(in); err != nil {
+		return fmt.Errorf("validate DryRun value: %w", err)
+	}
+	if err := validateDryRunOriginal(in); err != nil {
+		return fmt.Errorf("validate DryRun value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "DryRun")
+	}
+
+	var body *jsonDryRunTransport
+	{
+		body = &jsonDryRunTransport{
+			WouldRun:   &in.WouldRun,
+			WaitReason: in.WaitReason,
+			Stdin:      in.Stdin,
+			Workdir:    &in.Workdir,
+			Error:      in.Error,
+		}
+		timeoutMinutes := dryRunIntTransport(in.TimeoutMinutes)
+		body.TimeoutMinutes = &timeoutMinutes
+		if in.Check != nil {
+			body.Check = encodeDryCheckToDryCheckTransport(in.Check)
+		}
+		if in.Args != nil {
+			body.Args = make([]string, len(in.Args))
+			for i, val := range in.Args {
+				body.Args[i] = val
+			}
+		}
+		if in.Env != nil {
+			body.Env = make([]string, len(in.Env))
+			for i, val := range in.Env {
+				body.Env[i] = val
+			}
+		}
+	}
+	if err := validatejsonDryRunTransport(body); err != nil {
+		return fmt.Errorf("validate DryRun value: %w", err)
+	}
+	return nil
+}
+
+// DecodeDryRun checks JSON field names from the Goa design and returns a service value.
+func DecodeDryRun(data []byte) (out *DryRun, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode DryRun JSON: %w", err)
+	}
+	if err := validateDryRunJSONValue("", root, ""); err != nil {
+		return out, fmt.Errorf("decode DryRun JSON: %w", err)
+	}
+	var body *jsonDryRunTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode DryRun JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode DryRun JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode DryRun JSON after first value: %w", err)
+	}
+	if err := validatejsonDryRunTransport(body); err != nil {
+		return out, fmt.Errorf("validate DryRun JSON: %w", err)
+	}
+	{
+		out = &DryRun{
+			WouldRun:       *body.WouldRun,
+			WaitReason:     body.WaitReason,
+			Stdin:          body.Stdin,
+			Workdir:        *body.Workdir,
+			TimeoutMinutes: int(*body.TimeoutMinutes),
+			Error:          body.Error,
+		}
+		if body.Check != nil {
+			out.Check = decodeDryCheckTransportToDryCheck(body.Check)
+		}
+		if body.Args != nil {
+			out.Args = make([]string, len(body.Args))
+			for i, val := range body.Args {
+				out.Args[i] = val
+			}
+		}
+		if body.Env != nil {
+			out.Env = make([]string, len(body.Env))
+			for i, val := range body.Env {
+				out.Env[i] = val
+			}
 		}
 	}
 	return out, nil
@@ -6649,6 +7223,34 @@ func decodeCheckTransportToCheck(v *jsonCheckTransport) *Check {
 	return res
 }
 
+func decodeDryCheckTransportToDryCheck(v *jsonDryCheckTransport) *DryCheck {
+	res := &DryCheck{
+		Command: *v.Command,
+		Log:     v.Log,
+		Error:   v.Error,
+	}
+	res.Items = make([]*DryItem, len(v.Items))
+	for i, val := range v.Items {
+		if val == nil {
+			res.Items[i] = nil
+			continue
+		}
+		res.Items[i] = decodeDryItemTransportToDryItem(val)
+	}
+
+	return res
+}
+
+func decodeDryItemTransportToDryItem(v *jsonDryItemTransport) *DryItem {
+	res := &DryItem{
+		Key:    *v.Key,
+		Line:   *v.Line,
+		Status: *v.Status,
+	}
+
+	return res
+}
+
 func decodeEventTransportToEvent(v *jsonEventTransport) *Event {
 	res := &Event{
 		ID:        int64(*v.ID),
@@ -7010,6 +7612,34 @@ func encodeCheckToCheckTransport(v *Check) *jsonCheckTransport {
 	if v.MaxItemAttempts != nil {
 		maxItemAttempts := bulkItemIntTransport(*v.MaxItemAttempts)
 		res.MaxItemAttempts = &maxItemAttempts
+	}
+
+	return res
+}
+
+func encodeDryCheckToDryCheckTransport(v *DryCheck) *jsonDryCheckTransport {
+	res := &jsonDryCheckTransport{
+		Command: &v.Command,
+		Log:     v.Log,
+		Error:   v.Error,
+	}
+	res.Items = make([]*jsonDryItemTransport, len(v.Items))
+	for i, val := range v.Items {
+		if val == nil {
+			res.Items[i] = nil
+			continue
+		}
+		res.Items[i] = encodeDryItemToDryItemTransport(val)
+	}
+
+	return res
+}
+
+func encodeDryItemToDryItemTransport(v *DryItem) *jsonDryItemTransport {
+	res := &jsonDryItemTransport{
+		Key:    &v.Key,
+		Line:   &v.Line,
+		Status: &v.Status,
 	}
 
 	return res
@@ -9055,6 +9685,293 @@ func validateBulkResultJSONValue2(path string, value any, description string) er
 			continue
 		}
 		if err := validateBulkItemJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateDryCheckJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateDryCheckJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "command":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The check command",
+			); err != nil {
+				return err
+			}
+		case "error":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why the command failed",
+			); err != nil {
+				return err
+			}
+		case "items":
+			if err := validateDryCheckJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The items, as the check wrote them",
+			); err != nil {
+				return err
+			}
+		case "log":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What the command wrote to stderr",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"command",
+				"error",
+				"items",
+				"log",
+			})
+		}
+	}
+	return nil
+}
+
+// validateDryCheckJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateDryCheckJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if item == nil {
+			continue
+		}
+		if err := validateDryCheckJSONValue3(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateDryCheckJSONValue3 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateDryCheckJSONValue3(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "key":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The key of the item",
+			); err != nil {
+				return err
+			}
+		case "line":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The line the check wrote",
+			); err != nil {
+				return err
+			}
+		case "status":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "new (a run would take it), later (new, past max_items: the run after would take it), done or dead (left out)",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"key",
+				"line",
+				"status",
+			})
+		}
+	}
+	return nil
+}
+
+// validateDryRunJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateDryRunJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "args":
+			if err := validateDryRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The command line of the process of the run",
+			); err != nil {
+				return err
+			}
+		case "check":
+			if err := validateDryCheckJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What the check of the job found, run once; absent for a job without a check",
+			); err != nil {
+				return err
+			}
+		case "env":
+			if err := validateDryRunJSONValue3(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The variables acron would add to the environment of the process; the values that depend on the run are placeholders",
+			); err != nil {
+				return err
+			}
+		case "error":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why the command line is not known, such as claude not found",
+			); err != nil {
+				return err
+			}
+		case "stdin":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What the process would get on stdin: the prompt with the items after it, or the items of a command job",
+			); err != nil {
+				return err
+			}
+		case "timeout_minutes":
+			if err := validateBulkItemJSONValue21(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Timeout of the run",
+			); err != nil {
+				return err
+			}
+		case "wait_reason":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why a run would wait now (the job runs, a blackout window, the slots of its groups); absent when it would start at once. Runs that wait before it in the queue are not counted",
+			); err != nil {
+				return err
+			}
+		case "workdir":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Working directory",
+			); err != nil {
+				return err
+			}
+		case "would_run":
+			if err := validateBulkItemJSONValue20(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether the job itself would run: it has no check, or its check found new items",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"args",
+				"check",
+				"env",
+				"error",
+				"stdin",
+				"timeout_minutes",
+				"wait_reason",
+				"workdir",
+				"would_run",
+			})
+		}
+	}
+	return nil
+}
+
+// validateDryRunJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateDryRunJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateDryRunJSONValue3 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateDryRunJSONValue3(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -11667,6 +12584,151 @@ func checkCheckValue(in *Check) error {
 	active := make(map[any]bool)
 	if err := checkBulkItemCheckValue(in, "$", active); err != nil {
 		return err
+	}
+	return nil
+}
+
+// checkDryCheckValue checks text and cycles before conversion.
+func checkDryCheckValue(in *DryCheck) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkDryCheckDryCheckValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkDryCheckDryCheckValue checks one generated value on the active path.
+func checkDryCheckDryCheckValue(in *DryCheck, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.Command)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "command", false))
+		}
+		if in.Log != nil {
+			if !utf8.ValidString(string(*in.Log)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "log", false))
+			}
+		}
+		if in.Error != nil {
+			if !utf8.ValidString(string(*in.Error)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "error", false))
+			}
+		}
+		for index1, item1 := range in.Items {
+			_ = index1
+			_ = item1
+			if err := checkDryCheckDryItemValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "items", false), strconv.Itoa(index1), true), active); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// checkDryCheckDryItemValue checks one generated value on the active path.
+func checkDryCheckDryItemValue(in *DryItem, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.Key)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "key", false))
+		}
+		if !utf8.ValidString(string(in.Line)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "line", false))
+		}
+		if !utf8.ValidString(string(in.Status)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "status", false))
+		}
+	}
+	return nil
+}
+
+// checkDryItemValue checks text and cycles before conversion.
+func checkDryItemValue(in *DryItem) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkDryCheckDryItemValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkDryRunValue checks text and cycles before conversion.
+func checkDryRunValue(in *DryRun) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkDryRunDryRunValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkDryRunDryRunValue checks one generated value on the active path.
+func checkDryRunDryRunValue(in *DryRun, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if in.WaitReason != nil {
+			if !utf8.ValidString(string(*in.WaitReason)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "wait_reason", false))
+			}
+		}
+		if err := checkDryCheckDryCheckValue(in.Check, generatedJSONChildPath(field, "check", false), active); err != nil {
+			return err
+		}
+		for index1, item1 := range in.Args {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "args", false), strconv.Itoa(index1), true))
+			}
+		}
+		if in.Stdin != nil {
+			if !utf8.ValidString(string(*in.Stdin)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "stdin", false))
+			}
+		}
+		for index1, item1 := range in.Env {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "env", false), strconv.Itoa(index1), true))
+			}
+		}
+		if !utf8.ValidString(string(in.Workdir)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "workdir", false))
+		}
+		if in.Error != nil {
+			if !utf8.ValidString(string(*in.Error)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "error", false))
+			}
+		}
 	}
 	return nil
 }

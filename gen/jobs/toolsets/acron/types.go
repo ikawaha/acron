@@ -364,6 +364,37 @@ type (
 		// Job name
 		Name string
 	}
+	// DryRunJobPayload defines the JSON payload for the acron.dry_run_job tool.
+	DryRunJobPayload = struct {
+		// Job name
+		Name string
+	}
+	// DryRunJobResult defines the JSON result for the acron.dry_run_job tool.
+	DryRunJobResult = struct {
+		// Whether the job itself would run: it has no check, or its check found new
+		// items
+		WouldRun bool
+		// Why a run would wait now (the job runs, a blackout window, the slots of its
+		// groups); absent when it would start at once. Runs that wait before it in the
+		// queue are not counted
+		WaitReason *string
+		// What the check of the job found, run once; absent for a job without a check
+		Check *DryCheck
+		// The command line of the process of the run
+		Args []string
+		// What the process would get on stdin: the prompt with the items after it, or
+		// the items of a command job
+		Stdin *string
+		// The variables acron would add to the environment of the process; the values
+		// that depend on the run are placeholders
+		Env []string
+		// Working directory
+		Workdir string
+		// Timeout of the run
+		TimeoutMinutes int
+		// Why the command line is not known, such as claude not found
+		Error *string
+	}
 	// GetGroupPayload defines the JSON payload for the acron.get_group tool.
 	GetGroupPayload = struct {
 		// Group name
@@ -1418,6 +1449,27 @@ type (
 		// Failed runs after which an item is dead, left out until reset_items, from 1
 		// to 10, 3 by default
 		MaxItemAttempts *int
+	}
+	// DryCheck is a nested type used by the generated JSON contract.
+	DryCheck = struct {
+		// The check command
+		Command string
+		// What the command wrote to stderr
+		Log *string
+		// Why the command failed
+		Error *string
+		// The items, as the check wrote them
+		Items []*DryItem
+	}
+	// DryItem is a nested type used by the generated JSON contract.
+	DryItem = struct {
+		// The key of the item
+		Key string
+		// The line the check wrote
+		Line string
+		// new (a run would take it), later (new, past max_items: the run after would
+		// take it), done or dead (left out)
+		Status string
 	}
 	// Event is a nested type used by the generated JSON contract.
 	Event = struct {

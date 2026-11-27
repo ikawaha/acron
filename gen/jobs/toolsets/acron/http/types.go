@@ -385,6 +385,43 @@ type (
 		// Job name
 		Name *string `json:"name"`
 	}
+	// DryRunJobPayloadTransport is the internal JSON transport type for DryRunJobPayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	DryRunJobPayloadTransport struct {
+		// Job name
+		Name *string `json:"name"`
+	}
+	// DryRunJobResultTransport is the internal JSON transport type for DryRunJobResult.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	DryRunJobResultTransport struct {
+		// Whether the job itself would run: it has no check, or its check found new
+		// items
+		WouldRun *bool `json:"would_run"`
+		// Why a run would wait now (the job runs, a blackout window, the slots of its
+		// groups); absent when it would start at once. Runs that wait before it in the
+		// queue are not counted
+		WaitReason *string `json:"wait_reason,omitempty"`
+		// What the check of the job found, run once; absent for a job without a check
+		Check *DryCheckTransport `json:"check,omitempty"`
+		// The command line of the process of the run
+		Args []string `json:"args,omitempty"`
+		// What the process would get on stdin: the prompt with the items after it, or
+		// the items of a command job
+		Stdin *string `json:"stdin,omitempty"`
+		// The variables acron would add to the environment of the process; the values
+		// that depend on the run are placeholders
+		Env []string `json:"env,omitempty"`
+		// Working directory
+		Workdir *string `json:"workdir"`
+		// Timeout of the run
+		TimeoutMinutes *int `json:"timeout_minutes"`
+		// Why the command line is not known, such as claude not found
+		Error *string `json:"error,omitempty"`
+	}
 	// GetGroupPayloadTransport is the internal JSON transport type for GetGroupPayload.
 	// It lives in the toolset-local http package and is used only for JSON
 	// decode + validation (missing-field detection) before transforming into
@@ -1541,6 +1578,33 @@ type (
 		// Failed runs after which an item is dead, left out until reset_items, from 1
 		// to 10, 3 by default
 		MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+	}
+	// DryCheckTransport is the internal JSON transport type for DryCheckTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	DryCheckTransport struct {
+		// The check command
+		Command *string `json:"command"`
+		// What the command wrote to stderr
+		Log *string `json:"log,omitempty"`
+		// Why the command failed
+		Error *string `json:"error,omitempty"`
+		// The items, as the check wrote them
+		Items []*DryItemTransport `json:"items"`
+	}
+	// DryItemTransport is the internal JSON transport type for DryItemTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	DryItemTransport struct {
+		// The key of the item
+		Key *string `json:"key"`
+		// The line the check wrote
+		Line *string `json:"line"`
+		// new (a run would take it), later (new, past max_items: the run after would
+		// take it), done or dead (left out)
+		Status *string `json:"status"`
 	}
 	// EventTransport is the internal JSON transport type for EventTransport.
 	// It lives in the toolset-local http package and is used only for JSON

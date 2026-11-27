@@ -45,7 +45,7 @@ func newClient(cfg *config.Config) (*genjobs.Client, error) {
 	doer := bearer{token: token, doer: &http.Client{Timeout: 30 * time.Second}}
 	c := genjobsclient.NewClient("http", cfg.Addr, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
 	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.PauseJobs(), c.ResumeJobs(), c.Run(),
-		c.Rerun(), c.ListItems(), c.ResetItems(), c.Cancel(), c.Log(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(),
+		c.Rerun(), c.DryRun(), c.ListItems(), c.ResetItems(), c.Cancel(), c.Log(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(),
 		c.PreviewSchedule(), c.Status()), nil
 }
 
@@ -467,6 +467,7 @@ func cmdAction(action string) func(*config.Config, []string) error {
 	return func(cfg *config.Config, args []string) error {
 		fs := flag.NewFlagSet(action, flag.ContinueOnError)
 		force := fs.Bool("force", false, "run: start at once, even if the groups of the job have no free slots")
+		dry := fs.Bool("dry-run", false, "run: tell what a run would do, without running it (only the check runs)")
 		if err := fs.Parse(args); err != nil {
 			return err
 		}
@@ -481,6 +482,9 @@ func cmdAction(action string) func(*config.Config, []string) error {
 		ctx := context.Background()
 		switch action {
 		case "run":
+			if *dry {
+				return dryRun(ctx, c, name)
+			}
 			r, err := c.Run(ctx, &genjobs.RunPayload{Name: name, Force: *force})
 			if err != nil {
 				return explain(err)
@@ -502,6 +506,50 @@ func cmdAction(action string) func(*config.Config, []string) error {
 		fmt.Printf("%s: %s\n", action, name)
 		return nil
 	}
+}
+
+// dryRun prints what a run of a job would do now.
+func dryRun(ctx context.Context, c *genjobs.Client, name string) error {
+	d, err := c.DryRun(ctx, &genjobs.DryRunPayload{Name: name})
+	if err != nil {
+		return explain(err)
+	}
+	if d.WaitReason != nil {
+		fmt.Printf("wait:    %s\n", *d.WaitReason)
+	} else {
+		fmt.Println("wait:    none, it would start at once")
+	}
+	if ck := d.Check; ck != nil {
+		fmt.Printf("check:   %s\n", ck.Command)
+		if ck.Error != nil {
+			fmt.Printf("         failed: %s\n", *ck.Error)
+		}
+		if ck.Log != nil && strings.TrimSpace(*ck.Log) != "" {
+			pad := strings.Repeat(" ", 11)
+			fmt.Printf("         stderr:\n%s%s\n", pad, strings.ReplaceAll(strings.TrimRight(*ck.Log, "\n"), "\n", "\n"+pad))
+		}
+		for _, it := range ck.Items {
+			fmt.Printf("         %-5s  %s\n", it.Status, it.Line)
+		}
+	}
+	if !d.WouldRun {
+		fmt.Println("run:     the job would not run")
+		return nil
+	}
+	fmt.Printf("run:     in %s, timeout %dm\n", d.Workdir, d.TimeoutMinutes)
+	if d.Error != nil {
+		fmt.Printf("         %s\n", *d.Error)
+	}
+	if len(d.Args) > 0 {
+		fmt.Printf("args:    %q\n", d.Args)
+	}
+	for _, e := range d.Env {
+		fmt.Printf("env:     %s\n", e)
+	}
+	if d.Stdin != nil && *d.Stdin != "" {
+		fmt.Printf("stdin:\n%s\n", indent(*d.Stdin))
+	}
+	return nil
 }
 
 // cmdRerun runs a past run of a job again, with the input it had.

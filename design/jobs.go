@@ -46,6 +46,36 @@ var CheckSpec = Type("Check", func() {
 	Attribute("max_item_attempts", Int, "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default")
 })
 
+// DryItem is an item the check of a dry run found.
+var DryItem = Type("DryItem", func() {
+	RequiredAttribute("key", String, "The key of the item")
+	RequiredAttribute("line", String, "The line the check wrote")
+	RequiredAttribute("status", String, "new (a run would take it), later (new, past max_items: the run after would take it), done or dead (left out)", func() {
+		Enum("new", "later", "done", "dead")
+	})
+})
+
+// DryCheck is what the check of a job found in a dry run.
+var DryCheck = Type("DryCheck", func() {
+	RequiredAttribute("command", String, "The check command")
+	Attribute("log", String, "What the command wrote to stderr")
+	Attribute("error", String, "Why the command failed")
+	RequiredAttribute("items", ArrayOf(DryItem), "The items, as the check wrote them")
+})
+
+// DryRunResult is what a run of a job would do now.
+var DryRunResult = Type("DryRun", func() {
+	RequiredAttribute("would_run", Boolean, "Whether the job itself would run: it has no check, or its check found new items")
+	Attribute("wait_reason", String, "Why a run would wait now (the job runs, a blackout window, the slots of its groups); absent when it would start at once. Runs that wait before it in the queue are not counted")
+	Attribute("check", DryCheck, "What the check of the job found, run once; absent for a job without a check")
+	Attribute("args", ArrayOf(String), "The command line of the process of the run")
+	Attribute("stdin", String, "What the process would get on stdin: the prompt with the items after it, or the items of a command job")
+	Attribute("env", ArrayOf(String), "The variables acron would add to the environment of the process; the values that depend on the run are placeholders")
+	RequiredAttribute("workdir", String, "Working directory")
+	RequiredAttribute("timeout_minutes", Int, "Timeout of the run")
+	Attribute("error", String, "Why the command line is not known, such as claude not found")
+})
+
 // SeenItem is an item that runs of a job took.
 var SeenItem = Type("SeenItem", func() {
 	RequiredAttribute("key", String, "The key of the item, as the check wrote it")
@@ -657,6 +687,21 @@ var _ = Service("jobs", func() {
 			Response("conflict", StatusConflict)
 		})
 		Tool("rerun_job", "Run a past run of a job again with the same input (prompt or command, workdir, tools, model), e.g. after a failure that was not the fault of the job; use run_job to run the job as it is defined now. It returns when the run is queued or starts; follow it with get_job and get_log", func() {
+			DestructiveHint(false)
+			OpenWorldHint(true)
+		})
+	})
+
+	Method("dry_run", func() {
+		Description("Tell what a run of a job would do now, without running it: whether it would wait and why, what its check finds (the check command does run, once), and what the job would get. It records no run, takes no slots and marks no items done.")
+		Payload(nameDSL)
+		Result(DryRunResult)
+		Error("not_found", ErrorResult, "No job has the name")
+		HTTP(func() {
+			POST("/api/jobs/{name}/dry-run")
+			Response("not_found", StatusNotFound)
+		})
+		Tool("dry_run_job", "Try a job without running it: see whether it would wait and why, which items its check finds and which it leaves out (done, dead, past max_items), and the prompt or stdin, command line and environment the job would get. Only the check command runs (it gets ACRON_DRY_RUN=1); nothing is recorded", func() {
 			DestructiveHint(false)
 			OpenWorldHint(true)
 		})

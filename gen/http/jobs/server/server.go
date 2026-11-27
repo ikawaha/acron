@@ -30,6 +30,7 @@ type Server struct {
 	ResumeJobs      http.Handler
 	Run             http.Handler
 	Rerun           http.Handler
+	DryRun          http.Handler
 	ListItems       http.Handler
 	ResetItems      http.Handler
 	Cancel          http.Handler
@@ -82,6 +83,7 @@ func New(
 			{"ResumeJobs", "POST", "/api/jobs/resume"},
 			{"Run", "POST", "/api/jobs/{name}/run"},
 			{"Rerun", "POST", "/api/jobs/{name}/runs/{run}/rerun"},
+			{"DryRun", "POST", "/api/jobs/{name}/dry-run"},
 			{"ListItems", "GET", "/api/jobs/{name}/items"},
 			{"ResetItems", "POST", "/api/jobs/{name}/items/reset"},
 			{"Cancel", "POST", "/api/jobs/{name}/cancel"},
@@ -106,6 +108,7 @@ func New(
 		ResumeJobs:      NewResumeJobsHandler(e.ResumeJobs, mux, decoder, encoder, errhandler, formatter),
 		Run:             NewRunHandler(e.Run, mux, decoder, encoder, errhandler, formatter),
 		Rerun:           NewRerunHandler(e.Rerun, mux, decoder, encoder, errhandler, formatter),
+		DryRun:          NewDryRunHandler(e.DryRun, mux, decoder, encoder, errhandler, formatter),
 		ListItems:       NewListItemsHandler(e.ListItems, mux, decoder, encoder, errhandler, formatter),
 		ResetItems:      NewResetItemsHandler(e.ResetItems, mux, decoder, encoder, errhandler, formatter),
 		Cancel:          NewCancelHandler(e.Cancel, mux, decoder, encoder, errhandler, formatter),
@@ -137,6 +140,7 @@ func (s *Server) Use(m func(http.Handler) http.Handler) {
 	s.ResumeJobs = m(s.ResumeJobs)
 	s.Run = m(s.Run)
 	s.Rerun = m(s.Rerun)
+	s.DryRun = m(s.DryRun)
 	s.ListItems = m(s.ListItems)
 	s.ResetItems = m(s.ResetItems)
 	s.Cancel = m(s.Cancel)
@@ -167,6 +171,7 @@ func Mount(mux goahttp.Muxer, h *Server) {
 	MountResumeJobsHandler(mux, h.ResumeJobs)
 	MountRunHandler(mux, h.Run)
 	MountRerunHandler(mux, h.Rerun)
+	MountDryRunHandler(mux, h.DryRun)
 	MountListItemsHandler(mux, h.ListItems)
 	MountResetItemsHandler(mux, h.ResetItems)
 	MountCancelHandler(mux, h.Cancel)
@@ -746,6 +751,59 @@ func NewRerunHandler(
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
 		ctx = context.WithValue(ctx, goa.MethodKey, "rerun")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountDryRunHandler configures the mux to serve the "jobs" service "dry_run"
+// endpoint.
+func MountDryRunHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("POST", "/api/jobs/{name}/dry-run", f)
+}
+
+// NewDryRunHandler creates a HTTP handler which loads the HTTP request and
+// calls the "jobs" service "dry_run" endpoint.
+func NewDryRunHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeDryRunRequest(mux, decoder)
+		encodeResponse = EncodeDryRunResponse(encoder)
+		encodeError    = EncodeDryRunError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "dry_run")
 		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 		payload, err := decodeRequest(r)
 		if err != nil {

@@ -338,9 +338,27 @@ func (a *MCPAdapter) invokeMCPMethod10(ctx context.Context, payload *jobs.RerunP
 	return result, nil
 }
 
-// invokeMCPMethod11 sends validated input to the configured ListItems endpoint
+// invokeMCPMethod11 sends validated input to the configured DryRun endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod11(ctx context.Context, payload *jobs.ListItemsPayload) (*jobs.ListItemsResult, error) {
+func (a *MCPAdapter) invokeMCPMethod11(ctx context.Context, payload *jobs.DryRunPayload) (*jobs.DryRun, error) {
+	// The original endpoint middleware observes its authored service and method.
+	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+	ctx = context.WithValue(ctx, goa.MethodKey, "dry_run")
+	raw, err := a.endpoints.DryRun(ctx, payload)
+	var zero *jobs.DryRun
+	if err != nil {
+		return zero, err
+	}
+	result, ok := raw.(*jobs.DryRun)
+	if !ok {
+		return zero, &endpointResultError{method: "DryRun"}
+	}
+	return result, nil
+}
+
+// invokeMCPMethod12 sends validated input to the configured ListItems endpoint
+// and returns its declared result. An unexpected Go type is an internal error.
+func (a *MCPAdapter) invokeMCPMethod12(ctx context.Context, payload *jobs.ListItemsPayload) (*jobs.ListItemsResult, error) {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "list_items")
@@ -356,9 +374,9 @@ func (a *MCPAdapter) invokeMCPMethod11(ctx context.Context, payload *jobs.ListIt
 	return result, nil
 }
 
-// invokeMCPMethod12 sends validated input to the configured ResetItems endpoint
+// invokeMCPMethod13 sends validated input to the configured ResetItems endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod12(ctx context.Context, payload *jobs.ResetItemsPayload) (*jobs.ResetItemsResult, error) {
+func (a *MCPAdapter) invokeMCPMethod13(ctx context.Context, payload *jobs.ResetItemsPayload) (*jobs.ResetItemsResult, error) {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "reset_items")
@@ -374,9 +392,9 @@ func (a *MCPAdapter) invokeMCPMethod12(ctx context.Context, payload *jobs.ResetI
 	return result, nil
 }
 
-// invokeMCPMethod13 sends validated input to the configured Cancel endpoint
+// invokeMCPMethod14 sends validated input to the configured Cancel endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod13(ctx context.Context, payload *jobs.CancelPayload) error {
+func (a *MCPAdapter) invokeMCPMethod14(ctx context.Context, payload *jobs.CancelPayload) error {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "cancel")
@@ -384,9 +402,9 @@ func (a *MCPAdapter) invokeMCPMethod13(ctx context.Context, payload *jobs.Cancel
 	return err
 }
 
-// invokeMCPMethod14 sends validated input to the configured Log endpoint
+// invokeMCPMethod15 sends validated input to the configured Log endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod14(ctx context.Context, payload *jobs.LogPayload) (*jobs.RunLog, error) {
+func (a *MCPAdapter) invokeMCPMethod15(ctx context.Context, payload *jobs.LogPayload) (*jobs.RunLog, error) {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "log")
@@ -402,9 +420,9 @@ func (a *MCPAdapter) invokeMCPMethod14(ctx context.Context, payload *jobs.LogPay
 	return result, nil
 }
 
-// invokeMCPMethod15 sends validated input to the configured ListGroups endpoint
+// invokeMCPMethod16 sends validated input to the configured ListGroups endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod15(ctx context.Context) (*jobs.GroupList, error) {
+func (a *MCPAdapter) invokeMCPMethod16(ctx context.Context) (*jobs.GroupList, error) {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "list_groups")
@@ -420,9 +438,9 @@ func (a *MCPAdapter) invokeMCPMethod15(ctx context.Context) (*jobs.GroupList, er
 	return result, nil
 }
 
-// invokeMCPMethod16 sends validated input to the configured GetGroup endpoint
+// invokeMCPMethod17 sends validated input to the configured GetGroup endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod16(ctx context.Context, payload *jobs.GetGroupPayload) (*jobs.Group, error) {
+func (a *MCPAdapter) invokeMCPMethod17(ctx context.Context, payload *jobs.GetGroupPayload) (*jobs.Group, error) {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "get_group")
@@ -438,9 +456,9 @@ func (a *MCPAdapter) invokeMCPMethod16(ctx context.Context, payload *jobs.GetGro
 	return result, nil
 }
 
-// invokeMCPMethod17 sends validated input to the configured CreateGroup endpoint
+// invokeMCPMethod18 sends validated input to the configured CreateGroup endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod17(ctx context.Context, payload *jobs.CreateGroupPayload) (*jobs.Group, error) {
+func (a *MCPAdapter) invokeMCPMethod18(ctx context.Context, payload *jobs.CreateGroupPayload) (*jobs.Group, error) {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "create_group")
@@ -456,9 +474,9 @@ func (a *MCPAdapter) invokeMCPMethod17(ctx context.Context, payload *jobs.Create
 	return result, nil
 }
 
-// invokeMCPMethod18 sends validated input to the configured UpdateGroup endpoint
+// invokeMCPMethod19 sends validated input to the configured UpdateGroup endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod18(ctx context.Context, payload *jobs.UpdateGroupPayload) (*jobs.Group, error) {
+func (a *MCPAdapter) invokeMCPMethod19(ctx context.Context, payload *jobs.UpdateGroupPayload) (*jobs.Group, error) {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "update_group")
@@ -474,9 +492,9 @@ func (a *MCPAdapter) invokeMCPMethod18(ctx context.Context, payload *jobs.Update
 	return result, nil
 }
 
-// invokeMCPMethod19 sends validated input to the configured DeleteGroup endpoint
+// invokeMCPMethod20 sends validated input to the configured DeleteGroup endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod19(ctx context.Context, payload *jobs.DeleteGroupPayload) error {
+func (a *MCPAdapter) invokeMCPMethod20(ctx context.Context, payload *jobs.DeleteGroupPayload) error {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "delete_group")
@@ -484,9 +502,9 @@ func (a *MCPAdapter) invokeMCPMethod19(ctx context.Context, payload *jobs.Delete
 	return err
 }
 
-// invokeMCPMethod20 sends validated input to the configured ListEvents endpoint
+// invokeMCPMethod21 sends validated input to the configured ListEvents endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod20(ctx context.Context, payload *jobs.ListEventsPayload) (*jobs.EventList, error) {
+func (a *MCPAdapter) invokeMCPMethod21(ctx context.Context, payload *jobs.ListEventsPayload) (*jobs.EventList, error) {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "list_events")
@@ -556,6 +574,13 @@ func (a *MCPAdapter) ToolsList(ctx context.Context, p *ToolsListPayload) (*Tools
 			Description: stringPtr("Delete a job with its run history and logs; a running run is stopped. To stop a job for a while, use pause_job instead"),
 			Annotations: &ToolAnnotations{DestructiveHint: boolPtr(true), OpenWorldHint: boolPtr(false)},
 			InputSchema: json.RawMessage("{\"$defs\":{\"DeletePayload\":{\"properties\":{\"name\":{\"description\":\"Job name\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"title\":\"DeletePayload\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"title\":\"DeletePayload\",\"type\":\"object\"}"),
+		},
+		{
+			Name:         "dry_run_job",
+			Description:  stringPtr("Try a job without running it: see whether it would wait and why, which items its check finds and which it leaves out (done, dead, past max_items), and the prompt or stdin, command line and environment the job would get. Only the check command runs (it gets ACRON_DRY_RUN=1); nothing is recorded"),
+			Annotations:  &ToolAnnotations{DestructiveHint: boolPtr(false), OpenWorldHint: boolPtr(true)},
+			InputSchema:  json.RawMessage("{\"$defs\":{\"DryRunPayload\":{\"properties\":{\"name\":{\"description\":\"Job name\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"title\":\"DryRunPayload\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"title\":\"DryRunPayload\",\"type\":\"object\"}"),
+			OutputSchema: json.RawMessage("{\"$defs\":{\"DryCheck\":{\"additionalProperties\":false,\"properties\":{\"command\":{\"description\":\"The check command\",\"type\":\"string\"},\"error\":{\"description\":\"Why the command failed\",\"type\":\"string\"},\"items\":{\"description\":\"The items, as the check wrote them\",\"items\":{\"$ref\":\"#/$defs/DryItem\"},\"type\":\"array\"},\"log\":{\"description\":\"What the command wrote to stderr\",\"type\":\"string\"}},\"required\":[\"command\",\"items\"],\"title\":\"DryCheck\",\"type\":\"object\"},\"DryItem\":{\"additionalProperties\":false,\"properties\":{\"key\":{\"description\":\"The key of the item\",\"type\":\"string\"},\"line\":{\"description\":\"The line the check wrote\",\"type\":\"string\"},\"status\":{\"description\":\"new (a run would take it), later (new, past max_items: the run after would take it), done or dead (left out)\",\"enum\":[\"new\",\"later\",\"done\",\"dead\"],\"type\":\"string\"}},\"required\":[\"key\",\"line\",\"status\"],\"title\":\"DryItem\",\"type\":\"object\"},\"DryRun\":{\"properties\":{\"args\":{\"description\":\"The command line of the process of the run\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"check\":{\"$ref\":\"#/$defs/DryCheck\",\"description\":\"What the check of the job found, run once; absent for a job without a check\"},\"env\":{\"description\":\"The variables acron would add to the environment of the process; the values that depend on the run are placeholders\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"error\":{\"description\":\"Why the command line is not known, such as claude not found\",\"type\":\"string\"},\"stdin\":{\"description\":\"What the process would get on stdin: the prompt with the items after it, or the items of a command job\",\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Timeout of the run\",\"format\":\"int64\",\"type\":\"integer\"},\"wait_reason\":{\"description\":\"Why a run would wait now (the job runs, a blackout window, the slots of its groups); absent when it would start at once. Runs that wait before it in the queue are not counted\",\"type\":\"string\"},\"workdir\":{\"description\":\"Working directory\",\"type\":\"string\"},\"would_run\":{\"description\":\"Whether the job itself would run: it has no check, or its check found new items\",\"type\":\"boolean\"}},\"required\":[\"would_run\",\"workdir\",\"timeout_minutes\"],\"title\":\"DryRun\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"args\":{\"description\":\"The command line of the process of the run\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"check\":{\"$ref\":\"#/$defs/DryCheck\",\"description\":\"What the check of the job found, run once; absent for a job without a check\"},\"env\":{\"description\":\"The variables acron would add to the environment of the process; the values that depend on the run are placeholders\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"error\":{\"description\":\"Why the command line is not known, such as claude not found\",\"type\":\"string\"},\"stdin\":{\"description\":\"What the process would get on stdin: the prompt with the items after it, or the items of a command job\",\"type\":\"string\"},\"timeout_minutes\":{\"description\":\"Timeout of the run\",\"format\":\"int64\",\"type\":\"integer\"},\"wait_reason\":{\"description\":\"Why a run would wait now (the job runs, a blackout window, the slots of its groups); absent when it would start at once. Runs that wait before it in the queue are not counted\",\"type\":\"string\"},\"workdir\":{\"description\":\"Working directory\",\"type\":\"string\"},\"would_run\":{\"description\":\"Whether the job itself would run: it has no check, or its check found new items\",\"type\":\"boolean\"}},\"required\":[\"would_run\",\"workdir\",\"timeout_minutes\"],\"title\":\"DryRun\",\"type\":\"object\"}"),
 		},
 		{
 			Name:         "get_group",
@@ -702,7 +727,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		err = a.invokeMCPMethod13(ctx, payload)
+		err = a.invokeMCPMethod14(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -722,7 +747,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		result, err := a.invokeMCPMethod17(ctx, payload)
+		result, err := a.invokeMCPMethod18(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -782,7 +807,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		err = a.invokeMCPMethod19(ctx, payload)
+		err = a.invokeMCPMethod20(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -813,6 +838,36 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 			return toolCallError(failure.err.Error()), nil
 		}
 		return &ToolsCallResult{Outcome: NewToolsCallOutcomeComplete(&ToolsCallCompleteResult{Meta: resultMeta(), Content: []*ContentItem{}})}, nil
+	case "dry_run_job":
+		arguments := p.Arguments
+		if len(arguments) == 0 {
+			arguments = json.RawMessage("{}")
+		}
+		payload, err := mcpcodec.DecodeDryRunPayload(arguments)
+		if err != nil {
+			return toolCallError("invalid arguments: " + err.Error()), nil
+		}
+		result, err := a.invokeMCPMethod11(ctx, payload)
+		if err != nil {
+			failure := a.mapError(err, isEndpointFault(err))
+			span.RecordError(failure.err)
+			span.SetStatus(codes.Error, failure.err.Error())
+			if failure.internal {
+				return nil, failure.err
+			}
+			return toolCallError(failure.err.Error()), nil
+		}
+		encoded, err := mcpcodec.EncodeDryRunResult(result)
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, err.Error())
+			return nil, goa.PermanentError("internal_error", "%s", err.Error())
+		}
+		return &ToolsCallResult{Outcome: NewToolsCallOutcomeComplete(&ToolsCallCompleteResult{
+			Meta:              resultMeta(),
+			Content:           []*ContentItem{},
+			StructuredContent: json.RawMessage(encoded),
+		})}, nil
 	case "get_group":
 		arguments := p.Arguments
 		if len(arguments) == 0 {
@@ -822,7 +877,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		result, err := a.invokeMCPMethod16(ctx, payload)
+		result, err := a.invokeMCPMethod17(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -882,7 +937,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		result, err := a.invokeMCPMethod14(ctx, payload)
+		result, err := a.invokeMCPMethod15(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -912,7 +967,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		result, err := a.invokeMCPMethod20(ctx, payload)
+		result, err := a.invokeMCPMethod21(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -937,7 +992,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err := validateNoArguments(p.Arguments); err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		result, err := a.invokeMCPMethod15(ctx)
+		result, err := a.invokeMCPMethod16(ctx)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -967,7 +1022,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		result, err := a.invokeMCPMethod11(ctx, payload)
+		result, err := a.invokeMCPMethod12(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -1117,7 +1172,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		result, err := a.invokeMCPMethod12(ctx, payload)
+		result, err := a.invokeMCPMethod13(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -1237,7 +1292,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		result, err := a.invokeMCPMethod18(ctx, payload)
+		result, err := a.invokeMCPMethod19(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)

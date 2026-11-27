@@ -691,6 +691,27 @@ func BuildRerunPayload(jobsRerunName *string, jobsRerunRun *string, jobsRerunFor
 	return v, nil
 }
 
+// BuildDryRunPayload builds the payload for the jobs dry_run endpoint from CLI
+// flags.
+func BuildDryRunPayload(jobsDryRunName *string) (*jobs.DryRunPayload, error) {
+	var err error
+	var name string
+	{
+		if jobsDryRunName == nil {
+			return nil, fmt.Errorf("missing required flag --name")
+		}
+		name = *jobsDryRunName
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		if err != nil {
+			return nil, err
+		}
+	}
+	v := &jobs.DryRunPayload{}
+	v.Name = name
+
+	return v, nil
+}
+
 // BuildListItemsPayload builds the payload for the jobs list_items endpoint
 // from CLI flags.
 func BuildListItemsPayload(jobsListItemsName *string, jobsListItemsStatus *string) (*jobs.ListItemsPayload, error) {

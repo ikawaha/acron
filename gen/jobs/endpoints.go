@@ -26,6 +26,7 @@ type Endpoints struct {
 	ResumeJobs      goa.Endpoint
 	Run             goa.Endpoint
 	Rerun           goa.Endpoint
+	DryRun          goa.Endpoint
 	ListItems       goa.Endpoint
 	ResetItems      goa.Endpoint
 	Cancel          goa.Endpoint
@@ -54,6 +55,7 @@ func NewEndpoints(s Service) *Endpoints {
 		ResumeJobs:      NewResumeJobsEndpoint(s),
 		Run:             NewRunEndpoint(s),
 		Rerun:           NewRerunEndpoint(s),
+		DryRun:          NewDryRunEndpoint(s),
 		ListItems:       NewListItemsEndpoint(s),
 		ResetItems:      NewResetItemsEndpoint(s),
 		Cancel:          NewCancelEndpoint(s),
@@ -82,6 +84,7 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.ResumeJobs = m(e.ResumeJobs)
 	e.Run = m(e.Run)
 	e.Rerun = m(e.Rerun)
+	e.DryRun = m(e.DryRun)
 	e.ListItems = m(e.ListItems)
 	e.ResetItems = m(e.ResetItems)
 	e.Cancel = m(e.Cancel)
@@ -192,6 +195,15 @@ func NewRerunEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
 		p := req.(*RerunPayload)
 		return s.Rerun(ctx, p)
+	}
+}
+
+// NewDryRunEndpoint returns an endpoint function that calls the method
+// "dry_run" of service "jobs".
+func NewDryRunEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*DryRunPayload)
+		return s.DryRun(ctx, p)
 	}
 }
 
