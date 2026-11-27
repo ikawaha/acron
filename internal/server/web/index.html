@@ -140,6 +140,7 @@
 const $app = document.getElementById("app");
 let jobs = [], selected = null, detail = null, logRun = null, logText = null, logInput = null, lastError = null, detailItems = null;
 let dryResult = null; // { job, res }: the latest dry run
+let showNoItems = false; // the runs whose check found nothing, folded by default
 let showDone = false;
 // The job being edited: its form is kept while the list refreshes.
 let editing = null;
@@ -459,7 +460,7 @@ function render() {
     <tr data-name="${esc(j.name)}" class="${j.name === selected ? "selected" : ""} ${j.state === "done" ? "done-row" : ""}">
       <td class="pick"><input type="checkbox" data-pick="${esc(j.name)}" ${checked.has(j.name) ? "checked" : ""} aria-label="${esc(j.name)} を選ぶ"></td>
       <td><span class="state s-${j.state}"><span class="dot"></span>${stateLabel[j.state]}</span></td>
-      <td><div class="name">${esc(j.name)}</div>${j.description ? `<div class="desc">${esc(j.description)}</div>` : ""}${tagsOf(j)}</td>
+      <td><div class="name">${esc(j.name)}${j.warnings?.length ? ' <span class="error" title="定義に注意点があります">⚠</span>' : ""}</div>${j.description ? `<div class="desc">${esc(j.description)}</div>` : ""}${tagsOf(j)}${j.usage ? `<div class="desc">7 日で ${j.usage.runs_7d} 回${j.usage.cost_usd_7d ? `（$${j.usage.cost_usd_7d.toFixed(2)}）` : ""}</div>` : ""}</td>
       <td class="hide-sm"><span class="nowrap">${esc(j.schedule_text)}</span><div class="desc">${isOnce(j) ? "1回だけ · " : ""}${j.kind === "prompt" ? "claude" : "command"}</div></td>
       <td class="nowrap">${j.next_run_at ? `${fmtTime(j.next_run_at)}<div class="desc">${rel(j.next_run_at)}</div>` : '<span class="muted">—</span>'}</td>
       <td class="nowrap">${recentRuns(j)}</td>
@@ -554,6 +555,8 @@ function render() {
   if (bg) bg.onchange = () => { byGroup = bg.checked; page = 0; saveFilters(); refresh(); };
   $app.querySelectorAll("tr[data-run]").forEach(tr => tr.onclick = e => { e.stopPropagation(); showLog(Number(tr.dataset.run)); });
   $app.querySelectorAll("button[data-act]").forEach(b => b.onclick = () => act(b.dataset.act));
+  const sni = document.getElementById("show-no-items");
+  if (sni) sni.onchange = () => { showNoItems = sni.checked; render(); };
   $app.querySelectorAll("button[data-rerun]").forEach(b => b.onclick = () => rerun(Number(b.dataset.rerun)));
   $app.querySelectorAll("button[data-reset-items]").forEach(b => b.onclick = () => resetItems(b.dataset.resetItems));
   if (editing) bindEdit();
@@ -581,7 +584,8 @@ function render() {
 function renderDetail() {
   if (editing) return renderEdit();
   const j = detail.job;
-  const runs = detail.runs.map(r => `
+  const noItems = detail.runs.filter(r => r.status === "no_items").length;
+  const runs = detail.runs.filter(r => showNoItems || r.status !== "no_items").map(r => `
     <tr data-run="${r.id}" class="${r.id === logRun ? "selected" : ""}" style="cursor:pointer">
       <td class="mono">#${r.id}</td><td>${fmtTime(r.started_at)}</td>
       <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && !["success", "stopped", "denied"].includes(r.status) ? ` (${r.exit_code})` : ""}</td>
@@ -589,6 +593,7 @@ function renderDetail() {
     </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc ${r.status === "stopped" || r.status === "skipped" ? "" : "error"}">${r.status === "denied" ? `拒否されたツール: ${esc((r.denied_tools || []).join(", "))}（allowed_tools に足すか、プロンプトを見直す）` : esc(r.error)}${r.error_kind ? `<span class="muted">（${errorKindLabel[r.error_kind]}）</span>` : ""}</td></tr>` : ""}`).join("");
   return `<section class="panel detail">
     <h2>${esc(j.name)}</h2>${j.description ? `<div class="muted">${esc(j.description)}</div>` : ""}
+    ${(j.warnings || []).map(w => `<div class="desc error">⚠ ${esc(w)}</div>`).join("")}
     ${j.file_error ? `<div class="desc error">ジョブファイルを使えません（最後に読めた定義で動いています）: ${esc(j.file_error)}</div>` : ""}
     <div class="actions">
       <button data-act="run">今すぐ実行</button>
@@ -619,6 +624,7 @@ function renderDetail() {
       ${j.blackout?.length ? `<dt>起動しない時間帯</dt><dd>${j.blackout.map(esc).join("、")}${j.schedule.timezone ? `（${esc(j.schedule.timezone)}）` : ""}<div class="desc">この間に来た実行は、終わるまで待ちます。グループの時間帯も効きます</div></dd>` : ""}
       <dt>グループ</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? `（枠 ${j.weight}）` : ""}` : "—"}</dd>
       <dt>最後の成功</dt><dd>${j.last_success ? `<button class="last-ok" data-job="${esc(j.name)}" data-run="${j.last_success.id}">${fmtTime(j.last_success.started_at)}（${rel(j.last_success.started_at)}、#${j.last_success.id}）</button>` : "まだありません"}${j.consecutive_failures ? `<div class="desc error">${j.last_success ? "そのあと" : "これまで"} ${j.consecutive_failures} 回連続で失敗</div>` : ""}</dd>
+      ${j.usage ? `<dt>起動回数</dt><dd>24 時間で ${j.usage.runs_24h} 回、7 日で ${j.usage.runs_7d} 回${j.usage.cost_usd_7d ? `<div class="desc">費用 24 時間 $${j.usage.cost_usd_24h.toFixed(2)}、7 日 $${j.usage.cost_usd_7d.toFixed(2)}</div>` : ""}</dd>` : ""}
       <dt>タイムアウト</dt><dd>${j.timeout_minutes}分</dd>
       <dt>実行中の停止</dt><dd>${j.interruptible ? "一時停止で止められる" : "一時停止では止めない"}<div class="desc">止めるときは SIGTERM のあと ${esc(j.stop_grace || "10s")} 待って SIGKILL</div></dd>
       <dt>履歴</dt><dd>${j.history ?? defaultHistory} 件まで残す${j.history ? "" : "（acron の既定）"}<div class="desc">最後の成功と、連続した失敗の最初の回は、それより古くても残します</div></dd>
@@ -629,6 +635,7 @@ function renderDetail() {
     <pre>${esc(j.kind === "prompt" ? j.prompt : j.command)}</pre>
     ${detailItems ? renderItems() : ""}
     <h3>実行履歴</h3>
+    ${noItems ? `<label class="toggle desc"><input type="checkbox" id="show-no-items" ${showNoItems ? "checked" : ""}>対象のなかった回 ${noItems} 件も表示</label>` : ""}
     ${detail.runs.length ? `<table class="runs"><tbody>${runs}</tbody></table>` : '<div class="muted">まだ実行されていません</div>'}
     ${logRun !== null ? renderLog() : ""}
   </section>`;

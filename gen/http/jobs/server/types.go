@@ -551,6 +551,12 @@ type CreateResponseBody struct {
 	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures int `form:"consecutive_failures" json:"consecutive_failures" xml:"consecutive_failures"`
@@ -706,6 +712,12 @@ type UpdateResponseBody struct {
 	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures int `form:"consecutive_failures" json:"consecutive_failures" xml:"consecutive_failures"`
@@ -861,6 +873,12 @@ type PauseResponseBody struct {
 	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures int `form:"consecutive_failures" json:"consecutive_failures" xml:"consecutive_failures"`
@@ -1016,6 +1034,12 @@ type ResumeResponseBody struct {
 	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures int `form:"consecutive_failures" json:"consecutive_failures" xml:"consecutive_failures"`
@@ -2165,6 +2189,12 @@ type JobResponseBody struct {
 	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures int `form:"consecutive_failures" json:"consecutive_failures" xml:"consecutive_failures"`
@@ -2248,7 +2278,10 @@ type CheckResponseBody struct {
 	// do, one a line; the key of an item is before the first tab (the whole line
 	// without one), the rest is for the job. A run with no new items ends as
 	// no_items without running the job. It is run up to 3 times while it fails; it
-	// gets ACRON_STATE_DIR
+	// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+	// requests, say): keep the tools of a prompt job to reading and recording,
+	// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+	// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 	Command string `form:"command" json:"command" xml:"command"`
 	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 	Timeout *string `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
@@ -2326,6 +2359,20 @@ type RunResponseBody struct {
 	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+}
+
+// JobUsageResponseBody is used to define fields on response body types.
+type JobUsageResponseBody struct {
+	// Processes of the job started in the last 24 hours: a run counts one, a run
+	// of a check of mode per_item one for each item it ran; a run whose check
+	// found nothing or failed counts none
+	Runs24h int `form:"runs_24h" json:"runs_24h" xml:"runs_24h"`
+	// The same in the last 7 days
+	Runs7d int `form:"runs_7d" json:"runs_7d" xml:"runs_7d"`
+	// kind=prompt: what they cost in the last 24 hours, as claude reports it
+	CostUsd24h float64 `form:"cost_usd_24h" json:"cost_usd_24h" xml:"cost_usd_24h"`
+	// kind=prompt: what they cost in the last 7 days
+	CostUsd7d float64 `form:"cost_usd_7d" json:"cost_usd_7d" xml:"cost_usd_7d"`
 }
 
 // StateCountsResponseBody is used to define fields on response body types.
@@ -2606,7 +2653,10 @@ type CheckRequestBody struct {
 	// do, one a line; the key of an item is before the first tab (the whole line
 	// without one), the rest is for the job. A run with no new items ends as
 	// no_items without running the job. It is run up to 3 times while it fails; it
-	// gets ACRON_STATE_DIR
+	// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+	// requests, say): keep the tools of a prompt job to reading and recording,
+	// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+	// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
 	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 	Timeout *string `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
@@ -2800,6 +2850,15 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 	if res.LastSuccess != nil {
 		body.LastSuccess = marshalJobsRunToRunResponseBody(res.LastSuccess)
 	}
+	if res.Usage != nil {
+		body.Usage = marshalJobsJobUsageToJobUsageResponseBody(res.Usage)
+	}
+	if res.Warnings != nil {
+		body.Warnings = make([]string, len(res.Warnings))
+		for i, val := range res.Warnings {
+			body.Warnings[i] = val
+		}
+	}
 	if res.LastRun != nil {
 		body.LastRun = marshalJobsRunToRunResponseBody(res.LastRun)
 	}
@@ -2907,6 +2966,15 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 	}
 	if res.LastSuccess != nil {
 		body.LastSuccess = marshalJobsRunToRunResponseBody(res.LastSuccess)
+	}
+	if res.Usage != nil {
+		body.Usage = marshalJobsJobUsageToJobUsageResponseBody(res.Usage)
+	}
+	if res.Warnings != nil {
+		body.Warnings = make([]string, len(res.Warnings))
+		for i, val := range res.Warnings {
+			body.Warnings[i] = val
+		}
 	}
 	if res.LastRun != nil {
 		body.LastRun = marshalJobsRunToRunResponseBody(res.LastRun)
@@ -3016,6 +3084,15 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 	if res.LastSuccess != nil {
 		body.LastSuccess = marshalJobsRunToRunResponseBody(res.LastSuccess)
 	}
+	if res.Usage != nil {
+		body.Usage = marshalJobsJobUsageToJobUsageResponseBody(res.Usage)
+	}
+	if res.Warnings != nil {
+		body.Warnings = make([]string, len(res.Warnings))
+		for i, val := range res.Warnings {
+			body.Warnings[i] = val
+		}
+	}
 	if res.LastRun != nil {
 		body.LastRun = marshalJobsRunToRunResponseBody(res.LastRun)
 	}
@@ -3123,6 +3200,15 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 	}
 	if res.LastSuccess != nil {
 		body.LastSuccess = marshalJobsRunToRunResponseBody(res.LastSuccess)
+	}
+	if res.Usage != nil {
+		body.Usage = marshalJobsJobUsageToJobUsageResponseBody(res.Usage)
+	}
+	if res.Warnings != nil {
+		body.Warnings = make([]string, len(res.Warnings))
+		for i, val := range res.Warnings {
+			body.Warnings[i] = val
+		}
 	}
 	if res.LastRun != nil {
 		body.LastRun = marshalJobsRunToRunResponseBody(res.LastRun)

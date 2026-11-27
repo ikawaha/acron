@@ -551,6 +551,12 @@ type CreateResponseBody struct {
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures *int `form:"consecutive_failures,omitempty" json:"consecutive_failures,omitempty" xml:"consecutive_failures,omitempty"`
@@ -706,6 +712,12 @@ type UpdateResponseBody struct {
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures *int `form:"consecutive_failures,omitempty" json:"consecutive_failures,omitempty" xml:"consecutive_failures,omitempty"`
@@ -861,6 +873,12 @@ type PauseResponseBody struct {
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures *int `form:"consecutive_failures,omitempty" json:"consecutive_failures,omitempty" xml:"consecutive_failures,omitempty"`
@@ -1016,6 +1034,12 @@ type ResumeResponseBody struct {
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures *int `form:"consecutive_failures,omitempty" json:"consecutive_failures,omitempty" xml:"consecutive_failures,omitempty"`
@@ -2165,6 +2189,12 @@ type JobResponseBody struct {
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *JobUsageResponseBody `form:"usage,omitempty" json:"usage,omitempty" xml:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures *int `form:"consecutive_failures,omitempty" json:"consecutive_failures,omitempty" xml:"consecutive_failures,omitempty"`
@@ -2248,7 +2278,10 @@ type CheckResponseBody struct {
 	// do, one a line; the key of an item is before the first tab (the whole line
 	// without one), the rest is for the job. A run with no new items ends as
 	// no_items without running the job. It is run up to 3 times while it fails; it
-	// gets ACRON_STATE_DIR
+	// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+	// requests, say): keep the tools of a prompt job to reading and recording,
+	// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+	// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
 	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 	Timeout *string `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
@@ -2326,6 +2359,20 @@ type RunResponseBody struct {
 	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+}
+
+// JobUsageResponseBody is used to define fields on response body types.
+type JobUsageResponseBody struct {
+	// Processes of the job started in the last 24 hours: a run counts one, a run
+	// of a check of mode per_item one for each item it ran; a run whose check
+	// found nothing or failed counts none
+	Runs24h *int `form:"runs_24h,omitempty" json:"runs_24h,omitempty" xml:"runs_24h,omitempty"`
+	// The same in the last 7 days
+	Runs7d *int `form:"runs_7d,omitempty" json:"runs_7d,omitempty" xml:"runs_7d,omitempty"`
+	// kind=prompt: what they cost in the last 24 hours, as claude reports it
+	CostUsd24h *float64 `form:"cost_usd_24h,omitempty" json:"cost_usd_24h,omitempty" xml:"cost_usd_24h,omitempty"`
+	// kind=prompt: what they cost in the last 7 days
+	CostUsd7d *float64 `form:"cost_usd_7d,omitempty" json:"cost_usd_7d,omitempty" xml:"cost_usd_7d,omitempty"`
 }
 
 // StateCountsResponseBody is used to define fields on response body types.
@@ -2606,7 +2653,10 @@ type CheckRequestBody struct {
 	// do, one a line; the key of an item is before the first tab (the whole line
 	// without one), the rest is for the job. A run with no new items ends as
 	// no_items without running the job. It is run up to 3 times while it fails; it
-	// gets ACRON_STATE_DIR
+	// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+	// requests, say): keep the tools of a prompt job to reading and recording,
+	// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+	// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 	Command string `form:"command" json:"command" xml:"command"`
 	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 	Timeout *string `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
@@ -3136,6 +3186,15 @@ func NewCreateJobCreated(body *CreateResponseBody) *jobs.Job {
 	if body.LastSuccess != nil {
 		v.LastSuccess = unmarshalRunResponseBodyToJobsRun(body.LastSuccess)
 	}
+	if body.Usage != nil {
+		v.Usage = unmarshalJobUsageResponseBodyToJobsJobUsage(body.Usage)
+	}
+	if body.Warnings != nil {
+		v.Warnings = make([]string, len(body.Warnings))
+		for i, val := range body.Warnings {
+			v.Warnings[i] = val
+		}
+	}
 	if body.LastRun != nil {
 		v.LastRun = unmarshalRunResponseBodyToJobsRun(body.LastRun)
 	}
@@ -3266,6 +3325,15 @@ func NewUpdateJobOK(body *UpdateResponseBody) *jobs.Job {
 	}
 	if body.LastSuccess != nil {
 		v.LastSuccess = unmarshalRunResponseBodyToJobsRun(body.LastSuccess)
+	}
+	if body.Usage != nil {
+		v.Usage = unmarshalJobUsageResponseBodyToJobsJobUsage(body.Usage)
+	}
+	if body.Warnings != nil {
+		v.Warnings = make([]string, len(body.Warnings))
+		for i, val := range body.Warnings {
+			v.Warnings[i] = val
+		}
 	}
 	if body.LastRun != nil {
 		v.LastRun = unmarshalRunResponseBodyToJobsRun(body.LastRun)
@@ -3426,6 +3494,15 @@ func NewPauseJobOK(body *PauseResponseBody) *jobs.Job {
 	if body.LastSuccess != nil {
 		v.LastSuccess = unmarshalRunResponseBodyToJobsRun(body.LastSuccess)
 	}
+	if body.Usage != nil {
+		v.Usage = unmarshalJobUsageResponseBodyToJobsJobUsage(body.Usage)
+	}
+	if body.Warnings != nil {
+		v.Warnings = make([]string, len(body.Warnings))
+		for i, val := range body.Warnings {
+			v.Warnings[i] = val
+		}
+	}
 	if body.LastRun != nil {
 		v.LastRun = unmarshalRunResponseBodyToJobsRun(body.LastRun)
 	}
@@ -3542,6 +3619,15 @@ func NewResumeJobOK(body *ResumeResponseBody) *jobs.Job {
 	}
 	if body.LastSuccess != nil {
 		v.LastSuccess = unmarshalRunResponseBodyToJobsRun(body.LastSuccess)
+	}
+	if body.Usage != nil {
+		v.Usage = unmarshalJobUsageResponseBodyToJobsJobUsage(body.Usage)
+	}
+	if body.Warnings != nil {
+		v.Warnings = make([]string, len(body.Warnings))
+		for i, val := range body.Warnings {
+			v.Warnings[i] = val
+		}
 	}
 	if body.LastRun != nil {
 		v.LastRun = unmarshalRunResponseBodyToJobsRun(body.LastRun)
@@ -4441,6 +4527,11 @@ func ValidateCreateResponseBody(body *CreateResponseBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Usage != nil {
+		if err2 := validateJobUsageResponseBody(body.Usage, "body.usage"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *body.NextRunAt, goa.FormatDateTime))
 	}
@@ -4567,6 +4658,11 @@ func ValidateUpdateResponseBody(body *UpdateResponseBody) (err error) {
 	}
 	if body.LastSuccess != nil {
 		if err2 := validateRunResponseBody(body.LastSuccess, "body.last_success"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Usage != nil {
+		if err2 := validateJobUsageResponseBody(body.Usage, "body.usage"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -4699,6 +4795,11 @@ func ValidatePauseResponseBody(body *PauseResponseBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Usage != nil {
+		if err2 := validateJobUsageResponseBody(body.Usage, "body.usage"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *body.NextRunAt, goa.FormatDateTime))
 	}
@@ -4825,6 +4926,11 @@ func ValidateResumeResponseBody(body *ResumeResponseBody) (err error) {
 	}
 	if body.LastSuccess != nil {
 		if err2 := validateRunResponseBody(body.LastSuccess, "body.last_success"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Usage != nil {
+		if err2 := validateJobUsageResponseBody(body.Usage, "body.usage"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -6198,6 +6304,11 @@ func ValidateJobResponseBody(body *JobResponseBody) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Usage != nil {
+		if err2 := validateJobUsageResponseBody(body.Usage, "body.usage"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *body.NextRunAt, goa.FormatDateTime))
 	}
@@ -6325,6 +6436,11 @@ func validateJobResponseBody(body *JobResponseBody, path string) (err error) {
 	}
 	if body.LastSuccess != nil {
 		if err2 := validateRunResponseBody(body.LastSuccess, path+".last_success"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Usage != nil {
+		if err2 := validateJobUsageResponseBody(body.Usage, path+".usage"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -6575,6 +6691,41 @@ func validateRunResponseBody(body *RunResponseBody, path string) (err error) {
 	}
 	if body.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".finished_at", *body.FinishedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateJobUsageResponseBody runs the validations defined on JobUsage
+func ValidateJobUsageResponseBody(body *JobUsageResponseBody) (err error) {
+	if body.Runs24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_24h", "body"))
+	}
+	if body.Runs7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_7d", "body"))
+	}
+	if body.CostUsd24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_24h", "body"))
+	}
+	if body.CostUsd7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
+	}
+	return
+}
+
+// validateJobUsageResponseBody checks JobUsage and reports errors using the
+// path supplied by its caller
+func validateJobUsageResponseBody(body *JobUsageResponseBody, path string) (err error) {
+	if body.Runs24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_24h", path))
+	}
+	if body.Runs7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_7d", path))
+	}
+	if body.CostUsd24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_24h", path))
+	}
+	if body.CostUsd7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", path))
 	}
 	return
 }

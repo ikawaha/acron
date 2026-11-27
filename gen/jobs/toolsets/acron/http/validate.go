@@ -268,6 +268,11 @@ func ValidateCreateJobResultTransport(body *CreateJobResultTransport) (err error
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Usage != nil {
+		if err2 := ValidateJobUsageTransport(body.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *body.NextRunAt, goa.FormatDateTime))
 	}
@@ -772,6 +777,11 @@ func ValidatePauseJobResultTransport(body *PauseJobResultTransport) (err error) 
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Usage != nil {
+		if err2 := ValidateJobUsageTransport(body.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *body.NextRunAt, goa.FormatDateTime))
 	}
@@ -1031,6 +1041,11 @@ func ValidateResumeJobResultTransport(body *ResumeJobResultTransport) (err error
 	}
 	if body.LastSuccess != nil {
 		if err2 := ValidateRunTransport(body.LastSuccess); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Usage != nil {
+		if err2 := ValidateJobUsageTransport(body.Usage); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -1380,6 +1395,11 @@ func ValidateUpdateJobResultTransport(body *UpdateJobResultTransport) (err error
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Usage != nil {
+		if err2 := ValidateJobUsageTransport(body.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *body.NextRunAt, goa.FormatDateTime))
 	}
@@ -1682,6 +1702,11 @@ func ValidateJobTransport(body *JobTransport) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Usage != nil {
+		if err2 := ValidateJobUsageTransport(body.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *body.NextRunAt, goa.FormatDateTime))
 	}
@@ -1695,6 +1720,23 @@ func ValidateJobTransport(body *JobTransport) (err error) {
 	}
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateJobUsageTransport runs the validations defined on JobUsageTransport.
+func ValidateJobUsageTransport(body *JobUsageTransport) (err error) {
+	if body.Runs24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_24h", "body"))
+	}
+	if body.Runs7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_7d", "body"))
+	}
+	if body.CostUsd24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_24h", "body"))
+	}
+	if body.CostUsd7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
 	}
 	return
 }

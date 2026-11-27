@@ -38,7 +38,7 @@ var Run = Type("Run", func() {
 
 // CheckSpec is how a job finds what to do before it runs.
 var CheckSpec = Type("Check", func() {
-	RequiredAttribute("command", String, "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR")
+	RequiredAttribute("command", String, "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash")
 	Attribute("timeout", String, "How long the command may take, such as 30s; from 1s to 1h, 1m by default")
 	Attribute("dedupe", Boolean, "Leave out the items done (a run with them succeeded) and dead; true by default")
 	Attribute("dedupe_ttl_days", Int, "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default")
@@ -78,6 +78,14 @@ var DryRunResult = Type("DryRun", func() {
 	RequiredAttribute("workdir", String, "Working directory")
 	RequiredAttribute("timeout_minutes", Int, "Timeout of the run")
 	Attribute("error", String, "Why the command line is not known, such as claude not found")
+})
+
+// JobUsage is how often the job started, and what it cost.
+var JobUsage = Type("JobUsage", func() {
+	RequiredAttribute("runs_24h", Int, "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none")
+	RequiredAttribute("runs_7d", Int, "The same in the last 7 days")
+	RequiredAttribute("cost_usd_24h", Float64, "kind=prompt: what they cost in the last 24 hours, as claude reports it")
+	RequiredAttribute("cost_usd_7d", Float64, "kind=prompt: what they cost in the last 7 days")
 })
 
 // SeenItem is an item that runs of a job took.
@@ -218,6 +226,8 @@ var Job = Type("Job", func() {
 	RequiredAttribute("state", String, "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before", stateDSL)
 	RequiredAttribute("recent_runs", ArrayOf(Run), "The latest runs, up to 5, oldest first; skipped and queued runs are left out")
 	Attribute("last_success", Run, "The latest run that succeeded; absent when none did")
+	Attribute("usage", JobUsage, "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not")
+	Attribute("warnings", ArrayOf(String), "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same")
 	RequiredAttribute("consecutive_failures", Int, "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it")
 	Attribute("next_run_at", String, "When the job runs next; absent while paused", timeDSL)
 	Attribute("last_run", Run, "The latest run that was not skipped; absent when the job never ran")

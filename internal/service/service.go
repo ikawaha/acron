@@ -545,7 +545,13 @@ func (s *Service) withLastRun(ctx context.Context, j *store.Job) (*genjobs.Job, 
 	if err != nil {
 		return nil, err
 	}
-	return s.toJob(j, last, sum, ferrs), nil
+	usages, err := s.store.Usages(ctx, s.now())
+	if err != nil {
+		return nil, err
+	}
+	res := s.toJob(j, last, sum, ferrs)
+	res.Usage = toUsage(usages[j.ID])
+	return res, nil
 }
 
 // fileErrors returns the errors of the job files, by job name.

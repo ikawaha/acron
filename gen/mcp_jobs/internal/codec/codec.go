@@ -223,7 +223,10 @@ type CreatePayloadCheckTransport struct {
 	// do, one a line; the key of an item is before the first tab (the whole line
 	// without one), the rest is for the job. A run with no new items ends as
 	// no_items without running the job. It is run up to 3 times while it fails; it
-	// gets ACRON_STATE_DIR
+	// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+	// requests, say): keep the tools of a prompt job to reading and recording,
+	// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+	// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 	Command *string `json:"command"`
 	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 	Timeout *string `json:"timeout,omitempty"`
@@ -578,7 +581,10 @@ type CreateResultCheckTransport struct {
 	// do, one a line; the key of an item is before the first tab (the whole line
 	// without one), the rest is for the job. A run with no new items ends as
 	// no_items without running the job. It is run up to 3 times while it fails; it
-	// gets ACRON_STATE_DIR
+	// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+	// requests, say): keep the tools of a prompt job to reading and recording,
+	// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+	// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 	Command *string `json:"command"`
 	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 	Timeout *string `json:"timeout,omitempty"`
@@ -614,6 +620,40 @@ func ValidateCreateResultCheckTransport(value *CreateResultCheckTransport) (err 
 		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
 		}
+	}
+	return err
+}
+
+// CreateResultJobUsageTransport stores JSON fields until they have been validated.
+type CreateResultJobUsageTransport struct {
+	// Processes of the job started in the last 24 hours: a run counts one, a run
+	// of a check of mode per_item one for each item it ran; a run whose check
+	// found nothing or failed counts none
+	Runs24h *int `json:"runs_24h"`
+	// The same in the last 7 days
+	Runs7d *int `json:"runs_7d"`
+	// kind=prompt: what they cost in the last 24 hours, as claude reports it
+	CostUsd24h *float64 `json:"cost_usd_24h"`
+	// kind=prompt: what they cost in the last 7 days
+	CostUsd7d *float64 `json:"cost_usd_7d"`
+}
+
+// ValidateCreateResultJobUsageTransport checks decoded JSON before it becomes a service value.
+func ValidateCreateResultJobUsageTransport(value *CreateResultJobUsageTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Runs24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_24h", "body"))
+	}
+	if value.Runs7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_7d", "body"))
+	}
+	if value.CostUsd24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_24h", "body"))
+	}
+	if value.CostUsd7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
 	}
 	return err
 }
@@ -976,6 +1016,12 @@ type CreateResultTransport struct {
 	RecentRuns []*CreateResultRunTransport `json:"recent_runs"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *CreateResultRunTransport `json:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *CreateResultJobUsageTransport `json:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `json:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures *int `json:"consecutive_failures"`
@@ -1108,6 +1154,11 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 	}
 	if value.LastSuccess != nil {
 		if err2 := ValidateCreateResultRunTransport(value.LastSuccess); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Usage != nil {
+		if err2 := ValidateCreateResultJobUsageTransport(value.Usage); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -1482,7 +1533,10 @@ type GetResultCheckTransport struct {
 	// do, one a line; the key of an item is before the first tab (the whole line
 	// without one), the rest is for the job. A run with no new items ends as
 	// no_items without running the job. It is run up to 3 times while it fails; it
-	// gets ACRON_STATE_DIR
+	// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+	// requests, say): keep the tools of a prompt job to reading and recording,
+	// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+	// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 	Command *string `json:"command"`
 	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 	Timeout *string `json:"timeout,omitempty"`
@@ -1656,6 +1710,12 @@ type GetResultJobTransport struct {
 	RecentRuns []*GetResultRunTransport `json:"recent_runs"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *GetResultRunTransport `json:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *GetResultJobUsageTransport `json:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `json:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures *int `json:"consecutive_failures"`
@@ -1791,6 +1851,11 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.Usage != nil {
+		if err2 := ValidateGetResultJobUsageTransport(value.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *value.NextRunAt, goa.FormatDateTime))
 	}
@@ -1804,6 +1869,40 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 	}
 	if value.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// GetResultJobUsageTransport stores JSON fields until they have been validated.
+type GetResultJobUsageTransport struct {
+	// Processes of the job started in the last 24 hours: a run counts one, a run
+	// of a check of mode per_item one for each item it ran; a run whose check
+	// found nothing or failed counts none
+	Runs24h *int `json:"runs_24h"`
+	// The same in the last 7 days
+	Runs7d *int `json:"runs_7d"`
+	// kind=prompt: what they cost in the last 24 hours, as claude reports it
+	CostUsd24h *float64 `json:"cost_usd_24h"`
+	// kind=prompt: what they cost in the last 7 days
+	CostUsd7d *float64 `json:"cost_usd_7d"`
+}
+
+// ValidateGetResultJobUsageTransport checks decoded JSON before it becomes a service value.
+func ValidateGetResultJobUsageTransport(value *GetResultJobUsageTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Runs24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_24h", "body"))
+	}
+	if value.Runs7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_7d", "body"))
+	}
+	if value.CostUsd24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_24h", "body"))
+	}
+	if value.CostUsd7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
 	}
 	return err
 }
@@ -2544,7 +2643,10 @@ type ListResultCheckTransport struct {
 	// do, one a line; the key of an item is before the first tab (the whole line
 	// without one), the rest is for the job. A run with no new items ends as
 	// no_items without running the job. It is run up to 3 times while it fails; it
-	// gets ACRON_STATE_DIR
+	// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+	// requests, say): keep the tools of a prompt job to reading and recording,
+	// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+	// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 	Command *string `json:"command"`
 	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 	Timeout *string `json:"timeout,omitempty"`
@@ -2753,6 +2855,12 @@ type ListResultJobTransport struct {
 	RecentRuns []*ListResultRunTransport `json:"recent_runs"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *ListResultRunTransport `json:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *ListResultJobUsageTransport `json:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `json:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures *int `json:"consecutive_failures"`
@@ -2888,6 +2996,11 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.Usage != nil {
+		if err2 := ValidateListResultJobUsageTransport(value.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *value.NextRunAt, goa.FormatDateTime))
 	}
@@ -2901,6 +3014,40 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 	}
 	if value.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// ListResultJobUsageTransport stores JSON fields until they have been validated.
+type ListResultJobUsageTransport struct {
+	// Processes of the job started in the last 24 hours: a run counts one, a run
+	// of a check of mode per_item one for each item it ran; a run whose check
+	// found nothing or failed counts none
+	Runs24h *int `json:"runs_24h"`
+	// The same in the last 7 days
+	Runs7d *int `json:"runs_7d"`
+	// kind=prompt: what they cost in the last 24 hours, as claude reports it
+	CostUsd24h *float64 `json:"cost_usd_24h"`
+	// kind=prompt: what they cost in the last 7 days
+	CostUsd7d *float64 `json:"cost_usd_7d"`
+}
+
+// ValidateListResultJobUsageTransport checks decoded JSON before it becomes a service value.
+func ValidateListResultJobUsageTransport(value *ListResultJobUsageTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Runs24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_24h", "body"))
+	}
+	if value.Runs7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_7d", "body"))
+	}
+	if value.CostUsd24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_24h", "body"))
+	}
+	if value.CostUsd7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
 	}
 	return err
 }
@@ -3653,7 +3800,10 @@ type PauseJobsResultCheckTransport struct {
 	// do, one a line; the key of an item is before the first tab (the whole line
 	// without one), the rest is for the job. A run with no new items ends as
 	// no_items without running the job. It is run up to 3 times while it fails; it
-	// gets ACRON_STATE_DIR
+	// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+	// requests, say): keep the tools of a prompt job to reading and recording,
+	// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+	// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 	Command *string `json:"command"`
 	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 	Timeout *string `json:"timeout,omitempty"`
@@ -3827,6 +3977,12 @@ type PauseJobsResultJobTransport struct {
 	RecentRuns []*PauseJobsResultRunTransport `json:"recent_runs"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *PauseJobsResultRunTransport `json:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *PauseJobsResultJobUsageTransport `json:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `json:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures *int `json:"consecutive_failures"`
@@ -3962,6 +4118,11 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.Usage != nil {
+		if err2 := ValidatePauseJobsResultJobUsageTransport(value.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *value.NextRunAt, goa.FormatDateTime))
 	}
@@ -3975,6 +4136,40 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 	}
 	if value.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// PauseJobsResultJobUsageTransport stores JSON fields until they have been validated.
+type PauseJobsResultJobUsageTransport struct {
+	// Processes of the job started in the last 24 hours: a run counts one, a run
+	// of a check of mode per_item one for each item it ran; a run whose check
+	// found nothing or failed counts none
+	Runs24h *int `json:"runs_24h"`
+	// The same in the last 7 days
+	Runs7d *int `json:"runs_7d"`
+	// kind=prompt: what they cost in the last 24 hours, as claude reports it
+	CostUsd24h *float64 `json:"cost_usd_24h"`
+	// kind=prompt: what they cost in the last 7 days
+	CostUsd7d *float64 `json:"cost_usd_7d"`
+}
+
+// ValidatePauseJobsResultJobUsageTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseJobsResultJobUsageTransport(value *PauseJobsResultJobUsageTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Runs24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_24h", "body"))
+	}
+	if value.Runs7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_7d", "body"))
+	}
+	if value.CostUsd24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_24h", "body"))
+	}
+	if value.CostUsd7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
 	}
 	return err
 }
@@ -4256,7 +4451,10 @@ type PauseResultCheckTransport struct {
 	// do, one a line; the key of an item is before the first tab (the whole line
 	// without one), the rest is for the job. A run with no new items ends as
 	// no_items without running the job. It is run up to 3 times while it fails; it
-	// gets ACRON_STATE_DIR
+	// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+	// requests, say): keep the tools of a prompt job to reading and recording,
+	// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+	// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 	Command *string `json:"command"`
 	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 	Timeout *string `json:"timeout,omitempty"`
@@ -4292,6 +4490,40 @@ func ValidatePauseResultCheckTransport(value *PauseResultCheckTransport) (err er
 		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
 		}
+	}
+	return err
+}
+
+// PauseResultJobUsageTransport stores JSON fields until they have been validated.
+type PauseResultJobUsageTransport struct {
+	// Processes of the job started in the last 24 hours: a run counts one, a run
+	// of a check of mode per_item one for each item it ran; a run whose check
+	// found nothing or failed counts none
+	Runs24h *int `json:"runs_24h"`
+	// The same in the last 7 days
+	Runs7d *int `json:"runs_7d"`
+	// kind=prompt: what they cost in the last 24 hours, as claude reports it
+	CostUsd24h *float64 `json:"cost_usd_24h"`
+	// kind=prompt: what they cost in the last 7 days
+	CostUsd7d *float64 `json:"cost_usd_7d"`
+}
+
+// ValidatePauseResultJobUsageTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseResultJobUsageTransport(value *PauseResultJobUsageTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Runs24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_24h", "body"))
+	}
+	if value.Runs7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_7d", "body"))
+	}
+	if value.CostUsd24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_24h", "body"))
+	}
+	if value.CostUsd7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
 	}
 	return err
 }
@@ -4654,6 +4886,12 @@ type PauseResultTransport struct {
 	RecentRuns []*PauseResultRunTransport `json:"recent_runs"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *PauseResultRunTransport `json:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *PauseResultJobUsageTransport `json:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `json:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures *int `json:"consecutive_failures"`
@@ -4786,6 +5024,11 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 	}
 	if value.LastSuccess != nil {
 		if err2 := ValidatePauseResultRunTransport(value.LastSuccess); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Usage != nil {
+		if err2 := ValidatePauseResultJobUsageTransport(value.Usage); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -5098,7 +5341,10 @@ type ResumeJobsResultCheckTransport struct {
 	// do, one a line; the key of an item is before the first tab (the whole line
 	// without one), the rest is for the job. A run with no new items ends as
 	// no_items without running the job. It is run up to 3 times while it fails; it
-	// gets ACRON_STATE_DIR
+	// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+	// requests, say): keep the tools of a prompt job to reading and recording,
+	// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+	// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 	Command *string `json:"command"`
 	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 	Timeout *string `json:"timeout,omitempty"`
@@ -5272,6 +5518,12 @@ type ResumeJobsResultJobTransport struct {
 	RecentRuns []*ResumeJobsResultRunTransport `json:"recent_runs"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *ResumeJobsResultRunTransport `json:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *ResumeJobsResultJobUsageTransport `json:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `json:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures *int `json:"consecutive_failures"`
@@ -5407,6 +5659,11 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.Usage != nil {
+		if err2 := ValidateResumeJobsResultJobUsageTransport(value.Usage); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.NextRunAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_run_at", *value.NextRunAt, goa.FormatDateTime))
 	}
@@ -5420,6 +5677,40 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 	}
 	if value.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// ResumeJobsResultJobUsageTransport stores JSON fields until they have been validated.
+type ResumeJobsResultJobUsageTransport struct {
+	// Processes of the job started in the last 24 hours: a run counts one, a run
+	// of a check of mode per_item one for each item it ran; a run whose check
+	// found nothing or failed counts none
+	Runs24h *int `json:"runs_24h"`
+	// The same in the last 7 days
+	Runs7d *int `json:"runs_7d"`
+	// kind=prompt: what they cost in the last 24 hours, as claude reports it
+	CostUsd24h *float64 `json:"cost_usd_24h"`
+	// kind=prompt: what they cost in the last 7 days
+	CostUsd7d *float64 `json:"cost_usd_7d"`
+}
+
+// ValidateResumeJobsResultJobUsageTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeJobsResultJobUsageTransport(value *ResumeJobsResultJobUsageTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Runs24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_24h", "body"))
+	}
+	if value.Runs7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_7d", "body"))
+	}
+	if value.CostUsd24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_24h", "body"))
+	}
+	if value.CostUsd7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
 	}
 	return err
 }
@@ -5698,7 +5989,10 @@ type ResumeResultCheckTransport struct {
 	// do, one a line; the key of an item is before the first tab (the whole line
 	// without one), the rest is for the job. A run with no new items ends as
 	// no_items without running the job. It is run up to 3 times while it fails; it
-	// gets ACRON_STATE_DIR
+	// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+	// requests, say): keep the tools of a prompt job to reading and recording,
+	// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+	// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 	Command *string `json:"command"`
 	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 	Timeout *string `json:"timeout,omitempty"`
@@ -5734,6 +6028,40 @@ func ValidateResumeResultCheckTransport(value *ResumeResultCheckTransport) (err 
 		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
 		}
+	}
+	return err
+}
+
+// ResumeResultJobUsageTransport stores JSON fields until they have been validated.
+type ResumeResultJobUsageTransport struct {
+	// Processes of the job started in the last 24 hours: a run counts one, a run
+	// of a check of mode per_item one for each item it ran; a run whose check
+	// found nothing or failed counts none
+	Runs24h *int `json:"runs_24h"`
+	// The same in the last 7 days
+	Runs7d *int `json:"runs_7d"`
+	// kind=prompt: what they cost in the last 24 hours, as claude reports it
+	CostUsd24h *float64 `json:"cost_usd_24h"`
+	// kind=prompt: what they cost in the last 7 days
+	CostUsd7d *float64 `json:"cost_usd_7d"`
+}
+
+// ValidateResumeResultJobUsageTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeResultJobUsageTransport(value *ResumeResultJobUsageTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Runs24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_24h", "body"))
+	}
+	if value.Runs7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_7d", "body"))
+	}
+	if value.CostUsd24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_24h", "body"))
+	}
+	if value.CostUsd7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
 	}
 	return err
 }
@@ -6096,6 +6424,12 @@ type ResumeResultTransport struct {
 	RecentRuns []*ResumeResultRunTransport `json:"recent_runs"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *ResumeResultRunTransport `json:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *ResumeResultJobUsageTransport `json:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `json:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures *int `json:"consecutive_failures"`
@@ -6228,6 +6562,11 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 	}
 	if value.LastSuccess != nil {
 		if err2 := ValidateResumeResultRunTransport(value.LastSuccess); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Usage != nil {
+		if err2 := ValidateResumeResultJobUsageTransport(value.Usage); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -6568,7 +6907,10 @@ type UpdatePayloadCheckTransport struct {
 	// do, one a line; the key of an item is before the first tab (the whole line
 	// without one), the rest is for the job. A run with no new items ends as
 	// no_items without running the job. It is run up to 3 times while it fails; it
-	// gets ACRON_STATE_DIR
+	// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+	// requests, say): keep the tools of a prompt job to reading and recording,
+	// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+	// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 	Command *string `json:"command"`
 	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 	Timeout *string `json:"timeout,omitempty"`
@@ -6919,7 +7261,10 @@ type UpdateResultCheckTransport struct {
 	// do, one a line; the key of an item is before the first tab (the whole line
 	// without one), the rest is for the job. A run with no new items ends as
 	// no_items without running the job. It is run up to 3 times while it fails; it
-	// gets ACRON_STATE_DIR
+	// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+	// requests, say): keep the tools of a prompt job to reading and recording,
+	// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+	// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 	Command *string `json:"command"`
 	// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 	Timeout *string `json:"timeout,omitempty"`
@@ -6955,6 +7300,40 @@ func ValidateUpdateResultCheckTransport(value *UpdateResultCheckTransport) (err 
 		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
 		}
+	}
+	return err
+}
+
+// UpdateResultJobUsageTransport stores JSON fields until they have been validated.
+type UpdateResultJobUsageTransport struct {
+	// Processes of the job started in the last 24 hours: a run counts one, a run
+	// of a check of mode per_item one for each item it ran; a run whose check
+	// found nothing or failed counts none
+	Runs24h *int `json:"runs_24h"`
+	// The same in the last 7 days
+	Runs7d *int `json:"runs_7d"`
+	// kind=prompt: what they cost in the last 24 hours, as claude reports it
+	CostUsd24h *float64 `json:"cost_usd_24h"`
+	// kind=prompt: what they cost in the last 7 days
+	CostUsd7d *float64 `json:"cost_usd_7d"`
+}
+
+// ValidateUpdateResultJobUsageTransport checks decoded JSON before it becomes a service value.
+func ValidateUpdateResultJobUsageTransport(value *UpdateResultJobUsageTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Runs24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_24h", "body"))
+	}
+	if value.Runs7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs_7d", "body"))
+	}
+	if value.CostUsd24h == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_24h", "body"))
+	}
+	if value.CostUsd7d == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
 	}
 	return err
 }
@@ -7317,6 +7696,12 @@ type UpdateResultTransport struct {
 	RecentRuns []*UpdateResultRunTransport `json:"recent_runs"`
 	// The latest run that succeeded; absent when none did
 	LastSuccess *UpdateResultRunTransport `json:"last_success,omitempty"`
+	// How often the job started in the last 24 hours and 7 days, and what it cost;
+	// absent when it did not
+	Usage *UpdateResultJobUsageTransport `json:"usage,omitempty"`
+	// What may be wrong with the definition of the job, such as a prompt job that
+	// takes items from outside with unrestricted Bash; it is saved all the same
+	Warnings []string `json:"warnings,omitempty"`
 	// Runs that failed or timed out since the latest success (or ever, when none
 	// succeeded); runs stopped, aborted or skipped neither count nor reset it
 	ConsecutiveFailures *int `json:"consecutive_failures"`
@@ -7449,6 +7834,11 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	}
 	if value.LastSuccess != nil {
 		if err2 := ValidateUpdateResultRunTransport(value.LastSuccess); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Usage != nil {
+		if err2 := ValidateUpdateResultJobUsageTransport(value.Usage); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -7790,6 +8180,15 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 		}
 		if in.LastSuccess != nil {
 			body.LastSuccess = encodeRunToCreateResultRunTransport2(in.LastSuccess)
+		}
+		if in.Usage != nil {
+			body.Usage = encodeJobUsageToCreateResultJobUsageTransport(in.Usage)
+		}
+		if in.Warnings != nil {
+			body.Warnings = make([]string, len(in.Warnings))
+			for i, val := range in.Warnings {
+				body.Warnings[i] = val
+			}
 		}
 		if in.LastRun != nil {
 			body.LastRun = encodeRunToCreateResultRunTransport3(in.LastRun)
@@ -8548,6 +8947,15 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 		if in.LastSuccess != nil {
 			body.LastSuccess = encodeRunToPauseResultRunTransport2(in.LastSuccess)
 		}
+		if in.Usage != nil {
+			body.Usage = encodeJobUsageToPauseResultJobUsageTransport(in.Usage)
+		}
+		if in.Warnings != nil {
+			body.Warnings = make([]string, len(in.Warnings))
+			for i, val := range in.Warnings {
+				body.Warnings[i] = val
+			}
+		}
 		if in.LastRun != nil {
 			body.LastRun = encodeRunToPauseResultRunTransport3(in.LastRun)
 		}
@@ -8879,6 +9287,15 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 		}
 		if in.LastSuccess != nil {
 			body.LastSuccess = encodeRunToResumeResultRunTransport2(in.LastSuccess)
+		}
+		if in.Usage != nil {
+			body.Usage = encodeJobUsageToResumeResultJobUsageTransport(in.Usage)
+		}
+		if in.Warnings != nil {
+			body.Warnings = make([]string, len(in.Warnings))
+			for i, val := range in.Warnings {
+				body.Warnings[i] = val
+			}
 		}
 		if in.LastRun != nil {
 			body.LastRun = encodeRunToResumeResultRunTransport3(in.LastRun)
@@ -9246,6 +9663,15 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 		}
 		if in.LastSuccess != nil {
 			body.LastSuccess = encodeRunToUpdateResultRunTransport2(in.LastSuccess)
+		}
+		if in.Usage != nil {
+			body.Usage = encodeJobUsageToUpdateResultJobUsageTransport(in.Usage)
+		}
+		if in.Warnings != nil {
+			body.Warnings = make([]string, len(in.Warnings))
+			for i, val := range in.Warnings {
+				body.Warnings[i] = val
+			}
 		}
 		if in.LastRun != nil {
 			body.LastRun = encodeRunToUpdateResultRunTransport3(in.LastRun)
@@ -9725,6 +10151,15 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 	if v.LastSuccess != nil {
 		res.LastSuccess = encodeRunToGetResultRunTransport2(v.LastSuccess)
 	}
+	if v.Usage != nil {
+		res.Usage = encodeJobUsageToGetResultJobUsageTransport(v.Usage)
+	}
+	if v.Warnings != nil {
+		res.Warnings = make([]string, len(v.Warnings))
+		for i, val := range v.Warnings {
+			res.Warnings[i] = val
+		}
+	}
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToGetResultRunTransport3(v.LastRun)
 	}
@@ -9825,6 +10260,15 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 	}
 	if v.LastSuccess != nil {
 		res.LastSuccess = encodeRunToListResultRunTransport2(v.LastSuccess)
+	}
+	if v.Usage != nil {
+		res.Usage = encodeJobUsageToListResultJobUsageTransport(v.Usage)
+	}
+	if v.Warnings != nil {
+		res.Warnings = make([]string, len(v.Warnings))
+		for i, val := range v.Warnings {
+			res.Warnings[i] = val
+		}
 	}
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToListResultRunTransport3(v.LastRun)
@@ -9927,6 +10371,15 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 	if v.LastSuccess != nil {
 		res.LastSuccess = encodeRunToPauseJobsResultRunTransport2(v.LastSuccess)
 	}
+	if v.Usage != nil {
+		res.Usage = encodeJobUsageToPauseJobsResultJobUsageTransport(v.Usage)
+	}
+	if v.Warnings != nil {
+		res.Warnings = make([]string, len(v.Warnings))
+		for i, val := range v.Warnings {
+			res.Warnings[i] = val
+		}
+	}
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToPauseJobsResultRunTransport3(v.LastRun)
 	}
@@ -10028,8 +10481,105 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 	if v.LastSuccess != nil {
 		res.LastSuccess = encodeRunToResumeJobsResultRunTransport2(v.LastSuccess)
 	}
+	if v.Usage != nil {
+		res.Usage = encodeJobUsageToResumeJobsResultJobUsageTransport(v.Usage)
+	}
+	if v.Warnings != nil {
+		res.Warnings = make([]string, len(v.Warnings))
+		for i, val := range v.Warnings {
+			res.Warnings[i] = val
+		}
+	}
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToResumeJobsResultRunTransport3(v.LastRun)
+	}
+
+	return res
+}
+
+func encodeJobUsageToCreateResultJobUsageTransport(v *jobs.JobUsage) *CreateResultJobUsageTransport {
+	res := &CreateResultJobUsageTransport{
+		Runs24h:    &v.Runs24h,
+		Runs7d:     &v.Runs7d,
+		CostUsd24h: &v.CostUsd24h,
+		CostUsd7d:  &v.CostUsd7d,
+	}
+
+	return res
+}
+
+func encodeJobUsageToGetResultJobUsageTransport(v *jobs.JobUsage) *GetResultJobUsageTransport {
+	res := &GetResultJobUsageTransport{
+		Runs24h:    &v.Runs24h,
+		Runs7d:     &v.Runs7d,
+		CostUsd24h: &v.CostUsd24h,
+		CostUsd7d:  &v.CostUsd7d,
+	}
+
+	return res
+}
+
+func encodeJobUsageToListResultJobUsageTransport(v *jobs.JobUsage) *ListResultJobUsageTransport {
+	res := &ListResultJobUsageTransport{
+		Runs24h:    &v.Runs24h,
+		Runs7d:     &v.Runs7d,
+		CostUsd24h: &v.CostUsd24h,
+		CostUsd7d:  &v.CostUsd7d,
+	}
+
+	return res
+}
+
+func encodeJobUsageToPauseJobsResultJobUsageTransport(v *jobs.JobUsage) *PauseJobsResultJobUsageTransport {
+	res := &PauseJobsResultJobUsageTransport{
+		Runs24h:    &v.Runs24h,
+		Runs7d:     &v.Runs7d,
+		CostUsd24h: &v.CostUsd24h,
+		CostUsd7d:  &v.CostUsd7d,
+	}
+
+	return res
+}
+
+func encodeJobUsageToPauseResultJobUsageTransport(v *jobs.JobUsage) *PauseResultJobUsageTransport {
+	res := &PauseResultJobUsageTransport{
+		Runs24h:    &v.Runs24h,
+		Runs7d:     &v.Runs7d,
+		CostUsd24h: &v.CostUsd24h,
+		CostUsd7d:  &v.CostUsd7d,
+	}
+
+	return res
+}
+
+func encodeJobUsageToResumeJobsResultJobUsageTransport(v *jobs.JobUsage) *ResumeJobsResultJobUsageTransport {
+	res := &ResumeJobsResultJobUsageTransport{
+		Runs24h:    &v.Runs24h,
+		Runs7d:     &v.Runs7d,
+		CostUsd24h: &v.CostUsd24h,
+		CostUsd7d:  &v.CostUsd7d,
+	}
+
+	return res
+}
+
+func encodeJobUsageToResumeResultJobUsageTransport(v *jobs.JobUsage) *ResumeResultJobUsageTransport {
+	res := &ResumeResultJobUsageTransport{
+		Runs24h:    &v.Runs24h,
+		Runs7d:     &v.Runs7d,
+		CostUsd24h: &v.CostUsd24h,
+		CostUsd7d:  &v.CostUsd7d,
+	}
+
+	return res
+}
+
+func encodeJobUsageToUpdateResultJobUsageTransport(v *jobs.JobUsage) *UpdateResultJobUsageTransport {
+	res := &UpdateResultJobUsageTransport{
+		Runs24h:    &v.Runs24h,
+		Runs7d:     &v.Runs7d,
+		CostUsd24h: &v.CostUsd24h,
+		CostUsd7d:  &v.CostUsd7d,
 	}
 
 	return res

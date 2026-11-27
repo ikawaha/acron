@@ -795,7 +795,8 @@ func (s *Scheduler) execute(j *store.Job, run *store.Run, runCtx context.Context
 		}
 		// A job with a check runs only when the check finds something to do;
 		// a run that repeats one with items does not check again.
-		if !s.checkFirst(runCtx, j, runJob, run) {
+		ran := !s.checkFirst(runCtx, j, runJob, run)
+		if ran {
 			s.runner.Run(runCtx, runJob, run, func() error {
 				// Mark the run running before the process starts: a run left
 				// pending is then known to have done nothing.
@@ -815,6 +816,9 @@ func (s *Scheduler) execute(j *store.Job, run *store.Run, runCtx context.Context
 			s.finished(j, run, before)
 		}
 		s.markItems(j, run, retried)
+		if ran {
+			s.countUsage(j, run)
+		}
 		// The next run of a within job follows from this one. It is planned
 		// while the job still counts as running, so that no check queues it
 		// from the time set when this run was queued.
