@@ -138,6 +138,9 @@ func Validate(j *store.Job) error {
 	if j.History < 0 || j.History > MaxHistory {
 		return fmt.Errorf("history %d: give the number of runs to keep, from 1 to %d", j.History, MaxHistory)
 	}
+	if j.Quiet && j.NotifyCommand != "" {
+		return errors.New("notify_command: the job says notify: false, so the command would never run")
+	}
 	if j.Weight == 0 {
 		j.Weight = 1
 	}

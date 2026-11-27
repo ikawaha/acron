@@ -327,9 +327,14 @@ type Job struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int
-	// Whether acron tells of the failures of the job (a notification of the OS,
-	// the SessionStart hook, the dashboard); true by default
+	// Whether acron tells of the failures of the job (an event in list_events, a
+	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool
+	// A shell command run when the job begins to fail, keeps failing (a reminder)
+	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+	// ACRON_TEXT. Omit to use the one of config.yaml
+	NotifyCommand *string
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -485,9 +490,14 @@ type JobSpec struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int
-	// Whether acron tells of the failures of the job (a notification of the OS,
-	// the SessionStart hook, the dashboard); true by default
+	// Whether acron tells of the failures of the job (an event in list_events, a
+	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool
+	// A shell command run when the job begins to fail, keeps failing (a reminder)
+	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+	// ACRON_TEXT. Omit to use the one of config.yaml
+	NotifyCommand *string
 	// Stop the run after this many minutes
 	TimeoutMinutes int
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -828,9 +838,14 @@ type UpdatePayload struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
 	History *int
-	// Whether acron tells of the failures of the job (a notification of the OS,
-	// the SessionStart hook, the dashboard); true by default
+	// Whether acron tells of the failures of the job (an event in list_events, a
+	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool
+	// A shell command run when the job begins to fail, keeps failing (a reminder)
+	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+	// ACRON_TEXT. Omit to use the one of config.yaml; empty to clear
+	NotifyCommand *string
 }
 
 // MakeNotFound builds a goa.ServiceError from an error.
@@ -1511,9 +1526,14 @@ type jsonJobSpecTransport struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *jobSpecIntTransport `json:"history,omitempty"`
-	// Whether acron tells of the failures of the job (a notification of the OS,
-	// the SessionStart hook, the dashboard); true by default
+	// Whether acron tells of the failures of the job (an event in list_events, a
+	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
+	// A shell command run when the job begins to fail, keeps failing (a reminder)
+	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+	// ACRON_TEXT. Omit to use the one of config.yaml
+	NotifyCommand *string `json:"notify_command,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *jobSpecIntTransport `json:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -1651,9 +1671,14 @@ type jsonJobTransport struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *bulkItemIntTransport `json:"history,omitempty"`
-	// Whether acron tells of the failures of the job (a notification of the OS,
-	// the SessionStart hook, the dashboard); true by default
+	// Whether acron tells of the failures of the job (an event in list_events, a
+	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `json:"notify,omitempty"`
+	// A shell command run when the job begins to fail, keeps failing (a reminder)
+	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
+	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
+	// ACRON_TEXT. Omit to use the one of config.yaml
+	NotifyCommand *string `json:"notify_command,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -3369,6 +3394,7 @@ func EncodeJob(in *Job) ([]byte, error) {
 			Interruptible:  in.Interruptible,
 			StopGrace:      in.StopGrace,
 			Notify:         in.Notify,
+			NotifyCommand:  in.NotifyCommand,
 			ScheduleText:   &in.ScheduleText,
 			ScheduleSource: in.ScheduleSource,
 			CatchUp:        &in.CatchUp,
@@ -3485,6 +3511,7 @@ func ValidateJobValue(in *Job) error {
 			Interruptible:  in.Interruptible,
 			StopGrace:      in.StopGrace,
 			Notify:         in.Notify,
+			NotifyCommand:  in.NotifyCommand,
 			ScheduleText:   &in.ScheduleText,
 			ScheduleSource: in.ScheduleSource,
 			CatchUp:        &in.CatchUp,
@@ -3605,6 +3632,7 @@ func DecodeJob(data []byte) (out *Job, err error) {
 			Interruptible:       body.Interruptible,
 			StopGrace:           body.StopGrace,
 			Notify:              body.Notify,
+			NotifyCommand:       body.NotifyCommand,
 			ScheduleText:        *body.ScheduleText,
 			ScheduleSource:      body.ScheduleSource,
 			TimeoutMinutes:      int(*body.TimeoutMinutes),
@@ -4117,6 +4145,7 @@ func EncodeJobSpec(in *JobSpec) ([]byte, error) {
 			Interruptible:  in.Interruptible,
 			StopGrace:      in.StopGrace,
 			Notify:         in.Notify,
+			NotifyCommand:  in.NotifyCommand,
 			CatchUp:        &in.CatchUp,
 			Paused:         &in.Paused,
 		}
@@ -4200,6 +4229,7 @@ func ValidateJobSpecValue(in *JobSpec) error {
 			Interruptible:  in.Interruptible,
 			StopGrace:      in.StopGrace,
 			Notify:         in.Notify,
+			NotifyCommand:  in.NotifyCommand,
 			CatchUp:        &in.CatchUp,
 			Paused:         &in.Paused,
 		}
@@ -4287,6 +4317,7 @@ func DecodeJobSpec(data []byte) (out *JobSpec, err error) {
 			Interruptible:  body.Interruptible,
 			StopGrace:      body.StopGrace,
 			Notify:         body.Notify,
+			NotifyCommand:  body.NotifyCommand,
 		}
 		if body.History != nil {
 			history := int(*body.History)
@@ -5235,6 +5266,7 @@ func decodeJobTransportToJob(v *jsonJobTransport) *Job {
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
 		Notify:              v.Notify,
+		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        *v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
 		TimeoutMinutes:      int(*v.TimeoutMinutes),
@@ -5483,6 +5515,7 @@ func encodeJobToJobTransport(v *Job) *jsonJobTransport {
 		Interruptible:  v.Interruptible,
 		StopGrace:      v.StopGrace,
 		Notify:         v.Notify,
+		NotifyCommand:  v.NotifyCommand,
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		CatchUp:        &v.CatchUp,
@@ -5576,6 +5609,7 @@ func encodeJobToJobTransport2(v *Job) *jsonJobTransport {
 		Interruptible:  v.Interruptible,
 		StopGrace:      v.StopGrace,
 		Notify:         v.Notify,
+		NotifyCommand:  v.NotifyCommand,
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		CatchUp:        &v.CatchUp,
@@ -5669,6 +5703,7 @@ func encodeJobToJobTransport3(v *Job) *jsonJobTransport {
 		Interruptible:  v.Interruptible,
 		StopGrace:      v.StopGrace,
 		Notify:         v.Notify,
+		NotifyCommand:  v.NotifyCommand,
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		CatchUp:        &v.CatchUp,
@@ -6220,7 +6255,14 @@ func validateBulkItemJSONValue12(path string, value any, description string) err
 		case "notify":
 			if err := validateBulkItemJSONValue15(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+				typed[key], "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+			); err != nil {
+				return err
+			}
+		case "notify_command":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
 			); err != nil {
 				return err
 			}
@@ -6367,6 +6409,7 @@ func validateBulkItemJSONValue12(path string, value any, description string) err
 				"next_run_at",
 				"next_runs",
 				"notify",
+				"notify_command",
 				"permission_mode",
 				"prompt",
 				"queue_deadline",
@@ -8101,7 +8144,14 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 		case "notify":
 			if err := validateBulkItemJSONValue15(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+				typed[key], "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
+			); err != nil {
+				return err
+			}
+		case "notify_command":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
 			); err != nil {
 				return err
 			}
@@ -8190,6 +8240,7 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 				"model",
 				"name",
 				"notify",
+				"notify_command",
 				"paused",
 				"permission_mode",
 				"prompt",
@@ -8856,6 +8907,11 @@ func checkBulkItemJobValue(in *Job, field string, active map[any]bool) error {
 		if in.StopGrace != nil {
 			if !utf8.ValidString(string(*in.StopGrace)) {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "stop_grace", false))
+			}
+		}
+		if in.NotifyCommand != nil {
+			if !utf8.ValidString(string(*in.NotifyCommand)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "notify_command", false))
 			}
 		}
 		if !utf8.ValidString(string(in.ScheduleText)) {
@@ -9597,6 +9653,11 @@ func checkJobSpecJobSpecValue(in *JobSpec, field string, active map[any]bool) er
 		if in.StopGrace != nil {
 			if !utf8.ValidString(string(*in.StopGrace)) {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "stop_grace", false))
+			}
+		}
+		if in.NotifyCommand != nil {
+			if !utf8.ValidString(string(*in.NotifyCommand)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "notify_command", false))
 			}
 		}
 		if !utf8.ValidString(string(in.CatchUp)) {

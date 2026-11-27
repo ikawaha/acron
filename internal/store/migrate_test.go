@@ -165,6 +165,7 @@ func TestMigrateFromV1(t *testing.T) {
 		`ALTER TABLE runs DROP COLUMN error_kind`,
 		`ALTER TABLE job_state DROP COLUMN notified_at`,
 		`ALTER TABLE jobs DROP COLUMN notify`,
+		`ALTER TABLE jobs DROP COLUMN notify_command`,
 		`DROP TABLE events`,
 		`ALTER TABLE runs DROP COLUMN queued_at`,
 		`DROP TABLE groups`,

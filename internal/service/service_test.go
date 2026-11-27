@@ -355,3 +355,24 @@ func TestListEvents(t *testing.T) {
 		t.Errorf("since yesterday: err = %v", err)
 	}
 }
+
+func TestNotifyCommand(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newTestService(t, time.Date(2026, 11, 26, 12, 0, 0, 0, time.Local))
+	spec := onceSpec(t, "daily 09:00")
+	spec.Name, spec.NotifyCommand = "j", ptr("~/bin/page.sh")
+	j, err := s.Create(ctx, spec)
+	if err != nil || j.NotifyCommand == nil || *j.NotifyCommand != "~/bin/page.sh" {
+		t.Fatalf("create: %+v, %v", j, err)
+	}
+	if g, err := s.Get(ctx, &genjobs.GetPayload{Name: "j"}); err != nil || g.Job.NotifyCommand == nil || *g.Job.NotifyCommand != "~/bin/page.sh" {
+		t.Errorf("get: %+v, %v", g, err)
+	}
+	// It would never run with notify: false.
+	if _, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "j", Notify: ptr(false)}); !isBadRequest(err) {
+		t.Errorf("notify: false with a notify command: err = %v, want bad_request", err)
+	}
+	if j, err = s.Update(ctx, &genjobs.UpdatePayload{Name: "j", NotifyCommand: ptr("")}); err != nil || j.NotifyCommand != nil {
+		t.Errorf("clear: %+v, %v", j, err)
+	}
+}

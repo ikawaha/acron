@@ -112,6 +112,7 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		Interruptible:   p.Interruptible != nil && *p.Interruptible,
 		History:         derefInt(p.History),
 		Quiet:           p.Notify != nil && !*p.Notify,
+		NotifyCommand:   deref(p.NotifyCommand),
 		Enabled:         !p.Paused,
 	}
 	var err error
@@ -163,6 +164,7 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	set(&j.PermissionMode, p.PermissionMode)
 	set(&j.Model, p.Model)
 	set(&j.CatchUp, p.CatchUp)
+	set(&j.NotifyCommand, p.NotifyCommand)
 	if p.DisallowedTools != nil {
 		j.DisallowedTools = p.DisallowedTools
 	}

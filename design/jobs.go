@@ -93,6 +93,7 @@ var jobAttributes = func() {
 	Attribute("stop_grace", String, stopGraceDesc, func() { Example("30s") })
 	Attribute("history", Int, historyDesc, func() { Minimum(1); Maximum(10000) })
 	Attribute("notify", Boolean, notifyDesc)
+	Attribute("notify_command", String, notifyCommandDesc, func() { Example("~/bin/notify-slack.sh") })
 }
 
 // JobDefinition holds the attributes of a job for the payload of update to
@@ -424,6 +425,7 @@ var _ = Service("jobs", func() {
 				Minimum(0)
 			})
 			Attribute("notify")
+			Attribute("notify_command", func() { Description(notifyCommandDesc + "; empty to clear") })
 		})
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")
