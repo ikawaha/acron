@@ -359,7 +359,7 @@ async function act(action) {
     } else {
       const r = await api(`/api/jobs/${n}/${action}`, { method: "POST" });
       if (action === "run") logRun = null;
-      if (action === "run" && r?.status === "queued") alert("グループの空きを待っています。空いたら起動します。");
+      if (action === "run" && r?.status === "queued") alert("待ち行列で待っています。待っている理由は詳細の「待機中」に出ます。");
     }
   } catch (e) { alert(e.message); }
   await refresh();
@@ -398,7 +398,8 @@ function groupedRows(list, row) {
 // groupRules tells the rules of a group in a few words.
 function groupRules(g) {
   return [g.queue === "backfill" ? `追い越しあり（${g.starve_after} 待てば止める）` : "追い越しなし",
-    g.min_gap && `起動の間隔 ${g.min_gap}`, g.cooldown && `終了後 ${g.cooldown}`].filter(Boolean).join(" · ");
+    g.min_gap && `起動の間隔 ${g.min_gap}`, g.cooldown && `終了後 ${g.cooldown}`,
+    g.blackout?.length && `起動しない ${g.blackout.join("、")}${g.timezone ? `（${g.timezone}）` : ""}`].filter(Boolean).join(" · ");
 }
 
 function renderGroups() {
@@ -602,6 +603,7 @@ function renderDetail() {
       ${j.queue_reason ? `<dt>待機中</dt><dd class="queue-reason">${esc(j.queue_reason)}${j.queue_deadline && j.schedule.type !== "within" ? `<div class="desc">${fmtTime(j.queue_deadline)} までに起動しなければスキップ（max_wait）</div>` : ""}</dd>` : ""}
       ${j.max_wait ? `<dt>待ちの上限</dt><dd>${esc(j.max_wait)}</dd>` : ""}
       ${j.tags?.length ? `<dt>タグ</dt><dd>${tagsOf(j)}</dd>` : ""}
+      ${j.blackout?.length ? `<dt>起動しない時間帯</dt><dd>${j.blackout.map(esc).join("、")}${j.schedule.timezone ? `（${esc(j.schedule.timezone)}）` : ""}<div class="desc">この間に来た実行は、終わるまで待ちます。グループの時間帯も効きます</div></dd>` : ""}
       <dt>グループ</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? `（枠 ${j.weight}）` : ""}` : "—"}</dd>
       <dt>最後の成功</dt><dd>${j.last_success ? `<button class="last-ok" data-job="${esc(j.name)}" data-run="${j.last_success.id}">${fmtTime(j.last_success.started_at)}（${rel(j.last_success.started_at)}、#${j.last_success.id}）</button>` : "まだありません"}${j.consecutive_failures ? `<div class="desc error">${j.last_success ? "そのあと" : "これまで"} ${j.consecutive_failures} 回連続で失敗</div>` : ""}</dd>
       <dt>タイムアウト</dt><dd>${j.timeout_minutes}分</dd>
@@ -634,7 +636,7 @@ async function rerun(id) {
   try {
     const r = await api(`/api/jobs/${encodeURIComponent(selected)}/runs/${id}/rerun`, { method: "POST" });
     logRun = null;
-    if (r?.status === "queued") alert("グループの空きを待っています。空いたら起動します。");
+    if (r?.status === "queued") alert("待ち行列で待っています。待っている理由は詳細の「待機中」に出ます。");
   } catch (e) { alert(e.message); }
   await refresh();
 }
@@ -706,6 +708,7 @@ function renderEdit() {
         <label>使う枠の数<input type="number" name="weight" min="1" value="${j.weight || 1}"></label>
         <label>待ちの上限（20m など。空で上限なし）<input type="text" name="max_wait" value="${esc(j.max_wait)}" placeholder="20m"></label>
       </div>
+      <label>起動しない時間帯（blackout、1行に1つ。02:00-04:00、mon-fri 12:00-13:00、23:00-01:00 など）<textarea name="blackout" style="min-height:50px">${esc((j.blackout || []).join("\n"))}</textarea></label>
       <div class="row">
         <label>残す履歴の件数（空で acron の既定）<input type="number" name="history" min="1" max="10000" value="${j.history ?? ""}" placeholder="${defaultHistory}"></label>
       </div>
@@ -800,6 +803,7 @@ function bindEdit() {
       interruptible: f.elements.interruptible.checked,
       stop_grace: f.elements.stop_grace.value.trim(),
       history: Number(f.elements.history.value) || 0,
+      blackout: f.elements.blackout.value.split("\n").map(x => x.trim()).filter(Boolean),
     };
     if (f.elements.retry_attempts) {
       const n = Number(f.elements.retry_attempts.value);

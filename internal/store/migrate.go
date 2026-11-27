@@ -32,7 +32,8 @@ import (
 //	12: runs.attempt, retry_of and not_before (runs again of failed runs), and
 //	   jobs.retry.
 //	13: runs.input (what the process of the run got) and rerun_of.
-const schemaVersion = 13
+//	14: jobs.blackout, groups.blackout and timezone.
+const schemaVersion = 14
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -111,6 +112,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 	notify          INTEGER NOT NULL DEFAULT 1,
 	notify_command  TEXT NOT NULL DEFAULT '',
 	retry           TEXT NOT NULL DEFAULT 'null',
+	blackout        TEXT NOT NULL DEFAULT '[]',
 	file_path       TEXT NOT NULL,
 	file_hash       TEXT NOT NULL,
 	file_size       INTEGER NOT NULL,
@@ -125,6 +127,8 @@ CREATE TABLE IF NOT EXISTS groups (
 	cooldown_sec     INTEGER NOT NULL DEFAULT 0,
 	queue            TEXT NOT NULL DEFAULT 'strict',
 	starve_after_sec INTEGER NOT NULL DEFAULT 1800,
+	blackout         TEXT NOT NULL DEFAULT '[]',
+	timezone         TEXT NOT NULL DEFAULT '',
 	file_hash        TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS file_errors (
@@ -220,6 +224,9 @@ var upgrades = map[int]string{
 		ALTER TABLE jobs ADD COLUMN retry TEXT NOT NULL DEFAULT 'null';`,
 	12: `ALTER TABLE runs ADD COLUMN input TEXT;
 		ALTER TABLE runs ADD COLUMN rerun_of INTEGER;`,
+	13: `ALTER TABLE jobs ADD COLUMN blackout TEXT NOT NULL DEFAULT '[]';
+		ALTER TABLE groups ADD COLUMN blackout TEXT NOT NULL DEFAULT '[]';
+		ALTER TABLE groups ADD COLUMN timezone TEXT NOT NULL DEFAULT '';`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -307,7 +314,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, '[]', 'null', 1, '', 'null', '',
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, '[]', 'null', 1, '', 'null', '[]', '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

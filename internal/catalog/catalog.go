@@ -144,6 +144,9 @@ func Validate(j *store.Job) error {
 	if err := validRetry(j); err != nil {
 		return err
 	}
+	if j.Blackout, err = schedule.NormalizeBlackout(j.Blackout); err != nil {
+		return err
+	}
 	if j.Quiet && j.NotifyCommand != "" {
 		return errors.New("notify_command: the job says notify: false, so the command would never run")
 	}
@@ -427,6 +430,11 @@ func (c *Catalog) load(ctx context.Context, name string, byName map[string]store
 		return false, invalid("%w", err)
 	}
 	if err := Validate(j); err != nil {
+		return false, invalid("%w", err)
+	}
+	if groups, err := c.store.ListGroups(ctx); err != nil {
+		return false, err
+	} else if err := CheckBlackouts(j, store.GroupMap(groups), c.now()); err != nil {
 		return false, invalid("%w", err)
 	}
 	if j.ID < 0 {
@@ -714,4 +722,15 @@ func validRetry(j *store.Job) error {
 	}
 	r.On = on
 	return nil
+}
+
+// CheckBlackouts rejects a job whose windows, with those of its groups,
+// leave it no time to start, or, on a within schedule, no time to run in
+// time.
+func CheckBlackouts(j *store.Job, groups map[string]*store.Group, now time.Time) error {
+	bs, err := j.Blackouts(groups)
+	if err != nil || len(bs) == 0 {
+		return err
+	}
+	return bs.Check(j.Schedule, now)
 }

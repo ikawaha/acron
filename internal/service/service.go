@@ -113,6 +113,7 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		History:         derefInt(p.History),
 		Quiet:           p.Notify != nil && !*p.Notify,
 		NotifyCommand:   deref(p.NotifyCommand),
+		Blackout:        p.Blackout,
 		Enabled:         !p.Paused,
 	}
 	var err error
@@ -127,6 +128,9 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 	}
 	if err := catalog.Validate(j); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
+	}
+	if err := s.checkBlackouts(ctx, j); err != nil {
+		return nil, err
 	}
 	if err := s.checkOnce(j); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
@@ -214,6 +218,9 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	if p.NoRetry != nil && *p.NoRetry {
 		j.Retry = nil
 	}
+	if p.Blackout != nil {
+		j.Blackout = p.Blackout
+	}
 	if p.StopGrace != nil {
 		if j.StopGrace, err = catalog.ParseDuration("stop_grace", *p.StopGrace); err != nil {
 			return nil, genjobs.MakeBadRequest(err)
@@ -221,6 +228,9 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	}
 	if err := catalog.Validate(j); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
+	}
+	if err := s.checkBlackouts(ctx, j); err != nil {
+		return nil, err
 	}
 	if scheduleChanged {
 		if err := s.checkOnce(j); err != nil {
@@ -482,6 +492,19 @@ func (s *Service) schedule(j *store.Job) error {
 		return fmt.Errorf("the time of the once schedule, %s, has passed; set a new time with update_job, then resume the job", j.Schedule.At[0])
 	}
 	j.NextRunAt = next
+	return nil
+}
+
+// checkBlackouts rejects a job whose blackout, with those of its groups,
+// leaves it no time to run.
+func (s *Service) checkBlackouts(ctx context.Context, j *store.Job) error {
+	groups, err := s.store.ListGroups(ctx)
+	if err != nil {
+		return err
+	}
+	if err := catalog.CheckBlackouts(j, store.GroupMap(groups), s.now()); err != nil {
+		return genjobs.MakeBadRequest(err)
+	}
 	return nil
 }
 

@@ -41,6 +41,18 @@ type (
 		// backfill: a run that waited this long is no longer overtaken, such as 30m;
 		// 30m by default
 		StarveAfter *string `json:"starve_after,omitempty"`
+		// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+		// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+		// whose end is not after its start goes on into the next day; 24:00 is the end
+		// of a day). A run due in one waits until it is over (and is skipped past
+		// max_wait); a running run goes on; run with force does not wait. The deadline
+		// of a within job in one comes forward to its start. Windows that cover all
+		// the time, or on a within job go on as long as within, are rejected. For all
+		// the jobs of the group
+		Blackout []string `json:"blackout,omitempty"`
+		// IANA time zone of the blackout of the group, such as Asia/Tokyo; omit for
+		// the time zone of acron
+		Timezone *string `json:"timezone,omitempty"`
 	}
 	// CreateGroupResultTransport is the internal JSON transport type for CreateGroupResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -66,6 +78,18 @@ type (
 		Queue *string `json:"queue"`
 		// backfill: a run that waited this long is no longer overtaken, such as 30m
 		StarveAfter *string `json:"starve_after"`
+		// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+		// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+		// whose end is not after its start goes on into the next day; 24:00 is the end
+		// of a day). A run due in one waits until it is over (and is skipped past
+		// max_wait); a running run goes on; run with force does not wait. The deadline
+		// of a within job in one comes forward to its start. Windows that cover all
+		// the time, or on a within job go on as long as within, are rejected. For all
+		// the jobs of the group
+		Blackout []string `json:"blackout,omitempty"`
+		// IANA time zone of the blackout of the group; absent for the time zone of
+		// acron
+		Timezone *string `json:"timezone,omitempty"`
 		// Slots taken by the runs running now
 		InUse *int `json:"in_use"`
 		// When a run of the group last started
@@ -158,6 +182,15 @@ type (
 		// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
 		// attempt left done
 		Retry *RetryTransport `json:"retry,omitempty"`
+		// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+		// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+		// whose end is not after its start goes on into the next day; 24:00 is the end
+		// of a day). A run due in one waits until it is over (and is skipped past
+		// max_wait); a running run goes on; run with force does not wait. The deadline
+		// of a within job in one comes forward to its start. Windows that cover all
+		// the time, or on a within job go on as long as within, are rejected. In the
+		// time zone of the schedule of the job; the windows of its groups count too
+		Blackout []string `json:"blackout,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -249,6 +282,15 @@ type (
 		// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
 		// attempt left done
 		Retry *RetryTransport `json:"retry,omitempty"`
+		// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+		// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+		// whose end is not after its start goes on into the next day; 24:00 is the end
+		// of a day). A run due in one waits until it is over (and is skipped past
+		// max_wait); a running run goes on; run with force does not wait. The deadline
+		// of a within job in one comes forward to its start. Windows that cover all
+		// the time, or on a within job go on as long as within, are rejected. In the
+		// time zone of the schedule of the job; the windows of its groups count too
+		Blackout []string `json:"blackout,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -361,6 +403,18 @@ type (
 		Queue *string `json:"queue"`
 		// backfill: a run that waited this long is no longer overtaken, such as 30m
 		StarveAfter *string `json:"starve_after"`
+		// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+		// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+		// whose end is not after its start goes on into the next day; 24:00 is the end
+		// of a day). A run due in one waits until it is over (and is skipped past
+		// max_wait); a running run goes on; run with force does not wait. The deadline
+		// of a within job in one comes forward to its start. Windows that cover all
+		// the time, or on a within job go on as long as within, are rejected. For all
+		// the jobs of the group
+		Blackout []string `json:"blackout,omitempty"`
+		// IANA time zone of the blackout of the group; absent for the time zone of
+		// acron
+		Timezone *string `json:"timezone,omitempty"`
 		// Slots taken by the runs running now
 		InUse *int `json:"in_use"`
 		// When a run of the group last started
@@ -594,6 +648,15 @@ type (
 		// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
 		// attempt left done
 		Retry *RetryTransport `json:"retry,omitempty"`
+		// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+		// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+		// whose end is not after its start goes on into the next day; 24:00 is the end
+		// of a day). A run due in one waits until it is over (and is skipped past
+		// max_wait); a running run goes on; run with force does not wait. The deadline
+		// of a within job in one comes forward to its start. Windows that cover all
+		// the time, or on a within job go on as long as within, are rejected. In the
+		// time zone of the schedule of the job; the windows of its groups count too
+		Blackout []string `json:"blackout,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -837,6 +900,15 @@ type (
 		// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
 		// attempt left done
 		Retry *RetryTransport `json:"retry,omitempty"`
+		// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+		// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+		// whose end is not after its start goes on into the next day; 24:00 is the end
+		// of a day). A run due in one waits until it is over (and is skipped past
+		// max_wait); a running run goes on; run with force does not wait. The deadline
+		// of a within job in one comes forward to its start. Windows that cover all
+		// the time, or on a within job go on as long as within, are rejected. In the
+		// time zone of the schedule of the job; the windows of its groups count too
+		Blackout []string `json:"blackout,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1018,6 +1090,17 @@ type (
 		Queue *string `json:"queue,omitempty"`
 		// backfill: a run that waited this long is no longer overtaken, such as 30m
 		StarveAfter *string `json:"starve_after,omitempty"`
+		// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+		// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+		// whose end is not after its start goes on into the next day; 24:00 is the end
+		// of a day). A run due in one waits until it is over (and is skipped past
+		// max_wait); a running run goes on; run with force does not wait. The deadline
+		// of a within job in one comes forward to its start. Windows that cover all
+		// the time, or on a within job go on as long as within, are rejected. For all
+		// the jobs of the group. Replaces the list; an empty list clears it
+		Blackout []string `json:"blackout,omitempty"`
+		// IANA time zone of the blackout of the group; empty for the time zone of acron
+		Timezone *string `json:"timezone,omitempty"`
 	}
 	// UpdateGroupResultTransport is the internal JSON transport type for UpdateGroupResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1043,6 +1126,18 @@ type (
 		Queue *string `json:"queue"`
 		// backfill: a run that waited this long is no longer overtaken, such as 30m
 		StarveAfter *string `json:"starve_after"`
+		// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+		// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+		// whose end is not after its start goes on into the next day; 24:00 is the end
+		// of a day). A run due in one waits until it is over (and is skipped past
+		// max_wait); a running run goes on; run with force does not wait. The deadline
+		// of a within job in one comes forward to its start. Windows that cover all
+		// the time, or on a within job go on as long as within, are rejected. For all
+		// the jobs of the group
+		Blackout []string `json:"blackout,omitempty"`
+		// IANA time zone of the blackout of the group; absent for the time zone of
+		// acron
+		Timezone *string `json:"timezone,omitempty"`
 		// Slots taken by the runs running now
 		InUse *int `json:"in_use"`
 		// When a run of the group last started
@@ -1156,6 +1251,15 @@ type (
 		Retry *RetryTransport `json:"retry,omitempty"`
 		// true to run a failed run no more again, clearing retry
 		NoRetry *bool `json:"no_retry,omitempty"`
+		// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+		// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+		// whose end is not after its start goes on into the next day; 24:00 is the end
+		// of a day). A run due in one waits until it is over (and is skipped past
+		// max_wait); a running run goes on; run with force does not wait. The deadline
+		// of a within job in one comes forward to its start. Windows that cover all
+		// the time, or on a within job go on as long as within, are rejected. Replaces
+		// the list; an empty list clears it
+		Blackout []string `json:"blackout,omitempty"`
 	}
 	// UpdateJobResultTransport is the internal JSON transport type for UpdateJobResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1233,6 +1337,15 @@ type (
 		// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
 		// attempt left done
 		Retry *RetryTransport `json:"retry,omitempty"`
+		// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+		// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+		// whose end is not after its start goes on into the next day; 24:00 is the end
+		// of a day). A run due in one waits until it is over (and is skipped past
+		// max_wait); a running run goes on; run with force does not wait. The deadline
+		// of a within job in one comes forward to its start. Windows that cover all
+		// the time, or on a within job go on as long as within, are rejected. In the
+		// time zone of the schedule of the job; the windows of its groups count too
+		Blackout []string `json:"blackout,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1381,6 +1494,18 @@ type (
 		Queue *string `json:"queue"`
 		// backfill: a run that waited this long is no longer overtaken, such as 30m
 		StarveAfter *string `json:"starve_after"`
+		// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+		// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+		// whose end is not after its start goes on into the next day; 24:00 is the end
+		// of a day). A run due in one waits until it is over (and is skipped past
+		// max_wait); a running run goes on; run with force does not wait. The deadline
+		// of a within job in one comes forward to its start. Windows that cover all
+		// the time, or on a within job go on as long as within, are rejected. For all
+		// the jobs of the group
+		Blackout []string `json:"blackout,omitempty"`
+		// IANA time zone of the blackout of the group; absent for the time zone of
+		// acron
+		Timezone *string `json:"timezone,omitempty"`
 		// Slots taken by the runs running now
 		InUse *int `json:"in_use"`
 		// When a run of the group last started
@@ -1473,6 +1598,15 @@ type (
 		// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
 		// attempt left done
 		Retry *RetryTransport `json:"retry,omitempty"`
+		// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+		// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+		// whose end is not after its start goes on into the next day; 24:00 is the end
+		// of a day). A run due in one waits until it is over (and is skipped past
+		// max_wait); a running run goes on; run with force does not wait. The deadline
+		// of a within job in one comes forward to its start. Windows that cover all
+		// the time, or on a within job go on as long as within, are rejected. In the
+		// time zone of the schedule of the job; the windows of its groups count too
+		Blackout []string `json:"blackout,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and

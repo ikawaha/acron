@@ -40,7 +40,22 @@ func PlanWithin(ctx context.Context, st *store.Store, j *store.Job) (schedule.Pl
 		t := endOf(sum.LastSuccess)
 		last = &t
 	}
-	return j.Schedule.PlanWithin(j.CreatedAt, results, last)
+	plan, err := j.Schedule.PlanWithin(j.CreatedAt, results, last)
+	if err != nil {
+		return plan, err
+	}
+	// A deadline in a blackout window comes forward to its start, so that
+	// the run is done before it.
+	groups, err := st.ListGroups(ctx)
+	if err != nil {
+		return plan, err
+	}
+	bs, err := j.Blackouts(store.GroupMap(groups))
+	if err != nil {
+		return plan, err
+	}
+	plan.Deadline = bs.Start(plan.Deadline)
+	return plan, nil
 }
 
 func endOf(r *store.Run) time.Time {

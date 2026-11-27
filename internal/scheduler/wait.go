@@ -15,6 +15,7 @@ const (
 	WaitMinGap    = "min_gap"   // the min_gap of a group since its last start is not over
 	WaitCooldown  = "cooldown"  // the cooldown of a group since its last end is not over
 	WaitRetry     = "retry"     // a run again of a failed run, which does not start before Until
+	WaitBlackout  = "blackout"  // a blackout window of the job or of its groups, until Until
 )
 
 // Wait tells why a queued run waits. Its Kind is empty while the run is
@@ -26,7 +27,7 @@ type Wait struct {
 	Max      int       // slots, too_heavy: the slots of the group
 	Weight   int       // too_heavy: the slots the job takes
 	Attempt  int       // retry: the attempt it is, of Max
-	Until    time.Time // min_gap, cooldown, retry: when it is over
+	Until    time.Time // min_gap, cooldown, retry, blackout: when it is over
 	Deadline time.Time // when the run is dropped for waiting longer than max_wait; zero for none
 }
 
@@ -61,6 +62,9 @@ func (w Wait) Text(lang string) string {
 	case WaitCooldown:
 		return pick(fmt.Sprintf("グループ %s: 終了後の間隔（cooldown）が %s まで空いていません", w.Group, until),
 			fmt.Sprintf("group %s: cooldown until %s", w.Group, until))
+	case WaitBlackout:
+		return pick(fmt.Sprintf("起動しない時間帯（blackout）です。%s まで", until),
+			fmt.Sprintf("in a blackout window until %s", until))
 	case WaitRetry:
 		return pick(fmt.Sprintf("再試行（%d / %d 回目）を %s から", w.Attempt, w.Max, until),
 			fmt.Sprintf("retry (attempt %d of %d) from %s", w.Attempt, w.Max, until))

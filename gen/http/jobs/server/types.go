@@ -86,6 +86,15 @@ type CreateRequestBody struct {
 	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
 	// attempt left done
 	Retry *RetryRequestBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. In the
+	// time zone of the schedule of the job; the windows of its groups count too
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -195,6 +204,15 @@ type UpdateRequestBody struct {
 	Retry *RetryRequestBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
 	// true to run a failed run no more again, clearing retry
 	NoRetry *bool `form:"no_retry,omitempty" json:"no_retry,omitempty" xml:"no_retry,omitempty"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. Replaces
+	// the list; an empty list clears it
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
 }
 
 // PauseJobsRequestBody is the type of the "jobs" service "pause_jobs" endpoint
@@ -255,6 +273,18 @@ type CreateGroupRequestBody struct {
 	// backfill: a run that waited this long is no longer overtaken, such as 30m;
 	// 30m by default
 	StarveAfter *string `form:"starve_after,omitempty" json:"starve_after,omitempty" xml:"starve_after,omitempty"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. For all
+	// the jobs of the group
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// IANA time zone of the blackout of the group, such as Asia/Tokyo; omit for
+	// the time zone of acron
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
 }
 
 // UpdateGroupRequestBody is the type of the "jobs" service "update_group"
@@ -280,6 +310,17 @@ type UpdateGroupRequestBody struct {
 	Queue *string `form:"queue,omitempty" json:"queue,omitempty" xml:"queue,omitempty"`
 	// backfill: a run that waited this long is no longer overtaken, such as 30m
 	StarveAfter *string `form:"starve_after,omitempty" json:"starve_after,omitempty" xml:"starve_after,omitempty"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. For all
+	// the jobs of the group. Replaces the list; an empty list clears it
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// IANA time zone of the blackout of the group; empty for the time zone of acron
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
 }
 
 // PreviewScheduleRequestBody is the type of the "jobs" service
@@ -423,6 +464,15 @@ type CreateResponseBody struct {
 	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
 	// attempt left done
 	Retry *RetryResponseBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. In the
+	// time zone of the schedule of the job; the windows of its groups count too
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -562,6 +612,15 @@ type UpdateResponseBody struct {
 	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
 	// attempt left done
 	Retry *RetryResponseBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. In the
+	// time zone of the schedule of the job; the windows of its groups count too
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -701,6 +760,15 @@ type PauseResponseBody struct {
 	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
 	// attempt left done
 	Retry *RetryResponseBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. In the
+	// time zone of the schedule of the job; the windows of its groups count too
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -840,6 +908,15 @@ type ResumeResponseBody struct {
 	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
 	// attempt left done
 	Retry *RetryResponseBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. In the
+	// time zone of the schedule of the job; the windows of its groups count too
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1075,6 +1152,18 @@ type GetGroupResponseBody struct {
 	Queue string `form:"queue" json:"queue" xml:"queue"`
 	// backfill: a run that waited this long is no longer overtaken, such as 30m
 	StarveAfter string `form:"starve_after" json:"starve_after" xml:"starve_after"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. For all
+	// the jobs of the group
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// IANA time zone of the blackout of the group; absent for the time zone of
+	// acron
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
 	// Slots taken by the runs running now
 	InUse int `form:"in_use" json:"in_use" xml:"in_use"`
 	// When a run of the group last started
@@ -1114,6 +1203,18 @@ type CreateGroupResponseBody struct {
 	Queue string `form:"queue" json:"queue" xml:"queue"`
 	// backfill: a run that waited this long is no longer overtaken, such as 30m
 	StarveAfter string `form:"starve_after" json:"starve_after" xml:"starve_after"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. For all
+	// the jobs of the group
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// IANA time zone of the blackout of the group; absent for the time zone of
+	// acron
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
 	// Slots taken by the runs running now
 	InUse int `form:"in_use" json:"in_use" xml:"in_use"`
 	// When a run of the group last started
@@ -1153,6 +1254,18 @@ type UpdateGroupResponseBody struct {
 	Queue string `form:"queue" json:"queue" xml:"queue"`
 	// backfill: a run that waited this long is no longer overtaken, such as 30m
 	StarveAfter string `form:"starve_after" json:"starve_after" xml:"starve_after"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. For all
+	// the jobs of the group
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// IANA time zone of the blackout of the group; absent for the time zone of
+	// acron
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
 	// Slots taken by the runs running now
 	InUse int `form:"in_use" json:"in_use" xml:"in_use"`
 	// When a run of the group last started
@@ -1831,6 +1944,15 @@ type JobResponseBody struct {
 	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
 	// attempt left done
 	Retry *RetryResponseBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. In the
+	// time zone of the schedule of the job; the windows of its groups count too
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -2119,6 +2241,18 @@ type GroupResponseBody struct {
 	Queue string `form:"queue" json:"queue" xml:"queue"`
 	// backfill: a run that waited this long is no longer overtaken, such as 30m
 	StarveAfter string `form:"starve_after" json:"starve_after" xml:"starve_after"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. For all
+	// the jobs of the group
+	Blackout []string `form:"blackout,omitempty" json:"blackout,omitempty" xml:"blackout,omitempty"`
+	// IANA time zone of the blackout of the group; absent for the time zone of
+	// acron
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
 	// Slots taken by the runs running now
 	InUse int `form:"in_use" json:"in_use" xml:"in_use"`
 	// When a run of the group last started
@@ -2360,6 +2494,12 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 	if res.Retry != nil {
 		body.Retry = marshalJobsRetryToRetryResponseBody(res.Retry)
 	}
+	if res.Blackout != nil {
+		body.Blackout = make([]string, len(res.Blackout))
+		for i, val := range res.Blackout {
+			body.Blackout[i] = val
+		}
+	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
 		for i, val := range res.NextRuns {
@@ -2458,6 +2598,12 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 	}
 	if res.Retry != nil {
 		body.Retry = marshalJobsRetryToRetryResponseBody(res.Retry)
+	}
+	if res.Blackout != nil {
+		body.Blackout = make([]string, len(res.Blackout))
+		for i, val := range res.Blackout {
+			body.Blackout[i] = val
+		}
 	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
@@ -2558,6 +2704,12 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 	if res.Retry != nil {
 		body.Retry = marshalJobsRetryToRetryResponseBody(res.Retry)
 	}
+	if res.Blackout != nil {
+		body.Blackout = make([]string, len(res.Blackout))
+		for i, val := range res.Blackout {
+			body.Blackout[i] = val
+		}
+	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
 		for i, val := range res.NextRuns {
@@ -2656,6 +2808,12 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 	}
 	if res.Retry != nil {
 		body.Retry = marshalJobsRetryToRetryResponseBody(res.Retry)
+	}
+	if res.Blackout != nil {
+		body.Blackout = make([]string, len(res.Blackout))
+		for i, val := range res.Blackout {
+			body.Blackout[i] = val
+		}
 	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
@@ -2839,11 +2997,18 @@ func NewGetGroupResponseBody(res *jobs.Group) *GetGroupResponseBody {
 		Cooldown:      res.Cooldown,
 		Queue:         res.Queue,
 		StarveAfter:   res.StarveAfter,
+		Timezone:      res.Timezone,
 		InUse:         res.InUse,
 		LastStartAt:   res.LastStartAt,
 		LastEndAt:     res.LastEndAt,
 		NextStartAt:   res.NextStartAt,
 		Version:       res.Version,
+	}
+	if res.Blackout != nil {
+		body.Blackout = make([]string, len(res.Blackout))
+		for i, val := range res.Blackout {
+			body.Blackout[i] = val
+		}
 	}
 	if res.Jobs != nil {
 		body.Jobs = make([]string, len(res.Jobs))
@@ -2875,11 +3040,18 @@ func NewCreateGroupResponseBody(res *jobs.Group) *CreateGroupResponseBody {
 		Cooldown:      res.Cooldown,
 		Queue:         res.Queue,
 		StarveAfter:   res.StarveAfter,
+		Timezone:      res.Timezone,
 		InUse:         res.InUse,
 		LastStartAt:   res.LastStartAt,
 		LastEndAt:     res.LastEndAt,
 		NextStartAt:   res.NextStartAt,
 		Version:       res.Version,
+	}
+	if res.Blackout != nil {
+		body.Blackout = make([]string, len(res.Blackout))
+		for i, val := range res.Blackout {
+			body.Blackout[i] = val
+		}
 	}
 	if res.Jobs != nil {
 		body.Jobs = make([]string, len(res.Jobs))
@@ -2911,11 +3083,18 @@ func NewUpdateGroupResponseBody(res *jobs.Group) *UpdateGroupResponseBody {
 		Cooldown:      res.Cooldown,
 		Queue:         res.Queue,
 		StarveAfter:   res.StarveAfter,
+		Timezone:      res.Timezone,
 		InUse:         res.InUse,
 		LastStartAt:   res.LastStartAt,
 		LastEndAt:     res.LastEndAt,
 		NextStartAt:   res.NextStartAt,
 		Version:       res.Version,
+	}
+	if res.Blackout != nil {
+		body.Blackout = make([]string, len(res.Blackout))
+		for i, val := range res.Blackout {
+			body.Blackout[i] = val
+		}
 	}
 	if res.Jobs != nil {
 		body.Jobs = make([]string, len(res.Jobs))
@@ -3501,6 +3680,12 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 	if body.Retry != nil {
 		v.Retry = unmarshalRetryRequestBodyToJobsRetry(body.Retry)
 	}
+	if body.Blackout != nil {
+		v.Blackout = make([]string, len(body.Blackout))
+		for i, val := range body.Blackout {
+			v.Blackout[i] = val
+		}
+	}
 	if body.TimeoutMinutes == nil {
 		v.TimeoutMinutes = 30
 	}
@@ -3574,6 +3759,12 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 	}
 	if body.Retry != nil {
 		v.Retry = unmarshalRetryRequestBodyToJobsRetry(body.Retry)
+	}
+	if body.Blackout != nil {
+		v.Blackout = make([]string, len(body.Blackout))
+		for i, val := range body.Blackout {
+			v.Blackout[i] = val
+		}
 	}
 	v.Name = name
 
@@ -3730,6 +3921,7 @@ func NewCreateGroupPayload(body *CreateGroupRequestBody) *jobs.CreateGroupPayloa
 		MinGap:      body.MinGap,
 		Cooldown:    body.Cooldown,
 		StarveAfter: body.StarveAfter,
+		Timezone:    body.Timezone,
 	}
 	if body.MaxConcurrent != nil {
 		v.MaxConcurrent = *body.MaxConcurrent
@@ -3742,6 +3934,12 @@ func NewCreateGroupPayload(body *CreateGroupRequestBody) *jobs.CreateGroupPayloa
 	}
 	if body.Queue == nil {
 		v.Queue = "strict"
+	}
+	if body.Blackout != nil {
+		v.Blackout = make([]string, len(body.Blackout))
+		for i, val := range body.Blackout {
+			v.Blackout[i] = val
+		}
 	}
 
 	return v
@@ -3757,6 +3955,13 @@ func NewUpdateGroupPayload(body *UpdateGroupRequestBody, name string) *jobs.Upda
 		Cooldown:      body.Cooldown,
 		Queue:         body.Queue,
 		StarveAfter:   body.StarveAfter,
+		Timezone:      body.Timezone,
+	}
+	if body.Blackout != nil {
+		v.Blackout = make([]string, len(body.Blackout))
+		for i, val := range body.Blackout {
+			v.Blackout[i] = val
+		}
 	}
 	v.Name = name
 

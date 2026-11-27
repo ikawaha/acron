@@ -53,6 +53,7 @@ type jobFile struct {
 	Notify          *bool      `yaml:"notify,omitempty"` // false: do not tell of its failures
 	NotifyCommand   string     `yaml:"notify_command,omitempty"`
 	Retry           *fileRetry `yaml:"retry,omitempty"`
+	Blackout        []string   `yaml:"blackout,omitempty,flow"`
 	Command         string     `yaml:"command,omitempty"`
 	Prompt          string     `yaml:"prompt,omitempty"`
 }
@@ -128,6 +129,7 @@ func decode(name string, b []byte) (*store.Job, error) {
 		Quiet:           f.Notify != nil && !*f.Notify,
 		NotifyCommand:   f.NotifyCommand,
 		Retry:           retry,
+		Blackout:        f.Blackout,
 		PermissionMode:  f.PermissionMode,
 		Model:           f.Model,
 		TimeoutSec:      int(timeout / time.Second),
@@ -157,6 +159,7 @@ func toFile(j *store.Job) jobFile {
 		Notify:          notifyOf(j),
 		NotifyCommand:   j.NotifyCommand,
 		Retry:           retryFile(j.Retry),
+		Blackout:        j.Blackout,
 		Command:         j.Command,
 		Prompt:          j.Prompt,
 		CatchUp:         j.CatchUp,

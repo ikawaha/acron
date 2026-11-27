@@ -22,39 +22,39 @@ func ToolSchema(name tools.Ident) (*genregistry.ToolSchema, bool) {
 	case "acron.create_group":
 		return declarations.schema8(), true
 	case "acron.create_job":
-		return declarations.schema45(), true
+		return declarations.schema54(), true
 	case "acron.delete_group":
-		return declarations.schema269(), true
+		return declarations.schema284(), true
 	case "acron.delete_job":
-		return declarations.schema276(), true
+		return declarations.schema291(), true
 	case "acron.get_group":
-		return declarations.schema283(), true
+		return declarations.schema298(), true
 	case "acron.get_job":
-		return declarations.schema308(), true
+		return declarations.schema326(), true
 	case "acron.get_log":
-		return declarations.schema464(), true
+		return declarations.schema484(), true
 	case "acron.list_events":
-		return declarations.schema515(), true
+		return declarations.schema535(), true
 	case "acron.list_groups":
-		return declarations.schema541(), true
+		return declarations.schema561(), true
 	case "acron.list_jobs":
-		return declarations.schema568(), true
+		return declarations.schema591(), true
 	case "acron.pause_job":
-		return declarations.schema739(), true
+		return declarations.schema764(), true
 	case "acron.pause_jobs":
-		return declarations.schema873(), true
+		return declarations.schema900(), true
 	case "acron.rerun_job":
-		return declarations.schema1028(), true
+		return declarations.schema1057(), true
 	case "acron.resume_job":
-		return declarations.schema1060(), true
+		return declarations.schema1089(), true
 	case "acron.resume_jobs":
-		return declarations.schema1192(), true
+		return declarations.schema1223(), true
 	case "acron.run_job":
-		return declarations.schema1345(), true
+		return declarations.schema1378(), true
 	case "acron.update_group":
-		return declarations.schema1375(), true
+		return declarations.schema1408(), true
 	case "acron.update_job":
-		return declarations.schema1414(), true
+		return declarations.schema1456(), true
 	default:
 		return nil, false
 	}
