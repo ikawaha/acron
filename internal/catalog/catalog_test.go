@@ -592,3 +592,25 @@ func TestToolSettings(t *testing.T) {
 		}
 	}
 }
+
+// A command job does not take the settings of claude: they would be ignored.
+func TestCommandJobRejectsAgentSettings(t *testing.T) {
+	base := "kind: command\nschedule: daily 09:00\nworkdir: /tmp\ncommand: \"true\"\n"
+	j, err := decode("j", []byte(base))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Validate(j); err != nil {
+		t.Fatalf("plain command job: %v", err)
+	}
+	for _, extra := range []string{"allowed_tools: [Read]\n", "disallowed_tools: [Bash]\n", "tools: []\n", "model: sonnet\n", "permission_mode: plan\n", "prompt: hi\n"} {
+		j, err := decode("j", []byte(base+extra))
+		if err != nil {
+			t.Fatal(err)
+		}
+		name := strings.SplitN(extra, ":", 2)[0]
+		if err := Validate(j); err == nil || !strings.Contains(err.Error(), name) || !strings.Contains(err.Error(), "kind prompt") {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+}

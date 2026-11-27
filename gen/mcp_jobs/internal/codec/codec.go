@@ -625,8 +625,9 @@ type CreateResultTransport struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools *bool `json:"default_tools"`
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -691,9 +692,6 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
-	}
-	if value.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -1061,8 +1059,9 @@ type GetResultJobTransport struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools *bool `json:"default_tools"`
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -1127,9 +1126,6 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
-	}
-	if value.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -1709,8 +1705,9 @@ type ListResultJobTransport struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools *bool `json:"default_tools"`
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -1775,9 +1772,6 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
-	}
-	if value.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -2505,8 +2499,9 @@ type PauseJobsResultJobTransport struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools *bool `json:"default_tools"`
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -2571,9 +2566,6 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
-	}
-	if value.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -3073,8 +3065,9 @@ type PauseResultTransport struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools *bool `json:"default_tools"`
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -3139,9 +3132,6 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
-	}
-	if value.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -3393,8 +3383,9 @@ type ResumeJobsResultJobTransport struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools *bool `json:"default_tools"`
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -3459,9 +3450,6 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
-	}
-	if value.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -3958,8 +3946,9 @@ type ResumeResultTransport struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools *bool `json:"default_tools"`
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -4024,9 +4013,6 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
-	}
-	if value.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -4806,8 +4792,9 @@ type UpdateResultTransport struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools *bool `json:"default_tools"`
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -4872,9 +4859,6 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
-	}
-	if value.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -5185,7 +5169,7 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			TimeoutMinutes:      &in.TimeoutMinutes,
 			CatchUp:             &in.CatchUp,
 			Weight:              &in.Weight,
-			DefaultTools:        &in.DefaultTools,
+			DefaultTools:        in.DefaultTools,
 			QueueReason:         in.QueueReason,
 			QueueDeadline:       in.QueueDeadline,
 			Enabled:             &in.Enabled,
@@ -5742,7 +5726,7 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 			TimeoutMinutes:      &in.TimeoutMinutes,
 			CatchUp:             &in.CatchUp,
 			Weight:              &in.Weight,
-			DefaultTools:        &in.DefaultTools,
+			DefaultTools:        in.DefaultTools,
 			QueueReason:         in.QueueReason,
 			QueueDeadline:       in.QueueDeadline,
 			Enabled:             &in.Enabled,
@@ -5936,7 +5920,7 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 			TimeoutMinutes:      &in.TimeoutMinutes,
 			CatchUp:             &in.CatchUp,
 			Weight:              &in.Weight,
-			DefaultTools:        &in.DefaultTools,
+			DefaultTools:        in.DefaultTools,
 			QueueReason:         in.QueueReason,
 			QueueDeadline:       in.QueueDeadline,
 			Enabled:             &in.Enabled,
@@ -6252,7 +6236,7 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 			TimeoutMinutes:      &in.TimeoutMinutes,
 			CatchUp:             &in.CatchUp,
 			Weight:              &in.Weight,
-			DefaultTools:        &in.DefaultTools,
+			DefaultTools:        in.DefaultTools,
 			QueueReason:         in.QueueReason,
 			QueueDeadline:       in.QueueDeadline,
 			Enabled:             &in.Enabled,
@@ -6461,7 +6445,7 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 		TimeoutMinutes:      &v.TimeoutMinutes,
 		CatchUp:             &v.CatchUp,
 		Weight:              &v.Weight,
-		DefaultTools:        &v.DefaultTools,
+		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             &v.Enabled,
@@ -6547,7 +6531,7 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		TimeoutMinutes:      &v.TimeoutMinutes,
 		CatchUp:             &v.CatchUp,
 		Weight:              &v.Weight,
-		DefaultTools:        &v.DefaultTools,
+		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             &v.Enabled,
@@ -6633,7 +6617,7 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 		TimeoutMinutes:      &v.TimeoutMinutes,
 		CatchUp:             &v.CatchUp,
 		Weight:              &v.Weight,
-		DefaultTools:        &v.DefaultTools,
+		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             &v.Enabled,
@@ -6719,7 +6703,7 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 		TimeoutMinutes:      &v.TimeoutMinutes,
 		CatchUp:             &v.CatchUp,
 		Weight:              &v.Weight,
-		DefaultTools:        &v.DefaultTools,
+		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             &v.Enabled,

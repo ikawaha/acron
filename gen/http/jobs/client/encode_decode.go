@@ -1976,7 +1976,7 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 		TimeoutMinutes:      *v.TimeoutMinutes,
 		CatchUp:             *v.CatchUp,
 		Weight:              *v.Weight,
-		DefaultTools:        *v.DefaultTools,
+		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             *v.Enabled,

@@ -383,8 +383,9 @@ type CreateResponseBody struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight int `form:"weight" json:"weight" xml:"weight"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools bool `form:"default_tools" json:"default_tools" xml:"default_tools"`
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -501,8 +502,9 @@ type UpdateResponseBody struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight int `form:"weight" json:"weight" xml:"weight"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools bool `form:"default_tools" json:"default_tools" xml:"default_tools"`
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -619,8 +621,9 @@ type PauseResponseBody struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight int `form:"weight" json:"weight" xml:"weight"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools bool `form:"default_tools" json:"default_tools" xml:"default_tools"`
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -737,8 +740,9 @@ type ResumeResponseBody struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight int `form:"weight" json:"weight" xml:"weight"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools bool `form:"default_tools" json:"default_tools" xml:"default_tools"`
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -1554,8 +1558,9 @@ type JobResponseBody struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight int `form:"weight" json:"weight" xml:"weight"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools bool `form:"default_tools" json:"default_tools" xml:"default_tools"`
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait

@@ -383,7 +383,8 @@ type CreateResponseBody struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
@@ -501,7 +502,8 @@ type UpdateResponseBody struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
@@ -619,7 +621,8 @@ type PauseResponseBody struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
@@ -737,7 +740,8 @@ type ResumeResponseBody struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
@@ -1554,7 +1558,8 @@ type JobResponseBody struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
@@ -2144,7 +2149,7 @@ func NewCreateJobCreated(body *CreateResponseBody) *jobs.Job {
 		TimeoutMinutes:      *body.TimeoutMinutes,
 		CatchUp:             *body.CatchUp,
 		Weight:              *body.Weight,
-		DefaultTools:        *body.DefaultTools,
+		DefaultTools:        body.DefaultTools,
 		QueueReason:         body.QueueReason,
 		QueueDeadline:       body.QueueDeadline,
 		Enabled:             *body.Enabled,
@@ -2260,7 +2265,7 @@ func NewUpdateJobOK(body *UpdateResponseBody) *jobs.Job {
 		TimeoutMinutes:      *body.TimeoutMinutes,
 		CatchUp:             *body.CatchUp,
 		Weight:              *body.Weight,
-		DefaultTools:        *body.DefaultTools,
+		DefaultTools:        body.DefaultTools,
 		QueueReason:         body.QueueReason,
 		QueueDeadline:       body.QueueDeadline,
 		Enabled:             *body.Enabled,
@@ -2404,7 +2409,7 @@ func NewPauseJobOK(body *PauseResponseBody) *jobs.Job {
 		TimeoutMinutes:      *body.TimeoutMinutes,
 		CatchUp:             *body.CatchUp,
 		Weight:              *body.Weight,
-		DefaultTools:        *body.DefaultTools,
+		DefaultTools:        body.DefaultTools,
 		QueueReason:         body.QueueReason,
 		QueueDeadline:       body.QueueDeadline,
 		Enabled:             *body.Enabled,
@@ -2506,7 +2511,7 @@ func NewResumeJobOK(body *ResumeResponseBody) *jobs.Job {
 		TimeoutMinutes:      *body.TimeoutMinutes,
 		CatchUp:             *body.CatchUp,
 		Weight:              *body.Weight,
-		DefaultTools:        *body.DefaultTools,
+		DefaultTools:        body.DefaultTools,
 		QueueReason:         body.QueueReason,
 		QueueDeadline:       body.QueueDeadline,
 		Enabled:             *body.Enabled,
@@ -3139,9 +3144,6 @@ func ValidateCreateResponseBody(body *CreateResponseBody) (err error) {
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
 	}
-	if body.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
-	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -3257,9 +3259,6 @@ func ValidateUpdateResponseBody(body *UpdateResponseBody) (err error) {
 	}
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
-	}
-	if body.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -3377,9 +3376,6 @@ func ValidatePauseResponseBody(body *PauseResponseBody) (err error) {
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
 	}
-	if body.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
-	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -3495,9 +3491,6 @@ func ValidateResumeResponseBody(body *ResumeResponseBody) (err error) {
 	}
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
-	}
-	if body.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -4558,9 +4551,6 @@ func ValidateJobResponseBody(body *JobResponseBody) (err error) {
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
 	}
-	if body.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
-	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -4677,9 +4667,6 @@ func validateJobResponseBody(body *JobResponseBody, path string) (err error) {
 	}
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", path))
-	}
-	if body.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", path))
 	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", path))

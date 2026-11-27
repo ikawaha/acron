@@ -42,7 +42,6 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 		AllowedTools:        j.AllowedTools,
 		DisallowedTools:     j.DisallowedTools,
 		Tools:               j.Tools,
-		DefaultTools:        j.Tools == nil,
 		PermissionMode:      optional(j.PermissionMode),
 		Model:               optional(j.Model),
 		TimeoutMinutes:      j.TimeoutSec / 60,
@@ -91,6 +90,10 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 	}
 	if j.History > 0 {
 		res.History = &j.History // absent for the default of acron, in status
+	}
+	if j.Kind == store.KindPrompt {
+		def := j.Tools == nil
+		res.DefaultTools = &def
 	}
 	res.Interruptible = &j.Interruptible
 	grace := catalog.FormatDuration(j.Grace())

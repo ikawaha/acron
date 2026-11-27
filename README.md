@@ -51,6 +51,7 @@ acron ui        # ダッシュボードを開く
 | `disallowed_tools` | `--disallowedTools` | 使えなくする（例: `Bash`、`Edit`、`Bash(git push:*)`） |
 | `tools` | `--tools` | 使える組み込みツールを、これだけにする（例: `[Read, Grep]`）。`[]` なら組み込みツールなし（MCP のツールだけ）。省略で既定の組み込みツール |
 
+- これらと `model`、`permission_mode`、`prompt` は prompt ジョブだけの項目です。command ジョブに書くと、黙って無視せずに、使えないジョブファイル（API では bad_request）として扱います
 - 結果は JSON で受け取り、`~/.acron/logs/<ジョブ ID>/<実行 ID>.json` に残します。ログには返答（`result`）と標準エラーを書きます
 - 実行の状態は、終了コードではなく結果で決めます
   - 終わったが、確認を求めたツールが拒否された → `denied`（拒否）。失敗として数え、拒否されたツールを `denied_tools` に記録します。`allowed_tools` に足すか、プロンプトを見直してください

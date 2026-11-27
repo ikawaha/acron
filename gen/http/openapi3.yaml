@@ -4998,7 +4998,7 @@ components:
                     format: date-time
                 default_tools:
                     type: boolean
-                    description: 'kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)'
+                    description: 'kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job'
                     example: false
                 description:
                     type: string
@@ -5367,7 +5367,6 @@ components:
                 - timeout_minutes
                 - catch_up
                 - weight
-                - default_tools
                 - enabled
                 - state
                 - recent_runs

@@ -303,8 +303,9 @@ type Job struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight int
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools bool
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool
 	// Why its queued run waits, while one does
 	QueueReason *string
 	// When its queued run is skipped for waiting longer than max_wait
@@ -1456,8 +1457,9 @@ type jsonJobTransport struct {
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *bulkItemIntTransport `json:"weight"`
 	// kind=prompt: whether the run has the default set of built-in tools; when
-	// false, tools lists the only ones it has (none when absent)
-	DefaultTools *bool `json:"default_tools"`
+	// false, tools lists the only ones it has (none when absent). Absent for a
+	// command job
+	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -1522,9 +1524,6 @@ func validatejsonJobTransport(value *jsonJobTransport) (err error) {
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
-	}
-	if value.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -2899,7 +2898,7 @@ func EncodeJob(in *Job) ([]byte, error) {
 			ScheduleText:   &in.ScheduleText,
 			ScheduleSource: in.ScheduleSource,
 			CatchUp:        &in.CatchUp,
-			DefaultTools:   &in.DefaultTools,
+			DefaultTools:   in.DefaultTools,
 			QueueReason:    in.QueueReason,
 			QueueDeadline:  in.QueueDeadline,
 			Enabled:        &in.Enabled,
@@ -3014,7 +3013,7 @@ func ValidateJobValue(in *Job) error {
 			ScheduleText:   &in.ScheduleText,
 			ScheduleSource: in.ScheduleSource,
 			CatchUp:        &in.CatchUp,
-			DefaultTools:   &in.DefaultTools,
+			DefaultTools:   in.DefaultTools,
 			QueueReason:    in.QueueReason,
 			QueueDeadline:  in.QueueDeadline,
 			Enabled:        &in.Enabled,
@@ -3135,7 +3134,7 @@ func DecodeJob(data []byte) (out *Job, err error) {
 			TimeoutMinutes:      int(*body.TimeoutMinutes),
 			CatchUp:             *body.CatchUp,
 			Weight:              int(*body.Weight),
-			DefaultTools:        *body.DefaultTools,
+			DefaultTools:        body.DefaultTools,
 			QueueReason:         body.QueueReason,
 			QueueDeadline:       body.QueueDeadline,
 			Enabled:             *body.Enabled,
@@ -4738,7 +4737,7 @@ func decodeJobTransportToJob(v *jsonJobTransport) *Job {
 		TimeoutMinutes:      int(*v.TimeoutMinutes),
 		CatchUp:             *v.CatchUp,
 		Weight:              int(*v.Weight),
-		DefaultTools:        *v.DefaultTools,
+		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             *v.Enabled,
@@ -4959,7 +4958,7 @@ func encodeJobToJobTransport(v *Job) *jsonJobTransport {
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		CatchUp:        &v.CatchUp,
-		DefaultTools:   &v.DefaultTools,
+		DefaultTools:   v.DefaultTools,
 		QueueReason:    v.QueueReason,
 		QueueDeadline:  v.QueueDeadline,
 		Enabled:        &v.Enabled,
@@ -5051,7 +5050,7 @@ func encodeJobToJobTransport2(v *Job) *jsonJobTransport {
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		CatchUp:        &v.CatchUp,
-		DefaultTools:   &v.DefaultTools,
+		DefaultTools:   v.DefaultTools,
 		QueueReason:    v.QueueReason,
 		QueueDeadline:  v.QueueDeadline,
 		Enabled:        &v.Enabled,
@@ -5143,7 +5142,7 @@ func encodeJobToJobTransport3(v *Job) *jsonJobTransport {
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		CatchUp:        &v.CatchUp,
-		DefaultTools:   &v.DefaultTools,
+		DefaultTools:   v.DefaultTools,
 		QueueReason:    v.QueueReason,
 		QueueDeadline:  v.QueueDeadline,
 		Enabled:        &v.Enabled,
@@ -5579,7 +5578,7 @@ func validateBulkItemJSONValue12(path string, value any, description string) err
 		case "default_tools":
 			if err := validateBulkItemJSONValue15(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+				typed[key], "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job",
 			); err != nil {
 				return err
 			}

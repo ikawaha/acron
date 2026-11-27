@@ -172,9 +172,6 @@ func ValidateCreateJobResultTransport(body *CreateJobResultTransport) (err error
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
 	}
-	if body.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
-	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -564,9 +561,6 @@ func ValidatePauseJobResultTransport(body *PauseJobResultTransport) (err error) 
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
 	}
-	if body.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
-	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -724,9 +718,6 @@ func ValidateResumeJobResultTransport(body *ResumeJobResultTransport) (err error
 	}
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
-	}
-	if body.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -1042,9 +1033,6 @@ func ValidateUpdateJobResultTransport(body *UpdateJobResultTransport) (err error
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
 	}
-	if body.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
-	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -1255,9 +1243,6 @@ func ValidateJobTransport(body *JobTransport) (err error) {
 	}
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
-	}
-	if body.DefaultTools == nil {
-		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
