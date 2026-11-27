@@ -376,3 +376,76 @@ func TestNotifyCommand(t *testing.T) {
 		t.Errorf("clear: %+v, %v", j, err)
 	}
 }
+
+func TestWithinJob(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.Local)
+	s, st := newTestService(t, now)
+	spec := onceSpec(t, "within 1h")
+	spec.Name = "w"
+	j, err := s.Create(ctx, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j.NextRunAt != nil || len(j.NextRuns) != 0 {
+		t.Errorf("next runs %v, %v: the scheduler plans them", j.NextRunAt, j.NextRuns)
+	}
+	if j.Schedule.Type != "within" || *j.Schedule.Within != "1h" || j.ScheduleText == "" {
+		t.Errorf("schedule %+v, %q", j.Schedule, j.ScheduleText)
+	}
+	// It last succeeded 2 hours ago: overdue.
+	id := mustJob(t, st, "w").ID
+	at := now.Add(-2 * time.Hour)
+	if err := st.CreateRun(ctx, &store.Run{JobID: id, Trigger: store.TriggerSchedule, Status: store.StatusSuccess, StartedAt: at, FinishedAt: &at}); err != nil {
+		t.Fatal(err)
+	}
+	g, err := s.Get(ctx, &genjobs.GetPayload{Name: "w"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.Job.State != stateOverdue || g.Job.Deadline == nil || *g.Job.Deadline != formatTime(at.Add(time.Hour)) {
+		t.Errorf("state %s, deadline %v", g.Job.State, g.Job.Deadline)
+	}
+	list, err := s.List(ctx, &genjobs.ListPayload{})
+	if err != nil || list.Counts.Overdue != 1 {
+		t.Errorf("counts %+v, %v", list.Counts, err)
+	}
+	// Paused, it is not overdue.
+	if p, err := s.Pause(ctx, &genjobs.PausePayload{Name: "w"}); err != nil || p.State != statePaused || p.Deadline != nil {
+		t.Errorf("paused: %+v, %v", p, err)
+	}
+	if _, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "w", MaxWait: ptr("20m")}); !isBadRequest(err) {
+		t.Errorf("max_wait on a within job: err = %v, want bad_request", err)
+	}
+	if p, err := s.PreviewSchedule(ctx, &genjobs.Schedule{Type: "within", Within: ptr("90m"), Anchor: ptr("start")}); err != nil ||
+		*p.Schedule.Within != "1h30m" || len(p.NextRuns) != 0 {
+		t.Errorf("preview: %+v, %v", p, err)
+	}
+}
+
+func TestDeniedIsFailing(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.Local)
+	s, st := newTestService(t, now)
+	spec := onceSpec(t, "daily 09:00")
+	spec.Name = "d"
+	if _, err := s.Create(ctx, spec); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.CreateRun(ctx, &store.Run{JobID: mustJob(t, st, "d").ID, Trigger: store.TriggerSchedule, Status: store.StatusDenied,
+		StartedAt: now, FinishedAt: &now}); err != nil {
+		t.Fatal(err)
+	}
+	if g, err := s.Get(ctx, &genjobs.GetPayload{Name: "d"}); err != nil || g.Job.State != stateFailing {
+		t.Errorf("state after a denied run = %v, %v; want failing", g, err)
+	}
+}
+
+func mustJob(t *testing.T, st *store.Store, name string) *store.Job {
+	t.Helper()
+	j, err := st.GetJobByName(context.Background(), name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return j
+}

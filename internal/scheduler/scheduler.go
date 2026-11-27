@@ -292,7 +292,7 @@ func (s *Scheduler) initNextRuns(ctx context.Context) error {
 	}
 	now := s.now()
 	for _, j := range jobs {
-		if !j.Enabled || j.NextRunAt != nil {
+		if !j.Enabled || j.NextRunAt != nil || j.Schedule.IsWithin() { // checkDue plans a within job
 			continue
 		}
 		next, err := schedule.Next(j.Schedule, now)
@@ -318,15 +318,36 @@ func (s *Scheduler) checkDue(ctx context.Context) {
 	}
 	now := s.now()
 	for _, j := range jobs {
-		if !j.Enabled || j.NextRunAt == nil || j.NextRunAt.After(now) {
+		if !j.Enabled {
+			continue
+		}
+		// A within job whose runs or schedule changed has no next run: its
+		// runs tell it. One that runs or waits gets it when the run ends.
+		if j.Schedule.IsWithin() && j.NextRunAt == nil && !s.busy(j.ID) {
+			s.planNext(ctx, j)
+		}
+		if j.NextRunAt == nil || j.NextRunAt.After(now) {
 			continue
 		}
 		s.dispatch(ctx, j, now)
 	}
 }
 
+// busy reports whether a job runs, or a run of it waits in the queue.
+func (s *Scheduler) busy(jobID int64) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, running := s.running[jobID]
+	_, waiting := s.waiting[jobID]
+	return running || waiting
+}
+
 // dispatch handles a due job: it queues a run, or records why it was skipped, and advances its next run.
 func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) {
+	if j.Schedule.IsWithin() {
+		s.dispatchWithin(ctx, j, now)
+		return
+	}
 	next, err := schedule.Next(j.Schedule, now)
 	if err != nil {
 		s.log.Error("invalid schedule; pausing job", "job", j.Name, "err", err)
@@ -360,6 +381,25 @@ func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) {
 		if _, err := s.enqueue(ctx, j, trigger, adv); err != nil {
 			s.log.Error("queue job", "job", j.Name, "err", err)
 		}
+	}
+}
+
+// dispatchWithin queues a run of a due within job. A job that runs or waits
+// is left as it is, not skipped: the end of its run plans the next. The next
+// run moves a Within ahead, in case nothing plans it sooner (the queued run
+// is canceled).
+func (s *Scheduler) dispatchWithin(ctx context.Context, j *store.Job, now time.Time) {
+	p, err := j.Schedule.WithinParams()
+	if err != nil {
+		s.log.Error("invalid schedule", "job", j.Name, "err", err)
+		return
+	}
+	if s.reserve(j.ID) != nil {
+		return
+	}
+	next := time.Unix(now.Add(p.Within).Unix(), 0)
+	if _, err := s.enqueue(ctx, j, store.TriggerSchedule, &advance{&next}); err != nil {
+		s.log.Error("queue job", "job", j.Name, "err", err)
 	}
 }
 
@@ -430,6 +470,29 @@ func deadline(j *store.Job, r *store.Run) time.Time {
 	return r.QueuedAt.Add(j.MaxWait)
 }
 
+// deadlines tells when the queued runs are due, by job ID: the max_wait of a
+// job, or the deadline of a within job, which is not dropped past it.
+func (s *Scheduler) deadlines(ctx context.Context, runs []*store.Run, byID map[int64]*store.Job) map[int64]time.Time {
+	due := make(map[int64]time.Time, len(runs))
+	for _, r := range runs {
+		j, ok := byID[r.JobID]
+		if !ok {
+			continue
+		}
+		if !j.Schedule.IsWithin() {
+			due[j.ID] = deadline(j, r)
+			continue
+		}
+		plan, err := PlanWithin(ctx, s.store, j)
+		if err != nil {
+			s.log.Error("plan the next run", "job", j.Name, "err", err)
+			continue
+		}
+		due[j.ID] = plan.Deadline
+	}
+	return due
+}
+
 // admit starts the queued runs that can take their slots now, the ones with
 // the nearest deadline first (then in the order they were queued), and drops
 // those of jobs that were removed or that waited longer than their max_wait.
@@ -459,9 +522,10 @@ func (s *Scheduler) admit(ctx context.Context) {
 	for _, g := range list {
 		groups[g.Name] = g
 	}
+	dues := s.deadlines(ctx, runs, byID)
 	// Earliest deadline first; runs without one keep the order of the queue.
 	slices.SortStableFunc(runs, func(a, b *store.Run) int {
-		da, db := deadline(byID[a.JobID], a), deadline(byID[b.JobID], b)
+		da, db := dues[a.JobID], dues[b.JobID]
 		switch {
 		case da.IsZero() && db.IsZero():
 			return 0
@@ -501,24 +565,33 @@ func (s *Scheduler) admit(ctx context.Context) {
 			delete(waiting, r.JobID)
 			continue
 		}
-		due := deadline(j, r)
-		if !due.IsZero() && !now.Before(due) {
+		due := dues[j.ID]
+		within := j.Schedule.IsWithin()
+		if !within && !due.IsZero() && !now.Before(due) {
 			drops = append(drops, drop{r, fmt.Sprintf("waited longer than max_wait (%s)", j.MaxWait)})
 			delete(waiting, j.ID)
 			continue
 		}
+		// A within job is not dropped at its deadline: there is no need to
+		// wake for it.
+		dropAt := due
+		if within {
+			dropAt = time.Time{}
+		}
 		if _, busy := s.running[j.ID]; busy {
 			waiting[j.ID] = Wait{Kind: WaitRunning, Deadline: due} // started by hand with force
-			soonest(due)
+			soonest(dropAt)
 			continue
 		}
 		if w, stuck := s.fits(j, groups, usage, blocked, now); w.Kind != "" {
 			w.Deadline = due
 			waiting[j.ID] = w
 			soonest(w.Until)
-			soonest(due)
+			soonest(dropAt)
+			// An overdue within run is no longer overtaken.
+			overdue := within && !due.IsZero() && !now.Before(due)
 			for _, g := range stuck {
-				if starving(j, r, groups[g], now) || groups[g].Queue != store.QueueBackfill {
+				if overdue || starving(j, r, groups[g], now) || groups[g].Queue != store.QueueBackfill {
 					blocked[g] = true
 				}
 			}
@@ -662,6 +735,12 @@ func (s *Scheduler) execute(j *store.Job, run *store.Run, runCtx context.Context
 			s.log.Error("record run", "job", j.Name, "run", run.ID, "err", err)
 		} else if s.finished != nil {
 			s.finished(j, run, before)
+		}
+		// The next run of a within job follows from this one. It is planned
+		// while the job still counts as running, so that no check queues it
+		// from the time set when this run was queued.
+		if now, err := s.store.GetJob(context.Background(), j.ID); err == nil && now.Enabled && now.Schedule.IsWithin() {
+			s.planNext(context.Background(), now)
 		}
 		s.log.Info("job finished", "job", j.Name, "run", run.ID, "status", run.Status)
 		s.prune(j)

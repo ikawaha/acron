@@ -67,8 +67,8 @@ func DecodeListRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.De
 		}
 		state = qp["state"]
 		for _, e := range state {
-			if !(e == "failing" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-				err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+			if !(e == "failing" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 			}
 		}
 		tag = qp["tag"]
@@ -1550,6 +1550,7 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
+		Deadline:            v.Deadline,
 		Enabled:             v.Enabled,
 		State:               v.State,
 		ConsecutiveFailures: v.ConsecutiveFailures,
@@ -1624,11 +1625,15 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 // *ScheduleResponseBody from a value of type *jobs.Schedule.
 func marshalJobsScheduleToScheduleResponseBody(v *jobs.Schedule) *ScheduleResponseBody {
 	res := &ScheduleResponseBody{
-		Type:     v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))
@@ -1678,6 +1683,7 @@ func marshalJobsRunToRunResponseBody(v *jobs.Run) *RunResponseBody {
 func marshalJobsStateCountsToStateCountsResponseBody(v *jobs.StateCounts) *StateCountsResponseBody {
 	res := &StateCountsResponseBody{
 		Failing: v.Failing,
+		Overdue: v.Overdue,
 		Stopped: v.Stopped,
 		Running: v.Running,
 		Queued:  v.Queued,
@@ -1718,11 +1724,15 @@ func marshalJobsTagCountToTagCountResponseBody(v *jobs.TagCount) *TagCountRespon
 // *jobs.Schedule from a value of type *ScheduleRequestBody.
 func unmarshalScheduleRequestBodyToJobsSchedule(v *ScheduleRequestBody) *jobs.Schedule {
 	res := &jobs.Schedule{
-		Type:     *v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        *v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))

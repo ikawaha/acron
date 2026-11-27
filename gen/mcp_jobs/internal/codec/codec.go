@@ -218,7 +218,8 @@ type CreatePayloadScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
 	// Friday at the times; weekly: on the days at the times; monthly: on the day
 	// of the month at the times; once: one time; cron: a cron expression, for what
-	// the others cannot say
+	// the others cannot say; within: within a time of the last success, when the
+	// exact time does not matter (it spreads the load)
 	Type *string `json:"type"`
 	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
 	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
@@ -237,6 +238,21 @@ type CreatePayloadScheduleTransport struct {
 	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
 	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
+	// within: the next run is due this long after the anchor, in whole minutes
+	// from 1m to 168h, such as 1h; past it, the job is overdue and its run starts
+	// before the others
+	Within *string `json:"within,omitempty"`
+	// within: the next run is not queued before this long after the anchor; half
+	// of within by default
+	MinInterval *string `json:"min_interval,omitempty"`
+	// within: what the times count from: success (the end of the last success; the
+	// default) or start (the start of the last run that succeeded or failed)
+	Anchor *string `json:"anchor,omitempty"`
+	// within: a run that failed is run again this long after it ended, 5m by
+	// default; past the deadline, the wait doubles with each failure, up to
+	// within. A failure that another run cannot fix (a denied tool, a permanent
+	// error) waits within
+	RetryAfter *string `json:"retry_after,omitempty"`
 }
 
 // ValidateCreatePayloadScheduleTransport checks decoded JSON before it becomes a service value.
@@ -248,8 +264,8 @@ func ValidateCreatePayloadScheduleTransport(value *CreatePayloadScheduleTranspor
 		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
 	}
 	if value.Type != nil {
-		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron" || *value.Type == "within") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within"}))
 		}
 	}
 	for _, e := range value.Days {
@@ -263,6 +279,11 @@ func ValidateCreatePayloadScheduleTransport(value *CreatePayloadScheduleTranspor
 		}
 		if int(*value.Day) > 31 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", int(*value.Day), 31, false))
+		}
+	}
+	if value.Anchor != nil {
+		if !(*value.Anchor == "success" || *value.Anchor == "start") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.anchor", *value.Anchor, []any{"success", "start"}))
 		}
 	}
 	return err
@@ -504,7 +525,8 @@ type CreateResultScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
 	// Friday at the times; weekly: on the days at the times; monthly: on the day
 	// of the month at the times; once: one time; cron: a cron expression, for what
-	// the others cannot say
+	// the others cannot say; within: within a time of the last success, when the
+	// exact time does not matter (it spreads the load)
 	Type *string `json:"type"`
 	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
 	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
@@ -523,6 +545,21 @@ type CreateResultScheduleTransport struct {
 	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
 	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
+	// within: the next run is due this long after the anchor, in whole minutes
+	// from 1m to 168h, such as 1h; past it, the job is overdue and its run starts
+	// before the others
+	Within *string `json:"within,omitempty"`
+	// within: the next run is not queued before this long after the anchor; half
+	// of within by default
+	MinInterval *string `json:"min_interval,omitempty"`
+	// within: what the times count from: success (the end of the last success; the
+	// default) or start (the start of the last run that succeeded or failed)
+	Anchor *string `json:"anchor,omitempty"`
+	// within: a run that failed is run again this long after it ended, 5m by
+	// default; past the deadline, the wait doubles with each failure, up to
+	// within. A failure that another run cannot fix (a denied tool, a permanent
+	// error) waits within
+	RetryAfter *string `json:"retry_after,omitempty"`
 }
 
 // ValidateCreateResultScheduleTransport checks decoded JSON before it becomes a service value.
@@ -534,8 +571,8 @@ func ValidateCreateResultScheduleTransport(value *CreateResultScheduleTransport)
 		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
 	}
 	if value.Type != nil {
-		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron" || *value.Type == "within") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within"}))
 		}
 	}
 	for _, e := range value.Days {
@@ -549,6 +586,11 @@ func ValidateCreateResultScheduleTransport(value *CreateResultScheduleTransport)
 		}
 		if *value.Day > 31 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
+	}
+	if value.Anchor != nil {
+		if !(*value.Anchor == "success" || *value.Anchor == "start") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.anchor", *value.Anchor, []any{"success", "start"}))
 		}
 	}
 	return err
@@ -646,15 +688,21 @@ type CreateResultTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
-	// When its queued run is skipped for waiting longer than max_wait
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
 	QueueDeadline *string `json:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), stopped (the
-	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-	// succeeded), idle (never ran) or done (a job with a once schedule whose last
-	// run succeeded); see recent_runs and last_success for the runs before
+	// its groups), paused, failing (the last run did not succeed), overdue (a job
+	// with a within schedule past its deadline), stopped (the last run was stopped
+	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+	// (never ran) or done (a job with a once schedule whose last run succeeded);
+	// see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*CreateResultRunTransport `json:"recent_runs"`
@@ -765,9 +813,12 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 	if value.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
+	if value.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
+	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -1088,15 +1139,21 @@ type GetResultJobTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
-	// When its queued run is skipped for waiting longer than max_wait
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
 	QueueDeadline *string `json:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), stopped (the
-	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-	// succeeded), idle (never ran) or done (a job with a once schedule whose last
-	// run succeeded); see recent_runs and last_success for the runs before
+	// its groups), paused, failing (the last run did not succeed), overdue (a job
+	// with a within schedule past its deadline), stopped (the last run was stopped
+	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+	// (never ran) or done (a job with a once schedule whose last run succeeded);
+	// see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*GetResultRunTransport `json:"recent_runs"`
@@ -1207,9 +1264,12 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 	if value.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
+	if value.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
+	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -1332,7 +1392,8 @@ type GetResultScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
 	// Friday at the times; weekly: on the days at the times; monthly: on the day
 	// of the month at the times; once: one time; cron: a cron expression, for what
-	// the others cannot say
+	// the others cannot say; within: within a time of the last success, when the
+	// exact time does not matter (it spreads the load)
 	Type *string `json:"type"`
 	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
 	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
@@ -1351,6 +1412,21 @@ type GetResultScheduleTransport struct {
 	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
 	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
+	// within: the next run is due this long after the anchor, in whole minutes
+	// from 1m to 168h, such as 1h; past it, the job is overdue and its run starts
+	// before the others
+	Within *string `json:"within,omitempty"`
+	// within: the next run is not queued before this long after the anchor; half
+	// of within by default
+	MinInterval *string `json:"min_interval,omitempty"`
+	// within: what the times count from: success (the end of the last success; the
+	// default) or start (the start of the last run that succeeded or failed)
+	Anchor *string `json:"anchor,omitempty"`
+	// within: a run that failed is run again this long after it ended, 5m by
+	// default; past the deadline, the wait doubles with each failure, up to
+	// within. A failure that another run cannot fix (a denied tool, a permanent
+	// error) waits within
+	RetryAfter *string `json:"retry_after,omitempty"`
 }
 
 // ValidateGetResultScheduleTransport checks decoded JSON before it becomes a service value.
@@ -1362,8 +1438,8 @@ func ValidateGetResultScheduleTransport(value *GetResultScheduleTransport) (err 
 		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
 	}
 	if value.Type != nil {
-		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron" || *value.Type == "within") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within"}))
 		}
 	}
 	for _, e := range value.Days {
@@ -1377,6 +1453,11 @@ func ValidateGetResultScheduleTransport(value *GetResultScheduleTransport) (err 
 		}
 		if *value.Day > 31 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
+	}
+	if value.Anchor != nil {
+		if !(*value.Anchor == "success" || *value.Anchor == "start") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.anchor", *value.Anchor, []any{"success", "start"}))
 		}
 	}
 	return err
@@ -1751,8 +1832,8 @@ func ValidateListPayloadTransport(value *ListPayloadTransport) (err error) {
 		}
 	}
 	for _, e := range value.State {
-		if !(e == "failing" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(e == "failing" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if value.Group != nil {
@@ -1901,15 +1982,21 @@ type ListResultJobTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
-	// When its queued run is skipped for waiting longer than max_wait
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
 	QueueDeadline *string `json:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), stopped (the
-	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-	// succeeded), idle (never ran) or done (a job with a once schedule whose last
-	// run succeeded); see recent_runs and last_success for the runs before
+	// its groups), paused, failing (the last run did not succeed), overdue (a job
+	// with a within schedule past its deadline), stopped (the last run was stopped
+	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+	// (never ran) or done (a job with a once schedule whose last run succeeded);
+	// see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*ListResultRunTransport `json:"recent_runs"`
@@ -2020,9 +2107,12 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 	if value.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
+	if value.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
+	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -2145,7 +2235,8 @@ type ListResultScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
 	// Friday at the times; weekly: on the days at the times; monthly: on the day
 	// of the month at the times; once: one time; cron: a cron expression, for what
-	// the others cannot say
+	// the others cannot say; within: within a time of the last success, when the
+	// exact time does not matter (it spreads the load)
 	Type *string `json:"type"`
 	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
 	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
@@ -2164,6 +2255,21 @@ type ListResultScheduleTransport struct {
 	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
 	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
+	// within: the next run is due this long after the anchor, in whole minutes
+	// from 1m to 168h, such as 1h; past it, the job is overdue and its run starts
+	// before the others
+	Within *string `json:"within,omitempty"`
+	// within: the next run is not queued before this long after the anchor; half
+	// of within by default
+	MinInterval *string `json:"min_interval,omitempty"`
+	// within: what the times count from: success (the end of the last success; the
+	// default) or start (the start of the last run that succeeded or failed)
+	Anchor *string `json:"anchor,omitempty"`
+	// within: a run that failed is run again this long after it ended, 5m by
+	// default; past the deadline, the wait doubles with each failure, up to
+	// within. A failure that another run cannot fix (a denied tool, a permanent
+	// error) waits within
+	RetryAfter *string `json:"retry_after,omitempty"`
 }
 
 // ValidateListResultScheduleTransport checks decoded JSON before it becomes a service value.
@@ -2175,8 +2281,8 @@ func ValidateListResultScheduleTransport(value *ListResultScheduleTransport) (er
 		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
 	}
 	if value.Type != nil {
-		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron" || *value.Type == "within") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within"}))
 		}
 	}
 	for _, e := range value.Days {
@@ -2192,6 +2298,11 @@ func ValidateListResultScheduleTransport(value *ListResultScheduleTransport) (er
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
 		}
 	}
+	if value.Anchor != nil {
+		if !(*value.Anchor == "success" || *value.Anchor == "start") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.anchor", *value.Anchor, []any{"success", "start"}))
+		}
+	}
 	return err
 }
 
@@ -2199,6 +2310,8 @@ func ValidateListResultScheduleTransport(value *ListResultScheduleTransport) (er
 type ListResultStateCountsTransport struct {
 	// Jobs whose last run did not succeed
 	Failing *int `json:"failing"`
+	// Jobs with a within schedule past their deadline
+	Overdue *int `json:"overdue"`
 	// Jobs whose last run was stopped on purpose
 	Stopped *int `json:"stopped"`
 	// Jobs running now
@@ -2222,6 +2335,9 @@ func ValidateListResultStateCountsTransport(value *ListResultStateCountsTranspor
 	}
 	if value.Failing == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("failing", "body"))
+	}
+	if value.Overdue == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("overdue", "body"))
 	}
 	if value.Stopped == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("stopped", "body"))
@@ -2557,8 +2673,8 @@ func ValidatePauseJobsPayloadTransport(value *PauseJobsPayloadTransport) (err er
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *value.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
 	for _, e := range value.State {
-		if !(e == "failing" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(e == "failing" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	return err
@@ -2703,15 +2819,21 @@ type PauseJobsResultJobTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
-	// When its queued run is skipped for waiting longer than max_wait
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
 	QueueDeadline *string `json:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), stopped (the
-	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-	// succeeded), idle (never ran) or done (a job with a once schedule whose last
-	// run succeeded); see recent_runs and last_success for the runs before
+	// its groups), paused, failing (the last run did not succeed), overdue (a job
+	// with a within schedule past its deadline), stopped (the last run was stopped
+	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+	// (never ran) or done (a job with a once schedule whose last run succeeded);
+	// see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*PauseJobsResultRunTransport `json:"recent_runs"`
@@ -2822,9 +2944,12 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 	if value.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
+	if value.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
+	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -2947,7 +3072,8 @@ type PauseJobsResultScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
 	// Friday at the times; weekly: on the days at the times; monthly: on the day
 	// of the month at the times; once: one time; cron: a cron expression, for what
-	// the others cannot say
+	// the others cannot say; within: within a time of the last success, when the
+	// exact time does not matter (it spreads the load)
 	Type *string `json:"type"`
 	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
 	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
@@ -2966,6 +3092,21 @@ type PauseJobsResultScheduleTransport struct {
 	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
 	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
+	// within: the next run is due this long after the anchor, in whole minutes
+	// from 1m to 168h, such as 1h; past it, the job is overdue and its run starts
+	// before the others
+	Within *string `json:"within,omitempty"`
+	// within: the next run is not queued before this long after the anchor; half
+	// of within by default
+	MinInterval *string `json:"min_interval,omitempty"`
+	// within: what the times count from: success (the end of the last success; the
+	// default) or start (the start of the last run that succeeded or failed)
+	Anchor *string `json:"anchor,omitempty"`
+	// within: a run that failed is run again this long after it ended, 5m by
+	// default; past the deadline, the wait doubles with each failure, up to
+	// within. A failure that another run cannot fix (a denied tool, a permanent
+	// error) waits within
+	RetryAfter *string `json:"retry_after,omitempty"`
 }
 
 // ValidatePauseJobsResultScheduleTransport checks decoded JSON before it becomes a service value.
@@ -2977,8 +3118,8 @@ func ValidatePauseJobsResultScheduleTransport(value *PauseJobsResultScheduleTran
 		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
 	}
 	if value.Type != nil {
-		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron" || *value.Type == "within") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within"}))
 		}
 	}
 	for _, e := range value.Days {
@@ -2992,6 +3133,11 @@ func ValidatePauseJobsResultScheduleTransport(value *PauseJobsResultScheduleTran
 		}
 		if *value.Day > 31 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
+	}
+	if value.Anchor != nil {
+		if !(*value.Anchor == "success" || *value.Anchor == "start") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.anchor", *value.Anchor, []any{"success", "start"}))
 		}
 	}
 	return err
@@ -3135,7 +3281,8 @@ type PauseResultScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
 	// Friday at the times; weekly: on the days at the times; monthly: on the day
 	// of the month at the times; once: one time; cron: a cron expression, for what
-	// the others cannot say
+	// the others cannot say; within: within a time of the last success, when the
+	// exact time does not matter (it spreads the load)
 	Type *string `json:"type"`
 	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
 	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
@@ -3154,6 +3301,21 @@ type PauseResultScheduleTransport struct {
 	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
 	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
+	// within: the next run is due this long after the anchor, in whole minutes
+	// from 1m to 168h, such as 1h; past it, the job is overdue and its run starts
+	// before the others
+	Within *string `json:"within,omitempty"`
+	// within: the next run is not queued before this long after the anchor; half
+	// of within by default
+	MinInterval *string `json:"min_interval,omitempty"`
+	// within: what the times count from: success (the end of the last success; the
+	// default) or start (the start of the last run that succeeded or failed)
+	Anchor *string `json:"anchor,omitempty"`
+	// within: a run that failed is run again this long after it ended, 5m by
+	// default; past the deadline, the wait doubles with each failure, up to
+	// within. A failure that another run cannot fix (a denied tool, a permanent
+	// error) waits within
+	RetryAfter *string `json:"retry_after,omitempty"`
 }
 
 // ValidatePauseResultScheduleTransport checks decoded JSON before it becomes a service value.
@@ -3165,8 +3327,8 @@ func ValidatePauseResultScheduleTransport(value *PauseResultScheduleTransport) (
 		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
 	}
 	if value.Type != nil {
-		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron" || *value.Type == "within") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within"}))
 		}
 	}
 	for _, e := range value.Days {
@@ -3180,6 +3342,11 @@ func ValidatePauseResultScheduleTransport(value *PauseResultScheduleTransport) (
 		}
 		if *value.Day > 31 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
+	}
+	if value.Anchor != nil {
+		if !(*value.Anchor == "success" || *value.Anchor == "start") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.anchor", *value.Anchor, []any{"success", "start"}))
 		}
 	}
 	return err
@@ -3277,15 +3444,21 @@ type PauseResultTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
-	// When its queued run is skipped for waiting longer than max_wait
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
 	QueueDeadline *string `json:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), stopped (the
-	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-	// succeeded), idle (never ran) or done (a job with a once schedule whose last
-	// run succeeded); see recent_runs and last_success for the runs before
+	// its groups), paused, failing (the last run did not succeed), overdue (a job
+	// with a within schedule past its deadline), stopped (the last run was stopped
+	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+	// (never ran) or done (a job with a once schedule whose last run succeeded);
+	// see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*PauseResultRunTransport `json:"recent_runs"`
@@ -3396,9 +3569,12 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 	if value.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
+	if value.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
+	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -3457,8 +3633,8 @@ func ValidateResumeJobsPayloadTransport(value *ResumeJobsPayloadTransport) (err 
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *value.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
 	for _, e := range value.State {
-		if !(e == "failing" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(e == "failing" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	return err
@@ -3603,15 +3779,21 @@ type ResumeJobsResultJobTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
-	// When its queued run is skipped for waiting longer than max_wait
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
 	QueueDeadline *string `json:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), stopped (the
-	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-	// succeeded), idle (never ran) or done (a job with a once schedule whose last
-	// run succeeded); see recent_runs and last_success for the runs before
+	// its groups), paused, failing (the last run did not succeed), overdue (a job
+	// with a within schedule past its deadline), stopped (the last run was stopped
+	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+	// (never ran) or done (a job with a once schedule whose last run succeeded);
+	// see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*ResumeJobsResultRunTransport `json:"recent_runs"`
@@ -3722,9 +3904,12 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 	if value.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
+	if value.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
+	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -3847,7 +4032,8 @@ type ResumeJobsResultScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
 	// Friday at the times; weekly: on the days at the times; monthly: on the day
 	// of the month at the times; once: one time; cron: a cron expression, for what
-	// the others cannot say
+	// the others cannot say; within: within a time of the last success, when the
+	// exact time does not matter (it spreads the load)
 	Type *string `json:"type"`
 	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
 	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
@@ -3866,6 +4052,21 @@ type ResumeJobsResultScheduleTransport struct {
 	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
 	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
+	// within: the next run is due this long after the anchor, in whole minutes
+	// from 1m to 168h, such as 1h; past it, the job is overdue and its run starts
+	// before the others
+	Within *string `json:"within,omitempty"`
+	// within: the next run is not queued before this long after the anchor; half
+	// of within by default
+	MinInterval *string `json:"min_interval,omitempty"`
+	// within: what the times count from: success (the end of the last success; the
+	// default) or start (the start of the last run that succeeded or failed)
+	Anchor *string `json:"anchor,omitempty"`
+	// within: a run that failed is run again this long after it ended, 5m by
+	// default; past the deadline, the wait doubles with each failure, up to
+	// within. A failure that another run cannot fix (a denied tool, a permanent
+	// error) waits within
+	RetryAfter *string `json:"retry_after,omitempty"`
 }
 
 // ValidateResumeJobsResultScheduleTransport checks decoded JSON before it becomes a service value.
@@ -3877,8 +4078,8 @@ func ValidateResumeJobsResultScheduleTransport(value *ResumeJobsResultScheduleTr
 		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
 	}
 	if value.Type != nil {
-		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron" || *value.Type == "within") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within"}))
 		}
 	}
 	for _, e := range value.Days {
@@ -3892,6 +4093,11 @@ func ValidateResumeJobsResultScheduleTransport(value *ResumeJobsResultScheduleTr
 		}
 		if *value.Day > 31 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
+	}
+	if value.Anchor != nil {
+		if !(*value.Anchor == "success" || *value.Anchor == "start") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.anchor", *value.Anchor, []any{"success", "start"}))
 		}
 	}
 	return err
@@ -4032,7 +4238,8 @@ type ResumeResultScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
 	// Friday at the times; weekly: on the days at the times; monthly: on the day
 	// of the month at the times; once: one time; cron: a cron expression, for what
-	// the others cannot say
+	// the others cannot say; within: within a time of the last success, when the
+	// exact time does not matter (it spreads the load)
 	Type *string `json:"type"`
 	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
 	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
@@ -4051,6 +4258,21 @@ type ResumeResultScheduleTransport struct {
 	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
 	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
+	// within: the next run is due this long after the anchor, in whole minutes
+	// from 1m to 168h, such as 1h; past it, the job is overdue and its run starts
+	// before the others
+	Within *string `json:"within,omitempty"`
+	// within: the next run is not queued before this long after the anchor; half
+	// of within by default
+	MinInterval *string `json:"min_interval,omitempty"`
+	// within: what the times count from: success (the end of the last success; the
+	// default) or start (the start of the last run that succeeded or failed)
+	Anchor *string `json:"anchor,omitempty"`
+	// within: a run that failed is run again this long after it ended, 5m by
+	// default; past the deadline, the wait doubles with each failure, up to
+	// within. A failure that another run cannot fix (a denied tool, a permanent
+	// error) waits within
+	RetryAfter *string `json:"retry_after,omitempty"`
 }
 
 // ValidateResumeResultScheduleTransport checks decoded JSON before it becomes a service value.
@@ -4062,8 +4284,8 @@ func ValidateResumeResultScheduleTransport(value *ResumeResultScheduleTransport)
 		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
 	}
 	if value.Type != nil {
-		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron" || *value.Type == "within") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within"}))
 		}
 	}
 	for _, e := range value.Days {
@@ -4077,6 +4299,11 @@ func ValidateResumeResultScheduleTransport(value *ResumeResultScheduleTransport)
 		}
 		if *value.Day > 31 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
+	}
+	if value.Anchor != nil {
+		if !(*value.Anchor == "success" || *value.Anchor == "start") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.anchor", *value.Anchor, []any{"success", "start"}))
 		}
 	}
 	return err
@@ -4174,15 +4401,21 @@ type ResumeResultTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
-	// When its queued run is skipped for waiting longer than max_wait
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
 	QueueDeadline *string `json:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), stopped (the
-	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-	// succeeded), idle (never ran) or done (a job with a once schedule whose last
-	// run succeeded); see recent_runs and last_success for the runs before
+	// its groups), paused, failing (the last run did not succeed), overdue (a job
+	// with a within schedule past its deadline), stopped (the last run was stopped
+	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+	// (never ran) or done (a job with a once schedule whose last run succeeded);
+	// see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*ResumeResultRunTransport `json:"recent_runs"`
@@ -4293,9 +4526,12 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 	if value.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
+	if value.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
+	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -4617,7 +4853,8 @@ type UpdatePayloadScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
 	// Friday at the times; weekly: on the days at the times; monthly: on the day
 	// of the month at the times; once: one time; cron: a cron expression, for what
-	// the others cannot say
+	// the others cannot say; within: within a time of the last success, when the
+	// exact time does not matter (it spreads the load)
 	Type *string `json:"type"`
 	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
 	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
@@ -4636,6 +4873,21 @@ type UpdatePayloadScheduleTransport struct {
 	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
 	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
+	// within: the next run is due this long after the anchor, in whole minutes
+	// from 1m to 168h, such as 1h; past it, the job is overdue and its run starts
+	// before the others
+	Within *string `json:"within,omitempty"`
+	// within: the next run is not queued before this long after the anchor; half
+	// of within by default
+	MinInterval *string `json:"min_interval,omitempty"`
+	// within: what the times count from: success (the end of the last success; the
+	// default) or start (the start of the last run that succeeded or failed)
+	Anchor *string `json:"anchor,omitempty"`
+	// within: a run that failed is run again this long after it ended, 5m by
+	// default; past the deadline, the wait doubles with each failure, up to
+	// within. A failure that another run cannot fix (a denied tool, a permanent
+	// error) waits within
+	RetryAfter *string `json:"retry_after,omitempty"`
 }
 
 // ValidateUpdatePayloadScheduleTransport checks decoded JSON before it becomes a service value.
@@ -4647,8 +4899,8 @@ func ValidateUpdatePayloadScheduleTransport(value *UpdatePayloadScheduleTranspor
 		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
 	}
 	if value.Type != nil {
-		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron" || *value.Type == "within") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within"}))
 		}
 	}
 	for _, e := range value.Days {
@@ -4662,6 +4914,11 @@ func ValidateUpdatePayloadScheduleTransport(value *UpdatePayloadScheduleTranspor
 		}
 		if int(*value.Day) > 31 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", int(*value.Day), 31, false))
+		}
+	}
+	if value.Anchor != nil {
+		if !(*value.Anchor == "success" || *value.Anchor == "start") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.anchor", *value.Anchor, []any{"success", "start"}))
 		}
 	}
 	return err
@@ -4894,7 +5151,8 @@ type UpdateResultScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
 	// Friday at the times; weekly: on the days at the times; monthly: on the day
 	// of the month at the times; once: one time; cron: a cron expression, for what
-	// the others cannot say
+	// the others cannot say; within: within a time of the last success, when the
+	// exact time does not matter (it spreads the load)
 	Type *string `json:"type"`
 	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
 	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
@@ -4913,6 +5171,21 @@ type UpdateResultScheduleTransport struct {
 	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
 	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `json:"timezone,omitempty"`
+	// within: the next run is due this long after the anchor, in whole minutes
+	// from 1m to 168h, such as 1h; past it, the job is overdue and its run starts
+	// before the others
+	Within *string `json:"within,omitempty"`
+	// within: the next run is not queued before this long after the anchor; half
+	// of within by default
+	MinInterval *string `json:"min_interval,omitempty"`
+	// within: what the times count from: success (the end of the last success; the
+	// default) or start (the start of the last run that succeeded or failed)
+	Anchor *string `json:"anchor,omitempty"`
+	// within: a run that failed is run again this long after it ended, 5m by
+	// default; past the deadline, the wait doubles with each failure, up to
+	// within. A failure that another run cannot fix (a denied tool, a permanent
+	// error) waits within
+	RetryAfter *string `json:"retry_after,omitempty"`
 }
 
 // ValidateUpdateResultScheduleTransport checks decoded JSON before it becomes a service value.
@@ -4924,8 +5197,8 @@ func ValidateUpdateResultScheduleTransport(value *UpdateResultScheduleTransport)
 		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
 	}
 	if value.Type != nil {
-		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		if !(*value.Type == "every" || *value.Type == "daily" || *value.Type == "weekdays" || *value.Type == "weekly" || *value.Type == "monthly" || *value.Type == "once" || *value.Type == "cron" || *value.Type == "within") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *value.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within"}))
 		}
 	}
 	for _, e := range value.Days {
@@ -4939,6 +5212,11 @@ func ValidateUpdateResultScheduleTransport(value *UpdateResultScheduleTransport)
 		}
 		if *value.Day > 31 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *value.Day, 31, false))
+		}
+	}
+	if value.Anchor != nil {
+		if !(*value.Anchor == "success" || *value.Anchor == "start") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.anchor", *value.Anchor, []any{"success", "start"}))
 		}
 	}
 	return err
@@ -5036,15 +5314,21 @@ type UpdateResultTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
-	// When its queued run is skipped for waiting longer than max_wait
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
 	QueueDeadline *string `json:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), stopped (the
-	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-	// succeeded), idle (never ran) or done (a job with a once schedule whose last
-	// run succeeded); see recent_runs and last_success for the runs before
+	// its groups), paused, failing (the last run did not succeed), overdue (a job
+	// with a within schedule past its deadline), stopped (the last run was stopped
+	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+	// (never ran) or done (a job with a once schedule whose last run succeeded);
+	// see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*UpdateResultRunTransport `json:"recent_runs"`
@@ -5155,9 +5439,12 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	if value.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
+	if value.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
+	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -5415,6 +5702,7 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			DefaultTools:        in.DefaultTools,
 			QueueReason:         in.QueueReason,
 			QueueDeadline:       in.QueueDeadline,
+			Deadline:            in.Deadline,
 			Enabled:             &in.Enabled,
 			State:               &in.State,
 			ConsecutiveFailures: &in.ConsecutiveFailures,
@@ -6035,6 +6323,7 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 			DefaultTools:        in.DefaultTools,
 			QueueReason:         in.QueueReason,
 			QueueDeadline:       in.QueueDeadline,
+			Deadline:            in.Deadline,
 			Enabled:             &in.Enabled,
 			State:               &in.State,
 			ConsecutiveFailures: &in.ConsecutiveFailures,
@@ -6231,6 +6520,7 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 			DefaultTools:        in.DefaultTools,
 			QueueReason:         in.QueueReason,
 			QueueDeadline:       in.QueueDeadline,
+			Deadline:            in.Deadline,
 			Enabled:             &in.Enabled,
 			State:               &in.State,
 			ConsecutiveFailures: &in.ConsecutiveFailures,
@@ -6551,6 +6841,7 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 			DefaultTools:        in.DefaultTools,
 			QueueReason:         in.QueueReason,
 			QueueDeadline:       in.QueueDeadline,
+			Deadline:            in.Deadline,
 			Enabled:             &in.Enabled,
 			State:               &in.State,
 			ConsecutiveFailures: &in.ConsecutiveFailures,
@@ -6624,10 +6915,14 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 
 func decodeCreatePayloadScheduleTransportToSchedule(v *CreatePayloadScheduleTransport) *jobs.Schedule {
 	res := &jobs.Schedule{
-		Type:     *v.Type,
-		Interval: v.Interval,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        *v.Type,
+		Interval:    v.Interval,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.Day != nil {
 		day := int(*v.Day)
@@ -6651,10 +6946,14 @@ func decodeCreatePayloadScheduleTransportToSchedule(v *CreatePayloadScheduleTran
 
 func decodeUpdatePayloadScheduleTransportToSchedule(v *UpdatePayloadScheduleTransport) *jobs.Schedule {
 	res := &jobs.Schedule{
-		Type:     *v.Type,
-		Interval: v.Interval,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        *v.Type,
+		Interval:    v.Interval,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.Day != nil {
 		day := int(*v.Day)
@@ -6779,6 +7078,7 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
+		Deadline:            v.Deadline,
 		Enabled:             &v.Enabled,
 		State:               &v.State,
 		ConsecutiveFailures: &v.ConsecutiveFailures,
@@ -6867,6 +7167,7 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
+		Deadline:            v.Deadline,
 		Enabled:             &v.Enabled,
 		State:               &v.State,
 		ConsecutiveFailures: &v.ConsecutiveFailures,
@@ -6955,6 +7256,7 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
+		Deadline:            v.Deadline,
 		Enabled:             &v.Enabled,
 		State:               &v.State,
 		ConsecutiveFailures: &v.ConsecutiveFailures,
@@ -7043,6 +7345,7 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
+		Deadline:            v.Deadline,
 		Enabled:             &v.Enabled,
 		State:               &v.State,
 		ConsecutiveFailures: &v.ConsecutiveFailures,
@@ -7759,11 +8062,15 @@ func encodeRunToUpdateResultRunTransport3(v *jobs.Run) *UpdateResultRunTransport
 
 func encodeScheduleToCreateResultScheduleTransport(v *jobs.Schedule) *CreateResultScheduleTransport {
 	res := &CreateResultScheduleTransport{
-		Type:     &v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        &v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))
@@ -7783,11 +8090,15 @@ func encodeScheduleToCreateResultScheduleTransport(v *jobs.Schedule) *CreateResu
 
 func encodeScheduleToGetResultScheduleTransport(v *jobs.Schedule) *GetResultScheduleTransport {
 	res := &GetResultScheduleTransport{
-		Type:     &v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        &v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))
@@ -7807,11 +8118,15 @@ func encodeScheduleToGetResultScheduleTransport(v *jobs.Schedule) *GetResultSche
 
 func encodeScheduleToListResultScheduleTransport(v *jobs.Schedule) *ListResultScheduleTransport {
 	res := &ListResultScheduleTransport{
-		Type:     &v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        &v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))
@@ -7831,11 +8146,15 @@ func encodeScheduleToListResultScheduleTransport(v *jobs.Schedule) *ListResultSc
 
 func encodeScheduleToPauseJobsResultScheduleTransport(v *jobs.Schedule) *PauseJobsResultScheduleTransport {
 	res := &PauseJobsResultScheduleTransport{
-		Type:     &v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        &v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))
@@ -7855,11 +8174,15 @@ func encodeScheduleToPauseJobsResultScheduleTransport(v *jobs.Schedule) *PauseJo
 
 func encodeScheduleToPauseResultScheduleTransport(v *jobs.Schedule) *PauseResultScheduleTransport {
 	res := &PauseResultScheduleTransport{
-		Type:     &v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        &v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))
@@ -7879,11 +8202,15 @@ func encodeScheduleToPauseResultScheduleTransport(v *jobs.Schedule) *PauseResult
 
 func encodeScheduleToResumeJobsResultScheduleTransport(v *jobs.Schedule) *ResumeJobsResultScheduleTransport {
 	res := &ResumeJobsResultScheduleTransport{
-		Type:     &v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        &v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))
@@ -7903,11 +8230,15 @@ func encodeScheduleToResumeJobsResultScheduleTransport(v *jobs.Schedule) *Resume
 
 func encodeScheduleToResumeResultScheduleTransport(v *jobs.Schedule) *ResumeResultScheduleTransport {
 	res := &ResumeResultScheduleTransport{
-		Type:     &v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        &v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))
@@ -7927,11 +8258,15 @@ func encodeScheduleToResumeResultScheduleTransport(v *jobs.Schedule) *ResumeResu
 
 func encodeScheduleToUpdateResultScheduleTransport(v *jobs.Schedule) *UpdateResultScheduleTransport {
 	res := &UpdateResultScheduleTransport{
-		Type:     &v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        &v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))
@@ -7952,6 +8287,7 @@ func encodeScheduleToUpdateResultScheduleTransport(v *jobs.Schedule) *UpdateResu
 func encodeStateCountsToListResultStateCountsTransport(v *jobs.StateCounts) *ListResultStateCountsTransport {
 	res := &ListResultStateCountsTransport{
 		Failing: &v.Failing,
+		Overdue: &v.Overdue,
 		Stopped: &v.Stopped,
 		Running: &v.Running,
 		Queued:  &v.Queued,

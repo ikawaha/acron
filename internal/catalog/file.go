@@ -356,10 +356,16 @@ type scheduleMapping struct {
 	At       stringList `yaml:"at,omitempty"`
 	Expr     string     `yaml:"expr,omitempty"`
 	Timezone string     `yaml:"timezone,omitempty"`
+
+	Within      string `yaml:"within,omitempty"`
+	MinInterval string `yaml:"min_interval,omitempty"`
+	Anchor      string `yaml:"anchor,omitempty"`
+	RetryAfter  string `yaml:"retry_after,omitempty"`
 }
 
 var scheduleKeys = map[string]bool{
 	"type": true, "interval": true, "at": true, "days": true, "day": true, "expr": true, "timezone": true,
+	"within": true, "min_interval": true, "anchor": true, "retry_after": true,
 }
 
 func (f *fileSchedule) UnmarshalYAML(n *yaml.Node) error {
@@ -382,7 +388,8 @@ func (f *fileSchedule) UnmarshalYAML(n *yaml.Node) error {
 			return fmt.Errorf("schedule: %w", err)
 		}
 		s, err := schedule.Normalize(schedule.Spec{Type: m.Type, Interval: m.Interval, At: m.At, Days: m.Days,
-			Day: m.Day, Expr: m.Expr, Timezone: m.Timezone})
+			Day: m.Day, Expr: m.Expr, Timezone: m.Timezone,
+			Within: m.Within, MinInterval: m.MinInterval, Anchor: m.Anchor, RetryAfter: m.RetryAfter})
 		if err != nil {
 			return fmt.Errorf("schedule: %w", err)
 		}
@@ -398,7 +405,7 @@ func (f *fileSchedule) MarshalYAML() (any, error) {
 	}
 	s := f.spec
 	return scheduleMapping{Type: s.Type, Interval: s.Interval, At: s.At, Days: s.Days, Day: s.Day, Expr: s.Expr,
-		Timezone: s.Timezone}, nil
+		Timezone: s.Timezone, Within: s.Within, MinInterval: s.MinInterval, Anchor: s.Anchor, RetryAfter: s.RetryAfter}, nil
 }
 
 // stringList is a list of strings, which a file may write as one string

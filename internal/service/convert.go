@@ -1,11 +1,13 @@
 package service
 
 import (
+	"context"
 	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
 	"github.com/ikawaha/acron/internal/catalog"
 	"github.com/ikawaha/acron/internal/schedule"
+	"github.com/ikawaha/acron/internal/scheduler"
 	"github.com/ikawaha/acron/internal/store"
 )
 
@@ -15,6 +17,7 @@ const (
 	stateQueued  = "queued"
 	statePaused  = "paused"
 	stateFailing = "failing"
+	stateOverdue = "overdue"
 	stateStopped = "stopped"
 	stateOK      = "ok"
 	stateIdle    = "idle"
@@ -50,7 +53,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 		Tags:                j.Tags,
 		Weight:              max(j.Weight, 1),
 		Enabled:             j.Enabled,
-		State:               s.state(j, last),
+		State:               s.state(j, last, false),
 		RecentRuns:          make([]*genjobs.Run, 0, len(sum.Recent)),
 		ConsecutiveFailures: sum.Failures,
 		CreatedAt:           formatTime(j.CreatedAt),
@@ -67,6 +70,13 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 			for _, m := range more {
 				res.NextRuns = append(res.NextRuns, formatTime(m))
 			}
+		}
+	}
+	if j.Schedule.IsWithin() && j.Enabled {
+		if plan, err := scheduler.PlanWithin(context.Background(), s.store, j); err == nil {
+			t := formatTime(plan.Deadline)
+			res.Deadline = &t
+			res.State = s.state(j, last, !s.now().Before(plan.Deadline))
 		}
 	}
 	if w, ok := s.sched.Queued(j.ID); ok {
@@ -114,7 +124,9 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 
 // state sums up a job from its latest run, last: the runs before show in its
 // recent runs and last success.
-func (s *Service) state(j *store.Job, last *store.Run) string {
+// The state of a job with a within schedule is overdue past its deadline,
+// whatever its latest run, unless it runs, waits or is paused.
+func (s *Service) state(j *store.Job, last *store.Run, overdue bool) string {
 	switch {
 	case s.sched.IsRunning(j.ID):
 		return stateRunning
@@ -132,11 +144,13 @@ func (s *Service) state(j *store.Job, last *store.Run) string {
 		return stateFailing
 	case !j.Enabled:
 		return statePaused
+	case overdue:
+		return stateOverdue
 	case last == nil:
 		return stateIdle
 	}
 	switch last.Status {
-	case store.StatusFailed, store.StatusTimeout, store.StatusAborted:
+	case store.StatusFailed, store.StatusTimeout, store.StatusDenied, store.StatusAborted:
 		return stateFailing
 	case store.StatusStopped:
 		return stateStopped
@@ -203,6 +217,11 @@ func toSchedule(sp schedule.Spec) *genjobs.Schedule {
 		Days:     sp.Days,
 		Expr:     optional(sp.Expr),
 		Timezone: optional(sp.Timezone),
+
+		Within:      optional(sp.Within),
+		MinInterval: optional(sp.MinInterval),
+		Anchor:      optional(sp.Anchor),
+		RetryAfter:  optional(sp.RetryAfter),
 	}
 	if sp.Day != 0 {
 		res.Day = &sp.Day
@@ -220,6 +239,11 @@ func fromSchedule(p *genjobs.Schedule) schedule.Spec {
 		Days:     p.Days,
 		Expr:     deref(p.Expr),
 		Timezone: deref(p.Timezone),
+
+		Within:      deref(p.Within),
+		MinInterval: deref(p.MinInterval),
+		Anchor:      deref(p.Anchor),
+		RetryAfter:  deref(p.RetryAfter),
 	}
 	if p.Day != nil {
 		sp.Day = *p.Day

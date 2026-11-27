@@ -16,6 +16,7 @@ import (
 //	monthly 1 10:00           on the 1st of each month at 10:00
 //	once 2026-11-27 10:00     one time (also: @once 2026-11-27T10:00)
 //	cron 0 9 * * 1-5          a cron expression
+//	within 1h                 within an hour of the last success
 //	0 9 * * 1-5               a cron expression, or a descriptor such as @hourly
 //
 // A cron expression that one of the types says the same way, such as
@@ -73,6 +74,11 @@ func parseString(v string) (Spec, error) {
 		return Spec{Type: Monthly, Day: day, At: splitList(args[1])}, nil
 	case Cron:
 		return Spec{Type: Cron, Expr: strings.Join(args, " ")}, nil
+	case Within:
+		if len(args) != 1 {
+			return Spec{}, fmt.Errorf("schedule %q: write within <duration>, such as within 1h; give min_interval, anchor and retry_after in a mapping", v)
+		}
+		return Spec{Type: Within, Within: args[0]}, nil
 	}
 	if len(args) == 1 && dayIndex(splitList(word)[0]) >= 0 {
 		return Spec{Type: Weekly, Days: splitList(word), At: splitList(args[0])}, nil

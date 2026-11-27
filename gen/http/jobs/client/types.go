@@ -274,7 +274,8 @@ type PreviewScheduleRequestBody struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
 	// Friday at the times; weekly: on the days at the times; monthly: on the day
 	// of the month at the times; once: one time; cron: a cron expression, for what
-	// the others cannot say
+	// the others cannot say; within: within a time of the last success, when the
+	// exact time does not matter (it spreads the load)
 	Type string `form:"type" json:"type" xml:"type"`
 	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
 	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
@@ -293,6 +294,21 @@ type PreviewScheduleRequestBody struct {
 	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
 	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
+	// within: the next run is due this long after the anchor, in whole minutes
+	// from 1m to 168h, such as 1h; past it, the job is overdue and its run starts
+	// before the others
+	Within *string `form:"within,omitempty" json:"within,omitempty" xml:"within,omitempty"`
+	// within: the next run is not queued before this long after the anchor; half
+	// of within by default
+	MinInterval *string `form:"min_interval,omitempty" json:"min_interval,omitempty" xml:"min_interval,omitempty"`
+	// within: what the times count from: success (the end of the last success; the
+	// default) or start (the start of the last run that succeeded or failed)
+	Anchor *string `form:"anchor,omitempty" json:"anchor,omitempty" xml:"anchor,omitempty"`
+	// within: a run that failed is run again this long after it ended, 5m by
+	// default; past the deadline, the wait doubles with each failure, up to
+	// within. A failure that another run cannot fix (a denied tool, a permanent
+	// error) waits within
+	RetryAfter *string `form:"retry_after,omitempty" json:"retry_after,omitempty" xml:"retry_after,omitempty"`
 }
 
 // ListResponseBody is the type of the "jobs" service "list" endpoint HTTP
@@ -412,15 +428,21 @@ type CreateResponseBody struct {
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
-	// When its queued run is skipped for waiting longer than max_wait
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
 	QueueDeadline *string `form:"queue_deadline,omitempty" json:"queue_deadline,omitempty" xml:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), stopped (the
-	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-	// succeeded), idle (never ran) or done (a job with a once schedule whose last
-	// run succeeded); see recent_runs and last_success for the runs before
+	// its groups), paused, failing (the last run did not succeed), overdue (a job
+	// with a within schedule past its deadline), stopped (the last run was stopped
+	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+	// (never ran) or done (a job with a once schedule whose last run succeeded);
+	// see recent_runs and last_success for the runs before
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
@@ -539,15 +561,21 @@ type UpdateResponseBody struct {
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
-	// When its queued run is skipped for waiting longer than max_wait
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
 	QueueDeadline *string `form:"queue_deadline,omitempty" json:"queue_deadline,omitempty" xml:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), stopped (the
-	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-	// succeeded), idle (never ran) or done (a job with a once schedule whose last
-	// run succeeded); see recent_runs and last_success for the runs before
+	// its groups), paused, failing (the last run did not succeed), overdue (a job
+	// with a within schedule past its deadline), stopped (the last run was stopped
+	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+	// (never ran) or done (a job with a once schedule whose last run succeeded);
+	// see recent_runs and last_success for the runs before
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
@@ -666,15 +694,21 @@ type PauseResponseBody struct {
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
-	// When its queued run is skipped for waiting longer than max_wait
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
 	QueueDeadline *string `form:"queue_deadline,omitempty" json:"queue_deadline,omitempty" xml:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), stopped (the
-	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-	// succeeded), idle (never ran) or done (a job with a once schedule whose last
-	// run succeeded); see recent_runs and last_success for the runs before
+	// its groups), paused, failing (the last run did not succeed), overdue (a job
+	// with a within schedule past its deadline), stopped (the last run was stopped
+	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+	// (never ran) or done (a job with a once schedule whose last run succeeded);
+	// see recent_runs and last_success for the runs before
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
@@ -793,15 +827,21 @@ type ResumeResponseBody struct {
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
-	// When its queued run is skipped for waiting longer than max_wait
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
 	QueueDeadline *string `form:"queue_deadline,omitempty" json:"queue_deadline,omitempty" xml:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), stopped (the
-	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-	// succeeded), idle (never ran) or done (a job with a once schedule whose last
-	// run succeeded); see recent_runs and last_success for the runs before
+	// its groups), paused, failing (the last run did not succeed), overdue (a job
+	// with a within schedule past its deadline), stopped (the last run was stopped
+	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+	// (never ran) or done (a job with a once schedule whose last run succeeded);
+	// see recent_runs and last_success for the runs before
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
@@ -1647,15 +1687,21 @@ type JobResponseBody struct {
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
-	// When its queued run is skipped for waiting longer than max_wait
+	// When its queued run is skipped for waiting longer than max_wait; for a
+	// within schedule, when the run is due (it is not skipped, but is overdue past
+	// it)
 	QueueDeadline *string `form:"queue_deadline,omitempty" json:"queue_deadline,omitempty" xml:"queue_deadline,omitempty"`
+	// within: when the next run is due, Within after the anchor; past it, the job
+	// is overdue
+	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), stopped (the
-	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-	// succeeded), idle (never ran) or done (a job with a once schedule whose last
-	// run succeeded); see recent_runs and last_success for the runs before
+	// its groups), paused, failing (the last run did not succeed), overdue (a job
+	// with a within schedule past its deadline), stopped (the last run was stopped
+	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+	// (never ran) or done (a job with a once schedule whose last run succeeded);
+	// see recent_runs and last_success for the runs before
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
@@ -1686,7 +1732,8 @@ type ScheduleResponseBody struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
 	// Friday at the times; weekly: on the days at the times; monthly: on the day
 	// of the month at the times; once: one time; cron: a cron expression, for what
-	// the others cannot say
+	// the others cannot say; within: within a time of the last success, when the
+	// exact time does not matter (it spreads the load)
 	Type *string `form:"type,omitempty" json:"type,omitempty" xml:"type,omitempty"`
 	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
 	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
@@ -1705,6 +1752,21 @@ type ScheduleResponseBody struct {
 	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
 	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
+	// within: the next run is due this long after the anchor, in whole minutes
+	// from 1m to 168h, such as 1h; past it, the job is overdue and its run starts
+	// before the others
+	Within *string `form:"within,omitempty" json:"within,omitempty" xml:"within,omitempty"`
+	// within: the next run is not queued before this long after the anchor; half
+	// of within by default
+	MinInterval *string `form:"min_interval,omitempty" json:"min_interval,omitempty" xml:"min_interval,omitempty"`
+	// within: what the times count from: success (the end of the last success; the
+	// default) or start (the start of the last run that succeeded or failed)
+	Anchor *string `form:"anchor,omitempty" json:"anchor,omitempty" xml:"anchor,omitempty"`
+	// within: a run that failed is run again this long after it ended, 5m by
+	// default; past the deadline, the wait doubles with each failure, up to
+	// within. A failure that another run cannot fix (a denied tool, a permanent
+	// error) waits within
+	RetryAfter *string `form:"retry_after,omitempty" json:"retry_after,omitempty" xml:"retry_after,omitempty"`
 }
 
 // RunResponseBody is used to define fields on response body types.
@@ -1750,6 +1812,8 @@ type RunResponseBody struct {
 type StateCountsResponseBody struct {
 	// Jobs whose last run did not succeed
 	Failing *int `form:"failing,omitempty" json:"failing,omitempty" xml:"failing,omitempty"`
+	// Jobs with a within schedule past their deadline
+	Overdue *int `form:"overdue,omitempty" json:"overdue,omitempty" xml:"overdue,omitempty"`
 	// Jobs whose last run was stopped on purpose
 	Stopped *int `form:"stopped,omitempty" json:"stopped,omitempty" xml:"stopped,omitempty"`
 	// Jobs running now
@@ -1871,7 +1935,8 @@ type ScheduleRequestBody struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
 	// Friday at the times; weekly: on the days at the times; monthly: on the day
 	// of the month at the times; once: one time; cron: a cron expression, for what
-	// the others cannot say
+	// the others cannot say; within: within a time of the last success, when the
+	// exact time does not matter (it spreads the load)
 	Type string `form:"type" json:"type" xml:"type"`
 	// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
 	// that divides a day runs at its multiples from midnight (30m at :00 and :30);
@@ -1890,6 +1955,21 @@ type ScheduleRequestBody struct {
 	// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
 	// acron (timezone in ~/.acron/config.yaml)
 	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
+	// within: the next run is due this long after the anchor, in whole minutes
+	// from 1m to 168h, such as 1h; past it, the job is overdue and its run starts
+	// before the others
+	Within *string `form:"within,omitempty" json:"within,omitempty" xml:"within,omitempty"`
+	// within: the next run is not queued before this long after the anchor; half
+	// of within by default
+	MinInterval *string `form:"min_interval,omitempty" json:"min_interval,omitempty" xml:"min_interval,omitempty"`
+	// within: what the times count from: success (the end of the last success; the
+	// default) or start (the start of the last run that succeeded or failed)
+	Anchor *string `form:"anchor,omitempty" json:"anchor,omitempty" xml:"anchor,omitempty"`
+	// within: a run that failed is run again this long after it ended, 5m by
+	// default; past the deadline, the wait doubles with each failure, up to
+	// within. A failure that another run cannot fix (a denied tool, a permanent
+	// error) waits within
+	RetryAfter *string `form:"retry_after,omitempty" json:"retry_after,omitempty" xml:"retry_after,omitempty"`
 }
 
 // NewCreateRequestBody builds the HTTP request body from the payload of the
@@ -2154,11 +2234,15 @@ func NewUpdateGroupRequestBody(p *jobs.UpdateGroupPayload) *UpdateGroupRequestBo
 // of the "preview_schedule" endpoint of the "jobs" service.
 func NewPreviewScheduleRequestBody(p *jobs.Schedule) *PreviewScheduleRequestBody {
 	body := &PreviewScheduleRequestBody{
-		Type:     p.Type,
-		Interval: p.Interval,
-		Day:      p.Day,
-		Expr:     p.Expr,
-		Timezone: p.Timezone,
+		Type:        p.Type,
+		Interval:    p.Interval,
+		Day:         p.Day,
+		Expr:        p.Expr,
+		Timezone:    p.Timezone,
+		Within:      p.Within,
+		MinInterval: p.MinInterval,
+		Anchor:      p.Anchor,
+		RetryAfter:  p.RetryAfter,
 	}
 	if p.At != nil {
 		body.At = make([]string, len(p.At))
@@ -2269,6 +2353,7 @@ func NewCreateJobCreated(body *CreateResponseBody) *jobs.Job {
 		DefaultTools:        body.DefaultTools,
 		QueueReason:         body.QueueReason,
 		QueueDeadline:       body.QueueDeadline,
+		Deadline:            body.Deadline,
 		Enabled:             *body.Enabled,
 		State:               *body.State,
 		ConsecutiveFailures: *body.ConsecutiveFailures,
@@ -2387,6 +2472,7 @@ func NewUpdateJobOK(body *UpdateResponseBody) *jobs.Job {
 		DefaultTools:        body.DefaultTools,
 		QueueReason:         body.QueueReason,
 		QueueDeadline:       body.QueueDeadline,
+		Deadline:            body.Deadline,
 		Enabled:             *body.Enabled,
 		State:               *body.State,
 		ConsecutiveFailures: *body.ConsecutiveFailures,
@@ -2533,6 +2619,7 @@ func NewPauseJobOK(body *PauseResponseBody) *jobs.Job {
 		DefaultTools:        body.DefaultTools,
 		QueueReason:         body.QueueReason,
 		QueueDeadline:       body.QueueDeadline,
+		Deadline:            body.Deadline,
 		Enabled:             *body.Enabled,
 		State:               *body.State,
 		ConsecutiveFailures: *body.ConsecutiveFailures,
@@ -2637,6 +2724,7 @@ func NewResumeJobOK(body *ResumeResponseBody) *jobs.Job {
 		DefaultTools:        body.DefaultTools,
 		QueueReason:         body.QueueReason,
 		QueueDeadline:       body.QueueDeadline,
+		Deadline:            body.Deadline,
 		Enabled:             *body.Enabled,
 		State:               *body.State,
 		ConsecutiveFailures: *body.ConsecutiveFailures,
@@ -3356,9 +3444,12 @@ func ValidateCreateResponseBody(body *CreateResponseBody) (err error) {
 	if body.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *body.QueueDeadline, goa.FormatDateTime))
 	}
+	if body.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
+	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range body.RecentRuns {
@@ -3472,9 +3563,12 @@ func ValidateUpdateResponseBody(body *UpdateResponseBody) (err error) {
 	if body.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *body.QueueDeadline, goa.FormatDateTime))
 	}
+	if body.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
+	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range body.RecentRuns {
@@ -3588,9 +3682,12 @@ func ValidatePauseResponseBody(body *PauseResponseBody) (err error) {
 	if body.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *body.QueueDeadline, goa.FormatDateTime))
 	}
+	if body.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
+	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range body.RecentRuns {
@@ -3704,9 +3801,12 @@ func ValidateResumeResponseBody(body *ResumeResponseBody) (err error) {
 	if body.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *body.QueueDeadline, goa.FormatDateTime))
 	}
+	if body.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
+	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range body.RecentRuns {
@@ -4806,9 +4906,12 @@ func ValidateJobResponseBody(body *JobResponseBody) (err error) {
 	if body.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *body.QueueDeadline, goa.FormatDateTime))
 	}
+	if body.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
+	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range body.RecentRuns {
@@ -4923,9 +5026,12 @@ func validateJobResponseBody(body *JobResponseBody, path string) (err error) {
 	if body.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".queue_deadline", *body.QueueDeadline, goa.FormatDateTime))
 	}
+	if body.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".deadline", *body.Deadline, goa.FormatDateTime))
+	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".state", *body.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".state", *body.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range body.RecentRuns {
@@ -4963,8 +5069,8 @@ func ValidateScheduleResponseBody(body *ScheduleResponseBody) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
 	}
 	if body.Type != nil {
-		if !(*body.Type == "every" || *body.Type == "daily" || *body.Type == "weekdays" || *body.Type == "weekly" || *body.Type == "monthly" || *body.Type == "once" || *body.Type == "cron") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		if !(*body.Type == "every" || *body.Type == "daily" || *body.Type == "weekdays" || *body.Type == "weekly" || *body.Type == "monthly" || *body.Type == "once" || *body.Type == "cron" || *body.Type == "within") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within"}))
 		}
 	}
 	for _, e := range body.Days {
@@ -4980,6 +5086,11 @@ func ValidateScheduleResponseBody(body *ScheduleResponseBody) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *body.Day, 31, false))
 		}
 	}
+	if body.Anchor != nil {
+		if !(*body.Anchor == "success" || *body.Anchor == "start") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.anchor", *body.Anchor, []any{"success", "start"}))
+		}
+	}
 	return
 }
 
@@ -4990,8 +5101,8 @@ func validateScheduleResponseBody(body *ScheduleResponseBody, path string) (err 
 		err = goa.MergeErrors(err, goa.MissingFieldError("type", path))
 	}
 	if body.Type != nil {
-		if !(*body.Type == "every" || *body.Type == "daily" || *body.Type == "weekdays" || *body.Type == "weekly" || *body.Type == "monthly" || *body.Type == "once" || *body.Type == "cron") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".type", *body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+		if !(*body.Type == "every" || *body.Type == "daily" || *body.Type == "weekdays" || *body.Type == "weekly" || *body.Type == "monthly" || *body.Type == "once" || *body.Type == "cron" || *body.Type == "within") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".type", *body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within"}))
 		}
 	}
 	for _, e := range body.Days {
@@ -5005,6 +5116,11 @@ func validateScheduleResponseBody(body *ScheduleResponseBody, path string) (err 
 		}
 		if *body.Day > 31 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError(path+".day", *body.Day, 31, false))
+		}
+	}
+	if body.Anchor != nil {
+		if !(*body.Anchor == "success" || *body.Anchor == "start") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".anchor", *body.Anchor, []any{"success", "start"}))
 		}
 	}
 	return
@@ -5104,6 +5220,9 @@ func ValidateStateCountsResponseBody(body *StateCountsResponseBody) (err error) 
 	if body.Failing == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("failing", "body"))
 	}
+	if body.Overdue == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("overdue", "body"))
+	}
 	if body.Stopped == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("stopped", "body"))
 	}
@@ -5133,6 +5252,9 @@ func ValidateStateCountsResponseBody(body *StateCountsResponseBody) (err error) 
 func validateStateCountsResponseBody(body *StateCountsResponseBody, path string) (err error) {
 	if body.Failing == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("failing", path))
+	}
+	if body.Overdue == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("overdue", path))
 	}
 	if body.Stopped == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("stopped", path))
@@ -5433,8 +5555,8 @@ func validateEventResponseBody(body *EventResponseBody, path string) (err error)
 
 // ValidateScheduleRequestBody runs the validations defined on Schedule
 func ValidateScheduleRequestBody(body *ScheduleRequestBody) (err error) {
-	if !(body.Type == "every" || body.Type == "daily" || body.Type == "weekdays" || body.Type == "weekly" || body.Type == "monthly" || body.Type == "once" || body.Type == "cron") {
-		err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+	if !(body.Type == "every" || body.Type == "daily" || body.Type == "weekdays" || body.Type == "weekly" || body.Type == "monthly" || body.Type == "once" || body.Type == "cron" || body.Type == "within") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within"}))
 	}
 	for _, e := range body.Days {
 		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
@@ -5449,14 +5571,19 @@ func ValidateScheduleRequestBody(body *ScheduleRequestBody) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.day", *body.Day, 31, false))
 		}
 	}
+	if body.Anchor != nil {
+		if !(*body.Anchor == "success" || *body.Anchor == "start") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.anchor", *body.Anchor, []any{"success", "start"}))
+		}
+	}
 	return
 }
 
 // validateScheduleRequestBody checks Schedule and reports errors using the
 // path supplied by its caller
 func validateScheduleRequestBody(body *ScheduleRequestBody, path string) (err error) {
-	if !(body.Type == "every" || body.Type == "daily" || body.Type == "weekdays" || body.Type == "weekly" || body.Type == "monthly" || body.Type == "once" || body.Type == "cron") {
-		err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".type", body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron"}))
+	if !(body.Type == "every" || body.Type == "daily" || body.Type == "weekdays" || body.Type == "weekly" || body.Type == "monthly" || body.Type == "once" || body.Type == "cron" || body.Type == "within") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".type", body.Type, []any{"every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within"}))
 	}
 	for _, e := range body.Days {
 		if !(e == "mon" || e == "tue" || e == "wed" || e == "thu" || e == "fri" || e == "sat" || e == "sun") {
@@ -5469,6 +5596,11 @@ func validateScheduleRequestBody(body *ScheduleRequestBody, path string) (err er
 		}
 		if *body.Day > 31 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError(path+".day", *body.Day, 31, false))
+		}
+	}
+	if body.Anchor != nil {
+		if !(*body.Anchor == "success" || *body.Anchor == "start") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".anchor", *body.Anchor, []any{"success", "start"}))
 		}
 	}
 	return

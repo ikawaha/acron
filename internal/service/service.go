@@ -432,7 +432,7 @@ func (s *Service) job(ctx context.Context, name string) (*store.Job, error) {
 
 // schedule sets the next run of an enabled job from now, and clears it for a paused one.
 func (s *Service) schedule(j *store.Job) error {
-	if !j.Enabled {
+	if !j.Enabled || j.Schedule.IsWithin() { // the scheduler plans a within job from its runs
 		j.NextRunAt = nil
 		return nil
 	}

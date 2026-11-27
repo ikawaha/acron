@@ -492,9 +492,10 @@ paths:
                     type: array
                     items:
                         type: string
-                        example: queued
+                        example: overdue
                         enum:
                             - failing
+                            - overdue
                             - stopped
                             - running
                             - queued
@@ -504,10 +505,10 @@ paths:
                             - done
                     description: List only the jobs in these states, e.g. ["failing"]
                     example:
-                        - queued
+                        - overdue
                         - failing
                   example:
-                    - queued
+                    - overdue
                     - failing
                 - name: tag
                   in: query
@@ -576,6 +577,7 @@ paths:
                                     failing: 2196071349674700215
                                     idle: 2260028297259717441
                                     ok: 5826538882751416838
+                                    overdue: 4935959632480948843
                                     paused: 3024314265245072981
                                     queued: 3245073191276597361
                                     running: 1908807613112595254
@@ -597,6 +599,7 @@ paths:
                                       command: Voluptates exercitationem enim quia voluptatem omnis.
                                       consecutive_failures: 5775816273116909052
                                       created_at: "2026-11-26T09:00:00+09:00"
+                                      deadline: "2026-11-26T09:00:00+09:00"
                                       default_tools: false
                                       description: Dolore esse sed qui autem.
                                       disallowed_tools:
@@ -703,6 +706,7 @@ paths:
                                           status: success
                                           trigger: schedule
                                       schedule:
+                                        anchor: success
                                         at:
                                             - "09:00"
                                             - "18:00"
@@ -712,8 +716,11 @@ paths:
                                             - thu
                                         expr: 0 9 1-7 * 1
                                         interval: 30m
+                                        min_interval: 40m
+                                        retry_after: 5m
                                         timezone: Asia/Tokyo
                                         type: weekdays
+                                        within: 1h
                                       schedule_source: 0 9 * * 1-5
                                       schedule_text: weekdays at 9:00
                                       state: running
@@ -737,6 +744,7 @@ paths:
                                       command: Voluptates exercitationem enim quia voluptatem omnis.
                                       consecutive_failures: 5775816273116909052
                                       created_at: "2026-11-26T09:00:00+09:00"
+                                      deadline: "2026-11-26T09:00:00+09:00"
                                       default_tools: false
                                       description: Dolore esse sed qui autem.
                                       disallowed_tools:
@@ -843,6 +851,7 @@ paths:
                                           status: success
                                           trigger: schedule
                                       schedule:
+                                        anchor: success
                                         at:
                                             - "09:00"
                                             - "18:00"
@@ -852,8 +861,11 @@ paths:
                                             - thu
                                         expr: 0 9 1-7 * 1
                                         interval: 30m
+                                        min_interval: 40m
+                                        retry_after: 5m
                                         timezone: Asia/Tokyo
                                         type: weekdays
+                                        within: 1h
                                       schedule_source: 0 9 * * 1-5
                                       schedule_text: weekdays at 9:00
                                       state: running
@@ -916,6 +928,7 @@ paths:
                             permission_mode: Neque quis veritatis aut at.
                             prompt: Aperiam eius iusto et tempore.
                             schedule:
+                                anchor: success
                                 at:
                                     - "09:00"
                                     - "18:00"
@@ -925,8 +938,11 @@ paths:
                                     - thu
                                 expr: 0 9 1-7 * 1
                                 interval: 30m
+                                min_interval: 40m
+                                retry_after: 5m
                                 timezone: Asia/Tokyo
                                 type: weekdays
+                                within: 1h
                             stop_grace: 30s
                             tags:
                                 - backup
@@ -952,6 +968,7 @@ paths:
                                 command: Labore earum ea ut repellat corrupti.
                                 consecutive_failures: 8083171987565650618
                                 created_at: "2026-11-26T09:00:00+09:00"
+                                deadline: "2026-11-26T09:00:00+09:00"
                                 default_tools: true
                                 description: Et repudiandae vel consequatur eligendi consequatur voluptates.
                                 disallowed_tools:
@@ -1075,6 +1092,7 @@ paths:
                                       status: success
                                       trigger: schedule
                                 schedule:
+                                    anchor: success
                                     at:
                                         - "09:00"
                                         - "18:00"
@@ -1084,8 +1102,11 @@ paths:
                                         - thu
                                     expr: 0 9 1-7 * 1
                                     interval: 30m
+                                    min_interval: 40m
+                                    retry_after: 5m
                                     timezone: Asia/Tokyo
                                     type: weekdays
+                                    within: 1h
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
                                 state: done
@@ -1207,6 +1228,7 @@ paths:
                                     command: Voluptates exercitationem enim quia voluptatem omnis.
                                     consecutive_failures: 5775816273116909052
                                     created_at: "2026-11-26T09:00:00+09:00"
+                                    deadline: "2026-11-26T09:00:00+09:00"
                                     default_tools: false
                                     description: Dolore esse sed qui autem.
                                     disallowed_tools:
@@ -1313,6 +1335,7 @@ paths:
                                           status: success
                                           trigger: schedule
                                     schedule:
+                                        anchor: success
                                         at:
                                             - "09:00"
                                             - "18:00"
@@ -1322,8 +1345,11 @@ paths:
                                             - thu
                                         expr: 0 9 1-7 * 1
                                         interval: 30m
+                                        min_interval: 40m
+                                        retry_after: 5m
                                         timezone: Asia/Tokyo
                                         type: weekdays
+                                        within: 1h
                                     schedule_source: 0 9 * * 1-5
                                     schedule_text: weekdays at 9:00
                                     state: running
@@ -1465,6 +1491,7 @@ paths:
                             permission_mode: Vero suscipit corrupti.
                             prompt: Distinctio dolor similique laborum ab.
                             schedule:
+                                anchor: success
                                 at:
                                     - "09:00"
                                     - "18:00"
@@ -1474,8 +1501,11 @@ paths:
                                     - thu
                                 expr: 0 9 1-7 * 1
                                 interval: 30m
+                                min_interval: 40m
+                                retry_after: 5m
                                 timezone: Asia/Tokyo
                                 type: weekdays
+                                within: 1h
                             stop_grace: 30s
                             tags:
                                 - backup
@@ -1503,6 +1533,7 @@ paths:
                                 command: Eveniet assumenda nihil veniam molestias.
                                 consecutive_failures: 8216542574094661151
                                 created_at: "2026-11-26T09:00:00+09:00"
+                                deadline: "2026-11-26T09:00:00+09:00"
                                 default_tools: false
                                 description: Eaque minus illum.
                                 disallowed_tools:
@@ -1594,6 +1625,7 @@ paths:
                                       status: success
                                       trigger: schedule
                                 schedule:
+                                    anchor: success
                                     at:
                                         - "09:00"
                                         - "18:00"
@@ -1603,11 +1635,14 @@ paths:
                                         - thu
                                     expr: 0 9 1-7 * 1
                                     interval: 30m
+                                    min_interval: 40m
+                                    retry_after: 5m
                                     timezone: Asia/Tokyo
                                     type: weekdays
+                                    within: 1h
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
-                                state: failing
+                                state: running
                                 stop_grace: 30s
                                 tags:
                                     - backup
@@ -1832,6 +1867,7 @@ paths:
                                 command: Commodi placeat et temporibus.
                                 consecutive_failures: 2203463063663419814
                                 created_at: "2026-11-26T09:00:00+09:00"
+                                deadline: "2026-11-26T09:00:00+09:00"
                                 default_tools: true
                                 description: Incidunt pariatur corrupti numquam rem et et.
                                 disallowed_tools:
@@ -1925,6 +1961,7 @@ paths:
                                       status: success
                                       trigger: schedule
                                 schedule:
+                                    anchor: success
                                     at:
                                         - "09:00"
                                         - "18:00"
@@ -1934,11 +1971,14 @@ paths:
                                         - thu
                                     expr: 0 9 1-7 * 1
                                     interval: 30m
+                                    min_interval: 40m
+                                    retry_after: 5m
                                     timezone: Asia/Tokyo
                                     type: weekdays
+                                    within: 1h
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
-                                state: done
+                                state: running
                                 stop_grace: 30s
                                 tags:
                                     - backup
@@ -1998,6 +2038,7 @@ paths:
                                 command: In perferendis est voluptatem eveniet exercitationem.
                                 consecutive_failures: 7959478451028482975
                                 created_at: "2026-11-26T09:00:00+09:00"
+                                deadline: "2026-11-26T09:00:00+09:00"
                                 default_tools: true
                                 description: Amet consequatur quis sint et.
                                 disallowed_tools:
@@ -2093,6 +2134,7 @@ paths:
                                       status: success
                                       trigger: schedule
                                 schedule:
+                                    anchor: success
                                     at:
                                         - "09:00"
                                         - "18:00"
@@ -2102,11 +2144,14 @@ paths:
                                         - thu
                                     expr: 0 9 1-7 * 1
                                     interval: 30m
+                                    min_interval: 40m
+                                    retry_after: 5m
                                     timezone: Asia/Tokyo
                                     type: weekdays
+                                    within: 1h
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
-                                state: failing
+                                state: paused
                                 stop_grace: 30s
                                 tags:
                                     - backup
@@ -2244,8 +2289,8 @@ paths:
                                 - daily-report
                                 - daily-report
                             state:
-                                - queued
-                                - running
+                                - overdue
+                                - stopped
                             stop_running: true
                             tag:
                                 - Enim laborum.
@@ -2269,6 +2314,7 @@ paths:
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
                                         consecutive_failures: 5775816273116909052
                                         created_at: "2026-11-26T09:00:00+09:00"
+                                        deadline: "2026-11-26T09:00:00+09:00"
                                         default_tools: false
                                         description: Dolore esse sed qui autem.
                                         disallowed_tools:
@@ -2375,6 +2421,7 @@ paths:
                                               status: success
                                               trigger: schedule
                                         schedule:
+                                            anchor: success
                                             at:
                                                 - "09:00"
                                                 - "18:00"
@@ -2384,8 +2431,11 @@ paths:
                                                 - thu
                                             expr: 0 9 1-7 * 1
                                             interval: 30m
+                                            min_interval: 40m
+                                            retry_after: 5m
                                             timezone: Asia/Tokyo
                                             type: weekdays
+                                            within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
                                         state: running
@@ -2414,6 +2464,7 @@ paths:
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
                                         consecutive_failures: 5775816273116909052
                                         created_at: "2026-11-26T09:00:00+09:00"
+                                        deadline: "2026-11-26T09:00:00+09:00"
                                         default_tools: false
                                         description: Dolore esse sed qui autem.
                                         disallowed_tools:
@@ -2520,6 +2571,7 @@ paths:
                                               status: success
                                               trigger: schedule
                                         schedule:
+                                            anchor: success
                                             at:
                                                 - "09:00"
                                                 - "18:00"
@@ -2529,8 +2581,11 @@ paths:
                                                 - thu
                                             expr: 0 9 1-7 * 1
                                             interval: 30m
+                                            min_interval: 40m
+                                            retry_after: 5m
                                             timezone: Asia/Tokyo
                                             type: weekdays
+                                            within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
                                         state: running
@@ -2559,6 +2614,7 @@ paths:
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
                                         consecutive_failures: 5775816273116909052
                                         created_at: "2026-11-26T09:00:00+09:00"
+                                        deadline: "2026-11-26T09:00:00+09:00"
                                         default_tools: false
                                         description: Dolore esse sed qui autem.
                                         disallowed_tools:
@@ -2665,6 +2721,7 @@ paths:
                                               status: success
                                               trigger: schedule
                                         schedule:
+                                            anchor: success
                                             at:
                                                 - "09:00"
                                                 - "18:00"
@@ -2674,8 +2731,11 @@ paths:
                                                 - thu
                                             expr: 0 9 1-7 * 1
                                             interval: 30m
+                                            min_interval: 40m
+                                            retry_after: 5m
                                             timezone: Asia/Tokyo
                                             type: weekdays
+                                            within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
                                         state: running
@@ -2704,6 +2764,7 @@ paths:
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
                                         consecutive_failures: 5775816273116909052
                                         created_at: "2026-11-26T09:00:00+09:00"
+                                        deadline: "2026-11-26T09:00:00+09:00"
                                         default_tools: false
                                         description: Dolore esse sed qui autem.
                                         disallowed_tools:
@@ -2810,6 +2871,7 @@ paths:
                                               status: success
                                               trigger: schedule
                                         schedule:
+                                            anchor: success
                                             at:
                                                 - "09:00"
                                                 - "18:00"
@@ -2819,8 +2881,11 @@ paths:
                                                 - thu
                                             expr: 0 9 1-7 * 1
                                             interval: 30m
+                                            min_interval: 40m
+                                            retry_after: 5m
                                             timezone: Asia/Tokyo
                                             type: weekdays
+                                            within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
                                         state: running
@@ -2876,10 +2941,10 @@ paths:
                                 - daily-report
                                 - daily-report
                             state:
-                                - stopped
-                                - stopped
-                                - stopped
-                                - queued
+                                - overdue
+                                - paused
+                                - failing
+                                - failing
                             tag:
                                 - Perspiciatis perspiciatis rerum itaque et sunt eos.
                                 - Rerum ab esse a ea maiores.
@@ -2903,6 +2968,7 @@ paths:
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
                                         consecutive_failures: 5775816273116909052
                                         created_at: "2026-11-26T09:00:00+09:00"
+                                        deadline: "2026-11-26T09:00:00+09:00"
                                         default_tools: false
                                         description: Dolore esse sed qui autem.
                                         disallowed_tools:
@@ -3009,6 +3075,7 @@ paths:
                                               status: success
                                               trigger: schedule
                                         schedule:
+                                            anchor: success
                                             at:
                                                 - "09:00"
                                                 - "18:00"
@@ -3018,8 +3085,11 @@ paths:
                                                 - thu
                                             expr: 0 9 1-7 * 1
                                             interval: 30m
+                                            min_interval: 40m
+                                            retry_after: 5m
                                             timezone: Asia/Tokyo
                                             type: weekdays
+                                            within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
                                         state: running
@@ -3048,6 +3118,7 @@ paths:
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
                                         consecutive_failures: 5775816273116909052
                                         created_at: "2026-11-26T09:00:00+09:00"
+                                        deadline: "2026-11-26T09:00:00+09:00"
                                         default_tools: false
                                         description: Dolore esse sed qui autem.
                                         disallowed_tools:
@@ -3154,6 +3225,7 @@ paths:
                                               status: success
                                               trigger: schedule
                                         schedule:
+                                            anchor: success
                                             at:
                                                 - "09:00"
                                                 - "18:00"
@@ -3163,8 +3235,11 @@ paths:
                                                 - thu
                                             expr: 0 9 1-7 * 1
                                             interval: 30m
+                                            min_interval: 40m
+                                            retry_after: 5m
                                             timezone: Asia/Tokyo
                                             type: weekdays
+                                            within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
                                         state: running
@@ -3193,6 +3268,7 @@ paths:
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
                                         consecutive_failures: 5775816273116909052
                                         created_at: "2026-11-26T09:00:00+09:00"
+                                        deadline: "2026-11-26T09:00:00+09:00"
                                         default_tools: false
                                         description: Dolore esse sed qui autem.
                                         disallowed_tools:
@@ -3299,6 +3375,7 @@ paths:
                                               status: success
                                               trigger: schedule
                                         schedule:
+                                            anchor: success
                                             at:
                                                 - "09:00"
                                                 - "18:00"
@@ -3308,8 +3385,11 @@ paths:
                                                 - thu
                                             expr: 0 9 1-7 * 1
                                             interval: 30m
+                                            min_interval: 40m
+                                            retry_after: 5m
                                             timezone: Asia/Tokyo
                                             type: weekdays
+                                            within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
                                         state: running
@@ -3357,6 +3437,7 @@ paths:
                         schema:
                             $ref: '#/components/schemas/Schedule'
                         example:
+                            anchor: start
                             at:
                                 - "09:00"
                                 - "18:00"
@@ -3366,8 +3447,11 @@ paths:
                                 - thu
                             expr: 0 9 1-7 * 1
                             interval: 30m
+                            min_interval: 40m
+                            retry_after: 5m
                             timezone: Asia/Tokyo
                             type: weekdays
+                            within: 1h
             responses:
                 "200":
                     description: OK response.
@@ -3380,6 +3464,7 @@ paths:
                                     - "2026-11-26T09:00:00+09:00"
                                     - "2026-11-26T09:00:00+09:00"
                                 schedule:
+                                    anchor: success
                                     at:
                                         - "09:00"
                                         - "18:00"
@@ -3389,8 +3474,11 @@ paths:
                                         - thu
                                     expr: 0 9 1-7 * 1
                                     interval: 30m
+                                    min_interval: 40m
+                                    retry_after: 5m
                                     timezone: Asia/Tokyo
                                     type: weekdays
+                                    within: 1h
                                 schedule_text: Nemo et numquam vitae consequatur.
                 "400":
                     description: 'bad_request: The schedule is invalid'
@@ -3470,6 +3558,7 @@ components:
                     command: Voluptates exercitationem enim quia voluptatem omnis.
                     consecutive_failures: 5775816273116909052
                     created_at: "2026-11-26T09:00:00+09:00"
+                    deadline: "2026-11-26T09:00:00+09:00"
                     default_tools: false
                     description: Dolore esse sed qui autem.
                     disallowed_tools:
@@ -3576,6 +3665,7 @@ components:
                           status: success
                           trigger: schedule
                     schedule:
+                        anchor: success
                         at:
                             - "09:00"
                             - "18:00"
@@ -3585,8 +3675,11 @@ components:
                             - thu
                         expr: 0 9 1-7 * 1
                         interval: 30m
+                        min_interval: 40m
+                        retry_after: 5m
                         timezone: Asia/Tokyo
                         type: weekdays
+                        within: 1h
                     schedule_source: 0 9 * * 1-5
                     schedule_text: weekdays at 9:00
                     state: running
@@ -3628,6 +3721,7 @@ components:
                             command: Voluptates exercitationem enim quia voluptatem omnis.
                             consecutive_failures: 5775816273116909052
                             created_at: "2026-11-26T09:00:00+09:00"
+                            deadline: "2026-11-26T09:00:00+09:00"
                             default_tools: false
                             description: Dolore esse sed qui autem.
                             disallowed_tools:
@@ -3734,6 +3828,7 @@ components:
                                   status: success
                                   trigger: schedule
                             schedule:
+                                anchor: success
                                 at:
                                     - "09:00"
                                     - "18:00"
@@ -3743,8 +3838,11 @@ components:
                                     - thu
                                 expr: 0 9 1-7 * 1
                                 interval: 30m
+                                min_interval: 40m
+                                retry_after: 5m
                                 timezone: Asia/Tokyo
                                 type: weekdays
+                                within: 1h
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
                             state: running
@@ -3773,6 +3871,7 @@ components:
                             command: Voluptates exercitationem enim quia voluptatem omnis.
                             consecutive_failures: 5775816273116909052
                             created_at: "2026-11-26T09:00:00+09:00"
+                            deadline: "2026-11-26T09:00:00+09:00"
                             default_tools: false
                             description: Dolore esse sed qui autem.
                             disallowed_tools:
@@ -3879,6 +3978,7 @@ components:
                                   status: success
                                   trigger: schedule
                             schedule:
+                                anchor: success
                                 at:
                                     - "09:00"
                                     - "18:00"
@@ -3888,8 +3988,11 @@ components:
                                     - thu
                                 expr: 0 9 1-7 * 1
                                 interval: 30m
+                                min_interval: 40m
+                                retry_after: 5m
                                 timezone: Asia/Tokyo
                                 type: weekdays
+                                within: 1h
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
                             state: running
@@ -3918,6 +4021,7 @@ components:
                             command: Voluptates exercitationem enim quia voluptatem omnis.
                             consecutive_failures: 5775816273116909052
                             created_at: "2026-11-26T09:00:00+09:00"
+                            deadline: "2026-11-26T09:00:00+09:00"
                             default_tools: false
                             description: Dolore esse sed qui autem.
                             disallowed_tools:
@@ -4024,6 +4128,7 @@ components:
                                   status: success
                                   trigger: schedule
                             schedule:
+                                anchor: success
                                 at:
                                     - "09:00"
                                     - "18:00"
@@ -4033,8 +4138,11 @@ components:
                                     - thu
                                 expr: 0 9 1-7 * 1
                                 interval: 30m
+                                min_interval: 40m
+                                retry_after: 5m
                                 timezone: Asia/Tokyo
                                 type: weekdays
+                                within: 1h
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
                             state: running
@@ -4063,6 +4171,7 @@ components:
                             command: Voluptates exercitationem enim quia voluptatem omnis.
                             consecutive_failures: 5775816273116909052
                             created_at: "2026-11-26T09:00:00+09:00"
+                            deadline: "2026-11-26T09:00:00+09:00"
                             default_tools: false
                             description: Dolore esse sed qui autem.
                             disallowed_tools:
@@ -4169,6 +4278,7 @@ components:
                                   status: success
                                   trigger: schedule
                             schedule:
+                                anchor: success
                                 at:
                                     - "09:00"
                                     - "18:00"
@@ -4178,8 +4288,11 @@ components:
                                     - thu
                                 expr: 0 9 1-7 * 1
                                 interval: 30m
+                                min_interval: 40m
+                                retry_after: 5m
                                 timezone: Asia/Tokyo
                                 type: weekdays
+                                within: 1h
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
                             state: running
@@ -4210,6 +4323,7 @@ components:
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
+                        deadline: "2026-11-26T09:00:00+09:00"
                         default_tools: false
                         description: Dolore esse sed qui autem.
                         disallowed_tools:
@@ -4316,6 +4430,7 @@ components:
                               status: success
                               trigger: schedule
                         schedule:
+                            anchor: success
                             at:
                                 - "09:00"
                                 - "18:00"
@@ -4325,8 +4440,11 @@ components:
                                 - thu
                             expr: 0 9 1-7 * 1
                             interval: 30m
+                            min_interval: 40m
+                            retry_after: 5m
                             timezone: Asia/Tokyo
                             type: weekdays
+                            within: 1h
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
                         state: running
@@ -4355,6 +4473,7 @@ components:
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
+                        deadline: "2026-11-26T09:00:00+09:00"
                         default_tools: false
                         description: Dolore esse sed qui autem.
                         disallowed_tools:
@@ -4461,6 +4580,7 @@ components:
                               status: success
                               trigger: schedule
                         schedule:
+                            anchor: success
                             at:
                                 - "09:00"
                                 - "18:00"
@@ -4470,8 +4590,11 @@ components:
                                 - thu
                             expr: 0 9 1-7 * 1
                             interval: 30m
+                            min_interval: 40m
+                            retry_after: 5m
                             timezone: Asia/Tokyo
                             type: weekdays
+                            within: 1h
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
                         state: running
@@ -4500,6 +4623,7 @@ components:
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
+                        deadline: "2026-11-26T09:00:00+09:00"
                         default_tools: false
                         description: Dolore esse sed qui autem.
                         disallowed_tools:
@@ -4606,6 +4730,7 @@ components:
                               status: success
                               trigger: schedule
                         schedule:
+                            anchor: success
                             at:
                                 - "09:00"
                                 - "18:00"
@@ -4615,8 +4740,11 @@ components:
                                 - thu
                             expr: 0 9 1-7 * 1
                             interval: 30m
+                            min_interval: 40m
+                            retry_after: 5m
                             timezone: Asia/Tokyo
                             type: weekdays
+                            within: 1h
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
                         state: running
@@ -4645,6 +4773,7 @@ components:
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
+                        deadline: "2026-11-26T09:00:00+09:00"
                         default_tools: false
                         description: Dolore esse sed qui autem.
                         disallowed_tools:
@@ -4751,6 +4880,7 @@ components:
                               status: success
                               trigger: schedule
                         schedule:
+                            anchor: success
                             at:
                                 - "09:00"
                                 - "18:00"
@@ -4760,8 +4890,11 @@ components:
                                 - thu
                             expr: 0 9 1-7 * 1
                             interval: 30m
+                            min_interval: 40m
+                            retry_after: 5m
                             timezone: Asia/Tokyo
                             type: weekdays
+                            within: 1h
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
                         state: running
@@ -5319,6 +5452,11 @@ components:
                     description: When the job was created
                     example: "2026-11-26T09:00:00+09:00"
                     format: date-time
+                deadline:
+                    type: string
+                    description: 'within: when the next run is due, Within after the anchor; past it, the job is overdue'
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
                 default_tools:
                     type: boolean
                     description: 'kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job'
@@ -5423,7 +5561,7 @@ components:
                     example: Ducimus velit minus omnis.
                 queue_deadline:
                     type: string
-                    description: When its queued run is skipped for waiting longer than max_wait
+                    description: When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)
                     example: "2026-11-26T09:00:00+09:00"
                     format: date-time
                 queue_reason:
@@ -5493,10 +5631,11 @@ components:
                     example: weekdays at 9:00
                 state:
                     type: string
-                    description: 'Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before'
+                    description: 'Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before'
                     example: running
                     enum:
                         - failing
+                        - overdue
                         - stopped
                         - running
                         - queued
@@ -5558,6 +5697,7 @@ components:
                 command: Voluptates exercitationem enim quia voluptatem omnis.
                 consecutive_failures: 5775816273116909052
                 created_at: "2026-11-26T09:00:00+09:00"
+                deadline: "2026-11-26T09:00:00+09:00"
                 default_tools: false
                 description: Dolore esse sed qui autem.
                 disallowed_tools:
@@ -5664,6 +5804,7 @@ components:
                       status: success
                       trigger: schedule
                 schedule:
+                    anchor: success
                     at:
                         - "09:00"
                         - "18:00"
@@ -5673,8 +5814,11 @@ components:
                         - thu
                     expr: 0 9 1-7 * 1
                     interval: 30m
+                    min_interval: 40m
+                    retry_after: 5m
                     timezone: Asia/Tokyo
                     type: weekdays
+                    within: 1h
                 schedule_source: 0 9 * * 1-5
                 schedule_text: weekdays at 9:00
                 state: running
@@ -5787,6 +5931,7 @@ components:
                     command: Voluptates exercitationem enim quia voluptatem omnis.
                     consecutive_failures: 5775816273116909052
                     created_at: "2026-11-26T09:00:00+09:00"
+                    deadline: "2026-11-26T09:00:00+09:00"
                     default_tools: false
                     description: Dolore esse sed qui autem.
                     disallowed_tools:
@@ -5893,6 +6038,7 @@ components:
                           status: success
                           trigger: schedule
                     schedule:
+                        anchor: success
                         at:
                             - "09:00"
                             - "18:00"
@@ -5902,8 +6048,11 @@ components:
                             - thu
                         expr: 0 9 1-7 * 1
                         interval: 30m
+                        min_interval: 40m
+                        retry_after: 5m
                         timezone: Asia/Tokyo
                         type: weekdays
+                        within: 1h
                     schedule_source: 0 9 * * 1-5
                     schedule_text: weekdays at 9:00
                     state: running
@@ -6016,6 +6165,7 @@ components:
                           command: Voluptates exercitationem enim quia voluptatem omnis.
                           consecutive_failures: 5775816273116909052
                           created_at: "2026-11-26T09:00:00+09:00"
+                          deadline: "2026-11-26T09:00:00+09:00"
                           default_tools: false
                           description: Dolore esse sed qui autem.
                           disallowed_tools:
@@ -6122,6 +6272,7 @@ components:
                               status: success
                               trigger: schedule
                           schedule:
+                            anchor: success
                             at:
                                 - "09:00"
                                 - "18:00"
@@ -6131,8 +6282,11 @@ components:
                                 - thu
                             expr: 0 9 1-7 * 1
                             interval: 30m
+                            min_interval: 40m
+                            retry_after: 5m
                             timezone: Asia/Tokyo
                             type: weekdays
+                            within: 1h
                           schedule_source: 0 9 * * 1-5
                           schedule_text: weekdays at 9:00
                           state: running
@@ -6156,6 +6310,7 @@ components:
                           command: Voluptates exercitationem enim quia voluptatem omnis.
                           consecutive_failures: 5775816273116909052
                           created_at: "2026-11-26T09:00:00+09:00"
+                          deadline: "2026-11-26T09:00:00+09:00"
                           default_tools: false
                           description: Dolore esse sed qui autem.
                           disallowed_tools:
@@ -6262,6 +6417,7 @@ components:
                               status: success
                               trigger: schedule
                           schedule:
+                            anchor: success
                             at:
                                 - "09:00"
                                 - "18:00"
@@ -6271,8 +6427,11 @@ components:
                                 - thu
                             expr: 0 9 1-7 * 1
                             interval: 30m
+                            min_interval: 40m
+                            retry_after: 5m
                             timezone: Asia/Tokyo
                             type: weekdays
+                            within: 1h
                           schedule_source: 0 9 * * 1-5
                           schedule_text: weekdays at 9:00
                           state: running
@@ -6310,6 +6469,7 @@ components:
                     failing: 2196071349674700215
                     idle: 2260028297259717441
                     ok: 5826538882751416838
+                    overdue: 4935959632480948843
                     paused: 3024314265245072981
                     queued: 3245073191276597361
                     running: 1908807613112595254
@@ -6331,6 +6491,7 @@ components:
                       command: Voluptates exercitationem enim quia voluptatem omnis.
                       consecutive_failures: 5775816273116909052
                       created_at: "2026-11-26T09:00:00+09:00"
+                      deadline: "2026-11-26T09:00:00+09:00"
                       default_tools: false
                       description: Dolore esse sed qui autem.
                       disallowed_tools:
@@ -6437,6 +6598,7 @@ components:
                           status: success
                           trigger: schedule
                       schedule:
+                        anchor: success
                         at:
                             - "09:00"
                             - "18:00"
@@ -6446,8 +6608,11 @@ components:
                             - thu
                         expr: 0 9 1-7 * 1
                         interval: 30m
+                        min_interval: 40m
+                        retry_after: 5m
                         timezone: Asia/Tokyo
                         type: weekdays
+                        within: 1h
                       schedule_source: 0 9 * * 1-5
                       schedule_text: weekdays at 9:00
                       state: running
@@ -6471,6 +6636,7 @@ components:
                       command: Voluptates exercitationem enim quia voluptatem omnis.
                       consecutive_failures: 5775816273116909052
                       created_at: "2026-11-26T09:00:00+09:00"
+                      deadline: "2026-11-26T09:00:00+09:00"
                       default_tools: false
                       description: Dolore esse sed qui autem.
                       disallowed_tools:
@@ -6577,6 +6743,7 @@ components:
                           status: success
                           trigger: schedule
                       schedule:
+                        anchor: success
                         at:
                             - "09:00"
                             - "18:00"
@@ -6586,8 +6753,11 @@ components:
                             - thu
                         expr: 0 9 1-7 * 1
                         interval: 30m
+                        min_interval: 40m
+                        retry_after: 5m
                         timezone: Asia/Tokyo
                         type: weekdays
+                        within: 1h
                       schedule_source: 0 9 * * 1-5
                       schedule_text: weekdays at 9:00
                       state: running
@@ -6644,9 +6814,10 @@ components:
                     type: array
                     items:
                         type: string
-                        example: stopped
+                        example: overdue
                         enum:
                             - failing
+                            - overdue
                             - stopped
                             - running
                             - queued
@@ -6656,10 +6827,10 @@ components:
                             - done
                     description: Only the jobs in these states
                     example:
-                        - stopped
-                        - stopped
-                        - stopped
-                        - queued
+                        - overdue
+                        - paused
+                        - failing
+                        - failing
                 tag:
                     type: array
                     items:
@@ -6681,10 +6852,10 @@ components:
                     - daily-report
                     - daily-report
                 state:
-                    - stopped
-                    - stopped
-                    - stopped
-                    - queued
+                    - overdue
+                    - paused
+                    - failing
+                    - failing
                 tag:
                     - Perspiciatis perspiciatis rerum itaque et sunt eos.
                     - Rerum ab esse a ea maiores.
@@ -6862,6 +7033,7 @@ components:
                 permission_mode: Neque quis veritatis aut at.
                 prompt: Aperiam eius iusto et tempore.
                 schedule:
+                    anchor: success
                     at:
                         - "09:00"
                         - "18:00"
@@ -6871,8 +7043,11 @@ components:
                         - thu
                     expr: 0 9 1-7 * 1
                     interval: 30m
+                    min_interval: 40m
+                    retry_after: 5m
                     timezone: Asia/Tokyo
                     type: weekdays
+                    within: 1h
                 stop_grace: 30s
                 tags:
                     - backup
@@ -6915,9 +7090,10 @@ components:
                     type: array
                     items:
                         type: string
-                        example: queued
+                        example: overdue
                         enum:
                             - failing
+                            - overdue
                             - stopped
                             - running
                             - queued
@@ -6927,8 +7103,8 @@ components:
                             - done
                     description: Only the jobs in these states
                     example:
-                        - queued
-                        - running
+                        - overdue
+                        - stopped
                 stop_running:
                     type: boolean
                     description: Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on
@@ -6952,8 +7128,8 @@ components:
                     - daily-report
                     - daily-report
                 state:
-                    - queued
-                    - running
+                    - overdue
+                    - stopped
                 stop_running: true
                 tag:
                     - Enim laborum.
@@ -7114,6 +7290,13 @@ components:
         Schedule:
             type: object
             properties:
+                anchor:
+                    type: string
+                    description: 'within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)'
+                    example: success
+                    enum:
+                        - success
+                        - start
                 at:
                     type: array
                     items:
@@ -7155,13 +7338,21 @@ components:
                     type: string
                     description: 'every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run'
                     example: 30m
+                min_interval:
+                    type: string
+                    description: 'within: the next run is not queued before this long after the anchor; half of within by default'
+                    example: 40m
+                retry_after:
+                    type: string
+                    description: 'within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within'
+                    example: 5m
                 timezone:
                     type: string
                     description: IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)
                     example: Asia/Tokyo
                 type:
                     type: string
-                    description: 'every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say'
+                    description: 'every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)'
                     example: weekdays
                     enum:
                         - every
@@ -7171,8 +7362,14 @@ components:
                         - monthly
                         - once
                         - cron
+                        - within
+                within:
+                    type: string
+                    description: 'within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others'
+                    example: 1h
             description: Request body for preview_schedule.
             example:
+                anchor: success
                 at:
                     - "09:00"
                     - "18:00"
@@ -7182,8 +7379,11 @@ components:
                     - thu
                 expr: 0 9 1-7 * 1
                 interval: 30m
+                min_interval: 40m
+                retry_after: 5m
                 timezone: Asia/Tokyo
                 type: weekdays
+                within: 1h
             required:
                 - type
         SchedulePreview:
@@ -7210,6 +7410,7 @@ components:
                     - "2026-11-26T09:00:00+09:00"
                     - "2026-11-26T09:00:00+09:00"
                 schedule:
+                    anchor: success
                     at:
                         - "09:00"
                         - "18:00"
@@ -7219,8 +7420,11 @@ components:
                         - thu
                     expr: 0 9 1-7 * 1
                     interval: 30m
+                    min_interval: 40m
+                    retry_after: 5m
                     timezone: Asia/Tokyo
                     type: weekdays
+                    within: 1h
                 schedule_text: Nemo et numquam vitae consequatur.
             required:
                 - schedule
@@ -7249,6 +7453,11 @@ components:
                     description: Jobs whose last run succeeded
                     example: 5826538882751416838
                     format: int64
+                overdue:
+                    type: integer
+                    description: Jobs with a within schedule past their deadline
+                    example: 4935959632480948843
+                    format: int64
                 paused:
                     type: integer
                     description: Paused jobs
@@ -7274,12 +7483,14 @@ components:
                 failing: 2196071349674700215
                 idle: 2260028297259717441
                 ok: 5826538882751416838
+                overdue: 4935959632480948843
                 paused: 3024314265245072981
                 queued: 3245073191276597361
                 running: 1908807613112595254
                 stopped: 1098453978006795474
             required:
                 - failing
+                - overdue
                 - stopped
                 - running
                 - queued
@@ -7572,6 +7783,7 @@ components:
                 permission_mode: Vero suscipit corrupti.
                 prompt: Distinctio dolor similique laborum ab.
                 schedule:
+                    anchor: success
                     at:
                         - "09:00"
                         - "18:00"
@@ -7581,8 +7793,11 @@ components:
                         - thu
                     expr: 0 9 1-7 * 1
                     interval: 30m
+                    min_interval: 40m
+                    retry_after: 5m
                     timezone: Asia/Tokyo
                     type: weekdays
+                    within: 1h
                 stop_grace: 30s
                 tags:
                     - backup
