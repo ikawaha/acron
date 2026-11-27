@@ -176,7 +176,7 @@ func BuildCreatePayload(jobsCreateBody *string) (*jobs.JobSpec, error) {
 		}
 		err = json.Unmarshal([]byte(*jobsCreateBody), &body)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"disallowed_tools\": [\n         \"Consectetur placeat.\",\n         \"Voluptates labore sit esse enim fugit.\",\n         \"Cupiditate placeat magni unde.\"\n      ],\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"history\": 5198,\n      \"interruptible\": false,\n      \"kind\": \"command\",\n      \"max_wait\": \"20m\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"notify\": true,\n      \"notify_command\": \"~/bin/notify-slack.sh\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"schedule\": {\n         \"anchor\": \"success\",\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"min_interval\": \"40m\",\n         \"retry_after\": \"5m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\",\n         \"within\": \"1h\"\n      },\n      \"stop_grace\": \"30s\",\n      \"tags\": [\n         \"backup\",\n         \"example\"\n      ],\n      \"timeout_minutes\": 2,\n      \"tools\": [\n         \"Qui ad.\",\n         \"Quia sapiente.\"\n      ],\n      \"weight\": 4565827898050561357,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"disallowed_tools\": [\n         \"Consectetur placeat.\",\n         \"Voluptates labore sit esse enim fugit.\",\n         \"Cupiditate placeat magni unde.\"\n      ],\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"history\": 5198,\n      \"interruptible\": false,\n      \"kind\": \"command\",\n      \"max_wait\": \"20m\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"notify\": true,\n      \"notify_command\": \"~/bin/notify-slack.sh\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"retry\": {\n         \"backoff\": \"1m\",\n         \"max_attempts\": 7,\n         \"on\": [\n            \"timeout\",\n            \"failed\",\n            \"failed\",\n            \"aborted\"\n         ]\n      },\n      \"schedule\": {\n         \"anchor\": \"success\",\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"min_interval\": \"40m\",\n         \"retry_after\": \"5m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\",\n         \"within\": \"1h\"\n      },\n      \"stop_grace\": \"30s\",\n      \"tags\": [\n         \"backup\",\n         \"example\"\n      ],\n      \"timeout_minutes\": 2,\n      \"tools\": [\n         \"Qui ad.\",\n         \"Quia sapiente.\"\n      ],\n      \"weight\": 4565827898050561357,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
 		}
 		if body.Schedule == nil {
 			err = goa.MergeErrors(err, goa.MissingFieldError("schedule", "body"))
@@ -199,6 +199,11 @@ func BuildCreatePayload(jobsCreateBody *string) (*jobs.JobSpec, error) {
 			}
 			if *body.History > 10000 {
 				err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
+			}
+		}
+		if body.Retry != nil {
+			if err2 := validateRetryRequestBody(body.Retry, "body.retry"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
 			}
 		}
 		if body.TimeoutMinutes < 1 {
@@ -270,6 +275,9 @@ func BuildCreatePayload(jobsCreateBody *string) (*jobs.JobSpec, error) {
 			v.Tags[i] = val
 		}
 	}
+	if body.Retry != nil {
+		v.Retry = marshalRetryRequestBodyToJobsRetry(body.Retry)
+	}
 	{
 		var zero int
 		if v.TimeoutMinutes == zero {
@@ -309,7 +317,7 @@ func BuildUpdatePayload(jobsUpdateBody *string, jobsUpdateName *string) (*jobs.U
 		}
 		err = json.Unmarshal([]byte(*jobsUpdateBody), &body)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"default_tools\": false,\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"disallowed_tools\": [\n         \"Id et et est eveniet iure.\",\n         \"Reprehenderit et velit est laudantium.\"\n      ],\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"history\": 6051,\n      \"interruptible\": true,\n      \"max_wait\": \"20m\",\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"notify\": true,\n      \"notify_command\": \"~/bin/notify-slack.sh\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"anchor\": \"success\",\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"min_interval\": \"40m\",\n         \"retry_after\": \"5m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\",\n         \"within\": \"1h\"\n      },\n      \"stop_grace\": \"30s\",\n      \"tags\": [\n         \"backup\",\n         \"example\"\n      ],\n      \"timeout_minutes\": 1121,\n      \"tools\": [\n         \"Est voluptates facere dolore.\",\n         \"Recusandae et natus aut enim ea.\",\n         \"Nesciunt dolore omnis perferendis deleniti blanditiis.\"\n      ],\n      \"version\": \"Explicabo quasi.\",\n      \"weight\": 5139969022670935866,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"default_tools\": false,\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"disallowed_tools\": [\n         \"Id et et est eveniet iure.\",\n         \"Reprehenderit et velit est laudantium.\"\n      ],\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"history\": 6051,\n      \"interruptible\": true,\n      \"max_wait\": \"20m\",\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"no_retry\": true,\n      \"notify\": true,\n      \"notify_command\": \"~/bin/notify-slack.sh\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"retry\": {\n         \"backoff\": \"1m\",\n         \"max_attempts\": 7,\n         \"on\": [\n            \"timeout\",\n            \"failed\",\n            \"failed\",\n            \"aborted\"\n         ]\n      },\n      \"schedule\": {\n         \"anchor\": \"success\",\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"min_interval\": \"40m\",\n         \"retry_after\": \"5m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\",\n         \"within\": \"1h\"\n      },\n      \"stop_grace\": \"30s\",\n      \"tags\": [\n         \"backup\",\n         \"example\"\n      ],\n      \"timeout_minutes\": 1121,\n      \"tools\": [\n         \"Est voluptates facere dolore.\",\n         \"Recusandae et natus aut enim ea.\",\n         \"Nesciunt dolore omnis perferendis deleniti blanditiis.\"\n      ],\n      \"version\": \"Explicabo quasi.\",\n      \"weight\": 5139969022670935866,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
 		}
 		if body.Schedule != nil {
 			if err2 := validateScheduleRequestBody(body.Schedule, "body.schedule"); err2 != nil {
@@ -345,6 +353,11 @@ func BuildUpdatePayload(jobsUpdateBody *string, jobsUpdateName *string) (*jobs.U
 				err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
 			}
 		}
+		if body.Retry != nil {
+			if err2 := validateRetryRequestBody(body.Retry, "body.retry"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -378,6 +391,7 @@ func BuildUpdatePayload(jobsUpdateBody *string, jobsUpdateName *string) (*jobs.U
 		History:        body.History,
 		Notify:         body.Notify,
 		NotifyCommand:  body.NotifyCommand,
+		NoRetry:        body.NoRetry,
 	}
 	if body.Schedule != nil {
 		v.Schedule = marshalScheduleRequestBodyToJobsSchedule(body.Schedule)
@@ -411,6 +425,9 @@ func BuildUpdatePayload(jobsUpdateBody *string, jobsUpdateName *string) (*jobs.U
 		for i, val := range body.Tags {
 			v.Tags[i] = val
 		}
+	}
+	if body.Retry != nil {
+		v.Retry = marshalRetryRequestBodyToJobsRetry(body.Retry)
 	}
 	v.Name = name
 

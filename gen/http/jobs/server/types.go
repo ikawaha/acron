@@ -80,6 +80,12 @@ type CreateRequestBody struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *RetryRequestBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -181,6 +187,14 @@ type UpdateRequestBody struct {
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
 	// ACRON_TEXT. Omit to use the one of config.yaml; empty to clear
 	NotifyCommand *string `form:"notify_command,omitempty" json:"notify_command,omitempty" xml:"notify_command,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done. Replaces the retry; the fields left out take the defaults
+	Retry *RetryRequestBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
+	// true to run a failed run no more again, clearing retry
+	NoRetry *bool `form:"no_retry,omitempty" json:"no_retry,omitempty" xml:"no_retry,omitempty"`
 }
 
 // PauseJobsRequestBody is the type of the "jobs" service "pause_jobs" endpoint
@@ -403,6 +417,12 @@ type CreateResponseBody struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *RetryResponseBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -536,6 +556,12 @@ type UpdateResponseBody struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *RetryResponseBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -669,6 +695,12 @@ type PauseResponseBody struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *RetryResponseBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -802,6 +834,12 @@ type ResumeResponseBody struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *RetryResponseBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -887,8 +925,15 @@ type RunResponseBody2 struct {
 	// Run ID
 	ID int64 `form:"id" json:"id" xml:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down) or manual
+	// slept or the daemon was down), manual, or retry (a run again of a failed
+	// run, by the retry of the job)
 	Trigger string `form:"trigger" json:"trigger" xml:"trigger"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt int `form:"attempt" json:"attempt" xml:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `form:"retry_of,omitempty" json:"retry_of,omitempty" xml:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `form:"not_before,omitempty" json:"not_before,omitempty" xml:"not_before,omitempty"`
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
@@ -1662,6 +1707,12 @@ type JobResponseBody struct {
 	// Whether acron tells of the failures of the job (an event in list_events, a
 	// notification of the OS, the dashboard, the notify command); true by default
 	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
+	// Run again a run that failed, up to max_attempts runs in all; omit for never.
+	// Only the last attempt is told of (events, notifications). A job of a within
+	// schedule takes none: its schedule has retry_after. The run gets
+	// ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier
+	// attempt left done
+	Retry *RetryResponseBody `form:"retry,omitempty" json:"retry,omitempty" xml:"retry,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1769,13 +1820,35 @@ type ScheduleResponseBody struct {
 	RetryAfter *string `form:"retry_after,omitempty" json:"retry_after,omitempty" xml:"retry_after,omitempty"`
 }
 
+// RetryResponseBody is used to define fields on response body types.
+type RetryResponseBody struct {
+	// Runs in all, the first one too, from 2 to 10; 3 by default
+	MaxAttempts *int `form:"max_attempts,omitempty" json:"max_attempts,omitempty" xml:"max_attempts,omitempty"`
+	// The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by
+	// default); it doubles after each attempt, up to 30m, plus up to a tenth so
+	// that many runs do not start at once
+	Backoff *string `form:"backoff,omitempty" json:"backoff,omitempty" xml:"backoff,omitempty"`
+	// The runs to run again: failed (the default), timeout, aborted (the daemon
+	// stopped while it ran: it may have done some of its work). A prompt run that
+	// failed for good (error_kind permanent or config) or was denied is not run
+	// again
+	On []string `form:"on,omitempty" json:"on,omitempty" xml:"on,omitempty"`
+}
+
 // RunResponseBody is used to define fields on response body types.
 type RunResponseBody struct {
 	// Run ID
 	ID int64 `form:"id" json:"id" xml:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down) or manual
+	// slept or the daemon was down), manual, or retry (a run again of a failed
+	// run, by the retry of the job)
 	Trigger string `form:"trigger" json:"trigger" xml:"trigger"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt int `form:"attempt" json:"attempt" xml:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `form:"retry_of,omitempty" json:"retry_of,omitempty" xml:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `form:"not_before,omitempty" json:"not_before,omitempty" xml:"not_before,omitempty"`
 	// queued (waiting for slots of its groups); pending (recorded, process not
 	// started yet); running; success; failed (non-zero exit or could not start);
 	// timeout; skipped (not started: the previous run was still running, or it was
@@ -1972,6 +2045,21 @@ type ScheduleRequestBody struct {
 	RetryAfter *string `form:"retry_after,omitempty" json:"retry_after,omitempty" xml:"retry_after,omitempty"`
 }
 
+// RetryRequestBody is used to define fields on request body types.
+type RetryRequestBody struct {
+	// Runs in all, the first one too, from 2 to 10; 3 by default
+	MaxAttempts *int `form:"max_attempts,omitempty" json:"max_attempts,omitempty" xml:"max_attempts,omitempty"`
+	// The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by
+	// default); it doubles after each attempt, up to 30m, plus up to a tenth so
+	// that many runs do not start at once
+	Backoff *string `form:"backoff,omitempty" json:"backoff,omitempty" xml:"backoff,omitempty"`
+	// The runs to run again: failed (the default), timeout, aborted (the daemon
+	// stopped while it ran: it may have done some of its work). A prompt run that
+	// failed for good (error_kind permanent or config) or was denied is not run
+	// again
+	On []string `form:"on,omitempty" json:"on,omitempty" xml:"on,omitempty"`
+}
+
 // NewListResponseBody builds the HTTP response body from the result of the
 // "list" endpoint of the "jobs" service.
 func NewListResponseBody(res *jobs.JobList) *ListResponseBody {
@@ -2109,6 +2197,9 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 			body.Tags[i] = val
 		}
 	}
+	if res.Retry != nil {
+		body.Retry = marshalJobsRetryToRetryResponseBody(res.Retry)
+	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
 		for i, val := range res.NextRuns {
@@ -2204,6 +2295,9 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 		for i, val := range res.Tags {
 			body.Tags[i] = val
 		}
+	}
+	if res.Retry != nil {
+		body.Retry = marshalJobsRetryToRetryResponseBody(res.Retry)
 	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
@@ -2301,6 +2395,9 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 			body.Tags[i] = val
 		}
 	}
+	if res.Retry != nil {
+		body.Retry = marshalJobsRetryToRetryResponseBody(res.Retry)
+	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
 		for i, val := range res.NextRuns {
@@ -2397,6 +2494,9 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 			body.Tags[i] = val
 		}
 	}
+	if res.Retry != nil {
+		body.Retry = marshalJobsRetryToRetryResponseBody(res.Retry)
+	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
 		for i, val := range res.NextRuns {
@@ -2468,6 +2568,9 @@ func NewRunResponseBody2(res *jobs.Run) *RunResponseBody2 {
 	body := &RunResponseBody2{
 		ID:          res.ID,
 		Trigger:     res.Trigger,
+		Attempt:     res.Attempt,
+		RetryOf:     res.RetryOf,
+		NotBefore:   res.NotBefore,
 		Status:      res.Status,
 		ErrorKind:   res.ErrorKind,
 		CostUsd:     res.CostUsd,
@@ -3157,6 +3260,9 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 			v.Tags[i] = val
 		}
 	}
+	if body.Retry != nil {
+		v.Retry = unmarshalRetryRequestBodyToJobsRetry(body.Retry)
+	}
 	if body.TimeoutMinutes == nil {
 		v.TimeoutMinutes = 30
 	}
@@ -3193,6 +3299,7 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		History:        body.History,
 		Notify:         body.Notify,
 		NotifyCommand:  body.NotifyCommand,
+		NoRetry:        body.NoRetry,
 	}
 	if body.Schedule != nil {
 		v.Schedule = unmarshalScheduleRequestBodyToJobsSchedule(body.Schedule)
@@ -3226,6 +3333,9 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		for i, val := range body.Tags {
 			v.Tags[i] = val
 		}
+	}
+	if body.Retry != nil {
+		v.Retry = unmarshalRetryRequestBodyToJobsRetry(body.Retry)
 	}
 	v.Name = name
 
@@ -3491,6 +3601,11 @@ func ValidateCreateRequestBody(body *CreateRequestBody) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
 		}
 	}
+	if body.Retry != nil {
+		if err2 := validateRetryRequestBody(body.Retry, "body.retry"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.TimeoutMinutes != nil {
 		if *body.TimeoutMinutes < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.timeout_minutes", *body.TimeoutMinutes, 1, true))
@@ -3546,6 +3661,11 @@ func ValidateUpdateRequestBody(body *UpdateRequestBody) (err error) {
 		}
 		if *body.History > 10000 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
+		}
+	}
+	if body.Retry != nil {
+		if err2 := validateRetryRequestBody(body.Retry, "body.retry"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	return
@@ -3713,6 +3833,43 @@ func validateScheduleRequestBody(body *ScheduleRequestBody, path string) (err er
 	if body.Anchor != nil {
 		if !(*body.Anchor == "success" || *body.Anchor == "start") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".anchor", *body.Anchor, []any{"success", "start"}))
+		}
+	}
+	return
+}
+
+// ValidateRetryRequestBody runs the validations defined on Retry
+func ValidateRetryRequestBody(body *RetryRequestBody) (err error) {
+	if body.MaxAttempts != nil {
+		if *body.MaxAttempts < 2 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *body.MaxAttempts, 2, true))
+		}
+		if *body.MaxAttempts > 10 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.max_attempts", *body.MaxAttempts, 10, false))
+		}
+	}
+	for _, e := range body.On {
+		if !(e == "failed" || e == "timeout" || e == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on[*]", e, []any{"failed", "timeout", "aborted"}))
+		}
+	}
+	return
+}
+
+// validateRetryRequestBody checks Retry and reports errors using the path
+// supplied by its caller
+func validateRetryRequestBody(body *RetryRequestBody, path string) (err error) {
+	if body.MaxAttempts != nil {
+		if *body.MaxAttempts < 2 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError(path+".max_attempts", *body.MaxAttempts, 2, true))
+		}
+		if *body.MaxAttempts > 10 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError(path+".max_attempts", *body.MaxAttempts, 10, false))
+		}
+	}
+	for _, e := range body.On {
+		if !(e == "failed" || e == "timeout" || e == "aborted") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".on[*]", e, []any{"failed", "timeout", "aborted"}))
 		}
 	}
 	return

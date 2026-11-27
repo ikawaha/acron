@@ -29,7 +29,9 @@ import (
 //	10: events (what to tell the user of), job_state.notified_at and
 //	   jobs.notify.
 //	11: jobs.notify_command.
-const schemaVersion = 11
+//	12: runs.attempt, retry_of and not_before (runs again of failed runs), and
+//	   jobs.retry.
+const schemaVersion = 12
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -55,7 +57,10 @@ CREATE TABLE IF NOT EXISTS runs (
 	cost_usd     REAL,
 	num_turns    INTEGER NOT NULL DEFAULT 0,
 	denied_tools TEXT NOT NULL DEFAULT '[]',
-	error_kind   TEXT NOT NULL DEFAULT ''
+	error_kind   TEXT NOT NULL DEFAULT '',
+	attempt      INTEGER NOT NULL DEFAULT 1,
+	retry_of     INTEGER,
+	not_before   INTEGER
 );
 CREATE INDEX IF NOT EXISTS runs_job_id ON runs(job_id, id DESC);
 CREATE TABLE IF NOT EXISTS events (
@@ -102,6 +107,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 	tools           TEXT NOT NULL DEFAULT 'null',
 	notify          INTEGER NOT NULL DEFAULT 1,
 	notify_command  TEXT NOT NULL DEFAULT '',
+	retry           TEXT NOT NULL DEFAULT 'null',
 	file_path       TEXT NOT NULL,
 	file_hash       TEXT NOT NULL,
 	file_size       INTEGER NOT NULL,
@@ -205,6 +211,10 @@ var upgrades = map[int]string{
 		ALTER TABLE job_state ADD COLUMN notified_at INTEGER;
 		ALTER TABLE jobs ADD COLUMN notify INTEGER NOT NULL DEFAULT 1;`,
 	10: `ALTER TABLE jobs ADD COLUMN notify_command TEXT NOT NULL DEFAULT '';`,
+	11: `ALTER TABLE runs ADD COLUMN attempt INTEGER NOT NULL DEFAULT 1;
+		ALTER TABLE runs ADD COLUMN retry_of INTEGER;
+		ALTER TABLE runs ADD COLUMN not_before INTEGER;
+		ALTER TABLE jobs ADD COLUMN retry TEXT NOT NULL DEFAULT 'null';`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -292,7 +302,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, '[]', 'null', 1, '', '',
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, '[]', 'null', 1, '', 'null', '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

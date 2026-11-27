@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
@@ -110,6 +111,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 	if j.NotifyCommand != "" {
 		res.NotifyCommand = &j.NotifyCommand
 	}
+	res.Retry = toRetry(j.Retry)
 	res.Interruptible = &j.Interruptible
 	grace := catalog.FormatDuration(j.Grace())
 	res.StopGrace = &grace
@@ -175,6 +177,14 @@ func (s *Service) toRun(r *store.Run) *genjobs.Run {
 	if r.QueuedAt != nil {
 		t := formatTime(*r.QueuedAt)
 		res.QueuedAt = &t
+	}
+	res.Attempt = max(r.Attempt, 1)
+	if r.RetryOf != 0 {
+		res.RetryOf = &r.RetryOf
+	}
+	if r.NotBefore != nil && r.Status == store.StatusQueued {
+		t := formatTime(*r.NotBefore)
+		res.NotBefore = &t
 	}
 	res.ErrorKind = optional(r.ErrorKind)
 	res.CostUsd = r.CostUSD
@@ -249,4 +259,33 @@ func fromSchedule(p *genjobs.Schedule) schedule.Spec {
 		sp.Day = *p.Day
 	}
 	return sp
+}
+
+// toRetry describes the retry of a job, with its defaults filled in.
+func toRetry(r *store.Retry) *genjobs.Retry {
+	if r == nil {
+		return nil
+	}
+	backoff := catalog.FormatDuration(r.Backoff)
+	return &genjobs.Retry{MaxAttempts: &r.MaxAttempts, Backoff: &backoff, On: r.On}
+}
+
+// fromRetry reads a retry from a client; the job checks it and fills in
+// the defaults.
+func fromRetry(p *genjobs.Retry) (*store.Retry, error) {
+	if p == nil {
+		return nil, nil
+	}
+	r := &store.Retry{On: p.On}
+	if p.MaxAttempts != nil {
+		r.MaxAttempts = *p.MaxAttempts
+	}
+	if p.Backoff != nil && *p.Backoff != "" {
+		d, err := time.ParseDuration(*p.Backoff)
+		if err != nil {
+			return nil, fmt.Errorf("retry.backoff %q: write it as a duration such as 1m or 30s", *p.Backoff)
+		}
+		r.Backoff = d
+	}
+	return r, nil
 }

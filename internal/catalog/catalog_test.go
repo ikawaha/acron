@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -682,5 +683,54 @@ func TestWithinFile(t *testing.T) {
 	}
 	if err := Validate(j); err == nil || !strings.Contains(err.Error(), "max_wait") {
 		t.Errorf("max_wait with within: err = %v", err)
+	}
+}
+
+func TestRetryFile(t *testing.T) {
+	base := "kind: command\nschedule: daily 09:00\nworkdir: " + t.TempDir() + "\ncommand: \"true\"\n"
+	j, err := decode("j", []byte(base+"retry: {}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Validate(j); err != nil {
+		t.Fatal(err)
+	}
+	want := store.Retry{MaxAttempts: 3, Backoff: time.Minute, On: []string{store.StatusFailed}}
+	if j.Retry == nil || j.Retry.MaxAttempts != want.MaxAttempts || j.Retry.Backoff != want.Backoff || !slices.Equal(j.Retry.On, want.On) {
+		t.Errorf("defaults: %+v", j.Retry)
+	}
+	if b, _ := encode(j, nil); !strings.Contains(string(b), "retry: {}") {
+		t.Errorf("the defaults are written:\n%s", b)
+	}
+	j, err = decode("j", []byte(base+"retry:\n  max_attempts: 5\n  backoff: 30s\n  on: [aborted, failed]\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Validate(j); err != nil || j.Retry.MaxAttempts != 5 || j.Retry.Backoff != 30*time.Second ||
+		!slices.Equal(j.Retry.On, []string{store.StatusFailed, store.StatusAborted}) {
+		t.Errorf("retry %+v, %v", j.Retry, err)
+	}
+	b, _ := encode(j, nil)
+	if again, err := decode("j", b); err != nil || Validate(again) != nil || again.Retry.MaxAttempts != 5 || again.Retry.Backoff != 30*time.Second {
+		t.Errorf("round trip: %+v, %v\n%s", again.Retry, err, b)
+	}
+	for extra, msg := range map[string]string{
+		"retry:\n  max_attempts: 1\n":  "max_attempts",
+		"retry:\n  max_attempts: 11\n": "max_attempts",
+		"retry:\n  backoff: 1s\n":      "backoff",
+		"retry:\n  backoff: 1h\n":      "backoff",
+		"retry:\n  on: [denied]\n":     "allow the tool",
+	} {
+		j, err := decode("j", []byte(base+extra))
+		if err == nil {
+			err = Validate(j)
+		}
+		if err == nil || !strings.Contains(err.Error(), msg) {
+			t.Errorf("%q: err = %v, want %q", extra, err, msg)
+		}
+	}
+	within := strings.Replace(base, "daily 09:00", "within 1h", 1)
+	if j, err := decode("j", []byte(within+"retry: {}\n")); err != nil || Validate(j) == nil {
+		t.Errorf("retry on a within job: %v", err)
 	}
 }

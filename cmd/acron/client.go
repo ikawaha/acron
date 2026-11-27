@@ -350,6 +350,9 @@ func cmdShow(cfg *config.Config, args []string) error {
 	if j.MaxWait != nil {
 		fmt.Fprintf(w, "max_wait\t%s\n", *j.MaxWait)
 	}
+	if j.Retry != nil {
+		fmt.Fprintf(w, "retry\tup to %d runs, waiting %s and doubling, on %s\n", *j.Retry.MaxAttempts, *j.Retry.Backoff, strings.Join(j.Retry.On, ", "))
+	}
 	if len(j.Groups) > 0 {
 		fmt.Fprintf(w, "groups\t%s (weight %d)\n", strings.Join(j.Groups, ", "), j.Weight)
 	}
@@ -411,7 +414,11 @@ func cmdShow(cfg *config.Config, args []string) error {
 			if r.CostUsd != nil {
 				msg = strings.TrimSpace(fmt.Sprintf("$%.3f %s", *r.CostUsd, msg))
 			}
-			fmt.Fprintf(w, "  #%d\t%s\t%s\t%ds\t%s\t%s\t%s\n", r.ID, shortTime(r.StartedAt), r.Status, r.DurationSec, r.Trigger, code, msg)
+			trigger := r.Trigger
+			if r.Attempt > 1 {
+				trigger = fmt.Sprintf("%s %d", trigger, r.Attempt)
+			}
+			fmt.Fprintf(w, "  #%d\t%s\t%s\t%ds\t%s\t%s\t%s\n", r.ID, shortTime(r.StartedAt), r.Status, r.DurationSec, trigger, code, msg)
 		}
 		w.Flush()
 	}

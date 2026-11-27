@@ -58,6 +58,7 @@ const (
 	TriggerSchedule = "schedule"
 	TriggerCatchUp  = "catchup"
 	TriggerManual   = "manual"
+	TriggerRetry    = "retry" // a run again of a failed run of the job (see Job.Retry)
 )
 
 // Run is one execution of a job.
@@ -78,6 +79,13 @@ type Run struct {
 	Turns       int      // num_turns
 	DeniedTools []string // the tools that asked for permission and were denied
 	ErrorKind   string   // why it failed: ErrorTransient, ErrorPermanent or ErrorConfig; empty when it did not, or unknown
+
+	// Attempt is 1 for a run, and counts its runs again (TriggerRetry):
+	// RetryOf is the first of them, 0 for none. A queued run does not start
+	// before NotBefore.
+	Attempt   int
+	RetryOf   int64
+	NotBefore *time.Time
 }
 
 // Kinds of failures of a run, for a retry to tell which are worth it.
@@ -122,7 +130,7 @@ func (s *Store) Close() error { return s.db.Close() }
 type scanner interface{ Scan(dest ...any) error }
 
 const runColumns = `id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path, queued_at,
-	cost_usd, num_turns, denied_tools, error_kind`
+	cost_usd, num_turns, denied_tools, error_kind, attempt, retry_of, not_before`
 
 func scanRun(row scanner) (*Run, error) {
 	var (
@@ -133,9 +141,11 @@ func scanRun(row scanner) (*Run, error) {
 		queued   sql.NullInt64
 		cost     sql.NullFloat64
 		denied   string
+		retryOf  sql.NullInt64
+		notBef   sql.NullInt64
 	)
 	err := row.Scan(&r.ID, &r.JobID, &r.Trigger, &r.Status, &started, &finished, &code, &r.Error, &r.LogPath, &queued,
-		&cost, &r.Turns, &denied, &r.ErrorKind)
+		&cost, &r.Turns, &denied, &r.ErrorKind, &r.Attempt, &retryOf, &notBef)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -145,6 +155,8 @@ func scanRun(row scanner) (*Run, error) {
 	r.StartedAt = time.Unix(started, 0)
 	r.FinishedAt = fromNull(finished)
 	r.QueuedAt = fromNull(queued)
+	r.RetryOf = retryOf.Int64
+	r.NotBefore = fromNull(notBef)
 	if cost.Valid {
 		r.CostUSD = &cost.Float64
 	}
@@ -202,9 +214,13 @@ func (s *Store) insertRun(ctx context.Context, db execer, r *Run) error {
 	if r.ExitCode != nil {
 		code = *r.ExitCode
 	}
+	if r.Attempt < 1 {
+		r.Attempt = 1
+	}
 	res, err := db.ExecContext(ctx, `INSERT INTO runs (job_id, trigger, status, started_at, finished_at, exit_code,
-		error, log_path, queued_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		r.JobID, r.Trigger, r.Status, r.StartedAt.Unix(), toNull(r.FinishedAt), code, r.Error, r.LogPath, toNull(r.QueuedAt))
+		error, log_path, queued_at, attempt, retry_of, not_before) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		r.JobID, r.Trigger, r.Status, r.StartedAt.Unix(), toNull(r.FinishedAt), code, r.Error, r.LogPath, toNull(r.QueuedAt),
+		r.Attempt, nullID(r.RetryOf), toNull(r.NotBefore))
 	if err != nil {
 		return err
 	}
@@ -379,23 +395,42 @@ const (
 	ErrorCanceledBeforeStart = "canceled before it started"
 )
 
-// AbortRunning marks runs left pending or running (the daemon stopped) as aborted.
-func (s *Store) AbortRunning(ctx context.Context) (int64, error) {
-	now := time.Now().Unix()
-	var n int64
-	for status, msg := range map[string]string{StatusPending: ErrorAbortedBeforeStart, StatusRunning: ErrorAbortedWhileRunning} {
-		res, err := s.db.ExecContext(ctx, `UPDATE runs SET status=?, finished_at=?, error=? WHERE status=?`,
-			StatusAborted, now, msg, status)
-		if err != nil {
-			return n, err
-		}
-		c, err := res.RowsAffected()
-		if err != nil {
-			return n, err
-		}
-		n += c
+// AbortRunning tidies up the runs a stopped daemon left. A run left pending
+// did nothing: it goes back to the queue, to run now. A run left running may
+// have done some of its work: it is aborted, and returned, for the caller to
+// run again if its job says so.
+func (s *Store) AbortRunning(ctx context.Context) (requeued int64, aborted []*Run, err error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, nil, err
 	}
-	return n, nil
+	defer tx.Rollback()
+	now := time.Now().Unix()
+	res, err := tx.ExecContext(ctx, `UPDATE runs SET status=?, queued_at=COALESCE(queued_at, started_at) WHERE status=?`,
+		StatusQueued, StatusPending)
+	if err != nil {
+		return 0, nil, err
+	}
+	if requeued, err = res.RowsAffected(); err != nil {
+		return 0, nil, err
+	}
+	rows, err := tx.QueryContext(ctx, `UPDATE runs SET status=?, finished_at=?, error=? WHERE status=? RETURNING `+runColumns,
+		StatusAborted, now, ErrorAbortedWhileRunning, StatusRunning)
+	if err != nil {
+		return 0, nil, err
+	}
+	for rows.Next() {
+		r, err := scanRun(rows)
+		if err != nil {
+			rows.Close()
+			return 0, nil, err
+		}
+		aborted = append(aborted, r)
+	}
+	if err := rows.Close(); err != nil {
+		return 0, nil, err
+	}
+	return requeued, aborted, tx.Commit()
 }
 
 func toNull(t *time.Time) any {

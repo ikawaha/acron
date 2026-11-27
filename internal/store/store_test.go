@@ -88,15 +88,15 @@ func TestAbortRunning(t *testing.T) {
 		}
 		ids[status] = r.ID
 	}
-	n, err := st.AbortRunning(ctx)
+	requeued, aborted, err := st.AbortRunning(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n != 2 {
-		t.Errorf("aborted %d runs, want 2", n)
+	if requeued != 1 || len(aborted) != 1 || aborted[0].ID != ids[StatusRunning] || aborted[0].Status != StatusAborted {
+		t.Errorf("requeued %d, aborted %+v; want the pending run back in the queue, the running one aborted", requeued, aborted)
 	}
 	for status, want := range map[string]struct{ status, error string }{
-		StatusPending: {StatusAborted, ErrorAbortedBeforeStart},
+		StatusPending: {StatusQueued, ""}, // it did nothing: it runs now
 		StatusRunning: {StatusAborted, ErrorAbortedWhileRunning},
 		StatusSuccess: {StatusSuccess, ""},
 	} {
@@ -104,6 +104,9 @@ func TestAbortRunning(t *testing.T) {
 		if got.Status != want.status || got.Error != want.error {
 			t.Errorf("%s run: got %s %q, want %s %q", status, got.Status, got.Error, want.status, want.error)
 		}
+	}
+	if got, _ := st.GetRun(ctx, ids[StatusPending]); got.QueuedAt == nil {
+		t.Errorf("the requeued run has no queued_at")
 	}
 }
 
@@ -152,6 +155,65 @@ func TestSettings(t *testing.T) {
 		}
 		if got, err := st.Setting(ctx, SettingTimezone); err != nil || got != v {
 			t.Errorf("got %q, %v, want %q", got, err, v)
+		}
+	}
+}
+
+func TestRunAttempts(t *testing.T) {
+	ctx := context.Background()
+	st := openTest(t)
+	j := newJob(t, st, time.Now())
+	first := &Run{JobID: j.ID, Trigger: TriggerSchedule, Status: StatusFailed, StartedAt: time.Now()}
+	if err := st.CreateRun(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	nb := time.Unix(time.Now().Add(time.Minute).Unix(), 0)
+	again := &Run{JobID: j.ID, Trigger: TriggerRetry, Status: StatusQueued, StartedAt: time.Now(), QueuedAt: &nb,
+		Attempt: 2, RetryOf: first.ID, NotBefore: &nb}
+	if err := st.CreateRun(ctx, again); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		id      int64
+		attempt int
+		of      int64
+		nb      *time.Time
+	}{{first.ID, 1, 0, nil}, {again.ID, 2, first.ID, &nb}} {
+		r, err := st.GetRun(ctx, c.id)
+		if err != nil || r.Attempt != c.attempt || r.RetryOf != c.of || (r.NotBefore == nil) != (c.nb == nil) ||
+			(c.nb != nil && !r.NotBefore.Equal(*c.nb)) {
+			t.Errorf("run %d: %+v, %v", c.id, r, err)
+		}
+	}
+}
+
+func TestRetryRunsAgain(t *testing.T) {
+	r := &Retry{MaxAttempts: 3, Backoff: time.Minute, On: []string{StatusFailed, StatusAborted}}
+	for _, c := range []struct {
+		run  Run
+		want bool
+	}{
+		{Run{Status: StatusFailed, Attempt: 1}, true},
+		{Run{Status: StatusFailed, Attempt: 2}, true},
+		{Run{Status: StatusFailed, Attempt: 3}, false}, // the last
+		{Run{Status: StatusAborted, Attempt: 1}, true},
+		{Run{Status: StatusTimeout, Attempt: 1}, false}, // not in on
+		{Run{Status: StatusDenied, Attempt: 1}, false},
+		{Run{Status: StatusSuccess, Attempt: 1}, false},
+		{Run{Status: StatusFailed, Attempt: 1, ErrorKind: ErrorTransient}, true},
+		{Run{Status: StatusFailed, Attempt: 1, ErrorKind: ErrorPermanent}, false},
+		{Run{Status: StatusFailed, Attempt: 1, ErrorKind: ErrorConfig}, false},
+	} {
+		if got := r.RunsAgain(&c.run); got != c.want {
+			t.Errorf("%+v: %v, want %v", c.run, got, c.want)
+		}
+	}
+	if (*Retry)(nil).RunsAgain(&Run{Status: StatusFailed, Attempt: 1}) {
+		t.Error("no retry runs again")
+	}
+	for n, want := range map[int]time.Duration{1: time.Minute, 2: 2 * time.Minute, 3: 4 * time.Minute, 6: 30 * time.Minute, 20: 30 * time.Minute} {
+		if got := r.Wait(n); got != want {
+			t.Errorf("wait after attempt %d = %s, want %s", n, got, want)
 		}
 	}
 }

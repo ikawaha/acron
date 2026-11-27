@@ -141,6 +141,9 @@ func Validate(j *store.Job) error {
 	if j.History < 0 || j.History > MaxHistory {
 		return fmt.Errorf("history %d: give the number of runs to keep, from 1 to %d", j.History, MaxHistory)
 	}
+	if err := validRetry(j); err != nil {
+		return err
+	}
 	if j.Quiet && j.NotifyCommand != "" {
 		return errors.New("notify_command: the job says notify: false, so the command would never run")
 	}
@@ -666,3 +669,49 @@ const MaxStopGrace = time.Minute
 
 // MaxHistory is the most runs a job may keep.
 const MaxHistory = 10000
+
+// Limits of retry.
+const (
+	maxRetryAttempts = 10
+	minRetryBackoff  = 10 * time.Second
+)
+
+// validRetry checks the retry of a job and fills in its defaults.
+func validRetry(j *store.Job) error {
+	r := j.Retry
+	if r == nil {
+		return nil
+	}
+	if j.Schedule.IsWithin() {
+		return errors.New("retry: a job of a within schedule runs a failure again by retry_after of its schedule")
+	}
+	if r.MaxAttempts == 0 {
+		r.MaxAttempts = store.DefaultRetryAttempts
+	}
+	if r.MaxAttempts < 2 || r.MaxAttempts > maxRetryAttempts {
+		return fmt.Errorf("retry.max_attempts %d: give the runs in all, the first one too, from 2 to %d", r.MaxAttempts, maxRetryAttempts)
+	}
+	if r.Backoff == 0 {
+		r.Backoff = store.DefaultRetryBackoff
+	}
+	if r.Backoff < minRetryBackoff || r.Backoff > store.MaxBackoff || r.Backoff%time.Second != 0 {
+		return fmt.Errorf("retry.backoff %s: give whole seconds from %s to %s", FormatDuration(r.Backoff), FormatDuration(minRetryBackoff), FormatDuration(store.MaxBackoff))
+	}
+	if len(r.On) == 0 {
+		r.On = slices.Clone(store.DefaultRetryOn)
+	}
+	seen := map[string]bool{}
+	var on []string
+	for _, s := range []string{store.StatusFailed, store.StatusTimeout, store.StatusAborted} {
+		if slices.Contains(r.On, s) {
+			on, seen[s] = append(on, s), true
+		}
+	}
+	for _, s := range r.On {
+		if !seen[s] {
+			return fmt.Errorf("retry.on %q: use failed, timeout or aborted (a denied run is not run again: allow the tool)", s)
+		}
+	}
+	r.On = on
+	return nil
+}

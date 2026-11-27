@@ -2124,6 +2124,9 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 			res.Tags[i] = val
 		}
 	}
+	if v.Retry != nil {
+		res.Retry = unmarshalRetryResponseBodyToJobsRetry(v.Retry)
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -2178,12 +2181,32 @@ func unmarshalScheduleResponseBodyToJobsSchedule(v *ScheduleResponseBody) *jobs.
 	return res
 }
 
+// unmarshalRetryResponseBodyToJobsRetry builds a value of type *jobs.Retry
+// from a value of type *RetryResponseBody.
+func unmarshalRetryResponseBodyToJobsRetry(v *RetryResponseBody) *jobs.Retry {
+	res := &jobs.Retry{
+		MaxAttempts: v.MaxAttempts,
+		Backoff:     v.Backoff,
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
+		}
+	}
+
+	return res
+}
+
 // unmarshalRunResponseBodyToJobsRun builds a value of type *jobs.Run from a
 // value of type *RunResponseBody.
 func unmarshalRunResponseBodyToJobsRun(v *RunResponseBody) *jobs.Run {
 	res := &jobs.Run{
 		ID:          *v.ID,
 		Trigger:     *v.Trigger,
+		Attempt:     *v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      *v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -2277,6 +2300,23 @@ func marshalJobsScheduleToScheduleRequestBody(v *jobs.Schedule) *ScheduleRequest
 	return res
 }
 
+// marshalJobsRetryToRetryRequestBody builds a value of type *RetryRequestBody
+// from a value of type *jobs.Retry.
+func marshalJobsRetryToRetryRequestBody(v *jobs.Retry) *RetryRequestBody {
+	res := &RetryRequestBody{
+		MaxAttempts: v.MaxAttempts,
+		Backoff:     v.Backoff,
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
+		}
+	}
+
+	return res
+}
+
 // marshalScheduleRequestBodyToJobsSchedule builds a value of type
 // *jobs.Schedule from a value of type *ScheduleRequestBody.
 func marshalScheduleRequestBodyToJobsSchedule(v *ScheduleRequestBody) *jobs.Schedule {
@@ -2301,6 +2341,23 @@ func marshalScheduleRequestBodyToJobsSchedule(v *ScheduleRequestBody) *jobs.Sche
 		res.Days = make([]string, len(v.Days))
 		for i, val := range v.Days {
 			res.Days[i] = val
+		}
+	}
+
+	return res
+}
+
+// marshalRetryRequestBodyToJobsRetry builds a value of type *jobs.Retry from a
+// value of type *RetryRequestBody.
+func marshalRetryRequestBodyToJobsRetry(v *RetryRequestBody) *jobs.Retry {
+	res := &jobs.Retry{
+		MaxAttempts: v.MaxAttempts,
+		Backoff:     v.Backoff,
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
 		}
 	}
 

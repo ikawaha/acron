@@ -1042,6 +1042,31 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry")},
+		JSONType:    "object",
+		Description: "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "Runs in all, the first one too, from 2 to 10; 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("backoff")},
+		JSONType:    "string",
+		Description: "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("on")},
+		JSONType:    "array",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -1257,6 +1282,31 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry")},
+		JSONType:    "object",
+		Description: "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "Runs in all, the first one too, from 2 to 10; 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("backoff")},
+		JSONType:    "string",
+		Description: "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("on")},
+		JSONType:    "array",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -1344,7 +1394,22 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
@@ -1419,7 +1484,22 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
@@ -1504,7 +1584,22 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
@@ -1912,6 +2007,31 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("retry")},
+		JSONType:    "object",
+		Description: "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("retry"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "Runs in all, the first one too, from 2 to 10; 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("retry"), tools.FixedField("backoff")},
+		JSONType:    "string",
+		Description: "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("retry"), tools.FixedField("on")},
+		JSONType:    "array",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -1999,7 +2119,22 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
@@ -2074,7 +2209,22 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
@@ -2159,7 +2309,22 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
@@ -2259,7 +2424,22 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("status")},
@@ -2364,7 +2544,22 @@ var getLogResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("status")},
@@ -2887,6 +3082,31 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("retry")},
+		JSONType:    "object",
+		Description: "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("retry"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "Runs in all, the first one too, from 2 to 10; 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("retry"), tools.FixedField("backoff")},
+		JSONType:    "string",
+		Description: "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("retry"), tools.FixedField("on")},
+		JSONType:    "array",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -2974,7 +3194,22 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
@@ -3049,7 +3284,22 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("status")},
@@ -3134,7 +3384,22 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("status")},
@@ -3527,6 +3792,31 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry")},
+		JSONType:    "object",
+		Description: "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "Runs in all, the first one too, from 2 to 10; 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("backoff")},
+		JSONType:    "string",
+		Description: "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("on")},
+		JSONType:    "array",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -3614,7 +3904,22 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
@@ -3689,7 +3994,22 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
@@ -3774,7 +4094,22 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
@@ -4132,6 +4467,31 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("retry")},
+		JSONType:    "object",
+		Description: "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("retry"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "Runs in all, the first one too, from 2 to 10; 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("retry"), tools.FixedField("backoff")},
+		JSONType:    "string",
+		Description: "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("retry"), tools.FixedField("on")},
+		JSONType:    "array",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -4219,7 +4579,22 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
@@ -4294,7 +4669,22 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
@@ -4379,7 +4769,22 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
@@ -4662,6 +5067,31 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry")},
+		JSONType:    "object",
+		Description: "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "Runs in all, the first one too, from 2 to 10; 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("backoff")},
+		JSONType:    "string",
+		Description: "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("on")},
+		JSONType:    "array",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -4749,7 +5179,22 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
@@ -4824,7 +5269,22 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
@@ -4909,7 +5369,22 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
@@ -5262,6 +5737,31 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("retry")},
+		JSONType:    "object",
+		Description: "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("retry"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "Runs in all, the first one too, from 2 to 10; 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("retry"), tools.FixedField("backoff")},
+		JSONType:    "string",
+		Description: "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("retry"), tools.FixedField("on")},
+		JSONType:    "array",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -5349,7 +5849,22 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
@@ -5424,7 +5939,22 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
@@ -5509,7 +6039,22 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
@@ -5619,7 +6164,22 @@ var runJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("status")},
@@ -6026,6 +6586,36 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml; empty to clear",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry")},
+		JSONType:    "object",
+		Description: "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done. Replaces the retry; the fields left out take the defaults",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "Runs in all, the first one too, from 2 to 10; 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("backoff")},
+		JSONType:    "string",
+		Description: "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("on")},
+		JSONType:    "array",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("no_retry")},
+		JSONType:    "boolean",
+		Description: "true to run a failed run no more again, clearing retry",
+	},
 }
 var updateJobResultFields = []tools.FieldMetadata{
 	{
@@ -6217,6 +6807,31 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Description: "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry")},
+		JSONType:    "object",
+		Description: "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "Runs in all, the first one too, from 2 to 10; 3 by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("backoff")},
+		JSONType:    "string",
+		Description: "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("on")},
+		JSONType:    "array",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry"), tools.FixedField("on"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -6304,7 +6919,22 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
@@ -6379,7 +7009,22 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
@@ -6464,7 +7109,22 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
@@ -8386,6 +9046,9 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 			out.Tags[i] = val
 		}
 	}
+	if in.Retry != nil {
+		out.Retry = encodeRetryToRetryTransport(in.Retry)
+	}
 	return json.Marshal(out)
 }
 
@@ -8467,6 +9130,9 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 		for i, val := range in.Tags {
 			out.Tags[i] = val
 		}
+	}
+	if in.Retry != nil {
+		out.Retry = decodeRetryTransportToRetry(in.Retry)
 	}
 	if in.TimeoutMinutes == nil {
 		out.TimeoutMinutes = 30
@@ -8554,6 +9220,9 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		for i, val := range in.Tags {
 			out.Tags[i] = val
 		}
+	}
+	if in.Retry != nil {
+		out.Retry = encodeRetryToRetryTransport(in.Retry)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -8661,6 +9330,9 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		for i, val := range in.Tags {
 			out.Tags[i] = val
 		}
+	}
+	if in.Retry != nil {
+		out.Retry = decodeRetryTransportToRetry(in.Retry)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -9571,6 +10243,9 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 			out.Tags[i] = val
 		}
 	}
+	if in.Retry != nil {
+		out.Retry = encodeRetryToRetryTransport(in.Retry)
+	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
 		for i, val := range in.NextRuns {
@@ -9677,6 +10352,9 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		for i, val := range in.Tags {
 			out.Tags[i] = val
 		}
+	}
+	if in.Retry != nil {
+		out.Retry = decodeRetryTransportToRetry(in.Retry)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -9955,6 +10633,9 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 			out.Tags[i] = val
 		}
 	}
+	if in.Retry != nil {
+		out.Retry = encodeRetryToRetryTransport(in.Retry)
+	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
 		for i, val := range in.NextRuns {
@@ -10061,6 +10742,9 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		for i, val := range in.Tags {
 			out.Tags[i] = val
 		}
+	}
+	if in.Retry != nil {
+		out.Retry = decodeRetryTransportToRetry(in.Retry)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -10278,6 +10962,9 @@ func MarshalRunJobResult(v *RunJobResult) ([]byte, error) {
 	out = &toolhttp.RunJobResultTransport{
 		ID:          &in.ID,
 		Trigger:     &in.Trigger,
+		Attempt:     &in.Attempt,
+		RetryOf:     in.RetryOf,
+		NotBefore:   in.NotBefore,
 		Status:      &in.Status,
 		ErrorKind:   in.ErrorKind,
 		CostUsd:     in.CostUsd,
@@ -10321,6 +11008,9 @@ func UnmarshalRunJobResult(data []byte) (*RunJobResult, error) {
 	out = &RunJobResult{
 		ID:          *in.ID,
 		Trigger:     *in.Trigger,
+		Attempt:     *in.Attempt,
+		RetryOf:     in.RetryOf,
+		NotBefore:   in.NotBefore,
 		Status:      *in.Status,
 		ErrorKind:   in.ErrorKind,
 		CostUsd:     in.CostUsd,
@@ -10500,6 +11190,7 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		History:        in.History,
 		Notify:         in.Notify,
 		NotifyCommand:  in.NotifyCommand,
+		NoRetry:        in.NoRetry,
 	}
 	if in.Schedule != nil {
 		out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
@@ -10533,6 +11224,9 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		for i, val := range in.Tags {
 			out.Tags[i] = val
 		}
+	}
+	if in.Retry != nil {
+		out.Retry = encodeRetryToRetryTransport(in.Retry)
 	}
 	return json.Marshal(out)
 }
@@ -10576,6 +11270,7 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		History:        in.History,
 		Notify:         in.Notify,
 		NotifyCommand:  in.NotifyCommand,
+		NoRetry:        in.NoRetry,
 	}
 	if in.Schedule != nil {
 		out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
@@ -10609,6 +11304,9 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		for i, val := range in.Tags {
 			out.Tags[i] = val
 		}
+	}
+	if in.Retry != nil {
+		out.Retry = decodeRetryTransportToRetry(in.Retry)
 	}
 	return out, nil
 }
@@ -10684,6 +11382,9 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		for i, val := range in.Tags {
 			out.Tags[i] = val
 		}
+	}
+	if in.Retry != nil {
+		out.Retry = encodeRetryToRetryTransport(in.Retry)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -10791,6 +11492,9 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		for i, val := range in.Tags {
 			out.Tags[i] = val
 		}
+	}
+	if in.Retry != nil {
+		out.Retry = decodeRetryTransportToRetry(in.Retry)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -11819,6 +12523,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "retry":
+			if err := validateListJobsResultRetryTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done",
+			); err != nil {
+				return err
+			}
 		case "schedule":
 			if err := validateListJobsResultScheduleTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -11934,6 +12645,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"queue_deadline",
 				"queue_reason",
 				"recent_runs",
+				"retry",
 				"schedule",
 				"schedule_source",
 				"schedule_text",
@@ -11988,6 +12700,13 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "attempt":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "1 for a run; 2 and on for its runs again (trigger retry)",
+			); err != nil {
+				return err
+			}
 		case "cost_usd":
 			if err := validateNumberJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -12044,6 +12763,13 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "not_before":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "A queued run again does not start before this time",
+			); err != nil {
+				return err
+			}
 		case "num_turns":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -12055,6 +12781,13 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "When the run was queued; absent for a run that started at once",
+			); err != nil {
+				return err
+			}
+		case "retry_of":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The first run of the attempts of a run again; absent for a first run",
 			); err != nil {
 				return err
 			}
@@ -12075,12 +12808,13 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 		case "trigger":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+				typed[key], "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
 			); err != nil {
 				return err
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"attempt",
 				"cost_usd",
 				"denied_tools",
 				"duration_sec",
@@ -12089,8 +12823,10 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 				"exit_code",
 				"finished_at",
 				"id",
+				"not_before",
 				"num_turns",
 				"queued_at",
+				"retry_of",
 				"started_at",
 				"status",
 				"trigger",
@@ -12154,6 +12890,58 @@ func validateListJobsResultJobTransportRecentRunsJSONValue(path string, value an
 			item, description,
 		); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// validateListJobsResultRetryTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsResultRetryTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "backoff":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once",
+			); err != nil {
+				return err
+			}
+		case "max_attempts":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Runs in all, the first one too, from 2 to 10; 3 by default",
+			); err != nil {
+				return err
+			}
+		case "on":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"backoff",
+				"max_attempts",
+				"on",
+			})
 		}
 	}
 	return nil
@@ -12570,6 +13358,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "retry":
+			if err := validateListJobsResultRetryTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done",
+			); err != nil {
+				return err
+			}
 		case "schedule":
 			if err := validateListJobsResultScheduleTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -12638,6 +13433,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"paused",
 				"permission_mode",
 				"prompt",
+				"retry",
 				"schedule",
 				"stop_grace",
 				"tags",
@@ -12755,6 +13551,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "no_retry":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "true to run a failed run no more again, clearing retry",
+			); err != nil {
+				return err
+			}
 		case "notify":
 			if err := validateBooleanJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -12780,6 +13583,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result",
+			); err != nil {
+				return err
+			}
+		case "retry":
+			if err := validateListJobsResultRetryTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done. Replaces the retry; the fields left out take the defaults",
 			); err != nil {
 				return err
 			}
@@ -12853,10 +13663,12 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"max_wait",
 				"model",
 				"name",
+				"no_retry",
 				"notify",
 				"notify_command",
 				"permission_mode",
 				"prompt",
+				"retry",
 				"schedule",
 				"stop_grace",
 				"tags",
@@ -14184,6 +14996,20 @@ func decodeScheduleTransportToSchedule(v *toolhttp.ScheduleTransport) *Schedule 
 
 	return res
 }
+func decodeRetryTransportToRetry(v *toolhttp.RetryTransport) *Retry {
+	res := &Retry{
+		MaxAttempts: v.MaxAttempts,
+		Backoff:     v.Backoff,
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
+		}
+	}
+
+	return res
+}
 func encodeScheduleToScheduleTransport(v *Schedule) *toolhttp.ScheduleTransport {
 	res := &toolhttp.ScheduleTransport{
 		Type:        &v.Type,
@@ -14211,10 +15037,27 @@ func encodeScheduleToScheduleTransport(v *Schedule) *toolhttp.ScheduleTransport 
 
 	return res
 }
+func encodeRetryToRetryTransport(v *Retry) *toolhttp.RetryTransport {
+	res := &toolhttp.RetryTransport{
+		MaxAttempts: v.MaxAttempts,
+		Backoff:     v.Backoff,
+	}
+	if v.On != nil {
+		res.On = make([]string, len(v.On))
+		for i, val := range v.On {
+			res.On[i] = val
+		}
+	}
+
+	return res
+}
 func decodeRunTransportToRun(v *toolhttp.RunTransport) *Run {
 	res := &Run{
 		ID:          *v.ID,
 		Trigger:     *v.Trigger,
+		Attempt:     *v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      *v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -14239,6 +15082,9 @@ func encodeRunToRunTransport(v *Run) *toolhttp.RunTransport {
 	res := &toolhttp.RunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		Attempt:     &v.Attempt,
+		RetryOf:     v.RetryOf,
+		NotBefore:   v.NotBefore,
 		Status:      &v.Status,
 		ErrorKind:   v.ErrorKind,
 		CostUsd:     v.CostUsd,
@@ -14323,6 +15169,9 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		for i, val := range v.Tags {
 			res.Tags[i] = val
 		}
+	}
+	if v.Retry != nil {
+		res.Retry = decodeRetryTransportToRetry(v.Retry)
 	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
@@ -14411,6 +15260,9 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		for i, val := range v.Tags {
 			res.Tags[i] = val
 		}
+	}
+	if v.Retry != nil {
+		res.Retry = encodeRetryToRetryTransport(v.Retry)
 	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))

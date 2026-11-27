@@ -31,6 +31,7 @@ type Job struct {
 	Tools           []string
 	Quiet           bool   // do not tell of its failures (the file says notify: false)
 	NotifyCommand   string // runs on its events, instead of the notify.command of config.yaml
+	Retry           *Retry // runs it again when a run fails; nil for never
 	PermissionMode  string
 	Model           string
 	TimeoutSec      int
@@ -51,6 +52,52 @@ type Job struct {
 	UpdatedAt time.Time // when the definition last changed
 }
 
+// Retry is how a job runs again a run that failed.
+type Retry struct {
+	MaxAttempts int           `json:"max_attempts"` // runs in all, the first one too
+	Backoff     time.Duration `json:"backoff"`      // the wait before the second; it doubles after each, up to MaxBackoff
+	On          []string      `json:"on"`           // the statuses to run again: StatusFailed, StatusTimeout, StatusAborted
+}
+
+// Defaults and limits of Retry.
+const (
+	DefaultRetryAttempts = 3
+	DefaultRetryBackoff  = time.Minute
+	MaxBackoff           = 30 * time.Minute
+)
+
+// DefaultRetryOn is what a retry runs again unless it says otherwise.
+var DefaultRetryOn = []string{StatusFailed}
+
+// RunsAgain reports whether the retry runs again a run that ended so: of its
+// statuses, and not a failure another run cannot fix (a permanent one, or
+// one of the settings of the job). A denied run is not one of the statuses
+// it takes.
+func (r *Retry) RunsAgain(run *Run) bool {
+	if r == nil || run.Attempt >= r.MaxAttempts {
+		return false
+	}
+	if run.ErrorKind == ErrorPermanent || run.ErrorKind == ErrorConfig {
+		return false
+	}
+	for _, s := range r.On {
+		if s == run.Status {
+			return true
+		}
+	}
+	return false
+}
+
+// Wait is how long the retry waits after attempt n (1 for the first run)
+// before the next: Backoff, doubling after each attempt, up to MaxBackoff.
+func (r *Retry) Wait(n int) time.Duration {
+	d := r.Backoff
+	for i := 1; i < n && d < MaxBackoff; i++ {
+		d *= 2
+	}
+	return min(d, MaxBackoff)
+}
+
 // File identifies the content of a job file, to tell whether it changed
 // since it was indexed.
 type File struct {
@@ -68,7 +115,7 @@ type IndexedFile struct {
 }
 
 const jobColumns = `j.id, j.name, j.description, j.schedule, j.schedule_source, j.kind, j.prompt, j.command, j.workdir, j.allowed_tools,
-	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.history, j.disallowed_tools, j.tools, j.notify, j.notify_command, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
+	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.history, j.disallowed_tools, j.tools, j.notify, j.notify_command, j.retry, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
 
 const jobsFrom = ` FROM jobs j JOIN job_state st ON st.id = j.id`
 
@@ -83,6 +130,7 @@ func scanJob(row scanner) (*Job, error) {
 		disallowed string
 		tools2     string
 		notify     int
+		retry      string
 		intr       int
 		sched      string
 		enabled    int
@@ -91,7 +139,7 @@ func scanJob(row scanner) (*Job, error) {
 		updated    int64
 	)
 	err := row.Scan(&j.ID, &j.Name, &j.Description, &sched, &j.ScheduleSource, &j.Kind, &j.Prompt, &j.Command, &j.Workdir,
-		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &j.History, &disallowed, &tools2, &notify, &j.NotifyCommand, &j.FileHash, &enabled, &next, &created, &updated)
+		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &j.History, &disallowed, &tools2, &notify, &j.NotifyCommand, &retry, &j.FileHash, &enabled, &next, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -117,6 +165,9 @@ func scanJob(row scanner) (*Job, error) {
 		return nil, fmt.Errorf("job %s: disallowed_tools: %w", j.Name, err)
 	}
 	j.Quiet = notify == 0
+	if err := json.Unmarshal([]byte(retry), &j.Retry); err != nil { // null for nil
+		return nil, fmt.Errorf("job %s: retry: %w", j.Name, err)
+	}
 	if err := json.Unmarshal([]byte(tools2), &j.Tools); err != nil { // null for nil
 		return nil, fmt.Errorf("job %s: tools: %w", j.Name, err)
 	}
@@ -212,14 +263,18 @@ func putIndex(ctx context.Context, tx *sql.Tx, j *Job, f File, now time.Time) er
 	if err != nil {
 		return err
 	}
+	retry, err := json.Marshal(j.Retry) // null for nil
+	if err != nil {
+		return err
+	}
 	_, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO jobs (id, name, description, schedule, schedule_source, kind,
 		prompt, command, workdir, allowed_tools, permission_mode, model, timeout_sec, catch_up, groups, tags, weight, max_wait_sec,
-		interruptible, stop_grace_sec, history, disallowed_tools, tools, notify, notify_command, file_path, file_hash, file_size, file_mtime, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		interruptible, stop_grace_sec, history, disallowed_tools, tools, notify, notify_command, retry, file_path, file_hash, file_size, file_mtime, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		j.ID, j.Name, j.Description, string(sched), j.ScheduleSource, j.Kind, j.Prompt, j.Command, j.Workdir, string(tools),
 		j.PermissionMode, j.Model, j.TimeoutSec, j.CatchUp, string(groups), string(tags), max(j.Weight, 1), int64(j.MaxWait/time.Second),
 		boolInt(j.Interruptible), int64(j.StopGrace/time.Second), j.History,
-		string(disallowed), string(builtin), boolInt(!j.Quiet), j.NotifyCommand, f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
+		string(disallowed), string(builtin), boolInt(!j.Quiet), j.NotifyCommand, string(retry), f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
 	if err != nil {
 		return err
 	}

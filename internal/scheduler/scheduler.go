@@ -225,10 +225,20 @@ func (s *Scheduler) usage() map[string]int {
 func (s *Scheduler) Run(ctx context.Context) error {
 	// Runs left queued by a previous daemon did nothing yet: they stay in
 	// the queue. Those that left it did, or may have.
-	if n, err := s.store.AbortRunning(ctx); err != nil {
+	requeued, aborted, err := s.store.AbortRunning(ctx)
+	if err != nil {
 		return fmt.Errorf("abort stale runs: %w", err)
-	} else if n > 0 {
-		s.log.Warn("marked runs left over from a previous daemon as aborted", "count", n)
+	}
+	if requeued > 0 {
+		s.log.Info("queued again the runs a previous daemon did not start", "count", requeued)
+	}
+	if len(aborted) > 0 {
+		s.log.Warn("marked runs left over from a previous daemon as aborted", "count", len(aborted))
+	}
+	for _, r := range aborted {
+		if j, err := s.store.GetJob(ctx, r.JobID); err == nil {
+			s.retry(ctx, j, r)
+		}
 	}
 	if err := s.initNextRuns(ctx); err != nil {
 		return err
@@ -572,6 +582,16 @@ func (s *Scheduler) admit(ctx context.Context) {
 			delete(waiting, j.ID)
 			continue
 		}
+		// A run again of a failed run waits for its time, whatever the slots.
+		if r.NotBefore != nil && now.Before(*r.NotBefore) {
+			w := Wait{Kind: WaitRetry, Attempt: r.Attempt, Until: *r.NotBefore, Deadline: due}
+			if j.Retry != nil {
+				w.Max = j.Retry.MaxAttempts
+			}
+			waiting[j.ID] = w
+			soonest(*r.NotBefore)
+			continue
+		}
 		// A within job is not dropped at its deadline: there is no need to
 		// wake for it.
 		dropAt := due
@@ -733,6 +753,8 @@ func (s *Scheduler) execute(j *store.Job, run *store.Run, runCtx context.Context
 		}
 		if err := s.store.FinishRun(context.Background(), run); err != nil {
 			s.log.Error("record run", "job", j.Name, "run", run.ID, "err", err)
+		} else if now, err := s.store.GetJob(context.Background(), j.ID); err == nil && s.retry(context.Background(), now, run) {
+			// Only the last attempt is told of.
 		} else if s.finished != nil {
 			s.finished(j, run, before)
 		}

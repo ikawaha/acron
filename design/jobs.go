@@ -10,9 +10,12 @@ import (
 // Run is one execution of a job.
 var Run = Type("Run", func() {
 	RequiredAttribute("id", Int64, "Run ID")
-	RequiredAttribute("trigger", String, "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual", func() {
-		Enum("schedule", "catchup", "manual")
+	RequiredAttribute("trigger", String, "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)", func() {
+		Enum("schedule", "catchup", "manual", "retry")
 	})
+	RequiredAttribute("attempt", Int, "1 for a run; 2 and on for its runs again (trigger retry)")
+	Attribute("retry_of", Int64, "The first run of the attempts of a run again; absent for a first run")
+	Attribute("not_before", String, "A queued run again does not start before this time", timeDSL)
 	RequiredAttribute("status", String, "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)", func() {
 		Enum("queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied")
 	})
@@ -28,6 +31,18 @@ var Run = Type("Run", func() {
 	RequiredAttribute("duration_sec", Int64, "How long the run took, or has taken so far, in seconds")
 	Attribute("exit_code", Int, "Exit code of the process; absent when it did not run")
 	Attribute("error", String, "Why the run failed or was skipped")
+})
+
+// RetrySpec is how a job runs again a run that failed.
+var RetrySpec = Type("Retry", func() {
+	Attribute("max_attempts", Int, "Runs in all, the first one too, from 2 to 10; 3 by default", func() {
+		Minimum(2)
+		Maximum(10)
+	})
+	Attribute("backoff", String, "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once", func() {
+		Example("1m")
+	})
+	Attribute("on", ArrayOf(String, func() { Enum("failed", "timeout", "aborted") }), "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again")
 })
 
 // Schedule is when a job runs. It is a flat object with a type rather than a
@@ -105,6 +120,7 @@ var jobAttributes = func() {
 	Attribute("stop_grace", String, stopGraceDesc, func() { Example("30s") })
 	Attribute("history", Int, historyDesc, func() { Minimum(1); Maximum(10000) })
 	Attribute("notify", Boolean, notifyDesc)
+	Attribute("retry", RetrySpec, retryDesc)
 	Attribute("notify_command", String, notifyCommandDesc, func() { Example("~/bin/notify-slack.sh") })
 }
 
@@ -441,6 +457,8 @@ var _ = Service("jobs", func() {
 			})
 			Attribute("notify")
 			Attribute("notify_command", func() { Description(notifyCommandDesc + "; empty to clear") })
+			Attribute("retry", func() { Description(retryDesc + ". Replaces the retry; the fields left out take the defaults") })
+			Attribute("no_retry", Boolean, "true to run a failed run no more again, clearing retry")
 		})
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")
