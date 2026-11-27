@@ -5589,7 +5589,7 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("description")},
 		JSONType:    "string",
-		Description: "What the job does",
+		Description: "What the job does, shown in the dashboard",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule")},
@@ -12323,7 +12323,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 		case "description":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "What the job does",
+				typed[key], "What the job does, shown in the dashboard",
 			); err != nil {
 				return err
 			}
