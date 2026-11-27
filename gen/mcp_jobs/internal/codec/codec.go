@@ -1146,6 +1146,141 @@ func ValidateDeletePayloadTransport(value *DeletePayloadTransport) (err error) {
 	return err
 }
 
+// DryRunPayloadTransport stores JSON fields until they have been validated.
+type DryRunPayloadTransport struct {
+	// Job name
+	Name *string `json:"name"`
+}
+
+// ValidateDryRunPayloadTransport checks decoded JSON before it becomes a service value.
+func ValidateDryRunPayloadTransport(value *DryRunPayloadTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	return err
+}
+
+// DryRunResultDryCheckTransport stores JSON fields until they have been validated.
+type DryRunResultDryCheckTransport struct {
+	// The check command
+	Command *string `json:"command"`
+	// What the command wrote to stderr
+	Log *string `json:"log,omitempty"`
+	// Why the command failed
+	Error *string `json:"error,omitempty"`
+	// The items, as the check wrote them
+	Items []*DryRunResultDryItemTransport `json:"items"`
+}
+
+// ValidateDryRunResultDryCheckTransport checks decoded JSON before it becomes a service value.
+func ValidateDryRunResultDryCheckTransport(value *DryRunResultDryCheckTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if value.Items == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("items", "body"))
+	}
+	for _, e := range value.Items {
+		if e != nil {
+			if err2 := ValidateDryRunResultDryItemTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
+// DryRunResultDryItemTransport stores JSON fields until they have been validated.
+type DryRunResultDryItemTransport struct {
+	// The key of the item
+	Key *string `json:"key"`
+	// The line the check wrote
+	Line *string `json:"line"`
+	// new (a run would take it), later (new, past max_items: the run after would
+	// take it), done or dead (left out)
+	Status *string `json:"status"`
+}
+
+// ValidateDryRunResultDryItemTransport checks decoded JSON before it becomes a service value.
+func ValidateDryRunResultDryItemTransport(value *DryRunResultDryItemTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Key == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("key", "body"))
+	}
+	if value.Line == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("line", "body"))
+	}
+	if value.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if value.Status != nil {
+		if !(*value.Status == "new" || *value.Status == "later" || *value.Status == "done" || *value.Status == "dead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"new", "later", "done", "dead"}))
+		}
+	}
+	return err
+}
+
+// DryRunResultTransport stores JSON fields until they have been validated.
+type DryRunResultTransport struct {
+	// Whether the job itself would run: it has no check, or its check found new
+	// items
+	WouldRun *bool `json:"would_run"`
+	// Why a run would wait now (the job runs, a blackout window, the slots of its
+	// groups); absent when it would start at once. Runs that wait before it in the
+	// queue are not counted
+	WaitReason *string `json:"wait_reason,omitempty"`
+	// What the check of the job found, run once; absent for a job without a check
+	Check *DryRunResultDryCheckTransport `json:"check,omitempty"`
+	// The command line of the process of the run
+	Args []string `json:"args,omitempty"`
+	// What the process would get on stdin: the prompt with the items after it, or
+	// the items of a command job
+	Stdin *string `json:"stdin,omitempty"`
+	// The variables acron would add to the environment of the process; the values
+	// that depend on the run are placeholders
+	Env []string `json:"env,omitempty"`
+	// Working directory
+	Workdir *string `json:"workdir"`
+	// Timeout of the run
+	TimeoutMinutes *int `json:"timeout_minutes"`
+	// Why the command line is not known, such as claude not found
+	Error *string `json:"error,omitempty"`
+}
+
+// ValidateDryRunResultTransport checks decoded JSON before it becomes a service value.
+func ValidateDryRunResultTransport(value *DryRunResultTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.WouldRun == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("would_run", "body"))
+	}
+	if value.Workdir == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
+	}
+	if value.TimeoutMinutes == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
+	}
+	if value.Check != nil {
+		if err2 := ValidateDryRunResultDryCheckTransport(value.Check); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return err
+}
+
 // GetGroupPayloadTransport stores JSON fields until they have been validated.
 type GetGroupPayloadTransport struct {
 	// Group name
@@ -7606,6 +7741,69 @@ func DecodeDeletePayload(data []byte) (out *jobs.DeletePayload, err error) {
 	return out, nil
 }
 
+// DecodeDryRunPayload checks JSON field names from the Goa design and returns a service value.
+func DecodeDryRunPayload(data []byte) (out *jobs.DryRunPayload, err error) {
+	var body *DryRunPayloadTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode DryRunPayload JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode DryRunPayload JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode DryRunPayload JSON after first value: %w", err)
+	}
+	if err := ValidateDryRunPayloadTransport(body); err != nil {
+		return out, fmt.Errorf("validate DryRunPayload JSON: %w", err)
+	}
+	{
+		out = &jobs.DryRunPayload{
+			Name: *body.Name,
+		}
+	}
+	return out, nil
+}
+
+// EncodeDryRunResult turns a service value into JSON using the field names in the Goa design.
+func EncodeDryRunResult(in *jobs.DryRun) ([]byte, error) {
+	var body *DryRunResultTransport
+	{
+		body = &DryRunResultTransport{
+			WouldRun:       &in.WouldRun,
+			WaitReason:     in.WaitReason,
+			Stdin:          in.Stdin,
+			Workdir:        &in.Workdir,
+			TimeoutMinutes: &in.TimeoutMinutes,
+			Error:          in.Error,
+		}
+		if in.Check != nil {
+			body.Check = encodeDryCheckToDryRunResultDryCheckTransport(in.Check)
+		}
+		if in.Args != nil {
+			body.Args = make([]string, len(in.Args))
+			for i, val := range in.Args {
+				body.Args[i] = val
+			}
+		}
+		if in.Env != nil {
+			body.Env = make([]string, len(in.Env))
+			for i, val := range in.Env {
+				body.Env[i] = val
+			}
+		}
+	}
+	if err := ValidateDryRunResultTransport(body); err != nil {
+		return nil, fmt.Errorf("validate DryRunResult JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode DryRunResult JSON: %w", err)
+	}
+	return data, nil
+}
+
 // DecodeGetGroupPayload checks JSON field names from the Goa design and returns a service value.
 func DecodeGetGroupPayload(data []byte) (out *jobs.GetGroupPayload, err error) {
 	var body *GetGroupPayloadTransport
@@ -9213,6 +9411,34 @@ func encodeCheckToUpdateResultCheckTransport(v *jobs.Check) *UpdateResultCheckTr
 		DedupeTTLDays:   v.DedupeTTLDays,
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
+	}
+
+	return res
+}
+
+func encodeDryCheckToDryRunResultDryCheckTransport(v *jobs.DryCheck) *DryRunResultDryCheckTransport {
+	res := &DryRunResultDryCheckTransport{
+		Command: &v.Command,
+		Log:     v.Log,
+		Error:   v.Error,
+	}
+	res.Items = make([]*DryRunResultDryItemTransport, len(v.Items))
+	for i, val := range v.Items {
+		if val == nil {
+			res.Items[i] = nil
+			continue
+		}
+		res.Items[i] = encodeDryItemToDryRunResultDryItemTransport(val)
+	}
+
+	return res
+}
+
+func encodeDryItemToDryRunResultDryItemTransport(v *jobs.DryItem) *DryRunResultDryItemTransport {
+	res := &DryRunResultDryItemTransport{
+		Key:    &v.Key,
+		Line:   &v.Line,
+		Status: &v.Status,
 	}
 
 	return res

@@ -307,6 +307,36 @@ func ValidateDeleteJobPayloadTransport(body *DeleteJobPayloadTransport) (err err
 	return
 }
 
+// ValidateDryRunJobPayloadTransport runs the validations defined on DryRunJobPayloadTransport.
+func ValidateDryRunJobPayloadTransport(body *DryRunJobPayloadTransport) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	return
+}
+
+// ValidateDryRunJobResultTransport runs the validations defined on DryRunJobResultTransport.
+func ValidateDryRunJobResultTransport(body *DryRunJobResultTransport) (err error) {
+	if body.WouldRun == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("would_run", "body"))
+	}
+	if body.Workdir == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
+	}
+	if body.TimeoutMinutes == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
+	}
+	if body.Check != nil {
+		if err2 := ValidateDryCheckTransport(body.Check); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return
+}
+
 // ValidateGetGroupPayloadTransport runs the validations defined on GetGroupPayloadTransport.
 func ValidateGetGroupPayloadTransport(body *GetGroupPayloadTransport) (err error) {
 	if body.Name == nil {
@@ -1400,6 +1430,43 @@ func ValidateBulkItemTransport(body *BulkItemTransport) (err error) {
 func ValidateCheckTransport(body *CheckTransport) (err error) {
 	if body.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	return
+}
+
+// ValidateDryCheckTransport runs the validations defined on DryCheckTransport.
+func ValidateDryCheckTransport(body *DryCheckTransport) (err error) {
+	if body.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if body.Items == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("items", "body"))
+	}
+	for _, e := range body.Items {
+		if e != nil {
+			if err2 := ValidateDryItemTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
+// ValidateDryItemTransport runs the validations defined on DryItemTransport.
+func ValidateDryItemTransport(body *DryItemTransport) (err error) {
+	if body.Key == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("key", "body"))
+	}
+	if body.Line == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("line", "body"))
+	}
+	if body.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if body.Status != nil {
+		if !(*body.Status == "new" || *body.Status == "later" || *body.Status == "done" || *body.Status == "dead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"new", "later", "done", "dead"}))
+		}
 	}
 	return
 }

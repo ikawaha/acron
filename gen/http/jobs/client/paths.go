@@ -64,6 +64,11 @@ func RerunJobsPath(name string, run int64) string {
 	return fmt.Sprintf("/api/jobs/%v/runs/%v/rerun", name, run)
 }
 
+// DryRunJobsPath returns the URL path to the jobs service dry_run HTTP endpoint.
+func DryRunJobsPath(name string) string {
+	return fmt.Sprintf("/api/jobs/%v/dry-run", name)
+}
+
 // ListItemsJobsPath returns the URL path to the jobs service list_items HTTP endpoint.
 func ListItemsJobsPath(name string) string {
 	return fmt.Sprintf("/api/jobs/%v/items", name)

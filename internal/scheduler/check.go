@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -59,6 +60,9 @@ func (r *Runner) env(j *store.Job, run *store.Run) []string {
 			env = append(env, "ACRON_STATE_DIR="+dir)
 		}
 	}
+	if run.ID == 0 { // a dry run, which records no run
+		env = append(env, "ACRON_DRY_RUN=1")
+	}
 	return env
 }
 
@@ -100,7 +104,7 @@ func (r *Runner) Check(ctx context.Context, j *store.Job, run *store.Run, c *sto
 	return nil, lastErr
 }
 
-func (r *Runner) check(ctx context.Context, j *store.Job, run *store.Run, c *store.Check, log *os.File) ([]store.Item, error) {
+func (r *Runner) check(ctx context.Context, j *store.Job, run *store.Run, c *store.Check, log io.Writer) ([]store.Item, error) {
 	timeout := c.Timeout
 	if timeout <= 0 {
 		timeout = store.DefaultCheckTimeout
@@ -159,6 +163,18 @@ func (l *limited) Write(p []byte) (int, error) {
 		return 0, err
 	}
 	return len(p), nil
+}
+
+// stdinOf is what the process of a run gets on stdin: the prompt of a
+// prompt job, with its items after it; the items of a command job.
+func stdinOf(j *store.Job, items []store.Item) string {
+	if j.Kind == store.KindPrompt {
+		if len(items) == 0 {
+			return j.Prompt
+		}
+		return j.Prompt + itemsBlock(j.Name, items)
+	}
+	return itemLines(items)
 }
 
 // itemsBlock is what a prompt run gets after its prompt: the items, marked

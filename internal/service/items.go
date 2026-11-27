@@ -84,3 +84,30 @@ func fromCheck(p *genjobs.Check) (*store.Check, error) {
 	}
 	return c, nil
 }
+
+// DryRun tells what a run of a job would do now, without running it.
+func (s *Service) DryRun(ctx context.Context, p *genjobs.DryRunPayload) (*genjobs.DryRun, error) {
+	j, err := s.job(ctx, p.Name)
+	if err != nil {
+		return nil, err
+	}
+	d, err := s.sched.DryRun(ctx, j)
+	if err != nil {
+		return nil, err
+	}
+	res := &genjobs.DryRun{WouldRun: d.WouldRun, Args: d.Args, Env: d.Env, Workdir: d.Workdir,
+		TimeoutMinutes: int(d.Timeout / time.Minute), Error: optional(d.Error)}
+	if text := d.Wait.Text(s.lang); text != "" {
+		res.WaitReason = &text
+	}
+	if d.WouldRun {
+		res.Stdin = &d.Stdin
+	}
+	if c := d.Check; c != nil {
+		res.Check = &genjobs.DryCheck{Command: c.Command, Log: optional(c.Log), Error: optional(c.Error), Items: []*genjobs.DryItem{}}
+		for _, it := range c.Items {
+			res.Check.Items = append(res.Check.Items, &genjobs.DryItem{Key: it.Key, Line: it.Line, Status: it.Status})
+		}
+	}
+	return res, nil
+}

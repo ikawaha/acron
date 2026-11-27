@@ -23,7 +23,7 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|rerun|list-items|reset-items|cancel|log|list-groups|get-group|create-group|update-group|delete-group|list-events|preview-schedule|status)",
+		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|rerun|dry-run|list-items|reset-items|cancel|log|list-groups|get-group|create-group|update-group|delete-group|list-events|preview-schedule|status)",
 	}
 }
 
@@ -109,6 +109,9 @@ func ParseEndpoint(
 		jobsRerunRunFlag   = new(cliStringFlag)
 		jobsRerunForceFlag = jobsRerunFlags.String("force", "false", "")
 
+		jobsDryRunFlags    = flag.NewFlagSet("dry-run", flag.ExitOnError)
+		jobsDryRunNameFlag = new(cliStringFlag)
+
 		jobsListItemsFlags      = flag.NewFlagSet("list-items", flag.ExitOnError)
 		jobsListItemsNameFlag   = new(cliStringFlag)
 		jobsListItemsStatusFlag = new(cliStringFlag)
@@ -167,6 +170,7 @@ func ParseEndpoint(
 	jobsRunFlags.Var(jobsRunNameFlag, "name", "Job name")
 	jobsRerunFlags.Var(jobsRerunNameFlag, "name", "Job name")
 	jobsRerunFlags.Var(jobsRerunRunFlag, "run", "ID of the past run, from get_job or get_log")
+	jobsDryRunFlags.Var(jobsDryRunNameFlag, "name", "Job name")
 	jobsListItemsFlags.Var(jobsListItemsNameFlag, "name", "Job name")
 	jobsListItemsFlags.Var(jobsListItemsStatusFlag, "status", "")
 	jobsResetItemsFlags.Var(jobsResetItemsBodyFlag, "body", "")
@@ -195,6 +199,7 @@ func ParseEndpoint(
 	jobsResumeJobsFlags.Usage = jobsResumeJobsUsage
 	jobsRunFlags.Usage = jobsRunUsage
 	jobsRerunFlags.Usage = jobsRerunUsage
+	jobsDryRunFlags.Usage = jobsDryRunUsage
 	jobsListItemsFlags.Usage = jobsListItemsUsage
 	jobsResetItemsFlags.Usage = jobsResetItemsUsage
 	jobsCancelFlags.Usage = jobsCancelUsage
@@ -274,6 +279,9 @@ func ParseEndpoint(
 
 			case "rerun":
 				epf = jobsRerunFlags
+
+			case "dry-run":
+				epf = jobsDryRunFlags
 
 			case "list-items":
 				epf = jobsListItemsFlags
@@ -369,6 +377,9 @@ func ParseEndpoint(
 			case "rerun":
 				endpoint = c.Rerun()
 				data, err = jobsc.BuildRerunPayload(jobsRerunNameFlag.value, jobsRerunRunFlag.value, *jobsRerunForceFlag)
+			case "dry-run":
+				endpoint = c.DryRun()
+				data, err = jobsc.BuildDryRunPayload(jobsDryRunNameFlag.value)
 			case "list-items":
 				endpoint = c.ListItems()
 				data, err = jobsc.BuildListItemsPayload(jobsListItemsNameFlag.value, jobsListItemsStatusFlag.value)
@@ -429,6 +440,7 @@ func jobsUsage() {
 	fmt.Fprintln(os.Stderr, `    resume-jobs: Resume the jobs that match all the conditions given (names, tag, group, state), or all jobs with all. A job with a once schedule whose time has passed is left paused.`)
 	fmt.Fprintln(os.Stderr, `    run: Run a job now, whether or not it is paused. The run waits for slots of the groups of the job, as a scheduled one; force starts it at once. It returns when the run is queued or started, not when it ends.`)
 	fmt.Fprintln(os.Stderr, `    rerun: Run a past run of a job again, with the input it had (its prompt or command, workdir, tools, model and timeout), whatever the job says now. The groups, retry and notifications of the job are those of now. The run waits for slots of the groups, as run does; force starts it at once.`)
+	fmt.Fprintln(os.Stderr, `    dry-run: Tell what a run of a job would do now, without running it: whether it would wait and why, what its check finds (the check command does run, once), and what the job would get. It records no run, takes no slots and marks no items done.`)
 	fmt.Fprintln(os.Stderr, `    list-items: List the items that runs of a job with a check took: done, failed and dead.`)
 	fmt.Fprintln(os.Stderr, `    reset-items: Forget items of a job, so that its check finds them new: those of the keys, or else those of the status, or else all.`)
 	fmt.Fprintln(os.Stderr, `    cancel: Stop the running run of a job, or take its run out of the queue.`)
@@ -665,6 +677,24 @@ func jobsRerunUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs rerun --name \"daily-report\" --run 7880638552922150987 --force false")
+}
+
+func jobsDryRunUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs dry-run", os.Args[0])
+	fmt.Fprint(os.Stderr, " -name STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Tell what a run of a job would do now, without running it: whether it would wait and why, what its check finds (the check command does run, once), and what the job would get. It records no run, takes no slots and marks no items done.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -name STRING: Job name`)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs dry-run --name \"daily-report\"")
 }
 
 func jobsListItemsUsage() {

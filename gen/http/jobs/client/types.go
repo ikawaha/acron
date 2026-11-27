@@ -1164,6 +1164,34 @@ type RerunResponseBody struct {
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
 }
 
+// DryRunResponseBody is the type of the "jobs" service "dry_run" endpoint HTTP
+// response body.
+type DryRunResponseBody struct {
+	// Whether the job itself would run: it has no check, or its check found new
+	// items
+	WouldRun *bool `form:"would_run,omitempty" json:"would_run,omitempty" xml:"would_run,omitempty"`
+	// Why a run would wait now (the job runs, a blackout window, the slots of its
+	// groups); absent when it would start at once. Runs that wait before it in the
+	// queue are not counted
+	WaitReason *string `form:"wait_reason,omitempty" json:"wait_reason,omitempty" xml:"wait_reason,omitempty"`
+	// What the check of the job found, run once; absent for a job without a check
+	Check *DryCheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
+	// The command line of the process of the run
+	Args []string `form:"args,omitempty" json:"args,omitempty" xml:"args,omitempty"`
+	// What the process would get on stdin: the prompt with the items after it, or
+	// the items of a command job
+	Stdin *string `form:"stdin,omitempty" json:"stdin,omitempty" xml:"stdin,omitempty"`
+	// The variables acron would add to the environment of the process; the values
+	// that depend on the run are placeholders
+	Env []string `form:"env,omitempty" json:"env,omitempty" xml:"env,omitempty"`
+	// Working directory
+	Workdir *string `form:"workdir,omitempty" json:"workdir,omitempty" xml:"workdir,omitempty"`
+	// Timeout of the run
+	TimeoutMinutes *int `form:"timeout_minutes,omitempty" json:"timeout_minutes,omitempty" xml:"timeout_minutes,omitempty"`
+	// Why the command line is not known, such as claude not found
+	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+}
+
 // ListItemsResponseBody is the type of the "jobs" service "list_items"
 // endpoint HTTP response body.
 type ListItemsResponseBody struct {
@@ -1696,6 +1724,24 @@ type RerunBadRequestResponseBody struct {
 // RerunConflictResponseBody is the type of the "jobs" service "rerun" endpoint
 // HTTP response body for the "conflict" error.
 type RerunConflictResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// DryRunNotFoundResponseBody is the type of the "jobs" service "dry_run"
+// endpoint HTTP response body for the "not_found" error.
+type DryRunNotFoundResponseBody struct {
 	// Name is the name of this class of errors.
 	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -2327,6 +2373,29 @@ type BulkItemResponseBody struct {
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
 	// The job after the operation
 	Job *JobResponseBody `form:"job,omitempty" json:"job,omitempty" xml:"job,omitempty"`
+}
+
+// DryCheckResponseBody is used to define fields on response body types.
+type DryCheckResponseBody struct {
+	// The check command
+	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
+	// What the command wrote to stderr
+	Log *string `form:"log,omitempty" json:"log,omitempty" xml:"log,omitempty"`
+	// Why the command failed
+	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+	// The items, as the check wrote them
+	Items []*DryItemResponseBody `form:"items,omitempty" json:"items,omitempty" xml:"items,omitempty"`
+}
+
+// DryItemResponseBody is used to define fields on response body types.
+type DryItemResponseBody struct {
+	// The key of the item
+	Key *string `form:"key,omitempty" json:"key,omitempty" xml:"key,omitempty"`
+	// The line the check wrote
+	Line *string `form:"line,omitempty" json:"line,omitempty" xml:"line,omitempty"`
+	// new (a run would take it), later (new, past max_items: the run after would
+	// take it), done or dead (left out)
+	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
 }
 
 // SeenItemResponseBody is used to define fields on response body types.
@@ -3691,6 +3760,50 @@ func NewRerunConflict(body *RerunConflictResponseBody) *goa.ServiceError {
 	return v
 }
 
+// NewDryRunDryRunOK builds a "jobs" service "dry_run" endpoint result from a
+// HTTP "OK" response.
+func NewDryRunDryRunOK(body *DryRunResponseBody) *jobs.DryRun {
+	v := &jobs.DryRun{
+		WouldRun:       *body.WouldRun,
+		WaitReason:     body.WaitReason,
+		Stdin:          body.Stdin,
+		Workdir:        *body.Workdir,
+		TimeoutMinutes: *body.TimeoutMinutes,
+		Error:          body.Error,
+	}
+	if body.Check != nil {
+		v.Check = unmarshalDryCheckResponseBodyToJobsDryCheck(body.Check)
+	}
+	if body.Args != nil {
+		v.Args = make([]string, len(body.Args))
+		for i, val := range body.Args {
+			v.Args[i] = val
+		}
+	}
+	if body.Env != nil {
+		v.Env = make([]string, len(body.Env))
+		for i, val := range body.Env {
+			v.Env[i] = val
+		}
+	}
+
+	return v
+}
+
+// NewDryRunNotFound builds a jobs service dry_run endpoint not_found error.
+func NewDryRunNotFound(body *DryRunNotFoundResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
 // NewListItemsResultOK builds a "jobs" service "list_items" endpoint result
 // from a HTTP "OK" response.
 func NewListItemsResultOK(body *ListItemsResponseBody) *jobs.ListItemsResult {
@@ -4853,6 +4966,25 @@ func ValidateRerunResponseBody(body *RerunResponseBody) (err error) {
 	return
 }
 
+// ValidateDryRunResponseBody runs the validations defined on DryRunResponseBody
+func ValidateDryRunResponseBody(body *DryRunResponseBody) (err error) {
+	if body.WouldRun == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("would_run", "body"))
+	}
+	if body.Workdir == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
+	}
+	if body.TimeoutMinutes == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
+	}
+	if body.Check != nil {
+		if err2 := validateDryCheckResponseBody(body.Check, "body.check"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return
+}
+
 // ValidateListItemsResponseBody runs the validations defined on
 // ListItemsResponseBody
 func ValidateListItemsResponseBody(body *ListItemsResponseBody) (err error) {
@@ -5532,6 +5664,30 @@ func ValidateRerunBadRequestResponseBody(body *RerunBadRequestResponseBody) (err
 // ValidateRerunConflictResponseBody runs the validations defined on
 // RerunConflictResponseBody
 func ValidateRerunConflictResponseBody(body *RerunConflictResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateDryRunNotFoundResponseBody runs the validations defined on
+// DryRunNotFoundResponseBody
+func ValidateDryRunNotFoundResponseBody(body *DryRunNotFoundResponseBody) (err error) {
 	if body.Name == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
 	}
@@ -6579,6 +6735,82 @@ func validateBulkItemResponseBody(body *BulkItemResponseBody, path string) (err 
 	if body.Job != nil {
 		if err2 := validateJobResponseBody(body.Job, path+".job"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return
+}
+
+// ValidateDryCheckResponseBody runs the validations defined on DryCheck
+func ValidateDryCheckResponseBody(body *DryCheckResponseBody) (err error) {
+	if body.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
+	}
+	if body.Items == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("items", "body"))
+	}
+	for _, e := range body.Items {
+		if e != nil {
+			if err2 := validateDryItemResponseBody(e, "body.items[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
+// validateDryCheckResponseBody checks DryCheck and reports errors using the
+// path supplied by its caller
+func validateDryCheckResponseBody(body *DryCheckResponseBody, path string) (err error) {
+	if body.Command == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("command", path))
+	}
+	if body.Items == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("items", path))
+	}
+	for _, e := range body.Items {
+		if e != nil {
+			if err2 := validateDryItemResponseBody(e, path+".items[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
+// ValidateDryItemResponseBody runs the validations defined on DryItem
+func ValidateDryItemResponseBody(body *DryItemResponseBody) (err error) {
+	if body.Key == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("key", "body"))
+	}
+	if body.Line == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("line", "body"))
+	}
+	if body.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if body.Status != nil {
+		if !(*body.Status == "new" || *body.Status == "later" || *body.Status == "done" || *body.Status == "dead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"new", "later", "done", "dead"}))
+		}
+	}
+	return
+}
+
+// validateDryItemResponseBody checks DryItem and reports errors using the path
+// supplied by its caller
+func validateDryItemResponseBody(body *DryItemResponseBody, path string) (err error) {
+	if body.Key == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("key", path))
+	}
+	if body.Line == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("line", path))
+	}
+	if body.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", path))
+	}
+	if body.Status != nil {
+		if !(*body.Status == "new" || *body.Status == "later" || *body.Status == "done" || *body.Status == "dead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".status", *body.Status, []any{"new", "later", "done", "dead"}))
 		}
 	}
 	return

@@ -33,6 +33,8 @@ func NewMCPExecutor(caller mcpruntime.Caller) runtime.ToolCallExecutor {
 			return runtime.ExecuteMCPTool(ctx, caller, call, "delete_group", genacron.SpecDeleteGroup())
 		case genacron.DeleteJob:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "delete_job", genacron.SpecDeleteJob())
+		case genacron.DryRunJob:
+			return runtime.ExecuteMCPTool(ctx, caller, call, "dry_run_job", genacron.SpecDryRunJob())
 		case genacron.GetGroup:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "get_group", genacron.SpecGetGroup())
 		case genacron.GetJob:
