@@ -1282,7 +1282,7 @@ var createJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("command")},
 		JSONType:    "string",
-		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("timeout")},
@@ -1572,7 +1572,7 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("command")},
 		JSONType:    "string",
-		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("timeout")},
@@ -1888,6 +1888,41 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage")},
+		JSONType:    "object",
+		Description: "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("runs_24h")},
+		JSONType:    "integer",
+		Description: "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("runs_7d")},
+		JSONType:    "integer",
+		Description: "The same in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("cost_usd_24h")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 24 hours, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("cost_usd_7d")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("warnings")},
+		JSONType:    "array",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("warnings"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("consecutive_failures")},
@@ -2522,7 +2557,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("command")},
 		JSONType:    "string",
-		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("timeout")},
@@ -2838,6 +2873,41 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("usage")},
+		JSONType:    "object",
+		Description: "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("runs_24h")},
+		JSONType:    "integer",
+		Description: "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("runs_7d")},
+		JSONType:    "integer",
+		Description: "The same in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("cost_usd_24h")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 24 hours, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("cost_usd_7d")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("warnings")},
+		JSONType:    "array",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("warnings"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("consecutive_failures")},
@@ -3887,7 +3957,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("check"), tools.FixedField("command")},
 		JSONType:    "string",
-		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("check"), tools.FixedField("timeout")},
@@ -4203,6 +4273,41 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("usage")},
+		JSONType:    "object",
+		Description: "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("usage"), tools.FixedField("runs_24h")},
+		JSONType:    "integer",
+		Description: "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("usage"), tools.FixedField("runs_7d")},
+		JSONType:    "integer",
+		Description: "The same in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("usage"), tools.FixedField("cost_usd_24h")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 24 hours, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("usage"), tools.FixedField("cost_usd_7d")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("warnings")},
+		JSONType:    "array",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("warnings"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("consecutive_failures")},
@@ -4692,7 +4797,7 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("command")},
 		JSONType:    "string",
-		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("timeout")},
@@ -5008,6 +5113,41 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage")},
+		JSONType:    "object",
+		Description: "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("runs_24h")},
+		JSONType:    "integer",
+		Description: "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("runs_7d")},
+		JSONType:    "integer",
+		Description: "The same in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("cost_usd_24h")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 24 hours, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("cost_usd_7d")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("warnings")},
+		JSONType:    "array",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("warnings"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("consecutive_failures")},
@@ -5462,7 +5602,7 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("command")},
 		JSONType:    "string",
-		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("timeout")},
@@ -5778,6 +5918,41 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage")},
+		JSONType:    "object",
+		Description: "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("runs_24h")},
+		JSONType:    "integer",
+		Description: "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("runs_7d")},
+		JSONType:    "integer",
+		Description: "The same in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("cost_usd_24h")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 24 hours, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("cost_usd_7d")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("warnings")},
+		JSONType:    "array",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("warnings"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("consecutive_failures")},
@@ -6317,7 +6492,7 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("command")},
 		JSONType:    "string",
-		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("timeout")},
@@ -6633,6 +6808,41 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage")},
+		JSONType:    "object",
+		Description: "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("runs_24h")},
+		JSONType:    "integer",
+		Description: "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("runs_7d")},
+		JSONType:    "integer",
+		Description: "The same in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("cost_usd_24h")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 24 hours, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("cost_usd_7d")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("warnings")},
+		JSONType:    "array",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("warnings"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("consecutive_failures")},
@@ -7082,7 +7292,7 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("command")},
 		JSONType:    "string",
-		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("timeout")},
@@ -7398,6 +7608,41 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage")},
+		JSONType:    "object",
+		Description: "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("runs_24h")},
+		JSONType:    "integer",
+		Description: "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("runs_7d")},
+		JSONType:    "integer",
+		Description: "The same in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("cost_usd_24h")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 24 hours, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage"), tools.FixedField("cost_usd_7d")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("warnings")},
+		JSONType:    "array",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("warnings"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("consecutive_failures")},
@@ -8077,7 +8322,7 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("command")},
 		JSONType:    "string",
-		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("timeout")},
@@ -8347,7 +8592,7 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("command")},
 		JSONType:    "string",
-		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+		Description: "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("timeout")},
@@ -8663,6 +8908,41 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage")},
+		JSONType:    "object",
+		Description: "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("runs_24h")},
+		JSONType:    "integer",
+		Description: "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("runs_7d")},
+		JSONType:    "integer",
+		Description: "The same in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("cost_usd_24h")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 24 hours, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("usage"), tools.FixedField("cost_usd_7d")},
+		JSONType:    "number",
+		Description: "kind=prompt: what they cost in the last 7 days",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("warnings")},
+		JSONType:    "array",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("warnings"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("consecutive_failures")},
@@ -11273,6 +11553,15 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 	if in.LastSuccess != nil {
 		out.LastSuccess = encodeRunToRunTransport(in.LastSuccess)
 	}
+	if in.Usage != nil {
+		out.Usage = encodeJobUsageToJobUsageTransport(in.Usage)
+	}
+	if in.Warnings != nil {
+		out.Warnings = make([]string, len(in.Warnings))
+		for i, val := range in.Warnings {
+			out.Warnings[i] = val
+		}
+	}
 	if in.LastRun != nil {
 		out.LastRun = encodeRunToRunTransport(in.LastRun)
 	}
@@ -11391,6 +11680,15 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 	}
 	if in.LastSuccess != nil {
 		out.LastSuccess = decodeRunTransportToRun(in.LastSuccess)
+	}
+	if in.Usage != nil {
+		out.Usage = decodeJobUsageTransportToJobUsage(in.Usage)
+	}
+	if in.Warnings != nil {
+		out.Warnings = make([]string, len(in.Warnings))
+		for i, val := range in.Warnings {
+			out.Warnings[i] = val
+		}
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
@@ -12549,6 +12847,15 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 	if in.LastSuccess != nil {
 		out.LastSuccess = encodeRunToRunTransport(in.LastSuccess)
 	}
+	if in.Usage != nil {
+		out.Usage = encodeJobUsageToJobUsageTransport(in.Usage)
+	}
+	if in.Warnings != nil {
+		out.Warnings = make([]string, len(in.Warnings))
+		for i, val := range in.Warnings {
+			out.Warnings[i] = val
+		}
+	}
 	if in.LastRun != nil {
 		out.LastRun = encodeRunToRunTransport(in.LastRun)
 	}
@@ -12667,6 +12974,15 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 	}
 	if in.LastSuccess != nil {
 		out.LastSuccess = decodeRunTransportToRun(in.LastSuccess)
+	}
+	if in.Usage != nil {
+		out.Usage = decodeJobUsageTransportToJobUsage(in.Usage)
+	}
+	if in.Warnings != nil {
+		out.Warnings = make([]string, len(in.Warnings))
+		for i, val := range in.Warnings {
+			out.Warnings[i] = val
+		}
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
@@ -13186,6 +13502,15 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 	if in.LastSuccess != nil {
 		out.LastSuccess = encodeRunToRunTransport(in.LastSuccess)
 	}
+	if in.Usage != nil {
+		out.Usage = encodeJobUsageToJobUsageTransport(in.Usage)
+	}
+	if in.Warnings != nil {
+		out.Warnings = make([]string, len(in.Warnings))
+		for i, val := range in.Warnings {
+			out.Warnings[i] = val
+		}
+	}
 	if in.LastRun != nil {
 		out.LastRun = encodeRunToRunTransport(in.LastRun)
 	}
@@ -13304,6 +13629,15 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 	}
 	if in.LastSuccess != nil {
 		out.LastSuccess = decodeRunTransportToRun(in.LastSuccess)
+	}
+	if in.Usage != nil {
+		out.Usage = decodeJobUsageTransportToJobUsage(in.Usage)
+	}
+	if in.Warnings != nil {
+		out.Warnings = make([]string, len(in.Warnings))
+		for i, val := range in.Warnings {
+			out.Warnings[i] = val
+		}
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
@@ -14008,6 +14342,15 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 	if in.LastSuccess != nil {
 		out.LastSuccess = encodeRunToRunTransport(in.LastSuccess)
 	}
+	if in.Usage != nil {
+		out.Usage = encodeJobUsageToJobUsageTransport(in.Usage)
+	}
+	if in.Warnings != nil {
+		out.Warnings = make([]string, len(in.Warnings))
+		for i, val := range in.Warnings {
+			out.Warnings[i] = val
+		}
+	}
 	if in.LastRun != nil {
 		out.LastRun = encodeRunToRunTransport(in.LastRun)
 	}
@@ -14126,6 +14469,15 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 	}
 	if in.LastSuccess != nil {
 		out.LastSuccess = decodeRunTransportToRun(in.LastSuccess)
+	}
+	if in.Usage != nil {
+		out.Usage = decodeJobUsageTransportToJobUsage(in.Usage)
+	}
+	if in.Warnings != nil {
+		out.Warnings = make([]string, len(in.Warnings))
+		for i, val := range in.Warnings {
+			out.Warnings[i] = val
+		}
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
@@ -15281,10 +15633,24 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "usage":
+			if err := validateListJobsResultJobUsageTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not",
+			); err != nil {
+				return err
+			}
 		case "version":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read",
+			); err != nil {
+				return err
+			}
+		case "warnings":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same",
 			); err != nil {
 				return err
 			}
@@ -15345,7 +15711,9 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"timeout_minutes",
 				"tools",
 				"updated_at",
+				"usage",
 				"version",
+				"warnings",
 				"weight",
 				"workdir",
 			})
@@ -15377,7 +15745,7 @@ func validateListJobsResultCheckTransportJSONValue(path string, value any, descr
 		case "command":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR",
+				typed[key], "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash",
 			); err != nil {
 				return err
 			}
@@ -15855,6 +16223,66 @@ func validateListJobsResultScheduleTransportJSONValue(path string, value any, de
 				"timezone",
 				"type",
 				"within",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListJobsResultJobUsageTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsResultJobUsageTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "cost_usd_24h":
+			if err := validateNumberJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: what they cost in the last 24 hours, as claude reports it",
+			); err != nil {
+				return err
+			}
+		case "cost_usd_7d":
+			if err := validateNumberJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: what they cost in the last 7 days",
+			); err != nil {
+				return err
+			}
+		case "runs_24h":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none",
+			); err != nil {
+				return err
+			}
+		case "runs_7d":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The same in the last 7 days",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"cost_usd_24h",
+				"cost_usd_7d",
+				"runs_24h",
+				"runs_7d",
 			})
 		}
 	}
@@ -18697,6 +19125,16 @@ func decodeRunTransportToRun(v *toolhttp.RunTransport) *Run {
 
 	return res
 }
+func decodeJobUsageTransportToJobUsage(v *toolhttp.JobUsageTransport) *JobUsage {
+	res := &JobUsage{
+		Runs24h:    *v.Runs24h,
+		Runs7d:     *v.Runs7d,
+		CostUsd24h: *v.CostUsd24h,
+		CostUsd7d:  *v.CostUsd7d,
+	}
+
+	return res
+}
 func encodeRunToRunTransport(v *Run) *toolhttp.RunTransport {
 	res := &toolhttp.RunTransport{
 		ID:          &v.ID,
@@ -18723,6 +19161,16 @@ func encodeRunToRunTransport(v *Run) *toolhttp.RunTransport {
 		for i, val := range v.DeniedTools {
 			res.DeniedTools[i] = val
 		}
+	}
+
+	return res
+}
+func encodeJobUsageToJobUsageTransport(v *JobUsage) *toolhttp.JobUsageTransport {
+	res := &toolhttp.JobUsageTransport{
+		Runs24h:    &v.Runs24h,
+		Runs7d:     &v.Runs7d,
+		CostUsd24h: &v.CostUsd24h,
+		CostUsd7d:  &v.CostUsd7d,
 	}
 
 	return res
@@ -18873,6 +19321,15 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 	if v.LastSuccess != nil {
 		res.LastSuccess = decodeRunTransportToRun(v.LastSuccess)
 	}
+	if v.Usage != nil {
+		res.Usage = decodeJobUsageTransportToJobUsage(v.Usage)
+	}
+	if v.Warnings != nil {
+		res.Warnings = make([]string, len(v.Warnings))
+		for i, val := range v.Warnings {
+			res.Warnings[i] = val
+		}
+	}
 	if v.LastRun != nil {
 		res.LastRun = decodeRunTransportToRun(v.LastRun)
 	}
@@ -18972,6 +19429,15 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 	}
 	if v.LastSuccess != nil {
 		res.LastSuccess = encodeRunToRunTransport(v.LastSuccess)
+	}
+	if v.Usage != nil {
+		res.Usage = encodeJobUsageToJobUsageTransport(v.Usage)
+	}
+	if v.Warnings != nil {
+		res.Warnings = make([]string, len(v.Warnings))
+		for i, val := range v.Warnings {
+			res.Warnings[i] = val
+		}
 	}
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToRunTransport(v.LastRun)

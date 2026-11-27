@@ -350,6 +350,12 @@ type (
 		RecentRuns []*RunTransport `json:"recent_runs"`
 		// The latest run that succeeded; absent when none did
 		LastSuccess *RunTransport `json:"last_success,omitempty"`
+		// How often the job started in the last 24 hours and 7 days, and what it cost;
+		// absent when it did not
+		Usage *JobUsageTransport `json:"usage,omitempty"`
+		// What may be wrong with the definition of the job, such as a prompt job that
+		// takes items from outside with unrestricted Bash; it is saved all the same
+		Warnings []string `json:"warnings,omitempty"`
 		// Runs that failed or timed out since the latest success (or ever, when none
 		// succeeded); runs stopped, aborted or skipped neither count nor reset it
 		ConsecutiveFailures *int `json:"consecutive_failures"`
@@ -782,6 +788,12 @@ type (
 		RecentRuns []*RunTransport `json:"recent_runs"`
 		// The latest run that succeeded; absent when none did
 		LastSuccess *RunTransport `json:"last_success,omitempty"`
+		// How often the job started in the last 24 hours and 7 days, and what it cost;
+		// absent when it did not
+		Usage *JobUsageTransport `json:"usage,omitempty"`
+		// What may be wrong with the definition of the job, such as a prompt job that
+		// takes items from outside with unrestricted Bash; it is saved all the same
+		Warnings []string `json:"warnings,omitempty"`
 		// Runs that failed or timed out since the latest success (or ever, when none
 		// succeeded); runs stopped, aborted or skipped neither count nor reset it
 		ConsecutiveFailures *int `json:"consecutive_failures"`
@@ -1064,6 +1076,12 @@ type (
 		RecentRuns []*RunTransport `json:"recent_runs"`
 		// The latest run that succeeded; absent when none did
 		LastSuccess *RunTransport `json:"last_success,omitempty"`
+		// How often the job started in the last 24 hours and 7 days, and what it cost;
+		// absent when it did not
+		Usage *JobUsageTransport `json:"usage,omitempty"`
+		// What may be wrong with the definition of the job, such as a prompt job that
+		// takes items from outside with unrestricted Bash; it is saved all the same
+		Warnings []string `json:"warnings,omitempty"`
 		// Runs that failed or timed out since the latest success (or ever, when none
 		// succeeded); runs stopped, aborted or skipped neither count nor reset it
 		ConsecutiveFailures *int `json:"consecutive_failures"`
@@ -1521,6 +1539,12 @@ type (
 		RecentRuns []*RunTransport `json:"recent_runs"`
 		// The latest run that succeeded; absent when none did
 		LastSuccess *RunTransport `json:"last_success,omitempty"`
+		// How often the job started in the last 24 hours and 7 days, and what it cost;
+		// absent when it did not
+		Usage *JobUsageTransport `json:"usage,omitempty"`
+		// What may be wrong with the definition of the job, such as a prompt job that
+		// takes items from outside with unrestricted Bash; it is saved all the same
+		Warnings []string `json:"warnings,omitempty"`
 		// Runs that failed or timed out since the latest success (or ever, when none
 		// succeeded); runs stopped, aborted or skipped neither count nor reset it
 		ConsecutiveFailures *int `json:"consecutive_failures"`
@@ -1566,7 +1590,10 @@ type (
 		// do, one a line; the key of an item is before the first tab (the whole line
 		// without one), the rest is for the job. A run with no new items ends as
 		// no_items without running the job. It is run up to 3 times while it fails; it
-		// gets ACRON_STATE_DIR
+		// gets ACRON_STATE_DIR. The items are data from outside (titles of pull
+		// requests, say): keep the tools of a prompt job to reading and recording,
+		// such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)",
+		// "mcp__ebira__create_ai_note"], and no unrestricted Bash
 		Command *string `json:"command"`
 		// How long the command may take, such as 30s; from 1s to 1h, 1m by default
 		Timeout *string `json:"timeout,omitempty"`
@@ -1848,6 +1875,12 @@ type (
 		RecentRuns []*RunTransport `json:"recent_runs"`
 		// The latest run that succeeded; absent when none did
 		LastSuccess *RunTransport `json:"last_success,omitempty"`
+		// How often the job started in the last 24 hours and 7 days, and what it cost;
+		// absent when it did not
+		Usage *JobUsageTransport `json:"usage,omitempty"`
+		// What may be wrong with the definition of the job, such as a prompt job that
+		// takes items from outside with unrestricted Bash; it is saved all the same
+		Warnings []string `json:"warnings,omitempty"`
 		// Runs that failed or timed out since the latest success (or ever, when none
 		// succeeded); runs stopped, aborted or skipped neither count nor reset it
 		ConsecutiveFailures *int `json:"consecutive_failures"`
@@ -1866,6 +1899,22 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string `json:"file_error,omitempty"`
+	}
+	// JobUsageTransport is the internal JSON transport type for JobUsageTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	JobUsageTransport struct {
+		// Processes of the job started in the last 24 hours: a run counts one, a run
+		// of a check of mode per_item one for each item it ran; a run whose check
+		// found nothing or failed counts none
+		Runs24h *int `json:"runs_24h"`
+		// The same in the last 7 days
+		Runs7d *int `json:"runs_7d"`
+		// kind=prompt: what they cost in the last 24 hours, as claude reports it
+		CostUsd24h *float64 `json:"cost_usd_24h"`
+		// kind=prompt: what they cost in the last 7 days
+		CostUsd7d *float64 `json:"cost_usd_7d"`
 	}
 	// RetryTransport is the internal JSON transport type for RetryTransport.
 	// It lives in the toolset-local http package and is used only for JSON

@@ -306,3 +306,22 @@ func (s *Scheduler) markItems(j *store.Job, run *store.Run, retried bool) {
 		mark(keys, false)
 	}
 }
+
+// countUsage counts the processes a run of a job started, and their cost:
+// one, or one for each item a run of a process for each item ran.
+func (s *Scheduler) countUsage(j *store.Job, run *store.Run) {
+	n := 1
+	if run.Input != nil && run.Input.PerItem {
+		n = len(run.DoneItems) + len(run.FailedItems)
+	}
+	var cost float64
+	if run.CostUSD != nil {
+		cost = *run.CostUSD
+	}
+	if n == 0 {
+		return
+	}
+	if err := s.store.AddUsage(context.Background(), j.ID, run.StartedAt, n, cost); err != nil {
+		s.log.Error("count the usage", "job", j.Name, "run", run.ID, "err", err)
+	}
+}

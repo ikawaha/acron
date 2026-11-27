@@ -35,7 +35,8 @@ import (
 //	14: jobs.blackout, groups.blackout and timezone.
 //	15: jobs.check_spec and seen_items (the items the checks of jobs found).
 //	16: runs.failed_items.
-const schemaVersion = 16
+//	17: usage_hours (how often jobs started, by the hour).
+const schemaVersion = 17
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -78,6 +79,13 @@ CREATE TABLE IF NOT EXISTS events (
 	run_id   INTEGER,
 	at       INTEGER NOT NULL,
 	data     TEXT NOT NULL DEFAULT '{}'
+);
+CREATE TABLE IF NOT EXISTS usage_hours (
+	job_id   INTEGER NOT NULL REFERENCES job_state(id) ON DELETE CASCADE,
+	hour     INTEGER NOT NULL,
+	runs     INTEGER NOT NULL DEFAULT 0,
+	cost_usd REAL NOT NULL DEFAULT 0,
+	PRIMARY KEY (job_id, hour)
 );
 CREATE TABLE IF NOT EXISTS seen_items (
 	job_id     INTEGER NOT NULL REFERENCES job_state(id) ON DELETE CASCADE,
@@ -253,6 +261,13 @@ var upgrades = map[int]string{
 			PRIMARY KEY (job_id, key)
 		);`,
 	15: `ALTER TABLE runs ADD COLUMN failed_items TEXT NOT NULL DEFAULT 'null';`,
+	16: `CREATE TABLE IF NOT EXISTS usage_hours (
+			job_id   INTEGER NOT NULL REFERENCES job_state(id) ON DELETE CASCADE,
+			hour     INTEGER NOT NULL,
+			runs     INTEGER NOT NULL DEFAULT 0,
+			cost_usd REAL NOT NULL DEFAULT 0,
+			PRIMARY KEY (job_id, hour)
+		);`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {

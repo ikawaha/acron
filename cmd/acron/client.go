@@ -319,6 +319,16 @@ func cmdShow(cfg *config.Config, args []string) error {
 		fmt.Fprintf(w, "description\t%s\n", *j.Description)
 	}
 	fmt.Fprintf(w, "state\t%s\n", j.State)
+	for _, warn := range j.Warnings {
+		fmt.Fprintf(w, "warning\t%s\n", warn)
+	}
+	if u := j.Usage; u != nil {
+		cost := ""
+		if u.CostUsd7d > 0 {
+			cost = fmt.Sprintf(" ($%.2f / $%.2f)", u.CostUsd24h, u.CostUsd7d)
+		}
+		fmt.Fprintf(w, "started\t%d in 24h, %d in 7d%s\n", u.Runs24h, u.Runs7d, cost)
+	}
 	if j.FileError != nil {
 		fmt.Fprintf(w, "file_error\t%s (runs with its last good definition)\n", *j.FileError)
 	}

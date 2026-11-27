@@ -2605,6 +2605,15 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 	if v.LastSuccess != nil {
 		res.LastSuccess = unmarshalRunResponseBodyToJobsRun(v.LastSuccess)
 	}
+	if v.Usage != nil {
+		res.Usage = unmarshalJobUsageResponseBodyToJobsJobUsage(v.Usage)
+	}
+	if v.Warnings != nil {
+		res.Warnings = make([]string, len(v.Warnings))
+		for i, val := range v.Warnings {
+			res.Warnings[i] = val
+		}
+	}
 	if v.LastRun != nil {
 		res.LastRun = unmarshalRunResponseBodyToJobsRun(v.LastRun)
 	}
@@ -2703,6 +2712,19 @@ func unmarshalRunResponseBodyToJobsRun(v *RunResponseBody) *jobs.Run {
 		for i, val := range v.DeniedTools {
 			res.DeniedTools[i] = val
 		}
+	}
+
+	return res
+}
+
+// unmarshalJobUsageResponseBodyToJobsJobUsage builds a value of type
+// *jobs.JobUsage from a value of type *JobUsageResponseBody.
+func unmarshalJobUsageResponseBodyToJobsJobUsage(v *JobUsageResponseBody) *jobs.JobUsage {
+	res := &jobs.JobUsage{
+		Runs24h:    *v.Runs24h,
+		Runs7d:     *v.Runs7d,
+		CostUsd24h: *v.CostUsd24h,
+		CostUsd7d:  *v.CostUsd7d,
 	}
 
 	return res

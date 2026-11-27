@@ -141,6 +141,10 @@ func TestCheckFails(t *testing.T) {
 	if n := strings.Count(string(log), "== the check failed"); n != 3 {
 		t.Errorf("the check failed %d times:\n%s", n, log)
 	}
+	// The job did not start.
+	if u, _ := st.Usages(context.Background(), time.Now()); u[j.ID].Runs7d != 0 {
+		t.Errorf("usage after a failed check: %+v", u[j.ID])
+	}
 }
 
 // A prompt run gets its items after its prompt, marked as data from outside.
@@ -198,6 +202,10 @@ func TestPerItem(t *testing.T) {
 	seen, _ := st.SeenItems(ctx, j.ID)
 	if seen["a"].Status != store.ItemDone || seen["c"].Status != store.ItemDone || seen["b"].Status != "" {
 		t.Errorf("seen after the first try: %+v", seen) // b is retried: its failure does not count yet
+	}
+	// Each item counts as a start of the job.
+	if u, _ := st.Usages(ctx, time.Now()); u[j.ID].Runs24h != 3 {
+		t.Errorf("usage after the first run: %+v", u[j.ID])
 	}
 	// The retry takes b only.
 	retry := lastRun(t, st, j.ID)

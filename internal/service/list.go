@@ -117,9 +117,15 @@ func (s *Service) allJobs(ctx context.Context) ([]*genjobs.Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	usages, err := s.store.Usages(ctx, s.now())
+	if err != nil {
+		return nil, err
+	}
 	res := make([]*genjobs.Job, 0, len(jobs))
 	for _, j := range jobs {
-		res = append(res, s.toJob(j, last[j.ID], sums[j.ID], ferrs))
+		v := s.toJob(j, last[j.ID], sums[j.ID], ferrs)
+		v.Usage = toUsage(usages[j.ID])
+		res = append(res, v)
 	}
 	return res, nil
 }

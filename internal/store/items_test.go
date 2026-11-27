@@ -81,3 +81,26 @@ func TestNoItemsRuns(t *testing.T) {
 		t.Errorf("%d runs kept, want %d no_items and the success", len(runs), KeepSkipped)
 	}
 }
+
+func TestUsage(t *testing.T) {
+	ctx := context.Background()
+	st := openTest(t)
+	j := newJob(t, st, time.Now())
+	now := time.Date(2026, 11, 27, 12, 30, 0, 0, time.UTC)
+	for _, c := range []struct {
+		ago  time.Duration
+		n    int
+		cost float64
+	}{{time.Hour, 1, 0.5}, {time.Hour, 3, 0.25}, {2 * 24 * time.Hour, 2, 1}, {9 * 24 * time.Hour, 5, 9}} {
+		if err := st.AddUsage(ctx, j.ID, now.Add(-c.ago), c.n, c.cost); err != nil {
+			t.Fatal(err)
+		}
+	}
+	u, err := st.Usages(ctx, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := u[j.ID]; got != (Usage{Runs24h: 4, Runs7d: 6, Cost24h: 0.75, Cost7d: 1.75}) {
+		t.Errorf("usage %+v", got)
+	}
+}

@@ -819,7 +819,15 @@ paths:
                                         - At dolorum beatae fugit nobis ipsum omnis.
                                         - Sed laudantium explicabo quidem veniam consequatur quod.
                                       updated_at: "2026-11-26T09:00:00+09:00"
+                                      usage:
+                                        cost_usd_7d: 0.4580989430709255
+                                        cost_usd_24h: 0.6532548268688482
+                                        runs_7d: 8790444203767671649
+                                        runs_24h: 4911520944035175821
                                       version: Voluptas quia.
+                                      warnings:
+                                        - Est quo incidunt autem ratione.
+                                        - Similique molestiae unde corrupti.
                                       weight: 5914844731386143583
                                       workdir: /Users/me/src/project
                                     - allowed_tools:
@@ -1014,7 +1022,15 @@ paths:
                                         - At dolorum beatae fugit nobis ipsum omnis.
                                         - Sed laudantium explicabo quidem veniam consequatur quod.
                                       updated_at: "2026-11-26T09:00:00+09:00"
+                                      usage:
+                                        cost_usd_7d: 0.4580989430709255
+                                        cost_usd_24h: 0.6532548268688482
+                                        runs_7d: 8790444203767671649
+                                        runs_24h: 4911520944035175821
                                       version: Voluptas quia.
+                                      warnings:
+                                        - Est quo incidunt autem ratione.
+                                        - Similique molestiae unde corrupti.
                                       weight: 5914844731386143583
                                       workdir: /Users/me/src/project
                                 tags:
@@ -1329,7 +1345,17 @@ paths:
                                     - Blanditiis exercitationem id et quas hic.
                                     - Iste culpa.
                                 updated_at: "2026-11-26T09:00:00+09:00"
+                                usage:
+                                    cost_usd_7d: 0.4580989430709255
+                                    cost_usd_24h: 0.6532548268688482
+                                    runs_7d: 8790444203767671649
+                                    runs_24h: 4911520944035175821
                                 version: Qui sequi voluptatem est.
+                                warnings:
+                                    - Nisi pariatur cumque omnis et.
+                                    - Fugiat dolore praesentium.
+                                    - Dolor quia.
+                                    - Ut quo consectetur non aut sed enim.
                                 weight: 2931655168326308000
                                 workdir: /Users/me/src/project
                 "400":
@@ -1623,7 +1649,15 @@ paths:
                                         - At dolorum beatae fugit nobis ipsum omnis.
                                         - Sed laudantium explicabo quidem veniam consequatur quod.
                                     updated_at: "2026-11-26T09:00:00+09:00"
+                                    usage:
+                                        cost_usd_7d: 0.4580989430709255
+                                        cost_usd_24h: 0.6532548268688482
+                                        runs_7d: 8790444203767671649
+                                        runs_24h: 4911520944035175821
                                     version: Voluptas quia.
+                                    warnings:
+                                        - Est quo incidunt autem ratione.
+                                        - Similique molestiae unde corrupti.
                                     weight: 5914844731386143583
                                     workdir: /Users/me/src/project
                                 runs:
@@ -2003,7 +2037,16 @@ paths:
                                     - Doloremque recusandae ipsum et minus.
                                     - Laboriosam modi dignissimos velit.
                                 updated_at: "2026-11-26T09:00:00+09:00"
+                                usage:
+                                    cost_usd_7d: 0.4580989430709255
+                                    cost_usd_24h: 0.6532548268688482
+                                    runs_7d: 8790444203767671649
+                                    runs_24h: 4911520944035175821
                                 version: Quasi hic eos architecto nemo quia quia.
+                                warnings:
+                                    - Eligendi voluptatem dolorum reprehenderit debitis est.
+                                    - Animi quae repellat quam eos.
+                                    - Officia odit repellendus qui aliquam.
                                 weight: 2225604870874010190
                                 workdir: /Users/me/src/project
                 "400":
@@ -2600,7 +2643,15 @@ paths:
                                     - Molestiae voluptate quis.
                                     - Sunt assumenda et numquam.
                                 updated_at: "2026-11-26T09:00:00+09:00"
+                                usage:
+                                    cost_usd_7d: 0.4580989430709255
+                                    cost_usd_24h: 0.6532548268688482
+                                    runs_7d: 8790444203767671649
+                                    runs_24h: 4911520944035175821
                                 version: Incidunt et ut veniam ut.
+                                warnings:
+                                    - At provident.
+                                    - Ut quia ratione.
                                 weight: 4483254574590494583
                                 workdir: /Users/me/src/project
                 "404":
@@ -2816,7 +2867,17 @@ paths:
                                     - Eius qui.
                                     - Amet est officia eum facere nisi.
                                 updated_at: "2026-11-26T09:00:00+09:00"
+                                usage:
+                                    cost_usd_7d: 0.4580989430709255
+                                    cost_usd_24h: 0.6532548268688482
+                                    runs_7d: 8790444203767671649
+                                    runs_24h: 4911520944035175821
                                 version: Consequatur quae culpa doloribus aut aperiam corrupti.
+                                warnings:
+                                    - Culpa est iusto assumenda ipsum iure.
+                                    - Eos asperiores molestias velit ab.
+                                    - Voluptas ex.
+                                    - Quibusdam voluptatum quasi repellat nulla adipisci officia.
                                 weight: 5992113359436071115
                                 workdir: /Users/me/src/project
                 "400":
@@ -3267,7 +3328,15 @@ paths:
                                             - At dolorum beatae fugit nobis ipsum omnis.
                                             - Sed laudantium explicabo quidem veniam consequatur quod.
                                         updated_at: "2026-11-26T09:00:00+09:00"
+                                        usage:
+                                            cost_usd_7d: 0.4580989430709255
+                                            cost_usd_24h: 0.6532548268688482
+                                            runs_7d: 8790444203767671649
+                                            runs_24h: 4911520944035175821
                                         version: Voluptas quia.
+                                        warnings:
+                                            - Est quo incidunt autem ratione.
+                                            - Similique molestiae unde corrupti.
                                         weight: 5914844731386143583
                                         workdir: /Users/me/src/project
                                       name: Cumque atque neque.
@@ -3467,7 +3536,15 @@ paths:
                                             - At dolorum beatae fugit nobis ipsum omnis.
                                             - Sed laudantium explicabo quidem veniam consequatur quod.
                                         updated_at: "2026-11-26T09:00:00+09:00"
+                                        usage:
+                                            cost_usd_7d: 0.4580989430709255
+                                            cost_usd_24h: 0.6532548268688482
+                                            runs_7d: 8790444203767671649
+                                            runs_24h: 4911520944035175821
                                         version: Voluptas quia.
+                                        warnings:
+                                            - Est quo incidunt autem ratione.
+                                            - Similique molestiae unde corrupti.
                                         weight: 5914844731386143583
                                         workdir: /Users/me/src/project
                                       name: Cumque atque neque.
@@ -3667,7 +3744,15 @@ paths:
                                             - At dolorum beatae fugit nobis ipsum omnis.
                                             - Sed laudantium explicabo quidem veniam consequatur quod.
                                         updated_at: "2026-11-26T09:00:00+09:00"
+                                        usage:
+                                            cost_usd_7d: 0.4580989430709255
+                                            cost_usd_24h: 0.6532548268688482
+                                            runs_7d: 8790444203767671649
+                                            runs_24h: 4911520944035175821
                                         version: Voluptas quia.
+                                        warnings:
+                                            - Est quo incidunt autem ratione.
+                                            - Similique molestiae unde corrupti.
                                         weight: 5914844731386143583
                                         workdir: /Users/me/src/project
                                       name: Cumque atque neque.
@@ -3867,7 +3952,15 @@ paths:
                                             - At dolorum beatae fugit nobis ipsum omnis.
                                             - Sed laudantium explicabo quidem veniam consequatur quod.
                                         updated_at: "2026-11-26T09:00:00+09:00"
+                                        usage:
+                                            cost_usd_7d: 0.4580989430709255
+                                            cost_usd_24h: 0.6532548268688482
+                                            runs_7d: 8790444203767671649
+                                            runs_24h: 4911520944035175821
                                         version: Voluptas quia.
+                                        warnings:
+                                            - Est quo incidunt autem ratione.
+                                            - Similique molestiae unde corrupti.
                                         weight: 5914844731386143583
                                         workdir: /Users/me/src/project
                                       name: Cumque atque neque.
@@ -4121,7 +4214,15 @@ paths:
                                             - At dolorum beatae fugit nobis ipsum omnis.
                                             - Sed laudantium explicabo quidem veniam consequatur quod.
                                         updated_at: "2026-11-26T09:00:00+09:00"
+                                        usage:
+                                            cost_usd_7d: 0.4580989430709255
+                                            cost_usd_24h: 0.6532548268688482
+                                            runs_7d: 8790444203767671649
+                                            runs_24h: 4911520944035175821
                                         version: Voluptas quia.
+                                        warnings:
+                                            - Est quo incidunt autem ratione.
+                                            - Similique molestiae unde corrupti.
                                         weight: 5914844731386143583
                                         workdir: /Users/me/src/project
                                       name: Cumque atque neque.
@@ -4321,7 +4422,15 @@ paths:
                                             - At dolorum beatae fugit nobis ipsum omnis.
                                             - Sed laudantium explicabo quidem veniam consequatur quod.
                                         updated_at: "2026-11-26T09:00:00+09:00"
+                                        usage:
+                                            cost_usd_7d: 0.4580989430709255
+                                            cost_usd_24h: 0.6532548268688482
+                                            runs_7d: 8790444203767671649
+                                            runs_24h: 4911520944035175821
                                         version: Voluptas quia.
+                                        warnings:
+                                            - Est quo incidunt autem ratione.
+                                            - Similique molestiae unde corrupti.
                                         weight: 5914844731386143583
                                         workdir: /Users/me/src/project
                                       name: Cumque atque neque.
@@ -4521,7 +4630,15 @@ paths:
                                             - At dolorum beatae fugit nobis ipsum omnis.
                                             - Sed laudantium explicabo quidem veniam consequatur quod.
                                         updated_at: "2026-11-26T09:00:00+09:00"
+                                        usage:
+                                            cost_usd_7d: 0.4580989430709255
+                                            cost_usd_24h: 0.6532548268688482
+                                            runs_7d: 8790444203767671649
+                                            runs_24h: 4911520944035175821
                                         version: Voluptas quia.
+                                        warnings:
+                                            - Est quo incidunt autem ratione.
+                                            - Similique molestiae unde corrupti.
                                         weight: 5914844731386143583
                                         workdir: /Users/me/src/project
                                       name: Cumque atque neque.
@@ -4861,7 +4978,15 @@ components:
                         - At dolorum beatae fugit nobis ipsum omnis.
                         - Sed laudantium explicabo quidem veniam consequatur quod.
                     updated_at: "2026-11-26T09:00:00+09:00"
+                    usage:
+                        cost_usd_7d: 0.4580989430709255
+                        cost_usd_24h: 0.6532548268688482
+                        runs_7d: 8790444203767671649
+                        runs_24h: 4911520944035175821
                     version: Voluptas quia.
+                    warnings:
+                        - Est quo incidunt autem ratione.
+                        - Similique molestiae unde corrupti.
                     weight: 5914844731386143583
                     workdir: /Users/me/src/project
                 name: Cumque atque neque.
@@ -5074,7 +5199,15 @@ components:
                                 - At dolorum beatae fugit nobis ipsum omnis.
                                 - Sed laudantium explicabo quidem veniam consequatur quod.
                             updated_at: "2026-11-26T09:00:00+09:00"
+                            usage:
+                                cost_usd_7d: 0.4580989430709255
+                                cost_usd_24h: 0.6532548268688482
+                                runs_7d: 8790444203767671649
+                                runs_24h: 4911520944035175821
                             version: Voluptas quia.
+                            warnings:
+                                - Est quo incidunt autem ratione.
+                                - Similique molestiae unde corrupti.
                             weight: 5914844731386143583
                             workdir: /Users/me/src/project
                           name: Cumque atque neque.
@@ -5274,7 +5407,15 @@ components:
                                 - At dolorum beatae fugit nobis ipsum omnis.
                                 - Sed laudantium explicabo quidem veniam consequatur quod.
                             updated_at: "2026-11-26T09:00:00+09:00"
+                            usage:
+                                cost_usd_7d: 0.4580989430709255
+                                cost_usd_24h: 0.6532548268688482
+                                runs_7d: 8790444203767671649
+                                runs_24h: 4911520944035175821
                             version: Voluptas quia.
+                            warnings:
+                                - Est quo incidunt autem ratione.
+                                - Similique molestiae unde corrupti.
                             weight: 5914844731386143583
                             workdir: /Users/me/src/project
                           name: Cumque atque neque.
@@ -5474,7 +5615,15 @@ components:
                                 - At dolorum beatae fugit nobis ipsum omnis.
                                 - Sed laudantium explicabo quidem veniam consequatur quod.
                             updated_at: "2026-11-26T09:00:00+09:00"
+                            usage:
+                                cost_usd_7d: 0.4580989430709255
+                                cost_usd_24h: 0.6532548268688482
+                                runs_7d: 8790444203767671649
+                                runs_24h: 4911520944035175821
                             version: Voluptas quia.
+                            warnings:
+                                - Est quo incidunt autem ratione.
+                                - Similique molestiae unde corrupti.
                             weight: 5914844731386143583
                             workdir: /Users/me/src/project
                           name: Cumque atque neque.
@@ -5674,7 +5823,15 @@ components:
                                 - At dolorum beatae fugit nobis ipsum omnis.
                                 - Sed laudantium explicabo quidem veniam consequatur quod.
                             updated_at: "2026-11-26T09:00:00+09:00"
+                            usage:
+                                cost_usd_7d: 0.4580989430709255
+                                cost_usd_24h: 0.6532548268688482
+                                runs_7d: 8790444203767671649
+                                runs_24h: 4911520944035175821
                             version: Voluptas quia.
+                            warnings:
+                                - Est quo incidunt autem ratione.
+                                - Similique molestiae unde corrupti.
                             weight: 5914844731386143583
                             workdir: /Users/me/src/project
                           name: Cumque atque neque.
@@ -5876,7 +6033,15 @@ components:
                             - At dolorum beatae fugit nobis ipsum omnis.
                             - Sed laudantium explicabo quidem veniam consequatur quod.
                         updated_at: "2026-11-26T09:00:00+09:00"
+                        usage:
+                            cost_usd_7d: 0.4580989430709255
+                            cost_usd_24h: 0.6532548268688482
+                            runs_7d: 8790444203767671649
+                            runs_24h: 4911520944035175821
                         version: Voluptas quia.
+                        warnings:
+                            - Est quo incidunt autem ratione.
+                            - Similique molestiae unde corrupti.
                         weight: 5914844731386143583
                         workdir: /Users/me/src/project
                       name: Cumque atque neque.
@@ -6076,7 +6241,15 @@ components:
                             - At dolorum beatae fugit nobis ipsum omnis.
                             - Sed laudantium explicabo quidem veniam consequatur quod.
                         updated_at: "2026-11-26T09:00:00+09:00"
+                        usage:
+                            cost_usd_7d: 0.4580989430709255
+                            cost_usd_24h: 0.6532548268688482
+                            runs_7d: 8790444203767671649
+                            runs_24h: 4911520944035175821
                         version: Voluptas quia.
+                        warnings:
+                            - Est quo incidunt autem ratione.
+                            - Similique molestiae unde corrupti.
                         weight: 5914844731386143583
                         workdir: /Users/me/src/project
                       name: Cumque atque neque.
@@ -6276,7 +6449,15 @@ components:
                             - At dolorum beatae fugit nobis ipsum omnis.
                             - Sed laudantium explicabo quidem veniam consequatur quod.
                         updated_at: "2026-11-26T09:00:00+09:00"
+                        usage:
+                            cost_usd_7d: 0.4580989430709255
+                            cost_usd_24h: 0.6532548268688482
+                            runs_7d: 8790444203767671649
+                            runs_24h: 4911520944035175821
                         version: Voluptas quia.
+                        warnings:
+                            - Est quo incidunt autem ratione.
+                            - Similique molestiae unde corrupti.
                         weight: 5914844731386143583
                         workdir: /Users/me/src/project
                       name: Cumque atque neque.
@@ -6476,7 +6657,15 @@ components:
                             - At dolorum beatae fugit nobis ipsum omnis.
                             - Sed laudantium explicabo quidem veniam consequatur quod.
                         updated_at: "2026-11-26T09:00:00+09:00"
+                        usage:
+                            cost_usd_7d: 0.4580989430709255
+                            cost_usd_24h: 0.6532548268688482
+                            runs_7d: 8790444203767671649
+                            runs_24h: 4911520944035175821
                         version: Voluptas quia.
+                        warnings:
+                            - Est quo incidunt autem ratione.
+                            - Similique molestiae unde corrupti.
                         weight: 5914844731386143583
                         workdir: /Users/me/src/project
                       name: Cumque atque neque.
@@ -6489,7 +6678,7 @@ components:
             properties:
                 command:
                     type: string
-                    description: Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR
+                    description: 'Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools ["Bash(gh pr view:*)", "Bash(gh pr diff:*)", "mcp__ebira__create_ai_note"], and no unrestricted Bash'
                     example: Voluptatem sit tempora quia alias ipsa porro.
                 dedupe:
                     type: boolean
@@ -7543,10 +7732,21 @@ components:
                     description: When the definition of the job last changed
                     example: "2026-11-26T09:00:00+09:00"
                     format: date-time
+                usage:
+                    $ref: '#/components/schemas/JobUsage'
                 version:
                     type: string
                     description: Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read
                     example: Voluptas quia.
+                warnings:
+                    type: array
+                    items:
+                        type: string
+                        example: Est quo incidunt autem ratione.
+                    description: What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same
+                    example:
+                        - Est quo incidunt autem ratione.
+                        - Similique molestiae unde corrupti.
                 weight:
                     type: integer
                     description: Number of slots a run takes in each group of the job; give a heavy job more
@@ -7749,7 +7949,15 @@ components:
                     - At dolorum beatae fugit nobis ipsum omnis.
                     - Sed laudantium explicabo quidem veniam consequatur quod.
                 updated_at: "2026-11-26T09:00:00+09:00"
+                usage:
+                    cost_usd_7d: 0.4580989430709255
+                    cost_usd_24h: 0.6532548268688482
+                    runs_7d: 8790444203767671649
+                    runs_24h: 4911520944035175821
                 version: Voluptas quia.
+                warnings:
+                    - Est quo incidunt autem ratione.
+                    - Similique molestiae unde corrupti.
                 weight: 5914844731386143583
                 workdir: /Users/me/src/project
             required:
@@ -8057,7 +8265,15 @@ components:
                         - At dolorum beatae fugit nobis ipsum omnis.
                         - Sed laudantium explicabo quidem veniam consequatur quod.
                     updated_at: "2026-11-26T09:00:00+09:00"
+                    usage:
+                        cost_usd_7d: 0.4580989430709255
+                        cost_usd_24h: 0.6532548268688482
+                        runs_7d: 8790444203767671649
+                        runs_24h: 4911520944035175821
                     version: Voluptas quia.
+                    warnings:
+                        - Est quo incidunt autem ratione.
+                        - Similique molestiae unde corrupti.
                     weight: 5914844731386143583
                     workdir: /Users/me/src/project
                 runs:
@@ -8365,7 +8581,15 @@ components:
                             - At dolorum beatae fugit nobis ipsum omnis.
                             - Sed laudantium explicabo quidem veniam consequatur quod.
                           updated_at: "2026-11-26T09:00:00+09:00"
+                          usage:
+                            cost_usd_7d: 0.4580989430709255
+                            cost_usd_24h: 0.6532548268688482
+                            runs_7d: 8790444203767671649
+                            runs_24h: 4911520944035175821
                           version: Voluptas quia.
+                          warnings:
+                            - Est quo incidunt autem ratione.
+                            - Similique molestiae unde corrupti.
                           weight: 5914844731386143583
                           workdir: /Users/me/src/project
                         - allowed_tools:
@@ -8560,7 +8784,15 @@ components:
                             - At dolorum beatae fugit nobis ipsum omnis.
                             - Sed laudantium explicabo quidem veniam consequatur quod.
                           updated_at: "2026-11-26T09:00:00+09:00"
+                          usage:
+                            cost_usd_7d: 0.4580989430709255
+                            cost_usd_24h: 0.6532548268688482
+                            runs_7d: 8790444203767671649
+                            runs_24h: 4911520944035175821
                           version: Voluptas quia.
+                          warnings:
+                            - Est quo incidunt autem ratione.
+                            - Similique molestiae unde corrupti.
                           weight: 5914844731386143583
                           workdir: /Users/me/src/project
                 tags:
@@ -8791,7 +9023,15 @@ components:
                         - At dolorum beatae fugit nobis ipsum omnis.
                         - Sed laudantium explicabo quidem veniam consequatur quod.
                       updated_at: "2026-11-26T09:00:00+09:00"
+                      usage:
+                        cost_usd_7d: 0.4580989430709255
+                        cost_usd_24h: 0.6532548268688482
+                        runs_7d: 8790444203767671649
+                        runs_24h: 4911520944035175821
                       version: Voluptas quia.
+                      warnings:
+                        - Est quo incidunt autem ratione.
+                        - Similique molestiae unde corrupti.
                       weight: 5914844731386143583
                       workdir: /Users/me/src/project
                     - allowed_tools:
@@ -8986,7 +9226,15 @@ components:
                         - At dolorum beatae fugit nobis ipsum omnis.
                         - Sed laudantium explicabo quidem veniam consequatur quod.
                       updated_at: "2026-11-26T09:00:00+09:00"
+                      usage:
+                        cost_usd_7d: 0.4580989430709255
+                        cost_usd_24h: 0.6532548268688482
+                        runs_7d: 8790444203767671649
+                        runs_24h: 4911520944035175821
                       version: Voluptas quia.
+                      warnings:
+                        - Est quo incidunt autem ratione.
+                        - Similique molestiae unde corrupti.
                       weight: 5914844731386143583
                       workdir: /Users/me/src/project
                 tags:
@@ -9312,6 +9560,39 @@ components:
                 - schedule
                 - kind
                 - workdir
+        JobUsage:
+            type: object
+            properties:
+                cost_usd_7d:
+                    type: number
+                    description: 'kind=prompt: what they cost in the last 7 days'
+                    example: 0.4580989430709255
+                    format: double
+                cost_usd_24h:
+                    type: number
+                    description: 'kind=prompt: what they cost in the last 24 hours, as claude reports it'
+                    example: 0.6532548268688482
+                    format: double
+                runs_7d:
+                    type: integer
+                    description: The same in the last 7 days
+                    example: 8790444203767671649
+                    format: int64
+                runs_24h:
+                    type: integer
+                    description: 'Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none'
+                    example: 4911520944035175821
+                    format: int64
+            example:
+                cost_usd_7d: 0.4580989430709255
+                cost_usd_24h: 0.6532548268688482
+                runs_7d: 8790444203767671649
+                runs_24h: 4911520944035175821
+            required:
+                - runs_24h
+                - runs_7d
+                - cost_usd_24h
+                - cost_usd_7d
         ListItemsResponseBody:
             type: object
             properties:

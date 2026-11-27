@@ -605,3 +605,35 @@ func TestDryRunService(t *testing.T) {
 		t.Error("a job that does not exist")
 	}
 }
+
+func TestWarningsAndUsage(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.Local)
+	s, st := newTestService(t, now)
+	spec := onceSpec(t, "every 30m")
+	spec.Name, spec.Kind, spec.Command, spec.Prompt = "p", "prompt", nil, ptr("review")
+	spec.AllowedTools, spec.PermissionMode = []string{"Read", "Bash"}, ptr("acceptEdits")
+	spec.Check = &genjobs.Check{Command: "./find.sh", Dedupe: ptr(false)}
+	j, err := s.Create(ctx, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(j.Warnings) != 3 || !strings.Contains(j.Warnings[0], "unrestricted Bash") {
+		t.Errorf("warnings %q", j.Warnings)
+	}
+	if j, _ = s.Update(ctx, &genjobs.UpdatePayload{Name: "p", AllowedTools: []string{"Bash(gh pr view:*)"}, PermissionMode: ptr(""),
+		Check: &genjobs.Check{Command: "./find.sh"}}); len(j.Warnings) != 0 {
+		t.Errorf("warnings after narrowing: %q", j.Warnings)
+	}
+	if err := st.AddUsage(ctx, mustJob(t, st, "p").ID, now.Add(-time.Hour), 2, 0.3); err != nil {
+		t.Fatal(err)
+	}
+	g, err := s.Get(ctx, &genjobs.GetPayload{Name: "p"})
+	if err != nil || g.Job.Usage == nil || g.Job.Usage.Runs24h != 2 || g.Job.Usage.CostUsd7d != 0.3 {
+		t.Errorf("usage %+v, %v", g.Job.Usage, err)
+	}
+	list, _ := s.List(ctx, &genjobs.ListPayload{})
+	if list.Jobs[0].Usage == nil || list.Jobs[0].Usage.Runs7d != 2 {
+		t.Errorf("usage in the list %+v", list.Jobs[0].Usage)
+	}
+}

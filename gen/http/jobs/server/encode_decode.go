@@ -1953,6 +1953,15 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 	if v.LastSuccess != nil {
 		res.LastSuccess = marshalJobsRunToRunResponseBody(v.LastSuccess)
 	}
+	if v.Usage != nil {
+		res.Usage = marshalJobsJobUsageToJobUsageResponseBody(v.Usage)
+	}
+	if v.Warnings != nil {
+		res.Warnings = make([]string, len(v.Warnings))
+		for i, val := range v.Warnings {
+			res.Warnings[i] = val
+		}
+	}
 	if v.LastRun != nil {
 		res.LastRun = marshalJobsRunToRunResponseBody(v.LastRun)
 	}
@@ -2051,6 +2060,19 @@ func marshalJobsRunToRunResponseBody(v *jobs.Run) *RunResponseBody {
 		for i, val := range v.DeniedTools {
 			res.DeniedTools[i] = val
 		}
+	}
+
+	return res
+}
+
+// marshalJobsJobUsageToJobUsageResponseBody builds a value of type
+// *JobUsageResponseBody from a value of type *jobs.JobUsage.
+func marshalJobsJobUsageToJobUsageResponseBody(v *jobs.JobUsage) *JobUsageResponseBody {
+	res := &JobUsageResponseBody{
+		Runs24h:    v.Runs24h,
+		Runs7d:     v.Runs7d,
+		CostUsd24h: v.CostUsd24h,
+		CostUsd7d:  v.CostUsd7d,
 	}
 
 	return res
