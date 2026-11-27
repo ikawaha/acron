@@ -23,7 +23,7 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|cancel|log|list-groups|get-group|create-group|update-group|delete-group|preview-schedule|status)",
+		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|cancel|log|list-groups|get-group|create-group|update-group|delete-group|list-events|preview-schedule|status)",
 	}
 }
 
@@ -127,6 +127,11 @@ func ParseEndpoint(
 		jobsDeleteGroupFlags    = flag.NewFlagSet("delete-group", flag.ExitOnError)
 		jobsDeleteGroupNameFlag = new(cliStringFlag)
 
+		jobsListEventsFlags     = flag.NewFlagSet("list-events", flag.ExitOnError)
+		jobsListEventsAfterFlag = new(cliStringFlag)
+		jobsListEventsSinceFlag = new(cliStringFlag)
+		jobsListEventsLimitFlag = jobsListEventsFlags.String("limit", "50", "")
+
 		jobsPreviewScheduleFlags    = flag.NewFlagSet("preview-schedule", flag.ExitOnError)
 		jobsPreviewScheduleBodyFlag = new(cliStringFlag)
 
@@ -155,6 +160,8 @@ func ParseEndpoint(
 	jobsUpdateGroupFlags.Var(jobsUpdateGroupBodyFlag, "body", "")
 	jobsUpdateGroupFlags.Var(jobsUpdateGroupNameFlag, "name", "Group name")
 	jobsDeleteGroupFlags.Var(jobsDeleteGroupNameFlag, "name", "Group name")
+	jobsListEventsFlags.Var(jobsListEventsAfterFlag, "after", "")
+	jobsListEventsFlags.Var(jobsListEventsSinceFlag, "since", "")
 	jobsPreviewScheduleFlags.Var(jobsPreviewScheduleBodyFlag, "body", "")
 
 	jobsFlags.Usage = jobsUsage
@@ -175,6 +182,7 @@ func ParseEndpoint(
 	jobsCreateGroupFlags.Usage = jobsCreateGroupUsage
 	jobsUpdateGroupFlags.Usage = jobsUpdateGroupUsage
 	jobsDeleteGroupFlags.Usage = jobsDeleteGroupUsage
+	jobsListEventsFlags.Usage = jobsListEventsUsage
 	jobsPreviewScheduleFlags.Usage = jobsPreviewScheduleUsage
 	jobsStatusFlags.Usage = jobsStatusUsage
 
@@ -263,6 +271,9 @@ func ParseEndpoint(
 			case "delete-group":
 				epf = jobsDeleteGroupFlags
 
+			case "list-events":
+				epf = jobsListEventsFlags
+
 			case "preview-schedule":
 				epf = jobsPreviewScheduleFlags
 
@@ -344,6 +355,9 @@ func ParseEndpoint(
 			case "delete-group":
 				endpoint = c.DeleteGroup()
 				data, err = jobsc.BuildDeleteGroupPayload(jobsDeleteGroupNameFlag.value)
+			case "list-events":
+				endpoint = c.ListEvents()
+				data, err = jobsc.BuildListEventsPayload(jobsListEventsAfterFlag.value, jobsListEventsSinceFlag.value, *jobsListEventsLimitFlag)
 			case "preview-schedule":
 				endpoint = c.PreviewSchedule()
 				data, err = jobsc.BuildPreviewSchedulePayload(jobsPreviewScheduleBodyFlag.value)
@@ -381,6 +395,7 @@ func jobsUsage() {
 	fmt.Fprintln(os.Stderr, `    create-group: Create a group of jobs.`)
 	fmt.Fprintln(os.Stderr, `    update-group: Change a group of jobs; the fields left out stay as they are.`)
 	fmt.Fprintln(os.Stderr, `    delete-group: Delete a group of jobs that no job is in.`)
+	fmt.Fprintln(os.Stderr, `    list-events: List the events of jobs: failures beginning, going on and over, and files that cannot be used, oldest first. acron does not keep what a client has seen: give after (the last_id seen before) or since to get the new ones.`)
 	fmt.Fprintln(os.Stderr, `    preview-schedule: Check a schedule without saving it, and tell it in words with its next run times. The dashboard uses it while a schedule is edited.`)
 	fmt.Fprintln(os.Stderr, `    status: Tell the version of the daemon and count the jobs by state.`)
 	fmt.Fprintln(os.Stderr)
@@ -452,7 +467,7 @@ func jobsCreateUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs create --body '{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"disallowed_tools\": [\n         \"Consectetur placeat.\",\n         \"Voluptates labore sit esse enim fugit.\",\n         \"Cupiditate placeat magni unde.\"\n      ],\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"history\": 5198,\n      \"interruptible\": false,\n      \"kind\": \"command\",\n      \"max_wait\": \"20m\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"stop_grace\": \"30s\",\n      \"tags\": [\n         \"backup\",\n         \"example\"\n      ],\n      \"timeout_minutes\": 2,\n      \"tools\": [\n         \"Qui ad.\",\n         \"Quia sapiente.\"\n      ],\n      \"weight\": 4565827898050561357,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs create --body '{\n      \"allowed_tools\": [\n         \"Read\",\n         \"Bash(git log:*)\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Culpa sequi et qui.\",\n      \"description\": \"Nostrum delectus illo enim dignissimos doloremque.\",\n      \"disallowed_tools\": [\n         \"Consectetur placeat.\",\n         \"Voluptates labore sit esse enim fugit.\",\n         \"Cupiditate placeat magni unde.\"\n      ],\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"history\": 5198,\n      \"interruptible\": false,\n      \"kind\": \"command\",\n      \"max_wait\": \"20m\",\n      \"model\": \"Nam earum aut dolores.\",\n      \"name\": \"daily-report\",\n      \"notify\": true,\n      \"paused\": true,\n      \"permission_mode\": \"Neque quis veritatis aut at.\",\n      \"prompt\": \"Aperiam eius iusto et tempore.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"stop_grace\": \"30s\",\n      \"tags\": [\n         \"backup\",\n         \"example\"\n      ],\n      \"timeout_minutes\": 2,\n      \"tools\": [\n         \"Qui ad.\",\n         \"Quia sapiente.\"\n      ],\n      \"weight\": 4565827898050561357,\n      \"workdir\": \"/Users/me/src/project\"\n   }'")
 }
 
 func jobsUpdateUsage() {
@@ -472,7 +487,7 @@ func jobsUpdateUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs update --body '{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"default_tools\": false,\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"disallowed_tools\": [\n         \"Id et et est eveniet iure.\",\n         \"Reprehenderit et velit est laudantium.\"\n      ],\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"history\": 6051,\n      \"interruptible\": true,\n      \"max_wait\": \"Eum iste ducimus quas incidunt aut.\",\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"stop_grace\": \"Nesciunt dolor.\",\n      \"tags\": [\n         \"Quo consequatur reprehenderit expedita enim.\",\n         \"Autem voluptatem voluptatibus vitae sed.\",\n         \"Aut omnis.\",\n         \"Dolore earum iste ipsa.\"\n      ],\n      \"timeout_minutes\": 1121,\n      \"tools\": [\n         \"Est voluptates facere dolore.\",\n         \"Recusandae et natus aut enim ea.\",\n         \"Nesciunt dolore omnis perferendis deleniti blanditiis.\"\n      ],\n      \"version\": \"Explicabo quasi.\",\n      \"weight\": 5139969022670935866,\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }' --name \"daily-report\"")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs update --body '{\n      \"allowed_tools\": [\n         \"Quia dolore a.\",\n         \"Est hic dolores facere neque sint.\",\n         \"Qui minima.\",\n         \"Accusamus doloremque repellendus nisi.\"\n      ],\n      \"catch_up\": \"skip\",\n      \"command\": \"Magnam perferendis non.\",\n      \"default_tools\": false,\n      \"description\": \"Suscipit aliquid reprehenderit id qui aliquam distinctio.\",\n      \"disallowed_tools\": [\n         \"Id et et est eveniet iure.\",\n         \"Reprehenderit et velit est laudantium.\"\n      ],\n      \"groups\": [\n         \"example-api\",\n         \"example-api\",\n         \"example-api\"\n      ],\n      \"history\": 6051,\n      \"interruptible\": true,\n      \"max_wait\": \"Eum iste ducimus quas incidunt aut.\",\n      \"model\": \"Facilis maiores qui et ratione ut deleniti.\",\n      \"notify\": true,\n      \"permission_mode\": \"Vero suscipit corrupti.\",\n      \"prompt\": \"Distinctio dolor similique laborum ab.\",\n      \"schedule\": {\n         \"at\": [\n            \"09:00\",\n            \"18:00\"\n         ],\n         \"day\": 1,\n         \"days\": [\n            \"mon\",\n            \"thu\"\n         ],\n         \"expr\": \"0 9 1-7 * 1\",\n         \"interval\": \"30m\",\n         \"timezone\": \"Asia/Tokyo\",\n         \"type\": \"weekdays\"\n      },\n      \"stop_grace\": \"Nesciunt dolor.\",\n      \"tags\": [\n         \"Quo consequatur reprehenderit expedita enim.\",\n         \"Autem voluptatem voluptatibus vitae sed.\",\n         \"Aut omnis.\",\n         \"Dolore earum iste ipsa.\"\n      ],\n      \"timeout_minutes\": 1121,\n      \"tools\": [\n         \"Est voluptates facere dolore.\",\n         \"Recusandae et natus aut enim ea.\",\n         \"Nesciunt dolore omnis perferendis deleniti blanditiis.\"\n      ],\n      \"version\": \"Explicabo quasi.\",\n      \"weight\": 5139969022670935866,\n      \"workdir\": \"Molestias repudiandae dolorem rerum dolorum suscipit.\"\n   }' --name \"daily-report\"")
 }
 
 func jobsDeleteUsage() {
@@ -715,6 +730,28 @@ func jobsDeleteGroupUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs delete-group --name \"example-api\"")
+}
+
+func jobsListEventsUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs list-events", os.Args[0])
+	fmt.Fprint(os.Stderr, " -after INT64")
+	fmt.Fprint(os.Stderr, " -since STRING")
+	fmt.Fprint(os.Stderr, " -limit INT")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `List the events of jobs: failures beginning, going on and over, and files that cannot be used, oldest first. acron does not keep what a client has seen: give after (the last_id seen before) or since to get the new ones.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -after INT64: `)
+	fmt.Fprintln(os.Stderr, `    -since STRING: `)
+	fmt.Fprintln(os.Stderr, `    -limit INT: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list-events --after 7158067629321283437 --since \"24h\" --limit 116")
 }
 
 func jobsPreviewScheduleUsage() {

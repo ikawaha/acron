@@ -321,3 +321,37 @@ func TestAgentSettingsByKind(t *testing.T) {
 		t.Errorf("back to the default: %+v, %v", p, err)
 	}
 }
+
+func TestListEvents(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.Local)
+	s, st := newTestService(t, now)
+	for i, kind := range []string{store.EventFailed, store.EventRecovered, store.EventFileError} {
+		e := &store.Event{Kind: kind, JobName: "j", Error: "boom", At: now.Add(time.Duration(i-2) * 10 * time.Hour)}
+		if err := st.AddEvent(ctx, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	kinds := func(l *genjobs.EventList) string {
+		var out []string
+		for _, e := range l.Events {
+			out = append(out, e.Kind)
+		}
+		return strings.Join(out, ",")
+	}
+	all, err := s.ListEvents(ctx, &genjobs.ListEventsPayload{Limit: 50})
+	if err != nil || kinds(all) != "failed,recovered,file_error" || all.LastID != 3 || all.Events[0].Text == "" {
+		t.Fatalf("all: %v, %+v", err, all)
+	}
+	since, _ := s.ListEvents(ctx, &genjobs.ListEventsPayload{Since: ptr("15h"), Limit: 50})
+	if kinds(since) != "recovered,file_error" {
+		t.Errorf("since 15h: %s", kinds(since))
+	}
+	after, _ := s.ListEvents(ctx, &genjobs.ListEventsPayload{After: ptr(int64(2)), Limit: 50})
+	if kinds(after) != "file_error" || after.LastID != 3 {
+		t.Errorf("after 2: %s", kinds(after))
+	}
+	if _, err := s.ListEvents(ctx, &genjobs.ListEventsPayload{Since: ptr("yesterday"), Limit: 50}); !isBadRequest(err) {
+		t.Errorf("since yesterday: err = %v", err)
+	}
+}

@@ -31,6 +31,7 @@ var commands = map[string]command{
 	"show":      {"show a job and its latest runs: show <name>", cmdShow},
 	"logs":      {"print the output of a run: logs <name> [-run <id>]", cmdLogs},
 	"run":       {"run a job now: run [-force] <name>; -force starts it even if its groups have no free slots", cmdAction("run")},
+	"events":    {"list the latest events (failures beginning, going on, over; files that cannot be used): events [-n 20]", cmdEvents},
 	"groups":    {"list the groups of jobs with their slots and the jobs that wait", cmdGroups},
 	"pause":     {"stop running jobs on schedule: pause [-stop] <name>... | -tag a,b | -group g | -state s | -all", cmdPauseResume("pause")},
 	"resume":    {"run paused jobs on schedule again: resume <name>... | -tag a,b | -group g | -state s | -all", cmdPauseResume("resume")},

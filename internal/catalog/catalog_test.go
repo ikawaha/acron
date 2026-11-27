@@ -614,3 +614,20 @@ func TestCommandJobRejectsAgentSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestNotifySetting(t *testing.T) {
+	base := "kind: command\nschedule: daily 09:00\nworkdir: /tmp\ncommand: \"true\"\n"
+	for extra, quiet := range map[string]bool{"": false, "notify: true\n": false, "notify: false\n": true} {
+		j, err := decode("j", []byte(base+extra))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if j.Quiet != quiet {
+			t.Errorf("%q: quiet = %v", extra, j.Quiet)
+		}
+		b, _ := encode(j, nil)
+		if written := strings.Contains(string(b), "notify: false"); written != quiet {
+			t.Errorf("%q: file:\n%s", extra, b)
+		}
+	}
+}

@@ -18,6 +18,7 @@ import (
 
 	"github.com/ikawaha/acron/internal/catalog"
 	"github.com/ikawaha/acron/internal/config"
+	"github.com/ikawaha/acron/internal/notify"
 	"github.com/ikawaha/acron/internal/scheduler"
 	"github.com/ikawaha/acron/internal/server"
 	jobsvc "github.com/ikawaha/acron/internal/service"
@@ -106,6 +107,19 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	}
 	defer st.Close()
 
+	// Failures are told of as events, and as notifications of the OS. The
+	// listener is set before the files are read, so that files that cannot
+	// be used at start are told of too.
+	nset, err := cfg.Notify()
+	if err != nil {
+		return fmt.Errorf("notify: %w", err)
+	}
+	notifier := &notify.Notifier{Store: st, Log: logger, Repeat: nset.Repeat, Lang: config.Lang()}
+	if nset.OS {
+		notifier.Show = notify.ShowOS
+	}
+	st.OnEvent(notifier.Notify)
+
 	// The job files are read before the scheduler starts, so that it sees
 	// the jobs as the files define them.
 	cat := catalog.New(cfg.JobsDir(), cfg.GroupsDir(), st, logger)
@@ -128,7 +142,10 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		return fmt.Errorf("history: %w", err)
 	}
 	runner := &scheduler.Runner{LogDir: cfg.LogDir(), ClaudeBin: os.Getenv("ACRON_CLAUDE"), Log: logger}
-	sched := scheduler.New(st, runner, logger, scheduler.WithHistory(history))
+	sched := scheduler.New(st, runner, logger, scheduler.WithHistory(history),
+		scheduler.WithFinished(func(j *store.Job, run *store.Run, before store.FailureState) {
+			notifier.RunFinished(context.Background(), j, run, before)
+		}))
 	cat.OnChange(sched.Wake)
 	svc := jobsvc.New(st, cat, sched, jobsvc.Options{Home: cfg.Home, LogDir: cfg.LogDir(), Version: version(),
 		Lang: config.Lang(), Timezone: tz, History: history})

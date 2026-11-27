@@ -126,6 +126,22 @@ func GetLogResultCodec() tools.JSONCodec[*GetLogResult] {
 	}
 }
 
+// ListEventsPayloadCodec returns a fresh codec for *ListEventsPayload.
+func ListEventsPayloadCodec() tools.JSONCodec[*ListEventsPayload] {
+	return tools.JSONCodec[*ListEventsPayload]{
+		ToJSON:   MarshalListEventsPayload,
+		FromJSON: UnmarshalListEventsPayload,
+	}
+}
+
+// ListEventsResultCodec returns a fresh codec for *ListEventsResult.
+func ListEventsResultCodec() tools.JSONCodec[*ListEventsResult] {
+	return tools.JSONCodec[*ListEventsResult]{
+		ToJSON:   MarshalListEventsResult,
+		FromJSON: UnmarshalListEventsResult,
+	}
+}
+
 // ListGroupsPayloadCodec returns a fresh codec for *ListGroupsPayload.
 func ListGroupsPayloadCodec() tools.JSONCodec[*ListGroupsPayload] {
 	return tools.JSONCodec[*ListGroupsPayload]{
@@ -438,6 +454,32 @@ var (
 		},
 		FromJSON: func(data []byte) (any, error) {
 			return UnmarshalGetLogResult(data)
+		},
+	}
+	// listEventsPayloadCodec provides an untyped codec for *ListEventsPayload.
+	listEventsPayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ListEventsPayload); ok {
+				return MarshalListEventsPayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ListEventsPayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalListEventsPayload(data)
+		},
+	}
+	// listEventsResultCodec provides an untyped codec for *ListEventsResult.
+	listEventsResultCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ListEventsResult); ok {
+				return MarshalListEventsResult(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ListEventsResult: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalListEventsResult(data)
 		},
 	}
 	// listGroupsPayloadCodec provides an untyped codec for *ListGroupsPayload.
@@ -975,6 +1017,11 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
+		JSONType:    "boolean",
+		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("timeout_minutes")},
 		JSONType:    "integer",
 		Description: "Stop the run after this many minutes",
@@ -1158,6 +1205,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
 		JSONType:    "integer",
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
+		JSONType:    "boolean",
+		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -1780,6 +1832,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("notify")},
+		JSONType:    "boolean",
+		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -2295,6 +2352,96 @@ var getLogResultFields = []tools.FieldMetadata{
 		Description: "Whether only the tail of the output is included",
 	},
 }
+var listEventsPayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("after")},
+		JSONType:    "integer",
+		Description: "Only the events after this ID, such as the last_id of a previous call",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("since")},
+		JSONType:    "string",
+		Description: "Only the events of this last while, such as 24h",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("limit")},
+		JSONType:    "integer",
+		Description: "Most events to return, the newest ones when there are more",
+	},
+}
+var listEventsResultFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events")},
+		JSONType:    "array",
+		Description: "The events, oldest first",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The events, oldest first",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Event ID, in order",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("kind")},
+		JSONType:    "string",
+		Description: "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of) or file_error (a job or group file cannot be used)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("job")},
+		JSONType:    "string",
+		Description: "The job, or the file for a file_error",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("run_id")},
+		JSONType:    "integer",
+		Description: "The run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "The status of the run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("failures")},
+		JSONType:    "integer",
+		Description: "The failures in a row",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "The kind of failure of the run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "The error of the run or the file. It may hold text from outside, such as the answer of a prompt job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("at")},
+		JSONType:    "string",
+		Description: "When it happened",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("text")},
+		JSONType:    "string",
+		Description: "The event in a line, in the language of the daemon, without the error",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_id")},
+		JSONType:    "integer",
+		Description: "The ID of the latest event of all; give it as after next time for the newer ones. 0 for none",
+	},
+}
 var listGroupsPayloadFields = []tools.FieldMetadata{
 	{
 		JSONType: "object",
@@ -2628,6 +2775,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("history")},
 		JSONType:    "integer",
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("notify")},
+		JSONType:    "boolean",
+		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule_text")},
@@ -3230,6 +3382,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
+		JSONType:    "boolean",
+		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -3800,6 +3957,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify")},
+		JSONType:    "boolean",
+		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -4293,6 +4455,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
 		JSONType:    "integer",
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
+		JSONType:    "boolean",
+		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -4858,6 +5025,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("history")},
 		JSONType:    "integer",
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify")},
+		JSONType:    "boolean",
+		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule_text")},
@@ -5584,6 +5756,11 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		JSONType:    "integer",
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
+		JSONType:    "boolean",
+		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+	},
 }
 var updateJobResultFields = []tools.FieldMetadata{
 	{
@@ -5748,6 +5925,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
 		JSONType:    "integer",
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notify")},
+		JSONType:    "boolean",
+		Description: "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
@@ -6318,6 +6500,40 @@ func enrichGetLogResultValidationError(err error) error {
 	m := make(map[string]string)
 	for _, is := range issues {
 		if field, ok := tools.LookupFieldMetadata(getLogResultFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichListEventsPayloadValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(listEventsPayloadFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichListEventsResultValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(listEventsResultFields, is.Field); ok && field.Description != "" {
 			m[is.Field] = field.Description
 		}
 	}
@@ -6995,6 +7211,68 @@ func invalidGetLogResultFieldTypeError(err error) error {
 		field = "$payload"
 	}
 	metadata, ok := tools.LookupFieldMetadata(getLogResultFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidListEventsPayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ListEventsPayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(listEventsPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidListEventsResultFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ListEventsResultTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(listEventsResultFields, field)
 	if !ok || metadata.JSONType == "" {
 		return err
 	}
@@ -7775,6 +8053,7 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 		Interruptible:  in.Interruptible,
 		StopGrace:      in.StopGrace,
 		History:        in.History,
+		Notify:         in.Notify,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
 		Weight:         &in.Weight,
@@ -7847,6 +8126,7 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 		Interruptible:  in.Interruptible,
 		StopGrace:      in.StopGrace,
 		History:        in.History,
+		Notify:         in.Notify,
 	}
 	if in.TimeoutMinutes != nil {
 		out.TimeoutMinutes = *in.TimeoutMinutes
@@ -7927,6 +8207,7 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
 		History:             in.History,
+		Notify:              in.Notify,
 		ScheduleText:        &in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      &in.TimeoutMinutes,
@@ -8031,6 +8312,7 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
 		History:             in.History,
+		Notify:              in.Notify,
 		ScheduleText:        *in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      *in.TimeoutMinutes,
@@ -8496,6 +8778,111 @@ func UnmarshalGetLogResult(data []byte) (*GetLogResult, error) {
 	return out, nil
 }
 
+// MarshalListEventsPayload serializes *ListEventsPayload into JSON.
+func MarshalListEventsPayload(v *ListEventsPayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("listEventsPayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ListEventsPayloadTransport
+	out = &toolhttp.ListEventsPayloadTransport{
+		After: in.After,
+		Since: in.Since,
+		Limit: &in.Limit,
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalListEventsPayload deserializes JSON into *ListEventsPayload.
+func UnmarshalListEventsPayload(data []byte) (*ListEventsPayload, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("listEventsPayload JSON is empty")
+	}
+	var tv toolhttp.ListEventsPayloadTransport
+	if err := validateListEventsPayloadJSON(data); err != nil {
+		return nil, invalidListEventsPayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidListEventsPayloadFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateListEventsPayloadTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichListEventsPayloadValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *ListEventsPayload
+	out = &ListEventsPayload{
+		After: in.After,
+		Since: in.Since,
+	}
+	if in.Limit != nil {
+		out.Limit = *in.Limit
+	}
+	if in.Limit == nil {
+		out.Limit = 50
+	}
+	return out, nil
+}
+
+// MarshalListEventsResult serializes *ListEventsResult into JSON.
+func MarshalListEventsResult(v *ListEventsResult) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("listEventsResult is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ListEventsResultTransport
+	out = &toolhttp.ListEventsResultTransport{
+		LastID: &in.LastID,
+	}
+	out.Events = make([]*toolhttp.EventTransport, len(in.Events))
+	for i, val := range in.Events {
+		if val == nil {
+			out.Events[i] = nil
+			continue
+		}
+		out.Events[i] = encodeEventToEventTransport(val)
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalListEventsResult deserializes JSON into *ListEventsResult.
+func UnmarshalListEventsResult(data []byte) (*ListEventsResult, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("listEventsResult JSON is empty")
+	}
+	var tv toolhttp.ListEventsResultTransport
+	if err := validateListEventsResultJSON(data); err != nil {
+		return nil, invalidListEventsResultFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidListEventsResultFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateListEventsResultTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichListEventsResultValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *ListEventsResult
+	out = &ListEventsResult{
+		LastID: *in.LastID,
+	}
+	out.Events = make([]*Event, len(in.Events))
+	for i, val := range in.Events {
+		if val == nil {
+			out.Events[i] = nil
+			continue
+		}
+		out.Events[i] = decodeEventTransportToEvent(val)
+	}
+	return out, nil
+}
+
 // MarshalListGroupsPayload serializes *ListGroupsPayload into JSON.
 func MarshalListGroupsPayload(v *ListGroupsPayload) ([]byte, error) {
 	if v == nil {
@@ -8832,6 +9219,7 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
 		History:             in.History,
+		Notify:              in.Notify,
 		ScheduleText:        &in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      &in.TimeoutMinutes,
@@ -8936,6 +9324,7 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
 		History:             in.History,
+		Notify:              in.Notify,
 		ScheduleText:        *in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      *in.TimeoutMinutes,
@@ -9210,6 +9599,7 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
 		History:             in.History,
+		Notify:              in.Notify,
 		ScheduleText:        &in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      &in.TimeoutMinutes,
@@ -9314,6 +9704,7 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
 		History:             in.History,
+		Notify:              in.Notify,
 		ScheduleText:        *in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      *in.TimeoutMinutes,
@@ -9798,6 +10189,7 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		Interruptible:  in.Interruptible,
 		StopGrace:      in.StopGrace,
 		History:        in.History,
+		Notify:         in.Notify,
 	}
 	if in.Schedule != nil {
 		out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
@@ -9872,6 +10264,7 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		Interruptible:  in.Interruptible,
 		StopGrace:      in.StopGrace,
 		History:        in.History,
+		Notify:         in.Notify,
 	}
 	if in.Schedule != nil {
 		out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
@@ -9930,6 +10323,7 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
 		History:             in.History,
+		Notify:              in.Notify,
 		ScheduleText:        &in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      &in.TimeoutMinutes,
@@ -10034,6 +10428,7 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
 		History:             in.History,
+		Notify:              in.Notify,
 		ScheduleText:        *in.ScheduleText,
 		ScheduleSource:      in.ScheduleSource,
 		TimeoutMinutes:      *in.TimeoutMinutes,
@@ -10323,6 +10718,26 @@ func validateUpdateGroupPayloadJSON(data []byte) error {
 		return err
 	}
 	return validateUpdateGroupPayloadJSONValue("", root, "")
+}
+
+// validateListEventsPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateListEventsPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateListEventsPayloadJSONValue("", root, "")
+}
+
+// validateListEventsResultJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateListEventsResultJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateListEventsResultJSONValue("", root, "")
 }
 
 // readStrictToolJSON checks the complete JSON document for malformed text and
@@ -11025,6 +11440,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "notify":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+			); err != nil {
+				return err
+			}
 		case "permission_mode":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -11167,6 +11589,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"name",
 				"next_run_at",
 				"next_runs",
+				"notify",
 				"permission_mode",
 				"prompt",
 				"queue_deadline",
@@ -11741,6 +12164,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "notify":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+			); err != nil {
+				return err
+			}
 		case "paused":
 			if err := validateBooleanJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -11825,6 +12255,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"max_wait",
 				"model",
 				"name",
+				"notify",
 				"paused",
 				"permission_mode",
 				"prompt",
@@ -11945,6 +12376,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "notify":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+			); err != nil {
+				return err
+			}
 		case "permission_mode":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -12029,6 +12467,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"max_wait",
 				"model",
 				"name",
+				"notify",
 				"permission_mode",
 				"prompt",
 				"schedule",
@@ -13000,6 +13439,234 @@ func validateUpdateGroupPayloadJSONValue(path string, value any, description str
 	return nil
 }
 
+// validateListEventsPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListEventsPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "after":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the events after this ID, such as the last_id of a previous call",
+			); err != nil {
+				return err
+			}
+		case "limit":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Most events to return, the newest ones when there are more",
+			); err != nil {
+				return err
+			}
+		case "since":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Only the events of this last while, such as 24h",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"after",
+				"limit",
+				"since",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListEventsResultJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListEventsResultJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "events":
+			if err := validateListEventsResultRootEventsJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The events, oldest first",
+			); err != nil {
+				return err
+			}
+		case "last_id":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The ID of the latest event of all; give it as after next time for the newer ones. 0 for none",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"events",
+				"last_id",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListEventsResultRootEventsJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListEventsResultRootEventsJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateListEventsResultEventTransportJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateListEventsResultEventTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListEventsResultEventTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "at":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When it happened",
+			); err != nil {
+				return err
+			}
+		case "error":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The error of the run or the file. It may hold text from outside, such as the answer of a prompt job",
+			); err != nil {
+				return err
+			}
+		case "error_kind":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The kind of failure of the run",
+			); err != nil {
+				return err
+			}
+		case "failures":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The failures in a row",
+			); err != nil {
+				return err
+			}
+		case "id":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Event ID, in order",
+			); err != nil {
+				return err
+			}
+		case "job":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The job, or the file for a file_error",
+			); err != nil {
+				return err
+			}
+		case "kind":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of) or file_error (a job or group file cannot be used)",
+			); err != nil {
+				return err
+			}
+		case "run_id":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The run",
+			); err != nil {
+				return err
+			}
+		case "status":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The status of the run",
+			); err != nil {
+				return err
+			}
+		case "text":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The event in a line, in the language of the daemon, without the error",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"at",
+				"error",
+				"error_kind",
+				"failures",
+				"id",
+				"job",
+				"kind",
+				"run_id",
+				"status",
+				"text",
+			})
+		}
+	}
+	return nil
+}
+
 // generatedJSONChildPath keeps fixed object fields dotted. After an array index
 // or caller-defined map key, it uses slash-separated paths so later keys stay clear.
 func generatedJSONChildPath(path, key string, useSlashPath bool) string {
@@ -13211,6 +13878,7 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
 		History:             v.History,
+		Notify:              v.Notify,
 		ScheduleText:        *v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
 		TimeoutMinutes:      *v.TimeoutMinutes,
@@ -13296,6 +13964,7 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
 		History:             v.History,
+		Notify:              v.Notify,
 		ScheduleText:        &v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
 		TimeoutMinutes:      &v.TimeoutMinutes,
@@ -13363,6 +14032,38 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 	}
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToRunTransport(v.LastRun)
+	}
+
+	return res
+}
+func decodeEventTransportToEvent(v *toolhttp.EventTransport) *Event {
+	res := &Event{
+		ID:        *v.ID,
+		Kind:      *v.Kind,
+		Job:       *v.Job,
+		RunID:     v.RunID,
+		Status:    v.Status,
+		Failures:  v.Failures,
+		ErrorKind: v.ErrorKind,
+		Error:     v.Error,
+		At:        *v.At,
+		Text:      *v.Text,
+	}
+
+	return res
+}
+func encodeEventToEventTransport(v *Event) *toolhttp.EventTransport {
+	res := &toolhttp.EventTransport{
+		ID:        &v.ID,
+		Kind:      &v.Kind,
+		Job:       &v.Job,
+		RunID:     v.RunID,
+		Status:    v.Status,
+		Failures:  v.Failures,
+		ErrorKind: v.ErrorKind,
+		Error:     v.Error,
+		At:        &v.At,
+		Text:      &v.Text,
 	}
 
 	return res

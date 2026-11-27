@@ -49,6 +49,7 @@ type jobFile struct {
 	// tools ([] for none). Left out, Tools keeps the default set.
 	DisallowedTools []string  `yaml:"disallowed_tools,omitempty"`
 	Tools           *[]string `yaml:"tools,omitempty,flow"`
+	Notify          *bool     `yaml:"notify,omitempty"` // false: do not tell of its failures
 	Command         string    `yaml:"command,omitempty"`
 	Prompt          string    `yaml:"prompt,omitempty"`
 }
@@ -117,6 +118,7 @@ func decode(name string, b []byte) (*store.Job, error) {
 		AllowedTools:    f.AllowedTools,
 		DisallowedTools: f.DisallowedTools,
 		Tools:           toolsOf(f.Tools),
+		Quiet:           f.Notify != nil && !*f.Notify,
 		PermissionMode:  f.PermissionMode,
 		Model:           f.Model,
 		TimeoutSec:      int(timeout / time.Second),
@@ -143,6 +145,7 @@ func toFile(j *store.Job) jobFile {
 		AllowedTools:    j.AllowedTools,
 		DisallowedTools: j.DisallowedTools,
 		Tools:           toolsPtr(j.Tools),
+		Notify:          notifyOf(j),
 		Command:         j.Command,
 		Prompt:          j.Prompt,
 		CatchUp:         j.CatchUp,
@@ -443,4 +446,14 @@ func toolsPtr(t []string) *[]string {
 		return nil
 	}
 	return &t
+}
+
+// notifyOf is the notify of a job as a file writes it: false for a quiet
+// job, left out otherwise.
+func notifyOf(j *store.Job) *bool {
+	if !j.Quiet {
+		return nil
+	}
+	f := false
+	return &f
 }

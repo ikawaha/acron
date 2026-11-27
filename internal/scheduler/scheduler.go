@@ -56,9 +56,12 @@ type Scheduler struct {
 	now    func() time.Time
 
 	wake    chan struct{}
-	onWake  func()      // called by Wake too; see WithWake
-	history int         // runs each job keeps unless it says otherwise; see WithHistory
-	admitMu sync.Locker // one admit at a time
+	onWake  func() // called by Wake too; see WithWake
+	history int    // runs each job keeps unless it says otherwise; see WithHistory
+	// finished is called after a run is recorded, with the failures of its
+	// job before it; see WithFinished.
+	finished func(j *store.Job, run *store.Run, before store.FailureState)
+	admitMu  sync.Locker // one admit at a time
 
 	mu      sync.Locker                     // guards running and waiting
 	running map[int64]*slot                 // job ID -> its current run
@@ -116,6 +119,13 @@ func WithHistory(n int) Option {
 			s.history = n
 		}
 	}
+}
+
+// WithFinished makes the scheduler call f after each run it executed is
+// recorded, with the failures of the job before the run, such as to tell of
+// failures. f runs in the goroutine of the run.
+func WithFinished(f func(j *store.Job, run *store.Run, before store.FailureState)) Option {
+	return func(s *Scheduler) { s.finished = f }
 }
 
 // WithWake makes Wake call f as well as waking the loop. Tests use it to see
@@ -644,8 +654,14 @@ func (s *Scheduler) execute(j *store.Job, run *store.Run, runCtx context.Context
 			// pending is then known to have done nothing.
 			return s.store.SetRunStatus(context.Background(), run.ID, store.StatusRunning)
 		})
+		before, err := s.store.JobFailureState(context.Background(), j.ID)
+		if err != nil {
+			s.log.Error("read failures", "job", j.Name, "err", err)
+		}
 		if err := s.store.FinishRun(context.Background(), run); err != nil {
 			s.log.Error("record run", "job", j.Name, "run", run.ID, "err", err)
+		} else if s.finished != nil {
+			s.finished(j, run, before)
 		}
 		s.log.Info("job finished", "job", j.Name, "run", run.ID, "status", run.Status)
 		s.prune(j)

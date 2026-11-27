@@ -95,6 +95,8 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 		def := j.Tools == nil
 		res.DefaultTools = &def
 	}
+	notifies := !j.Quiet
+	res.Notify = &notifies
 	res.Interruptible = &j.Interruptible
 	grace := catalog.FormatDuration(j.Grace())
 	res.StopGrace = &grace

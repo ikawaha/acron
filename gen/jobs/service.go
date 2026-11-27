@@ -65,6 +65,10 @@ type Service interface {
 	UpdateGroup(context.Context, *UpdateGroupPayload) (res *Group, err error)
 	// Delete a group of jobs that no job is in.
 	DeleteGroup(context.Context, *DeleteGroupPayload) (err error)
+	// List the events of jobs: failures beginning, going on and over, and files
+	// that cannot be used, oldest first. acron does not keep what a client has
+	// seen: give after (the last_id seen before) or since to get the new ones.
+	ListEvents(context.Context, *ListEventsPayload) (res *EventList, err error)
 	// Check a schedule without saving it, and tell it in words with its next run
 	// times. The dashboard uses it while a schedule is edited.
 	PreviewSchedule(context.Context, *Schedule) (res *SchedulePreview, err error)
@@ -86,7 +90,7 @@ const ServiceName = "jobs"
 // MethodNames lists the service method names as defined in the design. These
 // are the same values that are set in the endpoint request contexts under the
 // MethodKey key.
-var MethodNames = [19]string{"list", "get", "create", "update", "delete", "pause", "resume", "pause_jobs", "resume_jobs", "run", "cancel", "log", "list_groups", "get_group", "create_group", "update_group", "delete_group", "preview_schedule", "status"}
+var MethodNames = [20]string{"list", "get", "create", "update", "delete", "pause", "resume", "pause_jobs", "resume_jobs", "run", "cancel", "log", "list_groups", "get_group", "create_group", "update_group", "delete_group", "list_events", "preview_schedule", "status"}
 
 type BulkItem struct {
 	// Job name
@@ -150,6 +154,41 @@ type DeleteGroupPayload struct {
 type DeletePayload struct {
 	// Job name
 	Name string
+}
+
+type Event struct {
+	// Event ID, in order
+	ID int64
+	// failed (a job began to fail), still_failing (it keeps failing), recovered
+	// (it succeeded after failures that were told of) or file_error (a job or
+	// group file cannot be used)
+	Kind string
+	// The job, or the file for a file_error
+	Job string
+	// The run
+	RunID *int64
+	// The status of the run
+	Status *string
+	// The failures in a row
+	Failures *int
+	// The kind of failure of the run
+	ErrorKind *string
+	// The error of the run or the file. It may hold text from outside, such as the
+	// answer of a prompt job
+	Error *string
+	// When it happened
+	At string
+	// The event in a line, in the language of the daemon, without the error
+	Text string
+}
+
+// EventList is the result type of the jobs service list_events method.
+type EventList struct {
+	// The events, oldest first
+	Events []*Event
+	// The ID of the latest event of all; give it as after next time for the newer
+	// ones. 0 for none
+	LastID int64
 }
 
 type FileError struct {
@@ -288,6 +327,9 @@ type Job struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -443,6 +485,9 @@ type JobSpec struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool
 	// Stop the run after this many minutes
 	TimeoutMinutes int
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -452,6 +497,16 @@ type JobSpec struct {
 	Weight int
 	// Create the job paused
 	Paused bool
+}
+
+// ListEventsPayload is the payload type of the jobs service list_events method.
+type ListEventsPayload struct {
+	// Only the events after this ID, such as the last_id of a previous call
+	After *int64
+	// Only the events of this last while, such as 24h
+	Since *string
+	// Most events to return, the newest ones when there are more
+	Limit int
 }
 
 // ListPayload is the payload type of the jobs service list method.
@@ -773,6 +828,9 @@ type UpdatePayload struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
 	History *int
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool
 }
 
 // MakeNotFound builds a goa.ServiceError from an error.
@@ -826,6 +884,66 @@ func (value *bulkItemIntTransport) UnmarshalJSON(data []byte) error {
 
 // ValidatebulkItemIntTransport checks decoded JSON before it becomes a service value.
 func ValidatebulkItemIntTransport(value bulkItemIntTransport) (err error) {
+
+	return err
+}
+
+// eventInt64Transport stores JSON fields until they have been validated.
+type eventInt64Transport int64
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *eventInt64Transport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int64](data)
+	if err != nil {
+		return fmt.Errorf("decode eventInt64Transport integer: %w", err)
+	}
+	*value = eventInt64Transport(number)
+	return nil
+}
+
+// ValidateeventInt64Transport checks decoded JSON before it becomes a service value.
+func ValidateeventInt64Transport(value eventInt64Transport) (err error) {
+
+	return err
+}
+
+// eventIntTransport stores JSON fields until they have been validated.
+type eventIntTransport int
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *eventIntTransport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int](data)
+	if err != nil {
+		return fmt.Errorf("decode eventIntTransport integer: %w", err)
+	}
+	*value = eventIntTransport(number)
+	return nil
+}
+
+// ValidateeventIntTransport checks decoded JSON before it becomes a service value.
+func ValidateeventIntTransport(value eventIntTransport) (err error) {
+
+	return err
+}
+
+// eventListInt64Transport stores JSON fields until they have been validated.
+type eventListInt64Transport int64
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *eventListInt64Transport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int64](data)
+	if err != nil {
+		return fmt.Errorf("decode eventListInt64Transport integer: %w", err)
+	}
+	*value = eventListInt64Transport(number)
+	return nil
+}
+
+// ValidateeventListInt64Transport checks decoded JSON before it becomes a service value.
+func ValidateeventListInt64Transport(value eventListInt64Transport) (err error) {
 
 	return err
 }
@@ -957,6 +1075,94 @@ func validatejsonBulkResultTransport(value *jsonBulkResultTransport) (err error)
 				err = goa.MergeErrors(err, err2)
 			}
 		}
+	}
+	return err
+}
+
+// jsonEventListTransport stores JSON fields until they have been validated.
+type jsonEventListTransport struct {
+	// The events, oldest first
+	Events []*jsonEventTransport `json:"events"`
+	// The ID of the latest event of all; give it as after next time for the newer
+	// ones. 0 for none
+	LastID *eventListInt64Transport `json:"last_id"`
+}
+
+// validatejsonEventListTransport checks decoded JSON before it becomes a service value.
+func validatejsonEventListTransport(value *jsonEventListTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Events == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("events", "body"))
+	}
+	if value.LastID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("last_id", "body"))
+	}
+	for _, e := range value.Events {
+		if e != nil {
+			if err2 := validatejsonEventTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
+// jsonEventTransport stores JSON fields until they have been validated.
+type jsonEventTransport struct {
+	// Event ID, in order
+	ID *eventInt64Transport `json:"id"`
+	// failed (a job began to fail), still_failing (it keeps failing), recovered
+	// (it succeeded after failures that were told of) or file_error (a job or
+	// group file cannot be used)
+	Kind *string `json:"kind"`
+	// The job, or the file for a file_error
+	Job *string `json:"job"`
+	// The run
+	RunID *eventInt64Transport `json:"run_id,omitempty"`
+	// The status of the run
+	Status *string `json:"status,omitempty"`
+	// The failures in a row
+	Failures *eventIntTransport `json:"failures,omitempty"`
+	// The kind of failure of the run
+	ErrorKind *string `json:"error_kind,omitempty"`
+	// The error of the run or the file. It may hold text from outside, such as the
+	// answer of a prompt job
+	Error *string `json:"error,omitempty"`
+	// When it happened
+	At *string `json:"at"`
+	// The event in a line, in the language of the daemon, without the error
+	Text *string `json:"text"`
+}
+
+// validatejsonEventTransport checks decoded JSON before it becomes a service value.
+func validatejsonEventTransport(value *jsonEventTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", "body"))
+	}
+	if value.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if value.Text == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "failed" || *value.Kind == "still_failing" || *value.Kind == "recovered" || *value.Kind == "file_error") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"failed", "still_failing", "recovered", "file_error"}))
+		}
+	}
+	if value.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
 	}
 	return err
 }
@@ -1305,6 +1511,9 @@ type jsonJobSpecTransport struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *jobSpecIntTransport `json:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `json:"notify,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *jobSpecIntTransport `json:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -1442,6 +1651,9 @@ type jsonJobTransport struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *bulkItemIntTransport `json:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `json:"notify,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -2134,6 +2346,30 @@ func validateBulkResultOriginal(value *BulkResult) (err error) {
 	return err
 }
 
+// validateEventOriginal checks the original typed value before JSON conversion.
+func validateEventOriginal(value *Event) (err error) {
+	if !(value.Kind == "failed" || value.Kind == "still_failing" || value.Kind == "recovered" || value.Kind == "file_error") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.kind", value.Kind, []any{"failed", "still_failing", "recovered", "file_error"}))
+	}
+	err = goa.MergeErrors(err, goa.ValidateFormat("value.at", value.At, goa.FormatDateTime))
+	return err
+}
+
+// validateEventListOriginal checks the original typed value before JSON conversion.
+func validateEventListOriginal(value *EventList) (err error) {
+	if value.Events == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("events", "value"))
+	}
+	for _, e := range value.Events {
+		if e != nil {
+			if err2 := validateEventOriginal(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
 // validateFileErrorOriginal checks the original typed value before JSON conversion.
 func validateFileErrorOriginal(value *FileError) (err error) {
 	err = goa.MergeErrors(err, goa.ValidateFormat("value.at", value.At, goa.FormatDateTime))
@@ -2524,6 +2760,243 @@ func DecodeBulkResult(data []byte) (out *BulkResult, err error) {
 	return out, nil
 }
 
+// EncodeEvent turns a service value into JSON using the field names in the Goa design.
+func EncodeEvent(in *Event) ([]byte, error) {
+	if err := checkEventValue(in); err != nil {
+		return nil, fmt.Errorf("encode Event JSON: %w", err)
+	}
+	if err := validateEventOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate Event value: %w", err)
+	}
+	var body *jsonEventTransport
+	{
+		body = &jsonEventTransport{
+			Kind:      &in.Kind,
+			Job:       &in.Job,
+			Status:    in.Status,
+			ErrorKind: in.ErrorKind,
+			Error:     in.Error,
+			At:        &in.At,
+			Text:      &in.Text,
+		}
+		id := eventInt64Transport(in.ID)
+		body.ID = &id
+		if in.RunID != nil {
+			runID := eventInt64Transport(*in.RunID)
+			body.RunID = &runID
+		}
+		if in.Failures != nil {
+			failures := eventIntTransport(*in.Failures)
+			body.Failures = &failures
+		}
+	}
+	if err := validatejsonEventTransport(body); err != nil {
+		return nil, fmt.Errorf("validate Event JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode Event JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateEventValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateEventValue(in *Event) error {
+	if err := checkEventValue(in); err != nil {
+		return fmt.Errorf("validate Event value: %w", err)
+	}
+	if err := validateEventOriginal(in); err != nil {
+		return fmt.Errorf("validate Event value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "Event")
+	}
+
+	var body *jsonEventTransport
+	{
+		body = &jsonEventTransport{
+			Kind:      &in.Kind,
+			Job:       &in.Job,
+			Status:    in.Status,
+			ErrorKind: in.ErrorKind,
+			Error:     in.Error,
+			At:        &in.At,
+			Text:      &in.Text,
+		}
+		id := eventInt64Transport(in.ID)
+		body.ID = &id
+		if in.RunID != nil {
+			runID := eventInt64Transport(*in.RunID)
+			body.RunID = &runID
+		}
+		if in.Failures != nil {
+			failures := eventIntTransport(*in.Failures)
+			body.Failures = &failures
+		}
+	}
+	if err := validatejsonEventTransport(body); err != nil {
+		return fmt.Errorf("validate Event value: %w", err)
+	}
+	return nil
+}
+
+// DecodeEvent checks JSON field names from the Goa design and returns a service value.
+func DecodeEvent(data []byte) (out *Event, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode Event JSON: %w", err)
+	}
+	if err := validateEventJSONValue("", root, ""); err != nil {
+		return out, fmt.Errorf("decode Event JSON: %w", err)
+	}
+	var body *jsonEventTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode Event JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode Event JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode Event JSON after first value: %w", err)
+	}
+	if err := validatejsonEventTransport(body); err != nil {
+		return out, fmt.Errorf("validate Event JSON: %w", err)
+	}
+	{
+		out = &Event{
+			ID:        int64(*body.ID),
+			Kind:      *body.Kind,
+			Job:       *body.Job,
+			Status:    body.Status,
+			ErrorKind: body.ErrorKind,
+			Error:     body.Error,
+			At:        *body.At,
+			Text:      *body.Text,
+		}
+		if body.RunID != nil {
+			runID := int64(*body.RunID)
+			out.RunID = &runID
+		}
+		if body.Failures != nil {
+			failures := int(*body.Failures)
+			out.Failures = &failures
+		}
+	}
+	return out, nil
+}
+
+// EncodeEventList turns a service value into JSON using the field names in the Goa design.
+func EncodeEventList(in *EventList) ([]byte, error) {
+	if err := checkEventListValue(in); err != nil {
+		return nil, fmt.Errorf("encode EventList JSON: %w", err)
+	}
+	if err := validateEventListOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate EventList value: %w", err)
+	}
+	var body *jsonEventListTransport
+	{
+		body = &jsonEventListTransport{}
+		lastID := eventListInt64Transport(in.LastID)
+		body.LastID = &lastID
+		body.Events = make([]*jsonEventTransport, len(in.Events))
+		for i, val := range in.Events {
+			if val == nil {
+				body.Events[i] = nil
+				continue
+			}
+			body.Events[i] = encodeEventToEventTransport(val)
+		}
+	}
+	if err := validatejsonEventListTransport(body); err != nil {
+		return nil, fmt.Errorf("validate EventList JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode EventList JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateEventListValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateEventListValue(in *EventList) error {
+	if err := checkEventListValue(in); err != nil {
+		return fmt.Errorf("validate EventList value: %w", err)
+	}
+	if err := validateEventListOriginal(in); err != nil {
+		return fmt.Errorf("validate EventList value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "EventList")
+	}
+
+	var body *jsonEventListTransport
+	{
+		body = &jsonEventListTransport{}
+		lastID := eventListInt64Transport(in.LastID)
+		body.LastID = &lastID
+		body.Events = make([]*jsonEventTransport, len(in.Events))
+		for i, val := range in.Events {
+			if val == nil {
+				body.Events[i] = nil
+				continue
+			}
+			body.Events[i] = encodeEventToEventTransport(val)
+		}
+	}
+	if err := validatejsonEventListTransport(body); err != nil {
+		return fmt.Errorf("validate EventList value: %w", err)
+	}
+	return nil
+}
+
+// DecodeEventList checks JSON field names from the Goa design and returns a service value.
+func DecodeEventList(data []byte) (out *EventList, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode EventList JSON: %w", err)
+	}
+	if err := validateEventListJSONValue("", root, ""); err != nil {
+		return out, fmt.Errorf("decode EventList JSON: %w", err)
+	}
+	var body *jsonEventListTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode EventList JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode EventList JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode EventList JSON after first value: %w", err)
+	}
+	if err := validatejsonEventListTransport(body); err != nil {
+		return out, fmt.Errorf("validate EventList JSON: %w", err)
+	}
+	{
+		out = &EventList{
+			LastID: int64(*body.LastID),
+		}
+		out.Events = make([]*Event, len(body.Events))
+		for i, val := range body.Events {
+			if val == nil {
+				out.Events[i] = nil
+				continue
+			}
+			out.Events[i] = decodeEventTransportToEvent(val)
+		}
+	}
+	return out, nil
+}
+
 // EncodeFileError turns a service value into JSON using the field names in the Goa design.
 func EncodeFileError(in *FileError) ([]byte, error) {
 	if err := checkFileErrorValue(in); err != nil {
@@ -2895,6 +3368,7 @@ func EncodeJob(in *Job) ([]byte, error) {
 			MaxWait:        in.MaxWait,
 			Interruptible:  in.Interruptible,
 			StopGrace:      in.StopGrace,
+			Notify:         in.Notify,
 			ScheduleText:   &in.ScheduleText,
 			ScheduleSource: in.ScheduleSource,
 			CatchUp:        &in.CatchUp,
@@ -3010,6 +3484,7 @@ func ValidateJobValue(in *Job) error {
 			MaxWait:        in.MaxWait,
 			Interruptible:  in.Interruptible,
 			StopGrace:      in.StopGrace,
+			Notify:         in.Notify,
 			ScheduleText:   &in.ScheduleText,
 			ScheduleSource: in.ScheduleSource,
 			CatchUp:        &in.CatchUp,
@@ -3129,6 +3604,7 @@ func DecodeJob(data []byte) (out *Job, err error) {
 			MaxWait:             body.MaxWait,
 			Interruptible:       body.Interruptible,
 			StopGrace:           body.StopGrace,
+			Notify:              body.Notify,
 			ScheduleText:        *body.ScheduleText,
 			ScheduleSource:      body.ScheduleSource,
 			TimeoutMinutes:      int(*body.TimeoutMinutes),
@@ -3640,6 +4116,7 @@ func EncodeJobSpec(in *JobSpec) ([]byte, error) {
 			MaxWait:        in.MaxWait,
 			Interruptible:  in.Interruptible,
 			StopGrace:      in.StopGrace,
+			Notify:         in.Notify,
 			CatchUp:        &in.CatchUp,
 			Paused:         &in.Paused,
 		}
@@ -3722,6 +4199,7 @@ func ValidateJobSpecValue(in *JobSpec) error {
 			MaxWait:        in.MaxWait,
 			Interruptible:  in.Interruptible,
 			StopGrace:      in.StopGrace,
+			Notify:         in.Notify,
 			CatchUp:        &in.CatchUp,
 			Paused:         &in.Paused,
 		}
@@ -3808,6 +4286,7 @@ func DecodeJobSpec(data []byte) (out *JobSpec, err error) {
 			MaxWait:        body.MaxWait,
 			Interruptible:  body.Interruptible,
 			StopGrace:      body.StopGrace,
+			Notify:         body.Notify,
 		}
 		if body.History != nil {
 			history := int(*body.History)
@@ -4681,6 +5160,29 @@ func decodeBulkItemTransportToBulkItem(v *jsonBulkItemTransport) *BulkItem {
 	return res
 }
 
+func decodeEventTransportToEvent(v *jsonEventTransport) *Event {
+	res := &Event{
+		ID:        int64(*v.ID),
+		Kind:      *v.Kind,
+		Job:       *v.Job,
+		Status:    v.Status,
+		ErrorKind: v.ErrorKind,
+		Error:     v.Error,
+		At:        *v.At,
+		Text:      *v.Text,
+	}
+	if v.RunID != nil {
+		runID := int64(*v.RunID)
+		res.RunID = &runID
+	}
+	if v.Failures != nil {
+		failures := int(*v.Failures)
+		res.Failures = &failures
+	}
+
+	return res
+}
+
 func decodeFileErrorTransportToFileError(v *jsonFileErrorTransport) *FileError {
 	res := &FileError{
 		Name:  *v.Name,
@@ -4732,6 +5234,7 @@ func decodeJobTransportToJob(v *jsonJobTransport) *Job {
 		MaxWait:             v.MaxWait,
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
+		Notify:              v.Notify,
 		ScheduleText:        *v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
 		TimeoutMinutes:      int(*v.TimeoutMinutes),
@@ -4902,6 +5405,30 @@ func encodeBulkItemToBulkItemTransport(v *BulkItem) *jsonBulkItemTransport {
 	return res
 }
 
+func encodeEventToEventTransport(v *Event) *jsonEventTransport {
+	res := &jsonEventTransport{
+		Kind:      &v.Kind,
+		Job:       &v.Job,
+		Status:    v.Status,
+		ErrorKind: v.ErrorKind,
+		Error:     v.Error,
+		At:        &v.At,
+		Text:      &v.Text,
+	}
+	id := eventInt64Transport(v.ID)
+	res.ID = &id
+	if v.RunID != nil {
+		runID := eventInt64Transport(*v.RunID)
+		res.RunID = &runID
+	}
+	if v.Failures != nil {
+		failures := eventIntTransport(*v.Failures)
+		res.Failures = &failures
+	}
+
+	return res
+}
+
 func encodeFileErrorToFileErrorTransport(v *FileError) *jsonFileErrorTransport {
 	res := &jsonFileErrorTransport{
 		Name:  &v.Name,
@@ -4955,6 +5482,7 @@ func encodeJobToJobTransport(v *Job) *jsonJobTransport {
 		MaxWait:        v.MaxWait,
 		Interruptible:  v.Interruptible,
 		StopGrace:      v.StopGrace,
+		Notify:         v.Notify,
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		CatchUp:        &v.CatchUp,
@@ -5047,6 +5575,7 @@ func encodeJobToJobTransport2(v *Job) *jsonJobTransport {
 		MaxWait:        v.MaxWait,
 		Interruptible:  v.Interruptible,
 		StopGrace:      v.StopGrace,
+		Notify:         v.Notify,
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		CatchUp:        &v.CatchUp,
@@ -5139,6 +5668,7 @@ func encodeJobToJobTransport3(v *Job) *jsonJobTransport {
 		MaxWait:        v.MaxWait,
 		Interruptible:  v.Interruptible,
 		StopGrace:      v.StopGrace,
+		Notify:         v.Notify,
 		ScheduleText:   &v.ScheduleText,
 		ScheduleSource: v.ScheduleSource,
 		CatchUp:        &v.CatchUp,
@@ -5687,6 +6217,13 @@ func validateBulkItemJSONValue12(path string, value any, description string) err
 			); err != nil {
 				return err
 			}
+		case "notify":
+			if err := validateBulkItemJSONValue15(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+			); err != nil {
+				return err
+			}
 		case "permission_mode":
 			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -5829,6 +6366,7 @@ func validateBulkItemJSONValue12(path string, value any, description string) err
 				"name",
 				"next_run_at",
 				"next_runs",
+				"notify",
 				"permission_mode",
 				"prompt",
 				"queue_deadline",
@@ -6429,6 +6967,185 @@ func validateBulkResultJSONValue2(path string, value any, description string) er
 			continue
 		}
 		if err := validateBulkItemJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateEventJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateEventJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "at":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When it happened",
+			); err != nil {
+				return err
+			}
+		case "error":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The error of the run or the file. It may hold text from outside, such as the answer of a prompt job",
+			); err != nil {
+				return err
+			}
+		case "error_kind":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The kind of failure of the run",
+			); err != nil {
+				return err
+			}
+		case "failures":
+			if err := validateBulkItemJSONValue14(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The failures in a row",
+			); err != nil {
+				return err
+			}
+		case "id":
+			if err := validateBulkItemJSONValue4(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Event ID, in order",
+			); err != nil {
+				return err
+			}
+		case "job":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The job, or the file for a file_error",
+			); err != nil {
+				return err
+			}
+		case "kind":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of) or file_error (a job or group file cannot be used)",
+			); err != nil {
+				return err
+			}
+		case "run_id":
+			if err := validateBulkItemJSONValue4(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The run",
+			); err != nil {
+				return err
+			}
+		case "status":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The status of the run",
+			); err != nil {
+				return err
+			}
+		case "text":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The event in a line, in the language of the daemon, without the error",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"at",
+				"error",
+				"error_kind",
+				"failures",
+				"id",
+				"job",
+				"kind",
+				"run_id",
+				"status",
+				"text",
+			})
+		}
+	}
+	return nil
+}
+
+// validateEventListJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateEventListJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "events":
+			if err := validateEventListJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The events, oldest first",
+			); err != nil {
+				return err
+			}
+		case "last_id":
+			if err := validateBulkItemJSONValue4(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The ID of the latest event of all; give it as after next time for the newer ones. 0 for none",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"events",
+				"last_id",
+			})
+		}
+	}
+	return nil
+}
+
+// validateEventListJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateEventListJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if item == nil {
+			continue
+		}
+		if err := validateEventJSONValue(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -7381,6 +8098,13 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 			); err != nil {
 				return err
 			}
+		case "notify":
+			if err := validateBulkItemJSONValue15(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default",
+			); err != nil {
+				return err
+			}
 		case "paused":
 			if err := validateBulkItemJSONValue15(
 				generatedJSONChildPath(path, key, false),
@@ -7465,6 +8189,7 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 				"max_wait",
 				"model",
 				"name",
+				"notify",
 				"paused",
 				"permission_mode",
 				"prompt",
@@ -8325,6 +9050,94 @@ func checkBulkResultBulkResultValue(in *BulkResult, field string, active map[any
 			_ = index1
 			_ = item1
 			if err := checkBulkItemBulkItemValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "jobs", false), strconv.Itoa(index1), true), active); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// checkEventValue checks text and cycles before conversion.
+func checkEventValue(in *Event) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkEventEventValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkEventEventValue checks one generated value on the active path.
+func checkEventEventValue(in *Event, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.Kind)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "kind", false))
+		}
+		if !utf8.ValidString(string(in.Job)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "job", false))
+		}
+		if in.Status != nil {
+			if !utf8.ValidString(string(*in.Status)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "status", false))
+			}
+		}
+		if in.ErrorKind != nil {
+			if !utf8.ValidString(string(*in.ErrorKind)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "error_kind", false))
+			}
+		}
+		if in.Error != nil {
+			if !utf8.ValidString(string(*in.Error)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "error", false))
+			}
+		}
+		if !utf8.ValidString(string(in.At)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "at", false))
+		}
+		if !utf8.ValidString(string(in.Text)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "text", false))
+		}
+	}
+	return nil
+}
+
+// checkEventListValue checks text and cycles before conversion.
+func checkEventListValue(in *EventList) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkEventListEventListValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkEventListEventListValue checks one generated value on the active path.
+func checkEventListEventListValue(in *EventList, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		for index1, item1 := range in.Events {
+			_ = index1
+			_ = item1
+			if err := checkEventEventValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "events", false), strconv.Itoa(index1), true), active); err != nil {
 				return err
 			}
 		}

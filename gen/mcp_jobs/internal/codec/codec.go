@@ -332,6 +332,9 @@ type CreatePayloadTransport struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *CreatePayloadIntTransport `json:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `json:"notify,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *CreatePayloadIntTransport `json:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -610,6 +613,9 @@ type CreateResultTransport struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `json:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `json:"notify,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1044,6 +1050,9 @@ type GetResultJobTransport struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `json:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `json:"notify,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1392,6 +1401,165 @@ func ValidateGetResultTransport(value *GetResultTransport) (err error) {
 	return err
 }
 
+// ListEventsPayloadInt64Transport stores JSON fields until they have been validated.
+type ListEventsPayloadInt64Transport int64
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *ListEventsPayloadInt64Transport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int64](data)
+	if err != nil {
+		return fmt.Errorf("decode ListEventsPayloadInt64Transport integer: %w", err)
+	}
+	*value = ListEventsPayloadInt64Transport(number)
+	return nil
+}
+
+// ValidateListEventsPayloadInt64Transport checks decoded JSON before it becomes a service value.
+func ValidateListEventsPayloadInt64Transport(value ListEventsPayloadInt64Transport) (err error) {
+
+	return err
+}
+
+// ListEventsPayloadIntTransport stores JSON fields until they have been validated.
+type ListEventsPayloadIntTransport int
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *ListEventsPayloadIntTransport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int](data)
+	if err != nil {
+		return fmt.Errorf("decode ListEventsPayloadIntTransport integer: %w", err)
+	}
+	*value = ListEventsPayloadIntTransport(number)
+	return nil
+}
+
+// ValidateListEventsPayloadIntTransport checks decoded JSON before it becomes a service value.
+func ValidateListEventsPayloadIntTransport(value ListEventsPayloadIntTransport) (err error) {
+
+	return err
+}
+
+// ListEventsPayloadTransport stores JSON fields until they have been validated.
+type ListEventsPayloadTransport struct {
+	// Only the events after this ID, such as the last_id of a previous call
+	After *ListEventsPayloadInt64Transport `json:"after,omitempty"`
+	// Only the events of this last while, such as 24h
+	Since *string `json:"since,omitempty"`
+	// Most events to return, the newest ones when there are more
+	Limit *ListEventsPayloadIntTransport `json:"limit,omitempty"`
+}
+
+// ValidateListEventsPayloadTransport checks decoded JSON before it becomes a service value.
+func ValidateListEventsPayloadTransport(value *ListEventsPayloadTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.After != nil {
+		if int64(*value.After) < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.after", int64(*value.After), 0, true))
+		}
+	}
+	if value.Limit != nil {
+		if int(*value.Limit) < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", int(*value.Limit), 1, true))
+		}
+		if int(*value.Limit) > 1000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", int(*value.Limit), 1000, false))
+		}
+	}
+	return err
+}
+
+// ListEventsResultEventTransport stores JSON fields until they have been validated.
+type ListEventsResultEventTransport struct {
+	// Event ID, in order
+	ID *int64 `json:"id"`
+	// failed (a job began to fail), still_failing (it keeps failing), recovered
+	// (it succeeded after failures that were told of) or file_error (a job or
+	// group file cannot be used)
+	Kind *string `json:"kind"`
+	// The job, or the file for a file_error
+	Job *string `json:"job"`
+	// The run
+	RunID *int64 `json:"run_id,omitempty"`
+	// The status of the run
+	Status *string `json:"status,omitempty"`
+	// The failures in a row
+	Failures *int `json:"failures,omitempty"`
+	// The kind of failure of the run
+	ErrorKind *string `json:"error_kind,omitempty"`
+	// The error of the run or the file. It may hold text from outside, such as the
+	// answer of a prompt job
+	Error *string `json:"error,omitempty"`
+	// When it happened
+	At *string `json:"at"`
+	// The event in a line, in the language of the daemon, without the error
+	Text *string `json:"text"`
+}
+
+// ValidateListEventsResultEventTransport checks decoded JSON before it becomes a service value.
+func ValidateListEventsResultEventTransport(value *ListEventsResultEventTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", "body"))
+	}
+	if value.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if value.Text == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "failed" || *value.Kind == "still_failing" || *value.Kind == "recovered" || *value.Kind == "file_error") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"failed", "still_failing", "recovered", "file_error"}))
+		}
+	}
+	if value.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
+	}
+	return err
+}
+
+// ListEventsResultTransport stores JSON fields until they have been validated.
+type ListEventsResultTransport struct {
+	// The events, oldest first
+	Events []*ListEventsResultEventTransport `json:"events"`
+	// The ID of the latest event of all; give it as after next time for the newer
+	// ones. 0 for none
+	LastID *int64 `json:"last_id"`
+}
+
+// ValidateListEventsResultTransport checks decoded JSON before it becomes a service value.
+func ValidateListEventsResultTransport(value *ListEventsResultTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Events == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("events", "body"))
+	}
+	if value.LastID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("last_id", "body"))
+	}
+	for _, e := range value.Events {
+		if e != nil {
+			if err2 := ValidateListEventsResultEventTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
 // ListGroupsResultGroupTransport stores JSON fields until they have been validated.
 type ListGroupsResultGroupTransport struct {
 	// Group name
@@ -1690,6 +1858,9 @@ type ListResultJobTransport struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `json:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `json:"notify,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -2484,6 +2655,9 @@ type PauseJobsResultJobTransport struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `json:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `json:"notify,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -3050,6 +3224,9 @@ type PauseResultTransport struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `json:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `json:"notify,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -3368,6 +3545,9 @@ type ResumeJobsResultJobTransport struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `json:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `json:"notify,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -3931,6 +4111,9 @@ type ResumeResultTransport struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `json:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `json:"notify,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -4522,6 +4705,9 @@ type UpdatePayloadTransport struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
 	History *UpdatePayloadIntTransport `json:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `json:"notify,omitempty"`
 }
 
 // ValidateUpdatePayloadTransport checks decoded JSON before it becomes a service value.
@@ -4777,6 +4963,9 @@ type UpdateResultTransport struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `json:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `json:"notify,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -5083,6 +5272,7 @@ func DecodeCreatePayload(data []byte) (out *jobs.JobSpec, err error) {
 			MaxWait:        body.MaxWait,
 			Interruptible:  body.Interruptible,
 			StopGrace:      body.StopGrace,
+			Notify:         body.Notify,
 		}
 		if body.History != nil {
 			history := int(*body.History)
@@ -5164,6 +5354,7 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			Interruptible:       in.Interruptible,
 			StopGrace:           in.StopGrace,
 			History:             in.History,
+			Notify:              in.Notify,
 			ScheduleText:        &in.ScheduleText,
 			ScheduleSource:      in.ScheduleSource,
 			TimeoutMinutes:      &in.TimeoutMinutes,
@@ -5407,6 +5598,67 @@ func EncodeGetResult(in *jobs.JobDetail) ([]byte, error) {
 	data, err := json.Marshal(body)
 	if err != nil {
 		return nil, fmt.Errorf("encode GetResult JSON: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeListEventsPayload checks JSON field names from the Goa design and returns a service value.
+func DecodeListEventsPayload(data []byte) (out *jobs.ListEventsPayload, err error) {
+	var body *ListEventsPayloadTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode ListEventsPayload JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode ListEventsPayload JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode ListEventsPayload JSON after first value: %w", err)
+	}
+	if err := ValidateListEventsPayloadTransport(body); err != nil {
+		return out, fmt.Errorf("validate ListEventsPayload JSON: %w", err)
+	}
+	{
+		out = &jobs.ListEventsPayload{
+			Since: body.Since,
+		}
+		if body.After != nil {
+			after := int64(*body.After)
+			out.After = &after
+		}
+		if body.Limit != nil {
+			out.Limit = int(*body.Limit)
+		}
+		if body.Limit == nil {
+			out.Limit = 50
+		}
+	}
+	return out, nil
+}
+
+// EncodeListEventsResult turns a service value into JSON using the field names in the Goa design.
+func EncodeListEventsResult(in *jobs.EventList) ([]byte, error) {
+	var body *ListEventsResultTransport
+	{
+		body = &ListEventsResultTransport{
+			LastID: &in.LastID,
+		}
+		body.Events = make([]*ListEventsResultEventTransport, len(in.Events))
+		for i, val := range in.Events {
+			if val == nil {
+				body.Events[i] = nil
+				continue
+			}
+			body.Events[i] = encodeEventToListEventsResultEventTransport(val)
+		}
+	}
+	if err := ValidateListEventsResultTransport(body); err != nil {
+		return nil, fmt.Errorf("validate ListEventsResult JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode ListEventsResult JSON: %w", err)
 	}
 	return data, nil
 }
@@ -5721,6 +5973,7 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 			Interruptible:       in.Interruptible,
 			StopGrace:           in.StopGrace,
 			History:             in.History,
+			Notify:              in.Notify,
 			ScheduleText:        &in.ScheduleText,
 			ScheduleSource:      in.ScheduleSource,
 			TimeoutMinutes:      &in.TimeoutMinutes,
@@ -5915,6 +6168,7 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 			Interruptible:       in.Interruptible,
 			StopGrace:           in.StopGrace,
 			History:             in.History,
+			Notify:              in.Notify,
 			ScheduleText:        &in.ScheduleText,
 			ScheduleSource:      in.ScheduleSource,
 			TimeoutMinutes:      &in.TimeoutMinutes,
@@ -6164,6 +6418,7 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 			MaxWait:        body.MaxWait,
 			Interruptible:  body.Interruptible,
 			StopGrace:      body.StopGrace,
+			Notify:         body.Notify,
 		}
 		if body.TimeoutMinutes != nil {
 			timeoutMinutes := int(*body.TimeoutMinutes)
@@ -6231,6 +6486,7 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 			Interruptible:       in.Interruptible,
 			StopGrace:           in.StopGrace,
 			History:             in.History,
+			Notify:              in.Notify,
 			ScheduleText:        &in.ScheduleText,
 			ScheduleSource:      in.ScheduleSource,
 			TimeoutMinutes:      &in.TimeoutMinutes,
@@ -6388,6 +6644,23 @@ func encodeBulkItemToResumeJobsResultBulkItemTransport(v *jobs.BulkItem) *Resume
 	return res
 }
 
+func encodeEventToListEventsResultEventTransport(v *jobs.Event) *ListEventsResultEventTransport {
+	res := &ListEventsResultEventTransport{
+		ID:        &v.ID,
+		Kind:      &v.Kind,
+		Job:       &v.Job,
+		RunID:     v.RunID,
+		Status:    v.Status,
+		Failures:  v.Failures,
+		ErrorKind: v.ErrorKind,
+		Error:     v.Error,
+		At:        &v.At,
+		Text:      &v.Text,
+	}
+
+	return res
+}
+
 func encodeFileErrorToListResultFileErrorTransport(v *jobs.FileError) *ListResultFileErrorTransport {
 	res := &ListResultFileErrorTransport{
 		Name:  &v.Name,
@@ -6440,6 +6713,7 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
 		History:             v.History,
+		Notify:              v.Notify,
 		ScheduleText:        &v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
 		TimeoutMinutes:      &v.TimeoutMinutes,
@@ -6526,6 +6800,7 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
 		History:             v.History,
+		Notify:              v.Notify,
 		ScheduleText:        &v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
 		TimeoutMinutes:      &v.TimeoutMinutes,
@@ -6612,6 +6887,7 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
 		History:             v.History,
+		Notify:              v.Notify,
 		ScheduleText:        &v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
 		TimeoutMinutes:      &v.TimeoutMinutes,
@@ -6698,6 +6974,7 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
 		History:             v.History,
+		Notify:              v.Notify,
 		ScheduleText:        &v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
 		TimeoutMinutes:      &v.TimeoutMinutes,
