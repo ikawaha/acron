@@ -45,8 +45,12 @@ type jobFile struct {
 	Model          string        `yaml:"model,omitempty"`
 	PermissionMode string        `yaml:"permission_mode,omitempty"`
 	AllowedTools   []string      `yaml:"allowed_tools,omitempty"`
-	Command        string        `yaml:"command,omitempty"`
-	Prompt         string        `yaml:"prompt,omitempty"`
+	// DisallowedTools are denied; Tools, when given, are the only built-in
+	// tools ([] for none). Left out, Tools keeps the default set.
+	DisallowedTools []string  `yaml:"disallowed_tools,omitempty"`
+	Tools           *[]string `yaml:"tools,omitempty,flow"`
+	Command         string    `yaml:"command,omitempty"`
+	Prompt          string    `yaml:"prompt,omitempty"`
 }
 
 // Defaults of the fields a file may leave out.
@@ -101,51 +105,55 @@ func decode(name string, b []byte) (*store.Job, error) {
 		catchUp = store.CatchUpOnce
 	}
 	return &store.Job{
-		ID:             f.ID,
-		Name:           name,
-		Description:    f.Description,
-		Schedule:       f.Schedule.spec,
-		ScheduleSource: f.Schedule.source,
-		Kind:           f.Kind,
-		Prompt:         f.Prompt,
-		Command:        f.Command,
-		Workdir:        f.Workdir,
-		AllowedTools:   f.AllowedTools,
-		PermissionMode: f.PermissionMode,
-		Model:          f.Model,
-		TimeoutSec:     int(timeout / time.Second),
-		CatchUp:        catchUp,
-		Groups:         f.Groups,
-		Tags:           f.Tags,
-		Weight:         weight,
-		MaxWait:        maxWait,
-		Interruptible:  f.Interruptible,
-		StopGrace:      grace,
-		History:        f.History,
+		ID:              f.ID,
+		Name:            name,
+		Description:     f.Description,
+		Schedule:        f.Schedule.spec,
+		ScheduleSource:  f.Schedule.source,
+		Kind:            f.Kind,
+		Prompt:          f.Prompt,
+		Command:         f.Command,
+		Workdir:         f.Workdir,
+		AllowedTools:    f.AllowedTools,
+		DisallowedTools: f.DisallowedTools,
+		Tools:           toolsOf(f.Tools),
+		PermissionMode:  f.PermissionMode,
+		Model:           f.Model,
+		TimeoutSec:      int(timeout / time.Second),
+		CatchUp:         catchUp,
+		Groups:          f.Groups,
+		Tags:            f.Tags,
+		Weight:          weight,
+		MaxWait:         maxWait,
+		Interruptible:   f.Interruptible,
+		StopGrace:       grace,
+		History:         f.History,
 	}, nil
 }
 
 func toFile(j *store.Job) jobFile {
 	return jobFile{
-		ID:             j.ID,
-		Description:    j.Description,
-		Kind:           j.Kind,
-		Schedule:       &fileSchedule{spec: j.Schedule, source: j.ScheduleSource},
-		Workdir:        j.Workdir,
-		Model:          j.Model,
-		PermissionMode: j.PermissionMode,
-		AllowedTools:   j.AllowedTools,
-		Command:        j.Command,
-		Prompt:         j.Prompt,
-		CatchUp:        j.CatchUp,
-		Groups:         j.Groups,
-		Tags:           j.Tags,
-		Weight:         weightOf(j),
-		MaxWait:        maxWaitOf(j),
-		Interruptible:  j.Interruptible,
-		StopGrace:      stopGraceOf(j),
-		History:        j.History,
-		Timeout:        formatTimeout(time.Duration(j.TimeoutSec) * time.Second),
+		ID:              j.ID,
+		Description:     j.Description,
+		Kind:            j.Kind,
+		Schedule:        &fileSchedule{spec: j.Schedule, source: j.ScheduleSource},
+		Workdir:         j.Workdir,
+		Model:           j.Model,
+		PermissionMode:  j.PermissionMode,
+		AllowedTools:    j.AllowedTools,
+		DisallowedTools: j.DisallowedTools,
+		Tools:           toolsPtr(j.Tools),
+		Command:         j.Command,
+		Prompt:          j.Prompt,
+		CatchUp:         j.CatchUp,
+		Groups:          j.Groups,
+		Tags:            j.Tags,
+		Weight:          weightOf(j),
+		MaxWait:         maxWaitOf(j),
+		Interruptible:   j.Interruptible,
+		StopGrace:       stopGraceOf(j),
+		History:         j.History,
+		Timeout:         formatTimeout(time.Duration(j.TimeoutSec) * time.Second),
 	}
 }
 
@@ -415,4 +423,24 @@ func (l stringList) MarshalYAML() (any, error) {
 	}
 	n.Style = yaml.FlowStyle
 	return &n, nil
+}
+
+// toolsOf is the tools of a file: nil when it leaves them out, an empty
+// slice for "tools: []".
+func toolsOf(p *[]string) []string {
+	if p == nil {
+		return nil
+	}
+	if *p == nil {
+		return []string{}
+	}
+	return *p
+}
+
+// toolsPtr is the tools of a job as a file writes them: left out when nil.
+func toolsPtr(t []string) *[]string {
+	if t == nil {
+		return nil
+	}
+	return &t
 }

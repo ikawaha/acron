@@ -172,6 +172,9 @@ func ValidateCreateJobResultTransport(body *CreateJobResultTransport) (err error
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
 	}
+	if body.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
+	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -561,6 +564,9 @@ func ValidatePauseJobResultTransport(body *PauseJobResultTransport) (err error) 
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
 	}
+	if body.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
+	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -719,6 +725,9 @@ func ValidateResumeJobResultTransport(body *ResumeJobResultTransport) (err error
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
 	}
+	if body.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
+	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -874,8 +883,13 @@ func ValidateRunJobResultTransport(body *RunJobResultTransport) (err error) {
 		}
 	}
 	if body.Status != nil {
-		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if body.ErrorKind != nil {
+		if !(*body.ErrorKind == "transient" || *body.ErrorKind == "permanent" || *body.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *body.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if body.QueuedAt != nil {
@@ -1027,6 +1041,9 @@ func ValidateUpdateJobResultTransport(body *UpdateJobResultTransport) (err error
 	}
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if body.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -1239,6 +1256,9 @@ func ValidateJobTransport(body *JobTransport) (err error) {
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
 	}
+	if body.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
+	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -1352,8 +1372,13 @@ func ValidateRunTransport(body *RunTransport) (err error) {
 		}
 	}
 	if body.Status != nil {
-		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if body.ErrorKind != nil {
+		if !(*body.ErrorKind == "transient" || *body.ErrorKind == "permanent" || *body.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *body.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if body.QueuedAt != nil {

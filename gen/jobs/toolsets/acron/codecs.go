@@ -895,14 +895,34 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Description: "Absolute path of the working directory",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("disallowed_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("disallowed_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("permission_mode")},
@@ -1060,14 +1080,34 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "Absolute path of the working directory",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("disallowed_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("disallowed_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("permission_mode")},
@@ -1155,6 +1195,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("default_tools")},
+		JSONType:    "boolean",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
@@ -1197,7 +1242,32 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
@@ -1247,7 +1317,32 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("queued_at")},
@@ -1307,7 +1402,32 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("queued_at")},
@@ -1580,14 +1700,34 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Absolute path of the working directory",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("disallowed_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("disallowed_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("permission_mode")},
@@ -1675,6 +1815,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("default_tools")},
+		JSONType:    "boolean",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
@@ -1717,7 +1862,32 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
@@ -1767,7 +1937,32 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("queued_at")},
@@ -1827,7 +2022,32 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("queued_at")},
@@ -1902,7 +2122,32 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
@@ -1982,7 +2227,32 @@ var getLogResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("queued_at")},
@@ -2280,14 +2550,34 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "Absolute path of the working directory",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("disallowed_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("disallowed_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("permission_mode")},
@@ -2375,6 +2665,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("default_tools")},
+		JSONType:    "boolean",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
@@ -2417,7 +2712,32 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
@@ -2467,7 +2787,32 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("queued_at")},
@@ -2527,7 +2872,32 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("queued_at")},
@@ -2780,14 +3150,34 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "Absolute path of the working directory",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("disallowed_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("disallowed_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("permission_mode")},
@@ -2875,6 +3265,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("default_tools")},
+		JSONType:    "boolean",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
@@ -2917,7 +3312,32 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
@@ -2967,7 +3387,32 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("queued_at")},
@@ -3027,7 +3472,32 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("queued_at")},
@@ -3250,14 +3720,34 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Description: "Absolute path of the working directory",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("disallowed_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("disallowed_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("permission_mode")},
@@ -3345,6 +3835,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("default_tools")},
+		JSONType:    "boolean",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
@@ -3387,7 +3882,32 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
@@ -3437,7 +3957,32 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("queued_at")},
@@ -3497,7 +4042,32 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("queued_at")},
@@ -3645,14 +4215,34 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "Absolute path of the working directory",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("disallowed_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("disallowed_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("permission_mode")},
@@ -3740,6 +4330,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("default_tools")},
+		JSONType:    "boolean",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
@@ -3782,7 +4377,32 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
@@ -3832,7 +4452,32 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("queued_at")},
@@ -3892,7 +4537,32 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("queued_at")},
@@ -4110,14 +4780,34 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "Absolute path of the working directory",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("disallowed_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("disallowed_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("permission_mode")},
@@ -4205,6 +4895,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("default_tools")},
+		JSONType:    "boolean",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
@@ -4247,7 +4942,32 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
@@ -4297,7 +5017,32 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("queued_at")},
@@ -4357,7 +5102,32 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("queued_at")},
@@ -4442,7 +5212,32 @@ var runJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queued_at")},
@@ -4692,12 +5487,37 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("disallowed_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an empty list clears it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("disallowed_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an empty list clears it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set. Replaces the list; [] for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set. Replaces the list; [] for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("default_tools")},
+		JSONType:    "boolean",
+		Description: "kind=prompt: true to give the run the default set of built-in tools again, clearing tools",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("permission_mode")},
@@ -4850,14 +5670,34 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Description: "Absolute path of the working directory",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("disallowed_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("disallowed_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools")},
 		JSONType:    "array",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("allowed_tools"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("permission_mode")},
@@ -4945,6 +5785,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("default_tools")},
+		JSONType:    "boolean",
+		Description: "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
@@ -4987,7 +5832,32 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
@@ -5037,7 +5907,32 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("queued_at")},
@@ -5097,7 +5992,32 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("status")},
 		JSONType:    "string",
-		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("queued_at")},
@@ -6861,6 +7781,18 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 		Paused:         &in.Paused,
 	}
 	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
+	if in.DisallowedTools != nil {
+		out.DisallowedTools = make([]string, len(in.DisallowedTools))
+		for i, val := range in.DisallowedTools {
+			out.DisallowedTools[i] = val
+		}
+	}
+	if in.Tools != nil {
+		out.Tools = make([]string, len(in.Tools))
+		for i, val := range in.Tools {
+			out.Tools[i] = val
+		}
+	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
@@ -6929,6 +7861,18 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 		out.Paused = *in.Paused
 	}
 	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
+	if in.DisallowedTools != nil {
+		out.DisallowedTools = make([]string, len(in.DisallowedTools))
+		for i, val := range in.DisallowedTools {
+			out.DisallowedTools[i] = val
+		}
+	}
+	if in.Tools != nil {
+		out.Tools = make([]string, len(in.Tools))
+		for i, val := range in.Tools {
+			out.Tools[i] = val
+		}
+	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
@@ -6988,6 +7932,7 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		TimeoutMinutes:      &in.TimeoutMinutes,
 		CatchUp:             &in.CatchUp,
 		Weight:              &in.Weight,
+		DefaultTools:        &in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             &in.Enabled,
@@ -7000,6 +7945,18 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		FileError:           in.FileError,
 	}
 	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
+	if in.DisallowedTools != nil {
+		out.DisallowedTools = make([]string, len(in.DisallowedTools))
+		for i, val := range in.DisallowedTools {
+			out.DisallowedTools[i] = val
+		}
+	}
+	if in.Tools != nil {
+		out.Tools = make([]string, len(in.Tools))
+		for i, val := range in.Tools {
+			out.Tools[i] = val
+		}
+	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
@@ -7079,6 +8036,7 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		TimeoutMinutes:      *in.TimeoutMinutes,
 		CatchUp:             *in.CatchUp,
 		Weight:              *in.Weight,
+		DefaultTools:        *in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             *in.Enabled,
@@ -7091,6 +8049,18 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		FileError:           in.FileError,
 	}
 	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
+	if in.DisallowedTools != nil {
+		out.DisallowedTools = make([]string, len(in.DisallowedTools))
+		for i, val := range in.DisallowedTools {
+			out.DisallowedTools[i] = val
+		}
+	}
+	if in.Tools != nil {
+		out.Tools = make([]string, len(in.Tools))
+		for i, val := range in.Tools {
+			out.Tools[i] = val
+		}
+	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
@@ -7867,6 +8837,7 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		TimeoutMinutes:      &in.TimeoutMinutes,
 		CatchUp:             &in.CatchUp,
 		Weight:              &in.Weight,
+		DefaultTools:        &in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             &in.Enabled,
@@ -7879,6 +8850,18 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		FileError:           in.FileError,
 	}
 	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
+	if in.DisallowedTools != nil {
+		out.DisallowedTools = make([]string, len(in.DisallowedTools))
+		for i, val := range in.DisallowedTools {
+			out.DisallowedTools[i] = val
+		}
+	}
+	if in.Tools != nil {
+		out.Tools = make([]string, len(in.Tools))
+		for i, val := range in.Tools {
+			out.Tools[i] = val
+		}
+	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
@@ -7958,6 +8941,7 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		TimeoutMinutes:      *in.TimeoutMinutes,
 		CatchUp:             *in.CatchUp,
 		Weight:              *in.Weight,
+		DefaultTools:        *in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             *in.Enabled,
@@ -7970,6 +8954,18 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		FileError:           in.FileError,
 	}
 	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
+	if in.DisallowedTools != nil {
+		out.DisallowedTools = make([]string, len(in.DisallowedTools))
+		for i, val := range in.DisallowedTools {
+			out.DisallowedTools[i] = val
+		}
+	}
+	if in.Tools != nil {
+		out.Tools = make([]string, len(in.Tools))
+		for i, val := range in.Tools {
+			out.Tools[i] = val
+		}
+	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
@@ -8219,6 +9215,7 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		TimeoutMinutes:      &in.TimeoutMinutes,
 		CatchUp:             &in.CatchUp,
 		Weight:              &in.Weight,
+		DefaultTools:        &in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             &in.Enabled,
@@ -8231,6 +9228,18 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		FileError:           in.FileError,
 	}
 	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
+	if in.DisallowedTools != nil {
+		out.DisallowedTools = make([]string, len(in.DisallowedTools))
+		for i, val := range in.DisallowedTools {
+			out.DisallowedTools[i] = val
+		}
+	}
+	if in.Tools != nil {
+		out.Tools = make([]string, len(in.Tools))
+		for i, val := range in.Tools {
+			out.Tools[i] = val
+		}
+	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
@@ -8310,6 +9319,7 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		TimeoutMinutes:      *in.TimeoutMinutes,
 		CatchUp:             *in.CatchUp,
 		Weight:              *in.Weight,
+		DefaultTools:        *in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             *in.Enabled,
@@ -8322,6 +9332,18 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		FileError:           in.FileError,
 	}
 	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
+	if in.DisallowedTools != nil {
+		out.DisallowedTools = make([]string, len(in.DisallowedTools))
+		for i, val := range in.DisallowedTools {
+			out.DisallowedTools[i] = val
+		}
+	}
+	if in.Tools != nil {
+		out.Tools = make([]string, len(in.Tools))
+		for i, val := range in.Tools {
+			out.Tools[i] = val
+		}
+	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
@@ -8557,12 +9579,21 @@ func MarshalRunJobResult(v *RunJobResult) ([]byte, error) {
 		ID:          &in.ID,
 		Trigger:     &in.Trigger,
 		Status:      &in.Status,
+		ErrorKind:   in.ErrorKind,
+		CostUsd:     in.CostUsd,
+		NumTurns:    in.NumTurns,
 		QueuedAt:    in.QueuedAt,
 		StartedAt:   &in.StartedAt,
 		FinishedAt:  in.FinishedAt,
 		DurationSec: &in.DurationSec,
 		ExitCode:    in.ExitCode,
 		Error:       in.Error,
+	}
+	if in.DeniedTools != nil {
+		out.DeniedTools = make([]string, len(in.DeniedTools))
+		for i, val := range in.DeniedTools {
+			out.DeniedTools[i] = val
+		}
 	}
 	return json.Marshal(out)
 }
@@ -8591,12 +9622,21 @@ func UnmarshalRunJobResult(data []byte) (*RunJobResult, error) {
 		ID:          *in.ID,
 		Trigger:     *in.Trigger,
 		Status:      *in.Status,
+		ErrorKind:   in.ErrorKind,
+		CostUsd:     in.CostUsd,
+		NumTurns:    in.NumTurns,
 		QueuedAt:    in.QueuedAt,
 		StartedAt:   *in.StartedAt,
 		FinishedAt:  in.FinishedAt,
 		DurationSec: *in.DurationSec,
 		ExitCode:    in.ExitCode,
 		Error:       in.Error,
+	}
+	if in.DeniedTools != nil {
+		out.DeniedTools = make([]string, len(in.DeniedTools))
+		for i, val := range in.DeniedTools {
+			out.DeniedTools[i] = val
+		}
 	}
 	return out, nil
 }
@@ -8748,6 +9788,7 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		Prompt:         in.Prompt,
 		Command:        in.Command,
 		Workdir:        in.Workdir,
+		DefaultTools:   in.DefaultTools,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
 		TimeoutMinutes: in.TimeoutMinutes,
@@ -8765,6 +9806,18 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.DisallowedTools != nil {
+		out.DisallowedTools = make([]string, len(in.DisallowedTools))
+		for i, val := range in.DisallowedTools {
+			out.DisallowedTools[i] = val
+		}
+	}
+	if in.Tools != nil {
+		out.Tools = make([]string, len(in.Tools))
+		for i, val := range in.Tools {
+			out.Tools[i] = val
 		}
 	}
 	if in.Groups != nil {
@@ -8809,6 +9862,7 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		Prompt:         in.Prompt,
 		Command:        in.Command,
 		Workdir:        in.Workdir,
+		DefaultTools:   in.DefaultTools,
 		PermissionMode: in.PermissionMode,
 		Model:          in.Model,
 		TimeoutMinutes: in.TimeoutMinutes,
@@ -8826,6 +9880,18 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
 			out.AllowedTools[i] = val
+		}
+	}
+	if in.DisallowedTools != nil {
+		out.DisallowedTools = make([]string, len(in.DisallowedTools))
+		for i, val := range in.DisallowedTools {
+			out.DisallowedTools[i] = val
+		}
+	}
+	if in.Tools != nil {
+		out.Tools = make([]string, len(in.Tools))
+		for i, val := range in.Tools {
+			out.Tools[i] = val
 		}
 	}
 	if in.Groups != nil {
@@ -8869,6 +9935,7 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		TimeoutMinutes:      &in.TimeoutMinutes,
 		CatchUp:             &in.CatchUp,
 		Weight:              &in.Weight,
+		DefaultTools:        &in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             &in.Enabled,
@@ -8881,6 +9948,18 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		FileError:           in.FileError,
 	}
 	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
+	if in.DisallowedTools != nil {
+		out.DisallowedTools = make([]string, len(in.DisallowedTools))
+		for i, val := range in.DisallowedTools {
+			out.DisallowedTools[i] = val
+		}
+	}
+	if in.Tools != nil {
+		out.Tools = make([]string, len(in.Tools))
+		for i, val := range in.Tools {
+			out.Tools[i] = val
+		}
+	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
@@ -8960,6 +10039,7 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		TimeoutMinutes:      *in.TimeoutMinutes,
 		CatchUp:             *in.CatchUp,
 		Weight:              *in.Weight,
+		DefaultTools:        *in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
 		Enabled:             *in.Enabled,
@@ -8972,6 +10052,18 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		FileError:           in.FileError,
 	}
 	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
+	if in.DisallowedTools != nil {
+		out.DisallowedTools = make([]string, len(in.DisallowedTools))
+		for i, val := range in.DisallowedTools {
+			out.DisallowedTools[i] = val
+		}
+	}
+	if in.Tools != nil {
+		out.Tools = make([]string, len(in.Tools))
+		for i, val := range in.Tools {
+			out.Tools[i] = val
+		}
+	}
 	if in.AllowedTools != nil {
 		out.AllowedTools = make([]string, len(in.AllowedTools))
 		for i, val := range in.AllowedTools {
@@ -9789,7 +10881,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 		case "allowed_tools":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 			); err != nil {
 				return err
 			}
@@ -9821,10 +10913,24 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "default_tools":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)",
+			); err != nil {
+				return err
+			}
 		case "description":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "What the job does, shown in the dashboard",
+			); err != nil {
+				return err
+			}
+		case "disallowed_tools":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
 			); err != nil {
 				return err
 			}
@@ -10003,6 +11109,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "tools":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+			); err != nil {
+				return err
+			}
 		case "updated_at":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -10038,7 +11151,9 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"command",
 				"consecutive_failures",
 				"created_at",
+				"default_tools",
 				"description",
+				"disallowed_tools",
 				"enabled",
 				"file_error",
 				"groups",
@@ -10064,6 +11179,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"stop_grace",
 				"tags",
 				"timeout_minutes",
+				"tools",
 				"updated_at",
 				"version",
 				"weight",
@@ -10110,6 +11226,20 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "cost_usd":
+			if err := validateNumberJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: what the run cost, as claude reports it",
+			); err != nil {
+				return err
+			}
+		case "denied_tools":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: the tools that asked for permission and were denied",
+			); err != nil {
+				return err
+			}
 		case "duration_sec":
 			if err := validateInt64JSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -10121,6 +11251,13 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Why the run failed or was skipped",
+			); err != nil {
+				return err
+			}
+		case "error_kind":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
 			); err != nil {
 				return err
 			}
@@ -10145,6 +11282,13 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "num_turns":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: the turns the run took",
+			); err != nil {
+				return err
+			}
 		case "queued_at":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -10162,7 +11306,7 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 		case "status":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+				typed[key], "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
 			); err != nil {
 				return err
 			}
@@ -10175,17 +11319,37 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"cost_usd",
+				"denied_tools",
 				"duration_sec",
 				"error",
+				"error_kind",
 				"exit_code",
 				"finished_at",
 				"id",
+				"num_turns",
 				"queued_at",
 				"started_at",
 				"status",
 				"trigger",
 			})
 		}
+	}
+	return nil
+}
+
+// validateNumberJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateNumberJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "number", "null", description)
+	}
+	_, ok := value.(json.Number)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "number", decodedJSONType(value), description)
 	}
 	return nil
 }
@@ -10496,7 +11660,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 		case "allowed_tools":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails",
+				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
 			); err != nil {
 				return err
 			}
@@ -10518,6 +11682,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "What the job does, shown in the dashboard",
+			); err != nil {
+				return err
+			}
+		case "disallowed_tools":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
 			); err != nil {
 				return err
 			}
@@ -10619,6 +11790,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "tools":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set",
+			); err != nil {
+				return err
+			}
 		case "weight":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -10639,6 +11817,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"catch_up",
 				"command",
 				"description",
+				"disallowed_tools",
 				"groups",
 				"history",
 				"interruptible",
@@ -10653,6 +11832,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"stop_grace",
 				"tags",
 				"timeout_minutes",
+				"tools",
 				"weight",
 				"workdir",
 			})
@@ -10684,7 +11864,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 		case "allowed_tools":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it",
+				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it",
 			); err != nil {
 				return err
 			}
@@ -10702,10 +11882,24 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "default_tools":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: true to give the run the default set of built-in tools again, clearing tools",
+			); err != nil {
+				return err
+			}
 		case "description":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "What the job does",
+			); err != nil {
+				return err
+			}
+		case "disallowed_tools":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an empty list clears it",
 			); err != nil {
 				return err
 			}
@@ -10793,6 +11987,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "tools":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set. Replaces the list; [] for none",
+			); err != nil {
+				return err
+			}
 		case "version":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -10819,7 +12020,9 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"allowed_tools",
 				"catch_up",
 				"command",
+				"default_tools",
 				"description",
+				"disallowed_tools",
 				"groups",
 				"history",
 				"interruptible",
@@ -10832,6 +12035,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"stop_grace",
 				"tags",
 				"timeout_minutes",
+				"tools",
 				"version",
 				"weight",
 				"workdir",
@@ -11950,12 +13154,21 @@ func decodeRunTransportToRun(v *toolhttp.RunTransport) *Run {
 		ID:          *v.ID,
 		Trigger:     *v.Trigger,
 		Status:      *v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   *v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: *v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -11965,12 +13178,21 @@ func encodeRunToRunTransport(v *Run) *toolhttp.RunTransport {
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -11994,6 +13216,7 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		TimeoutMinutes:      *v.TimeoutMinutes,
 		CatchUp:             *v.CatchUp,
 		Weight:              *v.Weight,
+		DefaultTools:        *v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             *v.Enabled,
@@ -12006,6 +13229,18 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		FileError:           v.FileError,
 	}
 	res.Schedule = decodeScheduleTransportToSchedule(v.Schedule)
+	if v.DisallowedTools != nil {
+		res.DisallowedTools = make([]string, len(v.DisallowedTools))
+		for i, val := range v.DisallowedTools {
+			res.DisallowedTools[i] = val
+		}
+	}
+	if v.Tools != nil {
+		res.Tools = make([]string, len(v.Tools))
+		for i, val := range v.Tools {
+			res.Tools[i] = val
+		}
+	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
 		for i, val := range v.AllowedTools {
@@ -12066,6 +13301,7 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		TimeoutMinutes:      &v.TimeoutMinutes,
 		CatchUp:             &v.CatchUp,
 		Weight:              &v.Weight,
+		DefaultTools:        &v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             &v.Enabled,
@@ -12078,6 +13314,18 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		FileError:           v.FileError,
 	}
 	res.Schedule = encodeScheduleToScheduleTransport(v.Schedule)
+	if v.DisallowedTools != nil {
+		res.DisallowedTools = make([]string, len(v.DisallowedTools))
+		for i, val := range v.DisallowedTools {
+			res.DisallowedTools[i] = val
+		}
+	}
+	if v.Tools != nil {
+		res.Tools = make([]string, len(v.Tools))
+		for i, val := range v.Tools {
+			res.Tools[i] = val
+		}
+	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
 		for i, val := range v.AllowedTools {

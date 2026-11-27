@@ -558,3 +558,37 @@ func TestHistorySetting(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestToolSettings(t *testing.T) {
+	base := "kind: prompt\nschedule: daily 09:00\nworkdir: /tmp\nprompt: hi\n"
+	for _, c := range []struct {
+		file  string
+		tools []string // nil: left out
+	}{
+		{"", nil},
+		{"tools: []\n", []string{}},
+		{"tools: [Read, Grep]\n", []string{"Read", "Grep"}},
+	} {
+		j, err := decode("j", []byte(base+c.file+"disallowed_tools: [Bash]\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if (j.Tools == nil) != (c.tools == nil) || strings.Join(j.Tools, ",") != strings.Join(c.tools, ",") {
+			t.Errorf("%q: tools = %#v, want %#v", c.file, j.Tools, c.tools)
+		}
+		if strings.Join(j.DisallowedTools, ",") != "Bash" {
+			t.Errorf("disallowed = %v", j.DisallowedTools)
+		}
+		b, err := encode(j, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := string(b)
+		if written := strings.Contains("\n"+s, "\ntools:"); written != (c.tools != nil) {
+			t.Errorf("tools written = %v, want %v:\n%s", written, c.tools != nil, s)
+		}
+		if again, err := decode("j", b); err != nil || (again.Tools == nil) != (c.tools == nil) {
+			t.Errorf("round trip: %#v, %v", again.Tools, err)
+		}
+	}
+}

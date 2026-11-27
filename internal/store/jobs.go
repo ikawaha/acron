@@ -24,18 +24,23 @@ type Job struct {
 	Command        string
 	Workdir        string
 	AllowedTools   []string
-	PermissionMode string
-	Model          string
-	TimeoutSec     int
-	CatchUp        string
-	Groups         []string      // the groups the job takes slots of
-	Tags           []string      // labels to find the job by
-	Weight         int           // the number of slots it takes in each of its groups
-	MaxWait        time.Duration // how long a run may wait in the queue; 0 for no limit
-	Interruptible  bool          // a pause may stop its running run
-	StopGrace      time.Duration // how long a stopped run has from SIGTERM to SIGKILL; 0 for DefaultStopGrace
-	History        int           // runs to keep; 0 for the default of acron
-	FileHash       string        // SHA-256 of the content of the file, as indexed: the version of the definition
+	// DisallowedTools are denied to a prompt job (--disallowedTools). Tools,
+	// when not nil, are the only built-in tools it has (--tools); empty for
+	// none. A nil Tools leaves the default set.
+	DisallowedTools []string
+	Tools           []string
+	PermissionMode  string
+	Model           string
+	TimeoutSec      int
+	CatchUp         string
+	Groups          []string      // the groups the job takes slots of
+	Tags            []string      // labels to find the job by
+	Weight          int           // the number of slots it takes in each of its groups
+	MaxWait         time.Duration // how long a run may wait in the queue; 0 for no limit
+	Interruptible   bool          // a pause may stop its running run
+	StopGrace       time.Duration // how long a stopped run has from SIGTERM to SIGKILL; 0 for DefaultStopGrace
+	History         int           // runs to keep; 0 for the default of acron
+	FileHash        string        // SHA-256 of the content of the file, as indexed: the version of the definition
 
 	// State, which the file does not hold.
 	Enabled   bool
@@ -61,27 +66,29 @@ type IndexedFile struct {
 }
 
 const jobColumns = `j.id, j.name, j.description, j.schedule, j.schedule_source, j.kind, j.prompt, j.command, j.workdir, j.allowed_tools,
-	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.history, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
+	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.history, j.disallowed_tools, j.tools, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
 
 const jobsFrom = ` FROM jobs j JOIN job_state st ON st.id = j.id`
 
 func scanJob(row scanner) (*Job, error) {
 	var (
-		j       Job
-		tools   string
-		groups  string
-		tags    string
-		maxWait int64
-		grace   int64
-		intr    int
-		sched   string
-		enabled int
-		next    sql.NullInt64
-		created int64
-		updated int64
+		j          Job
+		tools      string
+		groups     string
+		tags       string
+		maxWait    int64
+		grace      int64
+		disallowed string
+		tools2     string
+		intr       int
+		sched      string
+		enabled    int
+		next       sql.NullInt64
+		created    int64
+		updated    int64
 	)
 	err := row.Scan(&j.ID, &j.Name, &j.Description, &sched, &j.ScheduleSource, &j.Kind, &j.Prompt, &j.Command, &j.Workdir,
-		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &j.History, &j.FileHash, &enabled, &next, &created, &updated)
+		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &j.History, &disallowed, &tools2, &j.FileHash, &enabled, &next, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -102,6 +109,12 @@ func scanJob(row scanner) (*Job, error) {
 	}
 	if err := json.Unmarshal([]byte(tools), &j.AllowedTools); err != nil {
 		return nil, fmt.Errorf("job %s: allowed_tools: %w", j.Name, err)
+	}
+	if err := json.Unmarshal([]byte(disallowed), &j.DisallowedTools); err != nil {
+		return nil, fmt.Errorf("job %s: disallowed_tools: %w", j.Name, err)
+	}
+	if err := json.Unmarshal([]byte(tools2), &j.Tools); err != nil { // null for nil
+		return nil, fmt.Errorf("job %s: tools: %w", j.Name, err)
 	}
 	j.Enabled = enabled != 0
 	j.NextRunAt = fromNull(next)
@@ -187,13 +200,22 @@ func putIndex(ctx context.Context, tx *sql.Tx, j *Job, f File, now time.Time) er
 	if err != nil {
 		return err
 	}
+	disallowed, err := json.Marshal(nonNil(j.DisallowedTools))
+	if err != nil {
+		return err
+	}
+	builtin, err := json.Marshal(j.Tools) // null for nil: the default set
+	if err != nil {
+		return err
+	}
 	_, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO jobs (id, name, description, schedule, schedule_source, kind,
 		prompt, command, workdir, allowed_tools, permission_mode, model, timeout_sec, catch_up, groups, tags, weight, max_wait_sec,
-		interruptible, stop_grace_sec, history, file_path, file_hash, file_size, file_mtime, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		interruptible, stop_grace_sec, history, disallowed_tools, tools, file_path, file_hash, file_size, file_mtime, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		j.ID, j.Name, j.Description, string(sched), j.ScheduleSource, j.Kind, j.Prompt, j.Command, j.Workdir, string(tools),
 		j.PermissionMode, j.Model, j.TimeoutSec, j.CatchUp, string(groups), string(tags), max(j.Weight, 1), int64(j.MaxWait/time.Second),
-		boolInt(j.Interruptible), int64(j.StopGrace/time.Second), j.History, f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
+		boolInt(j.Interruptible), int64(j.StopGrace/time.Second), j.History,
+		string(disallowed), string(builtin), f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
 	if err != nil {
 		return err
 	}

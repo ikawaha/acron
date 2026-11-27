@@ -13,9 +13,15 @@ var Run = Type("Run", func() {
 	RequiredAttribute("trigger", String, "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual", func() {
 		Enum("schedule", "catchup", "manual")
 	})
-	RequiredAttribute("status", String, "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)", func() {
-		Enum("queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped")
+	RequiredAttribute("status", String, "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)", func() {
+		Enum("queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied")
 	})
+	Attribute("error_kind", String, "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)", func() {
+		Enum("transient", "permanent", "config")
+	})
+	Attribute("cost_usd", Float64, "kind=prompt: what the run cost, as claude reports it")
+	Attribute("num_turns", Int, "kind=prompt: the turns the run took")
+	Attribute("denied_tools", ArrayOf(String), "kind=prompt: the tools that asked for permission and were denied")
 	Attribute("queued_at", String, "When the run was queued; absent for a run that started at once", timeDSL)
 	RequiredAttribute("started_at", String, "When the run started, or for a queued run when it was queued", timeDSL)
 	Attribute("finished_at", String, "When the run finished; absent while it is running", timeDSL)
@@ -71,6 +77,8 @@ var JobTrait = func() {
 	Attribute("prompt", String, promptDesc)
 	Attribute("command", String, commandDesc)
 	RequiredAttribute("workdir", String, workdirDesc, func() { Example("/Users/me/src/project") })
+	Attribute("disallowed_tools", ArrayOf(String), disallowedToolsDesc)
+	Attribute("tools", ArrayOf(String), toolsDesc)
 	Attribute("allowed_tools", ArrayOf(String), allowedToolsDesc, func() {
 		Example([]string{"Read", "Bash(git log:*)"})
 	})
@@ -97,6 +105,7 @@ var Job = Type("Job", func() {
 	RequiredAttribute("timeout_minutes", Int, timeoutDesc)
 	RequiredAttribute("catch_up", String, catchUpDesc, catchUpDSL)
 	RequiredAttribute("weight", Int, weightDesc)
+	RequiredAttribute("default_tools", Boolean, "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)")
 	Attribute("queue_reason", String, "Why its queued run waits, while one does", func() {
 		Example("group example-api: 1 of 1 slots in use")
 	})
@@ -248,7 +257,7 @@ When the user asks for a recurring or scheduled task, create it with create_job 
 Jobs that use the same resource, such as one server, can be put in a group (create_group, then groups on the jobs): runs of the group take at most max_concurrent slots at a time, and the others wait in a queue.
 To pause or resume many jobs at once, such as all the jobs with a tag, use pause_jobs and resume_jobs with the filters of list_jobs.
 For a task to do once at a later time ("check this tomorrow at 10"), create a job with a schedule of type once; it stays with its runs after it ran.
-A prompt job runs unattended in a new session: write a self-contained prompt, list the tools it needs in allowed_tools, and say where it should leave its result. Before creating a job, check list_jobs for one that already does the same. After creating a job or changing its schedule, tell the user the schedule_text and next_runs of the result, so that they can check the times.
+A prompt job runs unattended in a new session: write a self-contained prompt, list the tools it needs in allowed_tools (which allows them without asking but does not limit the run; limit it with tools or disallowed_tools), and say where it should leave its result. Before creating a job, check list_jobs for one that already does the same. After creating a job or changing its schedule, tell the user the schedule_text and next_runs of the result, so that they can check the times.
 Each job is also kept as a YAML file in ~/.acron/jobs, which the user may edit; change jobs with these tools, not by writing those files, so that the user approves each change.`
 
 var nameDSL = func() {
@@ -362,6 +371,9 @@ var _ = Service("jobs", func() {
 			Attribute("command", String, commandDesc)
 			Attribute("workdir", String, workdirDesc)
 			Attribute("allowed_tools", ArrayOf(String), allowedToolsDesc+". Replaces the list; an empty list clears it")
+			Attribute("disallowed_tools", ArrayOf(String), disallowedToolsDesc+". Replaces the list; an empty list clears it")
+			Attribute("tools", ArrayOf(String), toolsDesc+". Replaces the list; [] for none")
+			Attribute("default_tools", Boolean, "kind=prompt: true to give the run the default set of built-in tools again, clearing tools")
 			Attribute("permission_mode", String, permissionModeDesc+"; empty to clear")
 			Attribute("model", String, modelDesc+"; empty to clear")
 			Attribute("timeout_minutes", Int, timeoutDesc, timeoutDSL)

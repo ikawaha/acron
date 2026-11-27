@@ -31,7 +31,7 @@ acron ui        # ダッシュボードを開く
 
 | kind | 実行内容 |
 |---|---|
-| `prompt` | `claude -p` にプロンプトを標準入力で渡して実行。`allowed_tools` は `--allowedTools` になる（無人実行なので、権限確認に答える人はいない） |
+| `prompt` | `claude -p --output-format json` にプロンプトを標準入力で渡して実行（下の「prompt ジョブ」） |
 | `command` | `/bin/sh -c`（Windows は `cmd /C`）でコマンドを実行 |
 
 - `schedule`: いつ実行するか。種類（`type`）と、その種類の項目で書きます（下の「スケジュール」）
@@ -40,6 +40,22 @@ acron ui        # ダッシュボードを開く
 - 前回の実行が終わっていないときは、次の予定をスキップして記録します
 - `timeout_minutes`（既定 30 分）を過ぎた実行は、子プロセスごと止めます
 - 実行履歴とログは、ジョブごとに残します（下の「実行履歴」）
+
+## prompt ジョブ
+
+- ツールの項目は 3 つあります。無人実行なので、権限確認に答える人はいません
+
+| 項目 | フラグ | 意味 |
+|---|---|---|
+| `allowed_tools` | `--allowedTools` | 確認なしで使ってよいツールを**足す**（例: `Read`、`Bash(git log:*)`）。**制限ではありません**。Claude Code が確認なしで動かすもの（読むだけのコマンドなど）や、Claude Code の設定で許可したツールは、ここになくても使われます |
+| `disallowed_tools` | `--disallowedTools` | 使えなくする（例: `Bash`、`Edit`、`Bash(git push:*)`） |
+| `tools` | `--tools` | 使える組み込みツールを、これだけにする（例: `[Read, Grep]`）。`[]` なら組み込みツールなし（MCP のツールだけ）。省略で既定の組み込みツール |
+
+- 結果は JSON で受け取り、`~/.acron/logs/<ジョブ ID>/<実行 ID>.json` に残します。ログには返答（`result`）と標準エラーを書きます
+- 実行の状態は、終了コードではなく結果で決めます
+  - 終わったが、確認を求めたツールが拒否された → `denied`（拒否）。失敗として数え、拒否されたツールを `denied_tools` に記録します。`allowed_tools` に足すか、プロンプトを見直してください
+  - API のエラー、ターン数や予算の上限 → `failed`。失敗の種類を `error_kind` に記録します（`transient`: 混雑やネットワークなど一時的、`permanent`: モデルの誤りやログインしていないなど、`config`: ジョブの設定の問題）
+- 実行の記録に、費用（`cost_usd`）とターン数（`num_turns`）も残します
 
 ## スケジュール
 
@@ -170,7 +186,7 @@ prompt: |
 
 スケジューラはタイマーに頼らず、30 秒ごとに実際の時刻と次回の予定を比べます。スリープ中に Go のタイマーが進まない OS でも、予定を取りこぼしません。
 
-一覧（`GET /api/jobs`、MCP の `list_jobs`）は、サーバーで並べ替えて、ページに分けて返します。`sort`（`state` が既定。失敗 → 実行中 → 正常 → 未実行 → 停止中 → 完了の順）、`order`、`state`（絞り込み）、`limit`（既定は 100、MCP のクライアントには 20）、`offset`。結果の `total` が全体の件数、`counts` が状態ごとの件数です。ダッシュボードは列の見出しをクリックすると並べ替え、50 件ごとにページに分けます。
+一覧（`GET /api/jobs`、MCP の `list_jobs`）は、サーバーで並べ替えて、ページに分けて返します。`sort`（`state` が既定。失敗 → 中止 → 実行中 → 待機中 → 正常 → 未実行 → 停止中 → 完了の順）、`order`、`state`（絞り込み）、`limit`（既定は 100、MCP のクライアントには 20）、`offset`。結果の `total` が全体の件数、`counts` が状態ごとの件数です。ダッシュボードは列の見出しをクリックすると並べ替え、50 件ごとにページに分けます。
 
 ## 一時停止と実行中の回の停止
 
@@ -206,9 +222,10 @@ MCP サーバーの instructions で、定期タスクは `CronCreate` ではな
 
 ```
 acron status            デーモンの状態とジョブの一覧
-acron ls                ジョブの一覧（-sort state|name|next_run|last_run、-r で逆順、-state failing,done で絞り込み）
+acron ls                ジョブの一覧（-sort state|name|next_run|last_run、-r で逆順、-state failing,done・-tag a,b・-group g で絞り込み、-by group でグループごと）
 acron show <name>       ジョブの定義と直近の実行
 acron logs <name>       直近の実行の出力（-run <id> で指定）
+acron groups            グループの一覧（枠、規則、次の起動、ジョブ、待機中）
 acron run|pause|resume|cancel|rm <name>
 acron pause|resume -tag a,b | -group g | -state s | -all   絞り込みに合うジョブをまとめて（確認のあと。-y で省く。pause の -stop で実行中の回も止める）
 acron daemon            デーモンをフォアグラウンドで実行
@@ -230,9 +247,10 @@ acron daemon            デーモンをフォアグラウンドで実行
 | `ACRON_HOME` | `~/.acron` | データディレクトリ（DB、ログ、トークン、`daemon.log`） |
 | `ACRON_ADDR` | `127.0.0.1:7319` | デーモンのアドレス |
 | `ACRON_CLAUDE` | `PATH` 上の `claude` | prompt ジョブが使う claude CLI |
+| `ACRON_LANG` | ロケール（`LANG` など）から。日本語以外は `en` | 言葉にしたスケジュールと待っている理由の言語（`ja` / `en`） |
 | `CLAUDE_CONFIG_DIR` | （claude の既定、`~/.claude`） | prompt ジョブが使う Claude Code の設定ディレクトリ（アカウント、設定、MCP サーバー） |
 
-`ACRON_CLAUDE` と `CLAUDE_CONFIG_DIR` は、`acron install` を実行したシェルの値がサービスに引き継がれます。変えるときは、値を設定してから `acron uninstall && acron install && acron start` し直します。シェルのエイリアス（`alias claude=...`）はデーモンには効きません。
+`ACRON_CLAUDE`、`CLAUDE_CONFIG_DIR`、`ACRON_LANG`（とロケール）は、`acron install` を実行したシェルの値がサービスに引き継がれます。変えるときは、値を設定してから `acron uninstall && acron install && acron start` し直します。シェルのエイリアス（`alias claude=...`）はデーモンには効きません。
 
 ## 開発
 

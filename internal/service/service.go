@@ -92,24 +92,26 @@ func (s *Service) Get(ctx context.Context, p *genjobs.GetPayload) (*genjobs.JobD
 // Create creates a job.
 func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job, error) {
 	j := &store.Job{
-		Name:           p.Name,
-		Description:    deref(p.Description),
-		Schedule:       fromSchedule(p.Schedule),
-		Kind:           p.Kind,
-		Prompt:         deref(p.Prompt),
-		Command:        deref(p.Command),
-		Workdir:        p.Workdir,
-		AllowedTools:   p.AllowedTools,
-		PermissionMode: deref(p.PermissionMode),
-		Model:          deref(p.Model),
-		TimeoutSec:     p.TimeoutMinutes * 60,
-		CatchUp:        p.CatchUp,
-		Groups:         p.Groups,
-		Tags:           p.Tags,
-		Weight:         p.Weight,
-		Interruptible:  p.Interruptible != nil && *p.Interruptible,
-		History:        derefInt(p.History),
-		Enabled:        !p.Paused,
+		Name:            p.Name,
+		Description:     deref(p.Description),
+		Schedule:        fromSchedule(p.Schedule),
+		Kind:            p.Kind,
+		Prompt:          deref(p.Prompt),
+		Command:         deref(p.Command),
+		Workdir:         p.Workdir,
+		AllowedTools:    p.AllowedTools,
+		DisallowedTools: p.DisallowedTools,
+		Tools:           p.Tools,
+		PermissionMode:  deref(p.PermissionMode),
+		Model:           deref(p.Model),
+		TimeoutSec:      p.TimeoutMinutes * 60,
+		CatchUp:         p.CatchUp,
+		Groups:          p.Groups,
+		Tags:            p.Tags,
+		Weight:          p.Weight,
+		Interruptible:   p.Interruptible != nil && *p.Interruptible,
+		History:         derefInt(p.History),
+		Enabled:         !p.Paused,
 	}
 	var err error
 	if j.MaxWait, err = catalog.ParseDuration("max_wait", deref(p.MaxWait)); err != nil {
@@ -160,6 +162,15 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	set(&j.PermissionMode, p.PermissionMode)
 	set(&j.Model, p.Model)
 	set(&j.CatchUp, p.CatchUp)
+	if p.DisallowedTools != nil {
+		j.DisallowedTools = p.DisallowedTools
+	}
+	if p.Tools != nil {
+		j.Tools = p.Tools // [] for none
+	}
+	if p.DefaultTools != nil && *p.DefaultTools {
+		j.Tools = nil
+	}
 	if p.AllowedTools != nil {
 		j.AllowedTools = p.AllowedTools
 	}

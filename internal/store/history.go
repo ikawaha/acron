@@ -13,10 +13,12 @@ const (
 	RecentRuns     = 5   // runs shown as the recent ones of a job
 )
 
-// Failed reports whether a run counts as a failure of its job: it failed or
-// timed out. Runs stopped on purpose, aborted by the daemon or skipped tell
+// Failed reports whether a run counts as a failure of its job: it failed,
+// timed out or had a tool denied. Runs stopped on purpose, aborted by the daemon or skipped tell
 // nothing of the job.
-func (r *Run) Failed() bool { return r.Status == StatusFailed || r.Status == StatusTimeout }
+func (r *Run) Failed() bool {
+	return r.Status == StatusFailed || r.Status == StatusTimeout || r.Status == StatusDenied
+}
 
 // RunSummary is what the runs of a job tell of it.
 type RunSummary struct {

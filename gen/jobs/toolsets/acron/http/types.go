@@ -106,9 +106,19 @@ type (
 		Command *string `json:"command,omitempty"`
 		// Absolute path of the working directory
 		Workdir *string `json:"workdir"`
+		// kind=prompt: tools the run cannot use at all, as for claude
+		// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+		DisallowedTools []string `json:"disallowed_tools,omitempty"`
+		// kind=prompt: the only built-in tools the run has, as for claude --tools
+		// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+		// default set
+		Tools []string `json:"tools,omitempty"`
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-		// permission prompts in an unattended run, so a tool not listed here fails
+		// permission prompts in an unattended run, so a tool that asks and is not
+		// listed here is denied, and the run is recorded as denied. This adds to what
+		// Claude Code allows anyway (read-only commands, its settings); it does not
+		// limit the run: use disallowed_tools or tools for that
 		AllowedTools []string `json:"allowed_tools,omitempty"`
 		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 		// omit for the default
@@ -173,9 +183,19 @@ type (
 		Command *string `json:"command,omitempty"`
 		// Absolute path of the working directory
 		Workdir *string `json:"workdir"`
+		// kind=prompt: tools the run cannot use at all, as for claude
+		// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+		DisallowedTools []string `json:"disallowed_tools,omitempty"`
+		// kind=prompt: the only built-in tools the run has, as for claude --tools
+		// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+		// default set
+		Tools []string `json:"tools,omitempty"`
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-		// permission prompts in an unattended run, so a tool not listed here fails
+		// permission prompts in an unattended run, so a tool that asks and is not
+		// listed here is denied, and the run is recorded as denied. This adds to what
+		// Claude Code allows anyway (read-only commands, its settings); it does not
+		// limit the run: use disallowed_tools or tools for that
 		AllowedTools []string `json:"allowed_tools,omitempty"`
 		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 		// omit for the default
@@ -220,6 +240,9 @@ type (
 		CatchUp *string `json:"catch_up"`
 		// Number of slots a run takes in each group of the job; give a heavy job more
 		Weight *int `json:"weight"`
+		// kind=prompt: whether the run has the default set of built-in tools; when
+		// false, tools lists the only ones it has (none when absent)
+		DefaultTools *bool `json:"default_tools"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
 		// When its queued run is skipped for waiting longer than max_wait
@@ -458,9 +481,19 @@ type (
 		Command *string `json:"command,omitempty"`
 		// Absolute path of the working directory
 		Workdir *string `json:"workdir"`
+		// kind=prompt: tools the run cannot use at all, as for claude
+		// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+		DisallowedTools []string `json:"disallowed_tools,omitempty"`
+		// kind=prompt: the only built-in tools the run has, as for claude --tools
+		// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+		// default set
+		Tools []string `json:"tools,omitempty"`
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-		// permission prompts in an unattended run, so a tool not listed here fails
+		// permission prompts in an unattended run, so a tool that asks and is not
+		// listed here is denied, and the run is recorded as denied. This adds to what
+		// Claude Code allows anyway (read-only commands, its settings); it does not
+		// limit the run: use disallowed_tools or tools for that
 		AllowedTools []string `json:"allowed_tools,omitempty"`
 		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 		// omit for the default
@@ -505,6 +538,9 @@ type (
 		CatchUp *string `json:"catch_up"`
 		// Number of slots a run takes in each group of the job; give a heavy job more
 		Weight *int `json:"weight"`
+		// kind=prompt: whether the run has the default set of built-in tools; when
+		// false, tools lists the only ones it has (none when absent)
+		DefaultTools *bool `json:"default_tools"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
 		// When its queued run is skipped for waiting longer than max_wait
@@ -600,9 +636,19 @@ type (
 		Command *string `json:"command,omitempty"`
 		// Absolute path of the working directory
 		Workdir *string `json:"workdir"`
+		// kind=prompt: tools the run cannot use at all, as for claude
+		// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+		DisallowedTools []string `json:"disallowed_tools,omitempty"`
+		// kind=prompt: the only built-in tools the run has, as for claude --tools
+		// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+		// default set
+		Tools []string `json:"tools,omitempty"`
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-		// permission prompts in an unattended run, so a tool not listed here fails
+		// permission prompts in an unattended run, so a tool that asks and is not
+		// listed here is denied, and the run is recorded as denied. This adds to what
+		// Claude Code allows anyway (read-only commands, its settings); it does not
+		// limit the run: use disallowed_tools or tools for that
 		AllowedTools []string `json:"allowed_tools,omitempty"`
 		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 		// omit for the default
@@ -647,6 +693,9 @@ type (
 		CatchUp *string `json:"catch_up"`
 		// Number of slots a run takes in each group of the job; give a heavy job more
 		Weight *int `json:"weight"`
+		// kind=prompt: whether the run has the default set of built-in tools; when
+		// false, tools lists the only ones it has (none when absent)
+		DefaultTools *bool `json:"default_tools"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
 		// When its queued run is skipped for waiting longer than max_wait
@@ -732,8 +781,19 @@ type (
 		// timeout; skipped (not started: the previous run was still running, or it was
 		// missed with catch_up=skip); aborted (the daemon stopped before or while it
 		// ran); stopped (stopped on purpose, by cancel_job or a pause with
-		// stop_running; the state of the job comes from the run before)
+		// stop_running); denied (a prompt run finished, but a tool it asked for was
+		// denied: see denied_tools and allowed_tools)
 		Status *string `json:"status"`
+		// Why a run failed, when it is known: transient (may go away by itself, such
+		// as a busy API), permanent (will not, such as a wrong model or not logged in)
+		// or config (the job needs a change, such as a denied tool)
+		ErrorKind *string `json:"error_kind,omitempty"`
+		// kind=prompt: what the run cost, as claude reports it
+		CostUsd *float64 `json:"cost_usd,omitempty"`
+		// kind=prompt: the turns the run took
+		NumTurns *int `json:"num_turns,omitempty"`
+		// kind=prompt: the tools that asked for permission and were denied
+		DeniedTools []string `json:"denied_tools,omitempty"`
 		// When the run was queued; absent for a run that started at once
 		QueuedAt *string `json:"queued_at,omitempty"`
 		// When the run started, or for a queued run when it was queued
@@ -842,9 +902,23 @@ type (
 		Workdir *string `json:"workdir,omitempty"`
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-		// permission prompts in an unattended run, so a tool not listed here fails.
-		// Replaces the list; an empty list clears it
+		// permission prompts in an unattended run, so a tool that asks and is not
+		// listed here is denied, and the run is recorded as denied. This adds to what
+		// Claude Code allows anyway (read-only commands, its settings); it does not
+		// limit the run: use disallowed_tools or tools for that. Replaces the list; an
+		// empty list clears it
 		AllowedTools []string `json:"allowed_tools,omitempty"`
+		// kind=prompt: tools the run cannot use at all, as for claude
+		// --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an
+		// empty list clears it
+		DisallowedTools []string `json:"disallowed_tools,omitempty"`
+		// kind=prompt: the only built-in tools the run has, as for claude --tools
+		// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+		// default set. Replaces the list; [] for none
+		Tools []string `json:"tools,omitempty"`
+		// kind=prompt: true to give the run the default set of built-in tools again,
+		// clearing tools
+		DefaultTools *bool `json:"default_tools,omitempty"`
 		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 		// omit for the default; empty to clear
 		PermissionMode *string `json:"permission_mode,omitempty"`
@@ -907,9 +981,19 @@ type (
 		Command *string `json:"command,omitempty"`
 		// Absolute path of the working directory
 		Workdir *string `json:"workdir"`
+		// kind=prompt: tools the run cannot use at all, as for claude
+		// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+		DisallowedTools []string `json:"disallowed_tools,omitempty"`
+		// kind=prompt: the only built-in tools the run has, as for claude --tools
+		// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+		// default set
+		Tools []string `json:"tools,omitempty"`
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-		// permission prompts in an unattended run, so a tool not listed here fails
+		// permission prompts in an unattended run, so a tool that asks and is not
+		// listed here is denied, and the run is recorded as denied. This adds to what
+		// Claude Code allows anyway (read-only commands, its settings); it does not
+		// limit the run: use disallowed_tools or tools for that
 		AllowedTools []string `json:"allowed_tools,omitempty"`
 		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 		// omit for the default
@@ -954,6 +1038,9 @@ type (
 		CatchUp *string `json:"catch_up"`
 		// Number of slots a run takes in each group of the job; give a heavy job more
 		Weight *int `json:"weight"`
+		// kind=prompt: whether the run has the default set of built-in tools; when
+		// false, tools lists the only ones it has (none when absent)
+		DefaultTools *bool `json:"default_tools"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
 		// When its queued run is skipped for waiting longer than max_wait
@@ -1084,9 +1171,19 @@ type (
 		Command *string `json:"command,omitempty"`
 		// Absolute path of the working directory
 		Workdir *string `json:"workdir"`
+		// kind=prompt: tools the run cannot use at all, as for claude
+		// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+		DisallowedTools []string `json:"disallowed_tools,omitempty"`
+		// kind=prompt: the only built-in tools the run has, as for claude --tools
+		// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+		// default set
+		Tools []string `json:"tools,omitempty"`
 		// kind=prompt: tools the run may use without asking, as for claude
 		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-		// permission prompts in an unattended run, so a tool not listed here fails
+		// permission prompts in an unattended run, so a tool that asks and is not
+		// listed here is denied, and the run is recorded as denied. This adds to what
+		// Claude Code allows anyway (read-only commands, its settings); it does not
+		// limit the run: use disallowed_tools or tools for that
 		AllowedTools []string `json:"allowed_tools,omitempty"`
 		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 		// omit for the default
@@ -1131,6 +1228,9 @@ type (
 		CatchUp *string `json:"catch_up"`
 		// Number of slots a run takes in each group of the job; give a heavy job more
 		Weight *int `json:"weight"`
+		// kind=prompt: whether the run has the default set of built-in tools; when
+		// false, tools lists the only ones it has (none when absent)
+		DefaultTools *bool `json:"default_tools"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
 		// When its queued run is skipped for waiting longer than max_wait
@@ -1181,8 +1281,19 @@ type (
 		// timeout; skipped (not started: the previous run was still running, or it was
 		// missed with catch_up=skip); aborted (the daemon stopped before or while it
 		// ran); stopped (stopped on purpose, by cancel_job or a pause with
-		// stop_running; the state of the job comes from the run before)
+		// stop_running); denied (a prompt run finished, but a tool it asked for was
+		// denied: see denied_tools and allowed_tools)
 		Status *string `json:"status"`
+		// Why a run failed, when it is known: transient (may go away by itself, such
+		// as a busy API), permanent (will not, such as a wrong model or not logged in)
+		// or config (the job needs a change, such as a denied tool)
+		ErrorKind *string `json:"error_kind,omitempty"`
+		// kind=prompt: what the run cost, as claude reports it
+		CostUsd *float64 `json:"cost_usd,omitempty"`
+		// kind=prompt: the turns the run took
+		NumTurns *int `json:"num_turns,omitempty"`
+		// kind=prompt: the tools that asked for permission and were denied
+		DeniedTools []string `json:"denied_tools,omitempty"`
 		// When the run was queued; absent for a run that started at once
 		QueuedAt *string `json:"queued_at,omitempty"`
 		// When the run started, or for a queued run when it was queued

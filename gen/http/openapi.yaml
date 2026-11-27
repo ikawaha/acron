@@ -353,6 +353,7 @@ paths:
                             - timeout_minutes
                             - catch_up
                             - weight
+                            - default_tools
                             - enabled
                             - state
                             - recent_runs
@@ -492,6 +493,7 @@ paths:
                             - timeout_minutes
                             - catch_up
                             - weight
+                            - default_tools
                             - enabled
                             - state
                             - recent_runs
@@ -666,6 +668,7 @@ paths:
                             - timeout_minutes
                             - catch_up
                             - weight
+                            - default_tools
                             - enabled
                             - state
                             - recent_runs
@@ -715,6 +718,7 @@ paths:
                             - timeout_minutes
                             - catch_up
                             - weight
+                            - default_tools
                             - enabled
                             - state
                             - recent_runs
@@ -976,7 +980,11 @@ definitions:
                 command: Voluptates exercitationem enim quia voluptatem omnis.
                 consecutive_failures: 5775816273116909052
                 created_at: "2026-11-26T09:00:00+09:00"
+                default_tools: false
                 description: Dolore esse sed qui autem.
+                disallowed_tools:
+                    - Eius vel modi quibusdam quidem voluptas id.
+                    - Sapiente in quia deleniti.
                 enabled: true
                 file_error: Alias blanditiis dolor veritatis.
                 groups:
@@ -987,24 +995,36 @@ definitions:
                 interruptible: false
                 kind: command
                 last_run:
+                    cost_usd: 0.8912258327441396
+                    denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
                     duration_sec: 4982586781940124647
                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                    error_kind: permanent
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: aborted
+                    status: success
                     trigger: schedule
                 last_success:
+                    cost_usd: 0.8912258327441396
+                    denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
                     duration_sec: 4982586781940124647
                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                    error_kind: permanent
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: aborted
+                    status: success
                     trigger: schedule
                 max_wait: 20m
                 model: Rerum est natus reprehenderit et.
@@ -1018,32 +1038,50 @@ definitions:
                 queue_deadline: "2026-11-26T09:00:00+09:00"
                 queue_reason: 'group example-api: 1 of 1 slots in use'
                 recent_runs:
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
                 schedule:
                     at:
@@ -1065,6 +1103,10 @@ definitions:
                     - backup
                     - example
                 timeout_minutes: 4687513089098801883
+                tools:
+                    - Autem iste qui ea sit illum.
+                    - At dolorum beatae fugit nobis ipsum omnis.
+                    - Sed laudantium explicabo quidem veniam consequatur quod.
                 updated_at: "2026-11-26T09:00:00+09:00"
                 version: Voluptas quia.
                 weight: 5914844731386143583
@@ -1095,7 +1137,11 @@ definitions:
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
+                        default_tools: false
                         description: Dolore esse sed qui autem.
+                        disallowed_tools:
+                            - Eius vel modi quibusdam quidem voluptas id.
+                            - Sapiente in quia deleniti.
                         enabled: true
                         file_error: Alias blanditiis dolor veritatis.
                         groups:
@@ -1106,24 +1152,36 @@ definitions:
                         interruptible: false
                         kind: command
                         last_run:
+                            cost_usd: 0.8912258327441396
+                            denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            error_kind: permanent
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: aborted
+                            status: success
                             trigger: schedule
                         last_success:
+                            cost_usd: 0.8912258327441396
+                            denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            error_kind: permanent
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: aborted
+                            status: success
                             trigger: schedule
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
@@ -1137,32 +1195,50 @@ definitions:
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
                         recent_runs:
-                            - duration_sec: 4982586781940124647
+                            - cost_usd: 0.8912258327441396
+                              denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
+                              duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              error_kind: permanent
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: aborted
+                              status: success
                               trigger: schedule
-                            - duration_sec: 4982586781940124647
+                            - cost_usd: 0.8912258327441396
+                              denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
+                              duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              error_kind: permanent
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: aborted
+                              status: success
                               trigger: schedule
-                            - duration_sec: 4982586781940124647
+                            - cost_usd: 0.8912258327441396
+                              denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
+                              duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              error_kind: permanent
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: aborted
+                              status: success
                               trigger: schedule
                         schedule:
                             at:
@@ -1184,6 +1260,10 @@ definitions:
                             - backup
                             - example
                         timeout_minutes: 4687513089098801883
+                        tools:
+                            - Autem iste qui ea sit illum.
+                            - At dolorum beatae fugit nobis ipsum omnis.
+                            - Sed laudantium explicabo quidem veniam consequatur quod.
                         updated_at: "2026-11-26T09:00:00+09:00"
                         version: Voluptas quia.
                         weight: 5914844731386143583
@@ -1200,7 +1280,11 @@ definitions:
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
+                        default_tools: false
                         description: Dolore esse sed qui autem.
+                        disallowed_tools:
+                            - Eius vel modi quibusdam quidem voluptas id.
+                            - Sapiente in quia deleniti.
                         enabled: true
                         file_error: Alias blanditiis dolor veritatis.
                         groups:
@@ -1211,24 +1295,36 @@ definitions:
                         interruptible: false
                         kind: command
                         last_run:
+                            cost_usd: 0.8912258327441396
+                            denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            error_kind: permanent
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: aborted
+                            status: success
                             trigger: schedule
                         last_success:
+                            cost_usd: 0.8912258327441396
+                            denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            error_kind: permanent
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: aborted
+                            status: success
                             trigger: schedule
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
@@ -1242,32 +1338,50 @@ definitions:
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
                         recent_runs:
-                            - duration_sec: 4982586781940124647
+                            - cost_usd: 0.8912258327441396
+                              denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
+                              duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              error_kind: permanent
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: aborted
+                              status: success
                               trigger: schedule
-                            - duration_sec: 4982586781940124647
+                            - cost_usd: 0.8912258327441396
+                              denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
+                              duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              error_kind: permanent
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: aborted
+                              status: success
                               trigger: schedule
-                            - duration_sec: 4982586781940124647
+                            - cost_usd: 0.8912258327441396
+                              denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
+                              duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              error_kind: permanent
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: aborted
+                              status: success
                               trigger: schedule
                         schedule:
                             at:
@@ -1289,6 +1403,10 @@ definitions:
                             - backup
                             - example
                         timeout_minutes: 4687513089098801883
+                        tools:
+                            - Autem iste qui ea sit illum.
+                            - At dolorum beatae fugit nobis ipsum omnis.
+                            - Sed laudantium explicabo quidem veniam consequatur quod.
                         updated_at: "2026-11-26T09:00:00+09:00"
                         version: Voluptas quia.
                         weight: 5914844731386143583
@@ -1305,7 +1423,11 @@ definitions:
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
+                        default_tools: false
                         description: Dolore esse sed qui autem.
+                        disallowed_tools:
+                            - Eius vel modi quibusdam quidem voluptas id.
+                            - Sapiente in quia deleniti.
                         enabled: true
                         file_error: Alias blanditiis dolor veritatis.
                         groups:
@@ -1316,24 +1438,36 @@ definitions:
                         interruptible: false
                         kind: command
                         last_run:
+                            cost_usd: 0.8912258327441396
+                            denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            error_kind: permanent
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: aborted
+                            status: success
                             trigger: schedule
                         last_success:
+                            cost_usd: 0.8912258327441396
+                            denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            error_kind: permanent
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: aborted
+                            status: success
                             trigger: schedule
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
@@ -1347,32 +1481,50 @@ definitions:
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
                         recent_runs:
-                            - duration_sec: 4982586781940124647
+                            - cost_usd: 0.8912258327441396
+                              denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
+                              duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              error_kind: permanent
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: aborted
+                              status: success
                               trigger: schedule
-                            - duration_sec: 4982586781940124647
+                            - cost_usd: 0.8912258327441396
+                              denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
+                              duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              error_kind: permanent
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: aborted
+                              status: success
                               trigger: schedule
-                            - duration_sec: 4982586781940124647
+                            - cost_usd: 0.8912258327441396
+                              denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
+                              duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              error_kind: permanent
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: aborted
+                              status: success
                               trigger: schedule
                         schedule:
                             at:
@@ -1394,6 +1546,10 @@ definitions:
                             - backup
                             - example
                         timeout_minutes: 4687513089098801883
+                        tools:
+                            - Autem iste qui ea sit illum.
+                            - At dolorum beatae fugit nobis ipsum omnis.
+                            - Sed laudantium explicabo quidem veniam consequatur quod.
                         updated_at: "2026-11-26T09:00:00+09:00"
                         version: Voluptas quia.
                         weight: 5914844731386143583
@@ -1410,7 +1566,11 @@ definitions:
                         command: Voluptates exercitationem enim quia voluptatem omnis.
                         consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
+                        default_tools: false
                         description: Dolore esse sed qui autem.
+                        disallowed_tools:
+                            - Eius vel modi quibusdam quidem voluptas id.
+                            - Sapiente in quia deleniti.
                         enabled: true
                         file_error: Alias blanditiis dolor veritatis.
                         groups:
@@ -1421,24 +1581,36 @@ definitions:
                         interruptible: false
                         kind: command
                         last_run:
+                            cost_usd: 0.8912258327441396
+                            denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            error_kind: permanent
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: aborted
+                            status: success
                             trigger: schedule
                         last_success:
+                            cost_usd: 0.8912258327441396
+                            denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            error_kind: permanent
                             exit_code: 4506721918775667816
                             finished_at: "2026-11-26T09:00:00+09:00"
                             id: 59604969906299401
+                            num_turns: 6992777022483913561
                             queued_at: "2026-11-26T09:00:00+09:00"
                             started_at: "2026-11-26T09:00:00+09:00"
-                            status: aborted
+                            status: success
                             trigger: schedule
                         max_wait: 20m
                         model: Rerum est natus reprehenderit et.
@@ -1452,32 +1624,50 @@ definitions:
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
                         recent_runs:
-                            - duration_sec: 4982586781940124647
+                            - cost_usd: 0.8912258327441396
+                              denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
+                              duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              error_kind: permanent
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: aborted
+                              status: success
                               trigger: schedule
-                            - duration_sec: 4982586781940124647
+                            - cost_usd: 0.8912258327441396
+                              denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
+                              duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              error_kind: permanent
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: aborted
+                              status: success
                               trigger: schedule
-                            - duration_sec: 4982586781940124647
+                            - cost_usd: 0.8912258327441396
+                              denied_tools:
+                                - Omnis atque molestiae est molestiae.
+                                - Temporibus similique quisquam quos suscipit.
+                              duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              error_kind: permanent
                               exit_code: 4506721918775667816
                               finished_at: "2026-11-26T09:00:00+09:00"
                               id: 59604969906299401
+                              num_turns: 6992777022483913561
                               queued_at: "2026-11-26T09:00:00+09:00"
                               started_at: "2026-11-26T09:00:00+09:00"
-                              status: aborted
+                              status: success
                               trigger: schedule
                         schedule:
                             at:
@@ -1499,6 +1689,10 @@ definitions:
                             - backup
                             - example
                         timeout_minutes: 4687513089098801883
+                        tools:
+                            - Autem iste qui ea sit illum.
+                            - At dolorum beatae fugit nobis ipsum omnis.
+                            - Sed laudantium explicabo quidem veniam consequatur quod.
                         updated_at: "2026-11-26T09:00:00+09:00"
                         version: Voluptas quia.
                         weight: 5914844731386143583
@@ -1517,7 +1711,11 @@ definitions:
                     command: Voluptates exercitationem enim quia voluptatem omnis.
                     consecutive_failures: 5775816273116909052
                     created_at: "2026-11-26T09:00:00+09:00"
+                    default_tools: false
                     description: Dolore esse sed qui autem.
+                    disallowed_tools:
+                        - Eius vel modi quibusdam quidem voluptas id.
+                        - Sapiente in quia deleniti.
                     enabled: true
                     file_error: Alias blanditiis dolor veritatis.
                     groups:
@@ -1528,24 +1726,36 @@ definitions:
                     interruptible: false
                     kind: command
                     last_run:
+                        cost_usd: 0.8912258327441396
+                        denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        error_kind: permanent
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: aborted
+                        status: success
                         trigger: schedule
                     last_success:
+                        cost_usd: 0.8912258327441396
+                        denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        error_kind: permanent
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: aborted
+                        status: success
                         trigger: schedule
                     max_wait: 20m
                     model: Rerum est natus reprehenderit et.
@@ -1559,32 +1769,50 @@ definitions:
                     queue_deadline: "2026-11-26T09:00:00+09:00"
                     queue_reason: 'group example-api: 1 of 1 slots in use'
                     recent_runs:
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
                     schedule:
                         at:
@@ -1606,6 +1834,10 @@ definitions:
                         - backup
                         - example
                     timeout_minutes: 4687513089098801883
+                    tools:
+                        - Autem iste qui ea sit illum.
+                        - At dolorum beatae fugit nobis ipsum omnis.
+                        - Sed laudantium explicabo quidem veniam consequatur quod.
                     updated_at: "2026-11-26T09:00:00+09:00"
                     version: Voluptas quia.
                     weight: 5914844731386143583
@@ -1622,7 +1854,11 @@ definitions:
                     command: Voluptates exercitationem enim quia voluptatem omnis.
                     consecutive_failures: 5775816273116909052
                     created_at: "2026-11-26T09:00:00+09:00"
+                    default_tools: false
                     description: Dolore esse sed qui autem.
+                    disallowed_tools:
+                        - Eius vel modi quibusdam quidem voluptas id.
+                        - Sapiente in quia deleniti.
                     enabled: true
                     file_error: Alias blanditiis dolor veritatis.
                     groups:
@@ -1633,24 +1869,36 @@ definitions:
                     interruptible: false
                     kind: command
                     last_run:
+                        cost_usd: 0.8912258327441396
+                        denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        error_kind: permanent
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: aborted
+                        status: success
                         trigger: schedule
                     last_success:
+                        cost_usd: 0.8912258327441396
+                        denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        error_kind: permanent
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: aborted
+                        status: success
                         trigger: schedule
                     max_wait: 20m
                     model: Rerum est natus reprehenderit et.
@@ -1664,32 +1912,50 @@ definitions:
                     queue_deadline: "2026-11-26T09:00:00+09:00"
                     queue_reason: 'group example-api: 1 of 1 slots in use'
                     recent_runs:
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
                     schedule:
                         at:
@@ -1711,6 +1977,10 @@ definitions:
                         - backup
                         - example
                     timeout_minutes: 4687513089098801883
+                    tools:
+                        - Autem iste qui ea sit illum.
+                        - At dolorum beatae fugit nobis ipsum omnis.
+                        - Sed laudantium explicabo quidem veniam consequatur quod.
                     updated_at: "2026-11-26T09:00:00+09:00"
                     version: Voluptas quia.
                     weight: 5914844731386143583
@@ -1727,7 +1997,11 @@ definitions:
                     command: Voluptates exercitationem enim quia voluptatem omnis.
                     consecutive_failures: 5775816273116909052
                     created_at: "2026-11-26T09:00:00+09:00"
+                    default_tools: false
                     description: Dolore esse sed qui autem.
+                    disallowed_tools:
+                        - Eius vel modi quibusdam quidem voluptas id.
+                        - Sapiente in quia deleniti.
                     enabled: true
                     file_error: Alias blanditiis dolor veritatis.
                     groups:
@@ -1738,24 +2012,36 @@ definitions:
                     interruptible: false
                     kind: command
                     last_run:
+                        cost_usd: 0.8912258327441396
+                        denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        error_kind: permanent
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: aborted
+                        status: success
                         trigger: schedule
                     last_success:
+                        cost_usd: 0.8912258327441396
+                        denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        error_kind: permanent
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: aborted
+                        status: success
                         trigger: schedule
                     max_wait: 20m
                     model: Rerum est natus reprehenderit et.
@@ -1769,32 +2055,50 @@ definitions:
                     queue_deadline: "2026-11-26T09:00:00+09:00"
                     queue_reason: 'group example-api: 1 of 1 slots in use'
                     recent_runs:
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
                     schedule:
                         at:
@@ -1816,6 +2120,10 @@ definitions:
                         - backup
                         - example
                     timeout_minutes: 4687513089098801883
+                    tools:
+                        - Autem iste qui ea sit illum.
+                        - At dolorum beatae fugit nobis ipsum omnis.
+                        - Sed laudantium explicabo quidem veniam consequatur quod.
                     updated_at: "2026-11-26T09:00:00+09:00"
                     version: Voluptas quia.
                     weight: 5914844731386143583
@@ -1832,7 +2140,11 @@ definitions:
                     command: Voluptates exercitationem enim quia voluptatem omnis.
                     consecutive_failures: 5775816273116909052
                     created_at: "2026-11-26T09:00:00+09:00"
+                    default_tools: false
                     description: Dolore esse sed qui autem.
+                    disallowed_tools:
+                        - Eius vel modi quibusdam quidem voluptas id.
+                        - Sapiente in quia deleniti.
                     enabled: true
                     file_error: Alias blanditiis dolor veritatis.
                     groups:
@@ -1843,24 +2155,36 @@ definitions:
                     interruptible: false
                     kind: command
                     last_run:
+                        cost_usd: 0.8912258327441396
+                        denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        error_kind: permanent
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: aborted
+                        status: success
                         trigger: schedule
                     last_success:
+                        cost_usd: 0.8912258327441396
+                        denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        error_kind: permanent
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: aborted
+                        status: success
                         trigger: schedule
                     max_wait: 20m
                     model: Rerum est natus reprehenderit et.
@@ -1874,32 +2198,50 @@ definitions:
                     queue_deadline: "2026-11-26T09:00:00+09:00"
                     queue_reason: 'group example-api: 1 of 1 slots in use'
                     recent_runs:
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
                     schedule:
                         at:
@@ -1921,6 +2263,10 @@ definitions:
                         - backup
                         - example
                     timeout_minutes: 4687513089098801883
+                    tools:
+                        - Autem iste qui ea sit illum.
+                        - At dolorum beatae fugit nobis ipsum omnis.
+                        - Sed laudantium explicabo quidem veniam consequatur quod.
                     updated_at: "2026-11-26T09:00:00+09:00"
                     version: Voluptas quia.
                     weight: 5914844731386143583
@@ -2184,7 +2530,7 @@ definitions:
                 items:
                     type: string
                     example: Autem omnis.
-                description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails'
+                description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that'
                 example:
                     - Read
                     - Bash(git log:*)
@@ -2209,10 +2555,23 @@ definitions:
                 description: When the job was created
                 example: "2026-11-26T09:00:00+09:00"
                 format: date-time
+            default_tools:
+                type: boolean
+                description: 'kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent)'
+                example: false
             description:
                 type: string
                 description: What the job does, shown in the dashboard
                 example: Dolore esse sed qui autem.
+            disallowed_tools:
+                type: array
+                items:
+                    type: string
+                    example: Eius vel modi quibusdam quidem voluptas id.
+                description: 'kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))'
+                example:
+                    - Eius vel modi quibusdam quidem voluptas id.
+                    - Sapiente in quia deleniti.
             enabled:
                 type: boolean
                 description: Whether the job runs on schedule; false while paused
@@ -2305,32 +2664,50 @@ definitions:
                     $ref: '#/definitions/Run'
                 description: The latest runs, up to 5, oldest first; skipped and queued runs are left out
                 example:
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
             schedule:
                 $ref: '#/definitions/Schedule'
@@ -2373,6 +2750,16 @@ definitions:
                 description: Stop the run after this many minutes
                 example: 4687513089098801883
                 format: int64
+            tools:
+                type: array
+                items:
+                    type: string
+                    example: Autem iste qui ea sit illum.
+                description: 'kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set'
+                example:
+                    - Autem iste qui ea sit illum.
+                    - At dolorum beatae fugit nobis ipsum omnis.
+                    - Sed laudantium explicabo quidem veniam consequatur quod.
             updated_at:
                 type: string
                 description: When the definition of the job last changed
@@ -2399,7 +2786,11 @@ definitions:
             command: Voluptates exercitationem enim quia voluptatem omnis.
             consecutive_failures: 5775816273116909052
             created_at: "2026-11-26T09:00:00+09:00"
+            default_tools: false
             description: Dolore esse sed qui autem.
+            disallowed_tools:
+                - Eius vel modi quibusdam quidem voluptas id.
+                - Sapiente in quia deleniti.
             enabled: true
             file_error: Alias blanditiis dolor veritatis.
             groups:
@@ -2410,24 +2801,36 @@ definitions:
             interruptible: false
             kind: command
             last_run:
+                cost_usd: 0.8912258327441396
+                denied_tools:
+                    - Omnis atque molestiae est molestiae.
+                    - Temporibus similique quisquam quos suscipit.
                 duration_sec: 4982586781940124647
                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                error_kind: permanent
                 exit_code: 4506721918775667816
                 finished_at: "2026-11-26T09:00:00+09:00"
                 id: 59604969906299401
+                num_turns: 6992777022483913561
                 queued_at: "2026-11-26T09:00:00+09:00"
                 started_at: "2026-11-26T09:00:00+09:00"
-                status: aborted
+                status: success
                 trigger: schedule
             last_success:
+                cost_usd: 0.8912258327441396
+                denied_tools:
+                    - Omnis atque molestiae est molestiae.
+                    - Temporibus similique quisquam quos suscipit.
                 duration_sec: 4982586781940124647
                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                error_kind: permanent
                 exit_code: 4506721918775667816
                 finished_at: "2026-11-26T09:00:00+09:00"
                 id: 59604969906299401
+                num_turns: 6992777022483913561
                 queued_at: "2026-11-26T09:00:00+09:00"
                 started_at: "2026-11-26T09:00:00+09:00"
-                status: aborted
+                status: success
                 trigger: schedule
             max_wait: 20m
             model: Rerum est natus reprehenderit et.
@@ -2441,32 +2844,50 @@ definitions:
             queue_deadline: "2026-11-26T09:00:00+09:00"
             queue_reason: 'group example-api: 1 of 1 slots in use'
             recent_runs:
-                - duration_sec: 4982586781940124647
+                - cost_usd: 0.8912258327441396
+                  denied_tools:
+                    - Omnis atque molestiae est molestiae.
+                    - Temporibus similique quisquam quos suscipit.
+                  duration_sec: 4982586781940124647
                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                  error_kind: permanent
                   exit_code: 4506721918775667816
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
+                  num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: aborted
+                  status: success
                   trigger: schedule
-                - duration_sec: 4982586781940124647
+                - cost_usd: 0.8912258327441396
+                  denied_tools:
+                    - Omnis atque molestiae est molestiae.
+                    - Temporibus similique quisquam quos suscipit.
+                  duration_sec: 4982586781940124647
                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                  error_kind: permanent
                   exit_code: 4506721918775667816
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
+                  num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: aborted
+                  status: success
                   trigger: schedule
-                - duration_sec: 4982586781940124647
+                - cost_usd: 0.8912258327441396
+                  denied_tools:
+                    - Omnis atque molestiae est molestiae.
+                    - Temporibus similique quisquam quos suscipit.
+                  duration_sec: 4982586781940124647
                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                  error_kind: permanent
                   exit_code: 4506721918775667816
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
+                  num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: aborted
+                  status: success
                   trigger: schedule
             schedule:
                 at:
@@ -2488,6 +2909,10 @@ definitions:
                 - backup
                 - example
             timeout_minutes: 4687513089098801883
+            tools:
+                - Autem iste qui ea sit illum.
+                - At dolorum beatae fugit nobis ipsum omnis.
+                - Sed laudantium explicabo quidem veniam consequatur quod.
             updated_at: "2026-11-26T09:00:00+09:00"
             version: Voluptas quia.
             weight: 5914844731386143583
@@ -2501,6 +2926,7 @@ definitions:
             - timeout_minutes
             - catch_up
             - weight
+            - default_tools
             - enabled
             - state
             - recent_runs
@@ -2520,41 +2946,65 @@ definitions:
                     $ref: '#/definitions/Run'
                 description: Latest runs, newest first
                 example:
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
         example:
             job:
@@ -2565,7 +3015,11 @@ definitions:
                 command: Voluptates exercitationem enim quia voluptatem omnis.
                 consecutive_failures: 5775816273116909052
                 created_at: "2026-11-26T09:00:00+09:00"
+                default_tools: false
                 description: Dolore esse sed qui autem.
+                disallowed_tools:
+                    - Eius vel modi quibusdam quidem voluptas id.
+                    - Sapiente in quia deleniti.
                 enabled: true
                 file_error: Alias blanditiis dolor veritatis.
                 groups:
@@ -2576,24 +3030,36 @@ definitions:
                 interruptible: false
                 kind: command
                 last_run:
+                    cost_usd: 0.8912258327441396
+                    denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
                     duration_sec: 4982586781940124647
                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                    error_kind: permanent
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: aborted
+                    status: success
                     trigger: schedule
                 last_success:
+                    cost_usd: 0.8912258327441396
+                    denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
                     duration_sec: 4982586781940124647
                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                    error_kind: permanent
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: aborted
+                    status: success
                     trigger: schedule
                 max_wait: 20m
                 model: Rerum est natus reprehenderit et.
@@ -2607,32 +3073,50 @@ definitions:
                 queue_deadline: "2026-11-26T09:00:00+09:00"
                 queue_reason: 'group example-api: 1 of 1 slots in use'
                 recent_runs:
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
                 schedule:
                     at:
@@ -2654,46 +3138,74 @@ definitions:
                     - backup
                     - example
                 timeout_minutes: 4687513089098801883
+                tools:
+                    - Autem iste qui ea sit illum.
+                    - At dolorum beatae fugit nobis ipsum omnis.
+                    - Sed laudantium explicabo quidem veniam consequatur quod.
                 updated_at: "2026-11-26T09:00:00+09:00"
                 version: Voluptas quia.
                 weight: 5914844731386143583
                 workdir: /Users/me/src/project
             runs:
-                - duration_sec: 4982586781940124647
+                - cost_usd: 0.8912258327441396
+                  denied_tools:
+                    - Omnis atque molestiae est molestiae.
+                    - Temporibus similique quisquam quos suscipit.
+                  duration_sec: 4982586781940124647
                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                  error_kind: permanent
                   exit_code: 4506721918775667816
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
+                  num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: aborted
+                  status: success
                   trigger: schedule
-                - duration_sec: 4982586781940124647
+                - cost_usd: 0.8912258327441396
+                  denied_tools:
+                    - Omnis atque molestiae est molestiae.
+                    - Temporibus similique quisquam quos suscipit.
+                  duration_sec: 4982586781940124647
                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                  error_kind: permanent
                   exit_code: 4506721918775667816
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
+                  num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: aborted
+                  status: success
                   trigger: schedule
-                - duration_sec: 4982586781940124647
+                - cost_usd: 0.8912258327441396
+                  denied_tools:
+                    - Omnis atque molestiae est molestiae.
+                    - Temporibus similique quisquam quos suscipit.
+                  duration_sec: 4982586781940124647
                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                  error_kind: permanent
                   exit_code: 4506721918775667816
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
+                  num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: aborted
+                  status: success
                   trigger: schedule
-                - duration_sec: 4982586781940124647
+                - cost_usd: 0.8912258327441396
+                  denied_tools:
+                    - Omnis atque molestiae est molestiae.
+                    - Temporibus similique quisquam quos suscipit.
+                  duration_sec: 4982586781940124647
                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                  error_kind: permanent
                   exit_code: 4506721918775667816
                   finished_at: "2026-11-26T09:00:00+09:00"
                   id: 59604969906299401
+                  num_turns: 6992777022483913561
                   queued_at: "2026-11-26T09:00:00+09:00"
                   started_at: "2026-11-26T09:00:00+09:00"
-                  status: aborted
+                  status: success
                   trigger: schedule
         required:
             - job
@@ -2731,7 +3243,11 @@ definitions:
                       command: Voluptates exercitationem enim quia voluptatem omnis.
                       consecutive_failures: 5775816273116909052
                       created_at: "2026-11-26T09:00:00+09:00"
+                      default_tools: false
                       description: Dolore esse sed qui autem.
+                      disallowed_tools:
+                        - Eius vel modi quibusdam quidem voluptas id.
+                        - Sapiente in quia deleniti.
                       enabled: true
                       file_error: Alias blanditiis dolor veritatis.
                       groups:
@@ -2742,24 +3258,36 @@ definitions:
                       interruptible: false
                       kind: command
                       last_run:
+                        cost_usd: 0.8912258327441396
+                        denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        error_kind: permanent
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: aborted
+                        status: success
                         trigger: schedule
                       last_success:
+                        cost_usd: 0.8912258327441396
+                        denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        error_kind: permanent
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: aborted
+                        status: success
                         trigger: schedule
                       max_wait: 20m
                       model: Rerum est natus reprehenderit et.
@@ -2773,32 +3301,50 @@ definitions:
                       queue_deadline: "2026-11-26T09:00:00+09:00"
                       queue_reason: 'group example-api: 1 of 1 slots in use'
                       recent_runs:
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
                       schedule:
                         at:
@@ -2820,6 +3366,10 @@ definitions:
                         - backup
                         - example
                       timeout_minutes: 4687513089098801883
+                      tools:
+                        - Autem iste qui ea sit illum.
+                        - At dolorum beatae fugit nobis ipsum omnis.
+                        - Sed laudantium explicabo quidem veniam consequatur quod.
                       updated_at: "2026-11-26T09:00:00+09:00"
                       version: Voluptas quia.
                       weight: 5914844731386143583
@@ -2831,7 +3381,11 @@ definitions:
                       command: Voluptates exercitationem enim quia voluptatem omnis.
                       consecutive_failures: 5775816273116909052
                       created_at: "2026-11-26T09:00:00+09:00"
+                      default_tools: false
                       description: Dolore esse sed qui autem.
+                      disallowed_tools:
+                        - Eius vel modi quibusdam quidem voluptas id.
+                        - Sapiente in quia deleniti.
                       enabled: true
                       file_error: Alias blanditiis dolor veritatis.
                       groups:
@@ -2842,24 +3396,36 @@ definitions:
                       interruptible: false
                       kind: command
                       last_run:
+                        cost_usd: 0.8912258327441396
+                        denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        error_kind: permanent
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: aborted
+                        status: success
                         trigger: schedule
                       last_success:
+                        cost_usd: 0.8912258327441396
+                        denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        error_kind: permanent
                         exit_code: 4506721918775667816
                         finished_at: "2026-11-26T09:00:00+09:00"
                         id: 59604969906299401
+                        num_turns: 6992777022483913561
                         queued_at: "2026-11-26T09:00:00+09:00"
                         started_at: "2026-11-26T09:00:00+09:00"
-                        status: aborted
+                        status: success
                         trigger: schedule
                       max_wait: 20m
                       model: Rerum est natus reprehenderit et.
@@ -2873,32 +3439,50 @@ definitions:
                       queue_deadline: "2026-11-26T09:00:00+09:00"
                       queue_reason: 'group example-api: 1 of 1 slots in use'
                       recent_runs:
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
-                        - duration_sec: 4982586781940124647
+                        - cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
                           exit_code: 4506721918775667816
                           finished_at: "2026-11-26T09:00:00+09:00"
                           id: 59604969906299401
+                          num_turns: 6992777022483913561
                           queued_at: "2026-11-26T09:00:00+09:00"
                           started_at: "2026-11-26T09:00:00+09:00"
-                          status: aborted
+                          status: success
                           trigger: schedule
                       schedule:
                         at:
@@ -2920,6 +3504,10 @@ definitions:
                         - backup
                         - example
                       timeout_minutes: 4687513089098801883
+                      tools:
+                        - Autem iste qui ea sit illum.
+                        - At dolorum beatae fugit nobis ipsum omnis.
+                        - Sed laudantium explicabo quidem veniam consequatur quod.
                       updated_at: "2026-11-26T09:00:00+09:00"
                       version: Voluptas quia.
                       weight: 5914844731386143583
@@ -2966,7 +3554,11 @@ definitions:
                   command: Voluptates exercitationem enim quia voluptatem omnis.
                   consecutive_failures: 5775816273116909052
                   created_at: "2026-11-26T09:00:00+09:00"
+                  default_tools: false
                   description: Dolore esse sed qui autem.
+                  disallowed_tools:
+                    - Eius vel modi quibusdam quidem voluptas id.
+                    - Sapiente in quia deleniti.
                   enabled: true
                   file_error: Alias blanditiis dolor veritatis.
                   groups:
@@ -2977,24 +3569,36 @@ definitions:
                   interruptible: false
                   kind: command
                   last_run:
+                    cost_usd: 0.8912258327441396
+                    denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
                     duration_sec: 4982586781940124647
                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                    error_kind: permanent
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: aborted
+                    status: success
                     trigger: schedule
                   last_success:
+                    cost_usd: 0.8912258327441396
+                    denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
                     duration_sec: 4982586781940124647
                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                    error_kind: permanent
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: aborted
+                    status: success
                     trigger: schedule
                   max_wait: 20m
                   model: Rerum est natus reprehenderit et.
@@ -3008,32 +3612,50 @@ definitions:
                   queue_deadline: "2026-11-26T09:00:00+09:00"
                   queue_reason: 'group example-api: 1 of 1 slots in use'
                   recent_runs:
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
                   schedule:
                     at:
@@ -3055,6 +3677,10 @@ definitions:
                     - backup
                     - example
                   timeout_minutes: 4687513089098801883
+                  tools:
+                    - Autem iste qui ea sit illum.
+                    - At dolorum beatae fugit nobis ipsum omnis.
+                    - Sed laudantium explicabo quidem veniam consequatur quod.
                   updated_at: "2026-11-26T09:00:00+09:00"
                   version: Voluptas quia.
                   weight: 5914844731386143583
@@ -3066,7 +3692,11 @@ definitions:
                   command: Voluptates exercitationem enim quia voluptatem omnis.
                   consecutive_failures: 5775816273116909052
                   created_at: "2026-11-26T09:00:00+09:00"
+                  default_tools: false
                   description: Dolore esse sed qui autem.
+                  disallowed_tools:
+                    - Eius vel modi quibusdam quidem voluptas id.
+                    - Sapiente in quia deleniti.
                   enabled: true
                   file_error: Alias blanditiis dolor veritatis.
                   groups:
@@ -3077,24 +3707,36 @@ definitions:
                   interruptible: false
                   kind: command
                   last_run:
+                    cost_usd: 0.8912258327441396
+                    denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
                     duration_sec: 4982586781940124647
                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                    error_kind: permanent
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: aborted
+                    status: success
                     trigger: schedule
                   last_success:
+                    cost_usd: 0.8912258327441396
+                    denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
                     duration_sec: 4982586781940124647
                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                    error_kind: permanent
                     exit_code: 4506721918775667816
                     finished_at: "2026-11-26T09:00:00+09:00"
                     id: 59604969906299401
+                    num_turns: 6992777022483913561
                     queued_at: "2026-11-26T09:00:00+09:00"
                     started_at: "2026-11-26T09:00:00+09:00"
-                    status: aborted
+                    status: success
                     trigger: schedule
                   max_wait: 20m
                   model: Rerum est natus reprehenderit et.
@@ -3108,32 +3750,50 @@ definitions:
                   queue_deadline: "2026-11-26T09:00:00+09:00"
                   queue_reason: 'group example-api: 1 of 1 slots in use'
                   recent_runs:
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
-                    - duration_sec: 4982586781940124647
+                    - cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
                       exit_code: 4506721918775667816
                       finished_at: "2026-11-26T09:00:00+09:00"
                       id: 59604969906299401
+                      num_turns: 6992777022483913561
                       queued_at: "2026-11-26T09:00:00+09:00"
                       started_at: "2026-11-26T09:00:00+09:00"
-                      status: aborted
+                      status: success
                       trigger: schedule
                   schedule:
                     at:
@@ -3155,6 +3815,10 @@ definitions:
                     - backup
                     - example
                   timeout_minutes: 4687513089098801883
+                  tools:
+                    - Autem iste qui ea sit illum.
+                    - At dolorum beatae fugit nobis ipsum omnis.
+                    - Sed laudantium explicabo quidem veniam consequatur quod.
                   updated_at: "2026-11-26T09:00:00+09:00"
                   version: Voluptas quia.
                   weight: 5914844731386143583
@@ -3254,7 +3918,7 @@ definitions:
                 items:
                     type: string
                     example: Saepe ut nam itaque nemo.
-                description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails'
+                description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that'
                 example:
                     - Read
                     - Bash(git log:*)
@@ -3274,6 +3938,16 @@ definitions:
                 type: string
                 description: What the job does, shown in the dashboard
                 example: Nostrum delectus illo enim dignissimos doloremque.
+            disallowed_tools:
+                type: array
+                items:
+                    type: string
+                    example: Consectetur placeat.
+                description: 'kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))'
+                example:
+                    - Consectetur placeat.
+                    - Voluptates labore sit esse enim fugit.
+                    - Cupiditate placeat magni unde.
             groups:
                 type: array
                 items:
@@ -3352,6 +4026,15 @@ definitions:
                 format: int64
                 minimum: 1
                 maximum: 1440
+            tools:
+                type: array
+                items:
+                    type: string
+                    example: Qui ad.
+                description: 'kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set'
+                example:
+                    - Qui ad.
+                    - Quia sapiente.
             weight:
                 type: integer
                 description: Number of slots a run takes in each group of the job; give a heavy job more
@@ -3370,6 +4053,10 @@ definitions:
             catch_up: skip
             command: Culpa sequi et qui.
             description: Nostrum delectus illo enim dignissimos doloremque.
+            disallowed_tools:
+                - Consectetur placeat.
+                - Voluptates labore sit esse enim fugit.
+                - Cupiditate placeat magni unde.
             groups:
                 - example-api
                 - example-api
@@ -3400,6 +4087,9 @@ definitions:
                 - backup
                 - example
             timeout_minutes: 2
+            tools:
+                - Qui ad.
+                - Quia sapiente.
             weight: 4565827898050561357
             workdir: /Users/me/src/project
         required:
@@ -4700,7 +5390,7 @@ definitions:
                 items:
                     type: string
                     example: Quia dolore a.
-                description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool not listed here fails. Replaces the list; an empty list clears it'
+                description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it'
                 example:
                     - Quia dolore a.
                     - Est hic dolores facere neque sint.
@@ -4717,10 +5407,23 @@ definitions:
                 type: string
                 description: Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)
                 example: Magnam perferendis non.
+            default_tools:
+                type: boolean
+                description: 'kind=prompt: true to give the run the default set of built-in tools again, clearing tools'
+                example: false
             description:
                 type: string
                 description: What the job does
                 example: Suscipit aliquid reprehenderit id qui aliquam distinctio.
+            disallowed_tools:
+                type: array
+                items:
+                    type: string
+                    example: Id et et est eveniet iure.
+                description: 'kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an empty list clears it'
+                example:
+                    - Id et et est eveniet iure.
+                    - Reprehenderit et velit est laudantium.
             groups:
                 type: array
                 items:
@@ -4783,6 +5486,16 @@ definitions:
                 format: int64
                 minimum: 1
                 maximum: 1440
+            tools:
+                type: array
+                items:
+                    type: string
+                    example: Est voluptates facere dolore.
+                description: 'kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set. Replaces the list; [] for none'
+                example:
+                    - Est voluptates facere dolore.
+                    - Recusandae et natus aut enim ea.
+                    - Nesciunt dolore omnis perferendis deleniti blanditiis.
             version:
                 type: string
                 description: The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)
@@ -4805,7 +5518,11 @@ definitions:
                 - Accusamus doloremque repellendus nisi.
             catch_up: skip
             command: Magnam perferendis non.
+            default_tools: false
             description: Suscipit aliquid reprehenderit id qui aliquam distinctio.
+            disallowed_tools:
+                - Id et et est eveniet iure.
+                - Reprehenderit et velit est laudantium.
             groups:
                 - example-api
                 - example-api
@@ -4835,6 +5552,10 @@ definitions:
                 - Aut omnis.
                 - Dolore earum iste ipsa.
             timeout_minutes: 1121
+            tools:
+                - Est voluptates facere dolore.
+                - Recusandae et natus aut enim ea.
+                - Nesciunt dolore omnis perferendis deleniti blanditiis.
             version: Explicabo quasi.
             weight: 5139969022670935866
             workdir: Molestias repudiandae dolorem rerum dolorum suscipit.
@@ -4842,6 +5563,20 @@ definitions:
         title: Run
         type: object
         properties:
+            cost_usd:
+                type: number
+                description: 'kind=prompt: what the run cost, as claude reports it'
+                example: 0.8912258327441396
+                format: double
+            denied_tools:
+                type: array
+                items:
+                    type: string
+                    example: Omnis atque molestiae est molestiae.
+                description: 'kind=prompt: the tools that asked for permission and were denied'
+                example:
+                    - Omnis atque molestiae est molestiae.
+                    - Temporibus similique quisquam quos suscipit.
             duration_sec:
                 type: integer
                 description: How long the run took, or has taken so far, in seconds
@@ -4851,6 +5586,14 @@ definitions:
                 type: string
                 description: Why the run failed or was skipped
                 example: Distinctio veniam qui voluptatibus omnis temporibus amet.
+            error_kind:
+                type: string
+                description: 'Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)'
+                example: permanent
+                enum:
+                    - transient
+                    - permanent
+                    - config
             exit_code:
                 type: integer
                 description: Exit code of the process; absent when it did not run
@@ -4866,6 +5609,11 @@ definitions:
                 description: Run ID
                 example: 59604969906299401
                 format: int64
+            num_turns:
+                type: integer
+                description: 'kind=prompt: the turns the run took'
+                example: 6992777022483913561
+                format: int64
             queued_at:
                 type: string
                 description: When the run was queued; absent for a run that started at once
@@ -4878,8 +5626,8 @@ definitions:
                 format: date-time
             status:
                 type: string
-                description: 'queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)'
-                example: aborted
+                description: 'queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)'
+                example: success
                 enum:
                     - queued
                     - pending
@@ -4890,6 +5638,7 @@ definitions:
                     - skipped
                     - aborted
                     - stopped
+                    - denied
             trigger:
                 type: string
                 description: 'What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual'
@@ -4899,14 +5648,20 @@ definitions:
                     - catchup
                     - manual
         example:
+            cost_usd: 0.8912258327441396
+            denied_tools:
+                - Omnis atque molestiae est molestiae.
+                - Temporibus similique quisquam quos suscipit.
             duration_sec: 4982586781940124647
             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+            error_kind: permanent
             exit_code: 4506721918775667816
             finished_at: "2026-11-26T09:00:00+09:00"
             id: 59604969906299401
+            num_turns: 6992777022483913561
             queued_at: "2026-11-26T09:00:00+09:00"
             started_at: "2026-11-26T09:00:00+09:00"
-            status: aborted
+            status: success
             trigger: schedule
         required:
             - id
@@ -4937,14 +5692,20 @@ definitions:
             job: daily-report
             output: Deleniti quia ad quia ab perspiciatis.
             run:
+                cost_usd: 0.8912258327441396
+                denied_tools:
+                    - Omnis atque molestiae est molestiae.
+                    - Temporibus similique quisquam quos suscipit.
                 duration_sec: 4982586781940124647
                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                error_kind: permanent
                 exit_code: 4506721918775667816
                 finished_at: "2026-11-26T09:00:00+09:00"
                 id: 59604969906299401
+                num_turns: 6992777022483913561
                 queued_at: "2026-11-26T09:00:00+09:00"
                 started_at: "2026-11-26T09:00:00+09:00"
-                status: aborted
+                status: success
                 trigger: schedule
             truncated: false
         required:

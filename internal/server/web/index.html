@@ -72,7 +72,7 @@
   .nowrap { white-space: nowrap; }
   tr.done-row { opacity: .7; }
   .toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
-  .st-success { color: var(--ok); } .st-failed, .st-timeout, .st-aborted { color: var(--fail); }
+  .st-success { color: var(--ok); } .st-failed, .st-timeout, .st-aborted, .st-denied { color: var(--fail); }
   .st-running, .st-pending { color: var(--run); } .st-skipped, .st-stopped { color: var(--muted); } .st-queued { color: var(--queue); }
   @keyframes pulse { 50% { opacity: .35; } }
   .muted { color: var(--muted); }
@@ -119,7 +119,7 @@
   .rd.st-success i { background: var(--ok); }
   .rd.st-running i, .rd.st-pending i { background: var(--run); animation: pulse 1.2s infinite; }
   .rd.st-stopped i { border-radius: 2px; border: 2px solid var(--muted); width: 9px; height: 9px; }
-  .rd.st-failed, .rd.st-timeout, .rd.st-aborted { color: var(--fail); font-weight: 700; }
+  .rd.st-failed, .rd.st-timeout, .rd.st-aborted, .rd.st-denied { color: var(--fail); font-weight: 700; }
   .last-ok { background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
   .last-ok:hover { text-decoration: underline; }
   .login { max-width: 520px; margin: 80px auto; padding: 0 24px; }
@@ -203,7 +203,8 @@ const scheduleFields = s => [
   s.expr && `expr: "${s.expr}"`,
   s.timezone && `timezone: ${s.timezone}`,
 ].filter(Boolean).join(", ");
-const statusLabel = { queued: "待機中", pending: "開始待ち", running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断", stopped: "中止" };
+const statusLabel = { queued: "待機中", pending: "開始待ち", running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断", stopped: "中止", denied: "拒否" };
+const errorKindLabel = { transient: "一時的", permanent: "恒久的", config: "設定の問題" };
 const triggerLabel = { schedule: "定期", catchup: "取りこぼし", manual: "手動" };
 
 async function api(path, opts = {}) {
@@ -402,7 +403,7 @@ function renderLogin() {
 function recentRuns(j) {
   const runs = j.recent_runs || [];
   if (!runs.length) return '<span class="muted">—</span>';
-  const mark = r => ["failed", "timeout", "aborted"].includes(r.status) ? "✕" : "<i></i>";
+  const mark = r => ["failed", "timeout", "aborted", "denied"].includes(r.status) ? "✕" : "<i></i>";
   return `<span class="recent">${runs.map(r => `<button class="rd st-${r.status}" data-job="${esc(j.name)}" data-run="${r.id}"
     title="#${r.id} ${fmtTime(r.started_at)} ${statusLabel[r.status]}${r.error ? `: ${esc(r.error)}` : ""}" aria-label="#${r.id} ${statusLabel[r.status]}">${mark(r)}</button>`).join("")}</span>`;
 }
@@ -527,9 +528,9 @@ function renderDetail() {
   const runs = detail.runs.map(r => `
     <tr data-run="${r.id}" class="${r.id === logRun ? "selected" : ""}" style="cursor:pointer">
       <td class="mono">#${r.id}</td><td>${fmtTime(r.started_at)}</td>
-      <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && r.status !== "success" && r.status !== "stopped" ? ` (${r.exit_code})` : ""}</td>
-      <td>${r.status === "queued" ? "待機 " : ""}${dur(r.duration_sec)}</td><td class="muted">${triggerLabel[r.trigger]}</td>
-    </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc ${r.status === "stopped" || r.status === "skipped" ? "" : "error"}">${esc(r.error)}</td></tr>` : ""}`).join("");
+      <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && !["success", "stopped", "denied"].includes(r.status) ? ` (${r.exit_code})` : ""}</td>
+      <td>${r.status === "queued" ? "待機 " : ""}${dur(r.duration_sec)}${r.cost_usd != null ? `<div class="desc">$${r.cost_usd.toFixed(3)}${r.num_turns ? ` · ${r.num_turns} ターン` : ""}</div>` : ""}</td><td class="muted">${triggerLabel[r.trigger]}</td>
+    </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc ${r.status === "stopped" || r.status === "skipped" ? "" : "error"}">${r.status === "denied" ? `拒否されたツール: ${esc((r.denied_tools || []).join(", "))}（allowed_tools に足すか、プロンプトを見直す）` : esc(r.error)}${r.error_kind ? `<span class="muted">（${errorKindLabel[r.error_kind]}）</span>` : ""}</td></tr>` : ""}`).join("");
   return `<section class="panel detail">
     <h2>${esc(j.name)}</h2>${j.description ? `<div class="muted">${esc(j.description)}</div>` : ""}
     ${j.file_error ? `<div class="desc error">ジョブファイルを使えません（最後に読めた定義で動いています）: ${esc(j.file_error)}</div>` : ""}
@@ -547,7 +548,10 @@ function renderDetail() {
       <dt>スケジュール</dt><dd>${esc(j.schedule_text)}<div class="desc mono">${j.schedule_source ? `ファイルの記述: ${esc(j.schedule_source)}` : esc(scheduleFields(j.schedule))}</div>${oncePassed(j) ? '<div class="desc">1回だけのジョブです。予定の時刻を過ぎました。「今すぐ実行」でやり直せます</div>' : ""}</dd>
       <dt>次回</dt><dd>${j.next_run_at ? `${fmtTime(j.next_run_at)}（${rel(j.next_run_at)}）` : "—"}${(j.next_runs || []).length > 1 ? `<div class="desc">その後: ${j.next_runs.slice(1).map(fmtTime).join("、")}</div>` : ""}</dd>
       <dt>作業ディレクトリ</dt><dd class="mono">${esc(j.workdir)}</dd>
-      ${j.kind === "prompt" ? `<dt>allowedTools</dt><dd class="mono">${esc((j.allowed_tools || []).join(", ") || "—")}</dd>` : ""}
+      ${j.kind === "prompt" ? `<dt>ツール</dt><dd>
+        <div><span class="muted">確認なしで使える（allowed_tools）:</span> <span class="mono">${esc((j.allowed_tools || []).join(", ") || "—")}</span></div>
+        <div><span class="muted">使えない（disallowed_tools）:</span> <span class="mono">${esc((j.disallowed_tools || []).join(", ") || "—")}</span></div>
+        <div><span class="muted">組み込みツール（tools）:</span> <span class="mono">${j.default_tools ? "既定" : esc((j.tools || []).join(", ") || "なし（MCP だけ）")}</span></div></dd>` : ""}
       ${j.queue_reason ? `<dt>待機中</dt><dd class="queue-reason">${esc(j.queue_reason)}${j.queue_deadline ? `<div class="desc">${fmtTime(j.queue_deadline)} までに起動しなければスキップ（max_wait）</div>` : ""}</dd>` : ""}
       ${j.max_wait ? `<dt>待ちの上限</dt><dd>${esc(j.max_wait)}</dd>` : ""}
       ${j.tags?.length ? `<dt>タグ</dt><dd>${tagsOf(j)}</dd>` : ""}
@@ -607,7 +611,9 @@ function renderEdit() {
       <label>${j.kind === "prompt" ? "プロンプト" : "コマンド"}<textarea name="body">${esc(j.kind === "prompt" ? j.prompt : j.command)}</textarea></label>
       <label>作業ディレクトリ<input type="text" name="workdir" class="mono" value="${esc(j.workdir)}"></label>
       ${j.kind === "prompt" ? `
-      <label>allowedTools（1行に1つ）<textarea name="allowed_tools" style="min-height:70px">${esc((j.allowed_tools || []).join("\n"))}</textarea></label>
+      <label>確認なしで使ってよいツール（allowed_tools、1行に1つ。制限ではありません）<textarea name="allowed_tools" style="min-height:70px">${esc((j.allowed_tools || []).join("\n"))}</textarea></label>
+      <label>使えなくするツール（disallowed_tools、1行に1つ）<textarea name="disallowed_tools" style="min-height:50px">${esc((j.disallowed_tools || []).join("\n"))}</textarea></label>
+      <label>使える組み込みツールを絞る（tools、カンマ区切り。空で既定、- でなし）<input type="text" name="tools" class="mono" value="${j.default_tools ? "" : esc((j.tools || []).join(", ") || "-")}" placeholder="既定"></label>
       <div class="row">
         <label>モデル（省略で既定）<input type="text" name="model" value="${esc(j.model)}"></label>
         <label>permission mode（省略で既定）<input type="text" name="permission_mode" value="${esc(j.permission_mode)}"></label>
@@ -710,6 +716,10 @@ function bindEdit() {
     body[j.kind === "prompt" ? "prompt" : "command"] = f.elements.body.value;
     if (j.kind === "prompt") {
       body.allowed_tools = f.elements.allowed_tools.value.split("\n").map(x => x.trim()).filter(Boolean);
+      body.disallowed_tools = f.elements.disallowed_tools.value.split("\n").map(x => x.trim()).filter(Boolean);
+      const tools = f.elements.tools.value.trim();
+      if (!tools) body.default_tools = true;
+      else body.tools = tools === "-" ? [] : tools.split(/[,\s]+/).filter(Boolean);
       body.model = f.elements.model.value.trim();
       body.permission_mode = f.elements.permission_mode.value.trim();
     }

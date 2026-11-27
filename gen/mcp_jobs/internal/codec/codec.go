@@ -289,9 +289,19 @@ type CreatePayloadTransport struct {
 	Command *string `json:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir *string `json:"workdir"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `json:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `json:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -407,8 +417,19 @@ type CreateResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running; the state of the job comes from the run before)
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
 	Status *string `json:"status"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `json:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `json:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `json:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `json:"denied_tools,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -449,8 +470,13 @@ func ValidateCreateResultRunTransport(value *CreateResultRunTransport) (err erro
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if value.ErrorKind != nil {
+		if !(*value.ErrorKind == "transient" || *value.ErrorKind == "permanent" || *value.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *value.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -541,9 +567,19 @@ type CreateResultTransport struct {
 	Command *string `json:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir *string `json:"workdir"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `json:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `json:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -588,6 +624,9 @@ type CreateResultTransport struct {
 	CatchUp *string `json:"catch_up"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent)
+	DefaultTools *bool `json:"default_tools"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -652,6 +691,9 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if value.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -961,9 +1003,19 @@ type GetResultJobTransport struct {
 	Command *string `json:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir *string `json:"workdir"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `json:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `json:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -1008,6 +1060,9 @@ type GetResultJobTransport struct {
 	CatchUp *string `json:"catch_up"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent)
+	DefaultTools *bool `json:"default_tools"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -1072,6 +1127,9 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if value.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -1175,8 +1233,19 @@ type GetResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running; the state of the job comes from the run before)
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
 	Status *string `json:"status"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `json:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `json:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `json:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `json:"denied_tools,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -1217,8 +1286,13 @@ func ValidateGetResultRunTransport(value *GetResultRunTransport) (err error) {
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if value.ErrorKind != nil {
+		if !(*value.ErrorKind == "transient" || *value.ErrorKind == "permanent" || *value.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *value.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -1577,9 +1651,19 @@ type ListResultJobTransport struct {
 	Command *string `json:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir *string `json:"workdir"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `json:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `json:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -1624,6 +1708,9 @@ type ListResultJobTransport struct {
 	CatchUp *string `json:"catch_up"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent)
+	DefaultTools *bool `json:"default_tools"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -1688,6 +1775,9 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if value.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -1791,8 +1881,19 @@ type ListResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running; the state of the job comes from the run before)
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
 	Status *string `json:"status"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `json:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `json:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `json:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `json:"denied_tools,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -1833,8 +1934,13 @@ func ValidateListResultRunTransport(value *ListResultRunTransport) (err error) {
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if value.ErrorKind != nil {
+		if !(*value.ErrorKind == "transient" || *value.ErrorKind == "permanent" || *value.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *value.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -2122,8 +2228,19 @@ type LogResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running; the state of the job comes from the run before)
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
 	Status *string `json:"status"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `json:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `json:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `json:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `json:"denied_tools,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -2164,8 +2281,13 @@ func ValidateLogResultRunTransport(value *LogResultRunTransport) (err error) {
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if value.ErrorKind != nil {
+		if !(*value.ErrorKind == "transient" || *value.ErrorKind == "permanent" || *value.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *value.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -2325,9 +2447,19 @@ type PauseJobsResultJobTransport struct {
 	Command *string `json:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir *string `json:"workdir"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `json:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `json:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -2372,6 +2504,9 @@ type PauseJobsResultJobTransport struct {
 	CatchUp *string `json:"catch_up"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent)
+	DefaultTools *bool `json:"default_tools"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -2436,6 +2571,9 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if value.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -2539,8 +2677,19 @@ type PauseJobsResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running; the state of the job comes from the run before)
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
 	Status *string `json:"status"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `json:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `json:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `json:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `json:"denied_tools,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -2581,8 +2730,13 @@ func ValidatePauseJobsResultRunTransport(value *PauseJobsResultRunTransport) (er
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if value.ErrorKind != nil {
+		if !(*value.ErrorKind == "transient" || *value.ErrorKind == "permanent" || *value.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *value.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -2711,8 +2865,19 @@ type PauseResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running; the state of the job comes from the run before)
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
 	Status *string `json:"status"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `json:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `json:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `json:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `json:"denied_tools,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -2753,8 +2918,13 @@ func ValidatePauseResultRunTransport(value *PauseResultRunTransport) (err error)
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if value.ErrorKind != nil {
+		if !(*value.ErrorKind == "transient" || *value.ErrorKind == "permanent" || *value.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *value.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -2845,9 +3015,19 @@ type PauseResultTransport struct {
 	Command *string `json:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir *string `json:"workdir"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `json:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `json:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -2892,6 +3072,9 @@ type PauseResultTransport struct {
 	CatchUp *string `json:"catch_up"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent)
+	DefaultTools *bool `json:"default_tools"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -2956,6 +3139,9 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if value.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -3149,9 +3335,19 @@ type ResumeJobsResultJobTransport struct {
 	Command *string `json:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir *string `json:"workdir"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `json:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `json:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -3196,6 +3392,9 @@ type ResumeJobsResultJobTransport struct {
 	CatchUp *string `json:"catch_up"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent)
+	DefaultTools *bool `json:"default_tools"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -3260,6 +3459,9 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if value.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -3363,8 +3565,19 @@ type ResumeJobsResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running; the state of the job comes from the run before)
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
 	Status *string `json:"status"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `json:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `json:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `json:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `json:"denied_tools,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -3405,8 +3618,13 @@ func ValidateResumeJobsResultRunTransport(value *ResumeJobsResultRunTransport) (
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if value.ErrorKind != nil {
+		if !(*value.ErrorKind == "transient" || *value.ErrorKind == "permanent" || *value.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *value.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -3532,8 +3750,19 @@ type ResumeResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running; the state of the job comes from the run before)
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
 	Status *string `json:"status"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `json:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `json:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `json:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `json:"denied_tools,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -3574,8 +3803,13 @@ func ValidateResumeResultRunTransport(value *ResumeResultRunTransport) (err erro
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if value.ErrorKind != nil {
+		if !(*value.ErrorKind == "transient" || *value.ErrorKind == "permanent" || *value.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *value.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -3666,9 +3900,19 @@ type ResumeResultTransport struct {
 	Command *string `json:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir *string `json:"workdir"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `json:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `json:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -3713,6 +3957,9 @@ type ResumeResultTransport struct {
 	CatchUp *string `json:"catch_up"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent)
+	DefaultTools *bool `json:"default_tools"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -3777,6 +4024,9 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if value.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -3902,8 +4152,19 @@ type RunResultTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running; the state of the job comes from the run before)
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
 	Status *string `json:"status"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `json:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `json:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `json:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `json:"denied_tools,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -3944,8 +4205,13 @@ func ValidateRunResultTransport(value *RunResultTransport) (err error) {
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if value.ErrorKind != nil {
+		if !(*value.ErrorKind == "transient" || *value.ErrorKind == "permanent" || *value.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *value.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -4216,9 +4482,23 @@ type UpdatePayloadTransport struct {
 	Workdir *string `json:"workdir,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails.
-	// Replaces the list; an empty list clears it
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that. Replaces the list; an
+	// empty list clears it
 	AllowedTools []string `json:"allowed_tools,omitempty"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an
+	// empty list clears it
+	DisallowedTools []string `json:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set. Replaces the list; [] for none
+	Tools []string `json:"tools,omitempty"`
+	// kind=prompt: true to give the run the default set of built-in tools again,
+	// clearing tools
+	DefaultTools *bool `json:"default_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default; empty to clear
 	PermissionMode *string `json:"permission_mode,omitempty"`
@@ -4318,8 +4598,19 @@ type UpdateResultRunTransport struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running; the state of the job comes from the run before)
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
 	Status *string `json:"status"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `json:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `json:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `json:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `json:"denied_tools,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `json:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -4360,8 +4651,13 @@ func ValidateUpdateResultRunTransport(value *UpdateResultRunTransport) (err erro
 		}
 	}
 	if value.Status != nil {
-		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if value.ErrorKind != nil {
+		if !(*value.ErrorKind == "transient" || *value.ErrorKind == "permanent" || *value.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *value.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if value.QueuedAt != nil {
@@ -4452,9 +4748,19 @@ type UpdateResultTransport struct {
 	Command *string `json:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir *string `json:"workdir"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `json:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `json:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `json:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -4499,6 +4805,9 @@ type UpdateResultTransport struct {
 	CatchUp *string `json:"catch_up"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `json:"weight"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent)
+	DefaultTools *bool `json:"default_tools"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -4563,6 +4872,9 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	}
 	if value.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if value.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if value.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -4805,6 +5117,18 @@ func DecodeCreatePayload(data []byte) (out *jobs.JobSpec, err error) {
 			out.Paused = *body.Paused
 		}
 		out.Schedule = decodeCreatePayloadScheduleTransportToSchedule(body.Schedule)
+		if body.DisallowedTools != nil {
+			out.DisallowedTools = make([]string, len(body.DisallowedTools))
+			for i, val := range body.DisallowedTools {
+				out.DisallowedTools[i] = val
+			}
+		}
+		if body.Tools != nil {
+			out.Tools = make([]string, len(body.Tools))
+			for i, val := range body.Tools {
+				out.Tools[i] = val
+			}
+		}
 		if body.AllowedTools != nil {
 			out.AllowedTools = make([]string, len(body.AllowedTools))
 			for i, val := range body.AllowedTools {
@@ -4861,6 +5185,7 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			TimeoutMinutes:      &in.TimeoutMinutes,
 			CatchUp:             &in.CatchUp,
 			Weight:              &in.Weight,
+			DefaultTools:        &in.DefaultTools,
 			QueueReason:         in.QueueReason,
 			QueueDeadline:       in.QueueDeadline,
 			Enabled:             &in.Enabled,
@@ -4873,6 +5198,18 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			FileError:           in.FileError,
 		}
 		body.Schedule = encodeScheduleToCreateResultScheduleTransport(in.Schedule)
+		if in.DisallowedTools != nil {
+			body.DisallowedTools = make([]string, len(in.DisallowedTools))
+			for i, val := range in.DisallowedTools {
+				body.DisallowedTools[i] = val
+			}
+		}
+		if in.Tools != nil {
+			body.Tools = make([]string, len(in.Tools))
+			for i, val := range in.Tools {
+				body.Tools[i] = val
+			}
+		}
 		if in.AllowedTools != nil {
 			body.AllowedTools = make([]string, len(in.AllowedTools))
 			for i, val := range in.AllowedTools {
@@ -5405,6 +5742,7 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 			TimeoutMinutes:      &in.TimeoutMinutes,
 			CatchUp:             &in.CatchUp,
 			Weight:              &in.Weight,
+			DefaultTools:        &in.DefaultTools,
 			QueueReason:         in.QueueReason,
 			QueueDeadline:       in.QueueDeadline,
 			Enabled:             &in.Enabled,
@@ -5417,6 +5755,18 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 			FileError:           in.FileError,
 		}
 		body.Schedule = encodeScheduleToPauseResultScheduleTransport(in.Schedule)
+		if in.DisallowedTools != nil {
+			body.DisallowedTools = make([]string, len(in.DisallowedTools))
+			for i, val := range in.DisallowedTools {
+				body.DisallowedTools[i] = val
+			}
+		}
+		if in.Tools != nil {
+			body.Tools = make([]string, len(in.Tools))
+			for i, val := range in.Tools {
+				body.Tools[i] = val
+			}
+		}
 		if in.AllowedTools != nil {
 			body.AllowedTools = make([]string, len(in.AllowedTools))
 			for i, val := range in.AllowedTools {
@@ -5586,6 +5936,7 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 			TimeoutMinutes:      &in.TimeoutMinutes,
 			CatchUp:             &in.CatchUp,
 			Weight:              &in.Weight,
+			DefaultTools:        &in.DefaultTools,
 			QueueReason:         in.QueueReason,
 			QueueDeadline:       in.QueueDeadline,
 			Enabled:             &in.Enabled,
@@ -5598,6 +5949,18 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 			FileError:           in.FileError,
 		}
 		body.Schedule = encodeScheduleToResumeResultScheduleTransport(in.Schedule)
+		if in.DisallowedTools != nil {
+			body.DisallowedTools = make([]string, len(in.DisallowedTools))
+			for i, val := range in.DisallowedTools {
+				body.DisallowedTools[i] = val
+			}
+		}
+		if in.Tools != nil {
+			body.Tools = make([]string, len(in.Tools))
+			for i, val := range in.Tools {
+				body.Tools[i] = val
+			}
+		}
 		if in.AllowedTools != nil {
 			body.AllowedTools = make([]string, len(in.AllowedTools))
 			for i, val := range in.AllowedTools {
@@ -5686,12 +6049,21 @@ func EncodeRunResult(in *jobs.Run) ([]byte, error) {
 			ID:          &in.ID,
 			Trigger:     &in.Trigger,
 			Status:      &in.Status,
+			ErrorKind:   in.ErrorKind,
+			CostUsd:     in.CostUsd,
+			NumTurns:    in.NumTurns,
 			QueuedAt:    in.QueuedAt,
 			StartedAt:   &in.StartedAt,
 			FinishedAt:  in.FinishedAt,
 			DurationSec: &in.DurationSec,
 			ExitCode:    in.ExitCode,
 			Error:       in.Error,
+		}
+		if in.DeniedTools != nil {
+			body.DeniedTools = make([]string, len(in.DeniedTools))
+			for i, val := range in.DeniedTools {
+				body.DeniedTools[i] = val
+			}
 		}
 	}
 	if err := ValidateRunResultTransport(body); err != nil {
@@ -5801,6 +6173,7 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 			Prompt:         body.Prompt,
 			Command:        body.Command,
 			Workdir:        body.Workdir,
+			DefaultTools:   body.DefaultTools,
 			PermissionMode: body.PermissionMode,
 			Model:          body.Model,
 			CatchUp:        body.CatchUp,
@@ -5827,6 +6200,18 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 			out.AllowedTools = make([]string, len(body.AllowedTools))
 			for i, val := range body.AllowedTools {
 				out.AllowedTools[i] = val
+			}
+		}
+		if body.DisallowedTools != nil {
+			out.DisallowedTools = make([]string, len(body.DisallowedTools))
+			for i, val := range body.DisallowedTools {
+				out.DisallowedTools[i] = val
+			}
+		}
+		if body.Tools != nil {
+			out.Tools = make([]string, len(body.Tools))
+			for i, val := range body.Tools {
+				out.Tools[i] = val
 			}
 		}
 		if body.Groups != nil {
@@ -5867,6 +6252,7 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 			TimeoutMinutes:      &in.TimeoutMinutes,
 			CatchUp:             &in.CatchUp,
 			Weight:              &in.Weight,
+			DefaultTools:        &in.DefaultTools,
 			QueueReason:         in.QueueReason,
 			QueueDeadline:       in.QueueDeadline,
 			Enabled:             &in.Enabled,
@@ -5879,6 +6265,18 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 			FileError:           in.FileError,
 		}
 		body.Schedule = encodeScheduleToUpdateResultScheduleTransport(in.Schedule)
+		if in.DisallowedTools != nil {
+			body.DisallowedTools = make([]string, len(in.DisallowedTools))
+			for i, val := range in.DisallowedTools {
+				body.DisallowedTools[i] = val
+			}
+		}
+		if in.Tools != nil {
+			body.Tools = make([]string, len(in.Tools))
+			for i, val := range in.Tools {
+				body.Tools[i] = val
+			}
+		}
 		if in.AllowedTools != nil {
 			body.AllowedTools = make([]string, len(in.AllowedTools))
 			for i, val := range in.AllowedTools {
@@ -6063,6 +6461,7 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 		TimeoutMinutes:      &v.TimeoutMinutes,
 		CatchUp:             &v.CatchUp,
 		Weight:              &v.Weight,
+		DefaultTools:        &v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             &v.Enabled,
@@ -6075,6 +6474,18 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 		FileError:           v.FileError,
 	}
 	res.Schedule = encodeScheduleToGetResultScheduleTransport(v.Schedule)
+	if v.DisallowedTools != nil {
+		res.DisallowedTools = make([]string, len(v.DisallowedTools))
+		for i, val := range v.DisallowedTools {
+			res.DisallowedTools[i] = val
+		}
+	}
+	if v.Tools != nil {
+		res.Tools = make([]string, len(v.Tools))
+		for i, val := range v.Tools {
+			res.Tools[i] = val
+		}
+	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
 		for i, val := range v.AllowedTools {
@@ -6136,6 +6547,7 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		TimeoutMinutes:      &v.TimeoutMinutes,
 		CatchUp:             &v.CatchUp,
 		Weight:              &v.Weight,
+		DefaultTools:        &v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             &v.Enabled,
@@ -6148,6 +6560,18 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		FileError:           v.FileError,
 	}
 	res.Schedule = encodeScheduleToListResultScheduleTransport(v.Schedule)
+	if v.DisallowedTools != nil {
+		res.DisallowedTools = make([]string, len(v.DisallowedTools))
+		for i, val := range v.DisallowedTools {
+			res.DisallowedTools[i] = val
+		}
+	}
+	if v.Tools != nil {
+		res.Tools = make([]string, len(v.Tools))
+		for i, val := range v.Tools {
+			res.Tools[i] = val
+		}
+	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
 		for i, val := range v.AllowedTools {
@@ -6209,6 +6633,7 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 		TimeoutMinutes:      &v.TimeoutMinutes,
 		CatchUp:             &v.CatchUp,
 		Weight:              &v.Weight,
+		DefaultTools:        &v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             &v.Enabled,
@@ -6221,6 +6646,18 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 		FileError:           v.FileError,
 	}
 	res.Schedule = encodeScheduleToPauseJobsResultScheduleTransport(v.Schedule)
+	if v.DisallowedTools != nil {
+		res.DisallowedTools = make([]string, len(v.DisallowedTools))
+		for i, val := range v.DisallowedTools {
+			res.DisallowedTools[i] = val
+		}
+	}
+	if v.Tools != nil {
+		res.Tools = make([]string, len(v.Tools))
+		for i, val := range v.Tools {
+			res.Tools[i] = val
+		}
+	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
 		for i, val := range v.AllowedTools {
@@ -6282,6 +6719,7 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 		TimeoutMinutes:      &v.TimeoutMinutes,
 		CatchUp:             &v.CatchUp,
 		Weight:              &v.Weight,
+		DefaultTools:        &v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             &v.Enabled,
@@ -6294,6 +6732,18 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 		FileError:           v.FileError,
 	}
 	res.Schedule = encodeScheduleToResumeJobsResultScheduleTransport(v.Schedule)
+	if v.DisallowedTools != nil {
+		res.DisallowedTools = make([]string, len(v.DisallowedTools))
+		for i, val := range v.DisallowedTools {
+			res.DisallowedTools[i] = val
+		}
+	}
+	if v.Tools != nil {
+		res.Tools = make([]string, len(v.Tools))
+		for i, val := range v.Tools {
+			res.Tools[i] = val
+		}
+	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
 		for i, val := range v.AllowedTools {
@@ -6341,12 +6791,21 @@ func encodeRunToCreateResultRunTransport(v *jobs.Run) *CreateResultRunTransport 
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6357,12 +6816,21 @@ func encodeRunToCreateResultRunTransport2(v *jobs.Run) *CreateResultRunTransport
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6373,12 +6841,21 @@ func encodeRunToCreateResultRunTransport3(v *jobs.Run) *CreateResultRunTransport
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6389,12 +6866,21 @@ func encodeRunToGetResultRunTransport(v *jobs.Run) *GetResultRunTransport {
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6405,12 +6891,21 @@ func encodeRunToGetResultRunTransport2(v *jobs.Run) *GetResultRunTransport {
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6421,12 +6916,21 @@ func encodeRunToGetResultRunTransport3(v *jobs.Run) *GetResultRunTransport {
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6437,12 +6941,21 @@ func encodeRunToGetResultRunTransport4(v *jobs.Run) *GetResultRunTransport {
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6453,12 +6966,21 @@ func encodeRunToListResultRunTransport(v *jobs.Run) *ListResultRunTransport {
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6469,12 +6991,21 @@ func encodeRunToListResultRunTransport2(v *jobs.Run) *ListResultRunTransport {
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6485,12 +7016,21 @@ func encodeRunToListResultRunTransport3(v *jobs.Run) *ListResultRunTransport {
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6501,12 +7041,21 @@ func encodeRunToLogResultRunTransport(v *jobs.Run) *LogResultRunTransport {
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6517,12 +7066,21 @@ func encodeRunToPauseJobsResultRunTransport(v *jobs.Run) *PauseJobsResultRunTran
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6533,12 +7091,21 @@ func encodeRunToPauseJobsResultRunTransport2(v *jobs.Run) *PauseJobsResultRunTra
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6549,12 +7116,21 @@ func encodeRunToPauseJobsResultRunTransport3(v *jobs.Run) *PauseJobsResultRunTra
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6565,12 +7141,21 @@ func encodeRunToPauseResultRunTransport(v *jobs.Run) *PauseResultRunTransport {
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6581,12 +7166,21 @@ func encodeRunToPauseResultRunTransport2(v *jobs.Run) *PauseResultRunTransport {
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6597,12 +7191,21 @@ func encodeRunToPauseResultRunTransport3(v *jobs.Run) *PauseResultRunTransport {
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6613,12 +7216,21 @@ func encodeRunToResumeJobsResultRunTransport(v *jobs.Run) *ResumeJobsResultRunTr
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6629,12 +7241,21 @@ func encodeRunToResumeJobsResultRunTransport2(v *jobs.Run) *ResumeJobsResultRunT
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6645,12 +7266,21 @@ func encodeRunToResumeJobsResultRunTransport3(v *jobs.Run) *ResumeJobsResultRunT
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6661,12 +7291,21 @@ func encodeRunToResumeResultRunTransport(v *jobs.Run) *ResumeResultRunTransport 
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6677,12 +7316,21 @@ func encodeRunToResumeResultRunTransport2(v *jobs.Run) *ResumeResultRunTransport
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6693,12 +7341,21 @@ func encodeRunToResumeResultRunTransport3(v *jobs.Run) *ResumeResultRunTransport
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6709,12 +7366,21 @@ func encodeRunToUpdateResultRunTransport(v *jobs.Run) *UpdateResultRunTransport 
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6725,12 +7391,21 @@ func encodeRunToUpdateResultRunTransport2(v *jobs.Run) *UpdateResultRunTransport
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
@@ -6741,12 +7416,21 @@ func encodeRunToUpdateResultRunTransport3(v *jobs.Run) *UpdateResultRunTransport
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
 		Status:      &v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   &v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: &v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res
