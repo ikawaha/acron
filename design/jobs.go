@@ -68,15 +68,17 @@ var SchedulePreview = Type("SchedulePreview", func() {
 	RequiredAttribute("next_runs", ArrayOf(String, timeDSL), "The next run times from now, up to 3; empty for a once schedule whose time has passed")
 })
 
-// JobTrait is the definition of a job, shared by Job and JobSpec.
-var JobTrait = func() {
-	RequiredAttribute("name", String, "Unique job name", jobNameDSL)
+// jobAttributes defines the attributes of a job, without requiring any: the
+// payload of update refers to them through JobDefinition, and Reference copies
+// the required attributes of the type it refers to as well.
+var jobAttributes = func() {
+	Attribute("name", String, "Unique job name", jobNameDSL)
 	Attribute("description", String, "What the job does, shown in the dashboard")
-	RequiredAttribute("schedule", Schedule, scheduleDesc)
-	RequiredAttribute("kind", String, kindDesc, kindDSL)
+	Attribute("schedule", Schedule, scheduleDesc)
+	Attribute("kind", String, kindDesc, kindDSL)
 	Attribute("prompt", String, promptDesc)
 	Attribute("command", String, commandDesc)
-	RequiredAttribute("workdir", String, workdirDesc, func() { Example("/Users/me/src/project") })
+	Attribute("workdir", String, workdirDesc, func() { Example("/Users/me/src/project") })
 	Attribute("disallowed_tools", ArrayOf(String), disallowedToolsDesc)
 	Attribute("tools", ArrayOf(String), toolsDesc)
 	Attribute("allowed_tools", ArrayOf(String), allowedToolsDesc, func() {
@@ -91,6 +93,16 @@ var JobTrait = func() {
 	Attribute("stop_grace", String, stopGraceDesc, func() { Example("30s") })
 	Attribute("history", Int, historyDesc, func() { Minimum(1); Maximum(10000) })
 	Attribute("notify", Boolean, notifyDesc)
+}
+
+// JobDefinition holds the attributes of a job for the payload of update to
+// refer to.
+var JobDefinition = Type("JobDefinition", jobAttributes)
+
+// JobTrait is the definition of a job, shared by Job and JobSpec.
+var JobTrait = func() {
+	jobAttributes()
+	Required("name", "schedule", "kind", "workdir")
 }
 
 // Job is a job as shown to clients.
@@ -385,29 +397,33 @@ var _ = Service("jobs", func() {
 	Method("update", func() {
 		Description("Change some fields of a job; the fields left out stay as they are.")
 		Payload(func() {
+			Reference(JobDefinition)
 			nameDSL()
 			Attribute("version", String, "The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)")
-			Attribute("description", String, "What the job does")
-			Attribute("schedule", Schedule, scheduleDesc)
-			Attribute("prompt", String, promptDesc)
-			Attribute("command", String, commandDesc)
-			Attribute("workdir", String, workdirDesc)
-			Attribute("allowed_tools", ArrayOf(String), allowedToolsDesc+". Replaces the list; an empty list clears it")
-			Attribute("disallowed_tools", ArrayOf(String), disallowedToolsDesc+". Replaces the list; an empty list clears it")
-			Attribute("tools", ArrayOf(String), toolsDesc+". Replaces the list; [] for none")
+			Attribute("description")
+			Attribute("schedule")
+			Attribute("prompt")
+			Attribute("command")
+			Attribute("workdir")
+			Attribute("allowed_tools", func() { Description(allowedToolsDesc + ". Replaces the list; an empty list clears it") })
+			Attribute("disallowed_tools", func() { Description(disallowedToolsDesc + ". Replaces the list; an empty list clears it") })
+			Attribute("tools", func() { Description(toolsDesc + ". Replaces the list; [] for none") })
 			Attribute("default_tools", Boolean, "kind=prompt: true to give the run the default set of built-in tools again, clearing tools")
-			Attribute("permission_mode", String, permissionModeDesc+"; empty to clear")
-			Attribute("model", String, modelDesc+"; empty to clear")
+			Attribute("permission_mode", func() { Description(permissionModeDesc + "; empty to clear") })
+			Attribute("model", func() { Description(modelDesc + "; empty to clear") })
 			Attribute("timeout_minutes", Int, timeoutDesc, timeoutDSL)
 			Attribute("catch_up", String, catchUpDesc, catchUpDSL)
-			Attribute("groups", ArrayOf(String, groupNameDSL), groupsDesc+". Replaces the list; an empty list takes the job out of all groups")
+			Attribute("groups", func() { Description(groupsDesc + ". Replaces the list; an empty list takes the job out of all groups") })
 			Attribute("weight", Int, weightDesc, func() { Minimum(1) })
-			Attribute("tags", ArrayOf(String), tagsDesc+". Replaces the list; an empty list clears it")
-			Attribute("max_wait", String, maxWaitDesc+"; empty to clear")
-			Attribute("interruptible", Boolean, interruptibleDesc)
-			Attribute("stop_grace", String, stopGraceDesc+"; empty for the default")
-			Attribute("history", Int, historyDesc+"; 0 for the default", func() { Minimum(0); Maximum(10000) })
-			Attribute("notify", Boolean, notifyDesc)
+			Attribute("tags", func() { Description(tagsDesc + ". Replaces the list; an empty list clears it") })
+			Attribute("max_wait", func() { Description(maxWaitDesc + "; empty to clear") })
+			Attribute("interruptible")
+			Attribute("stop_grace", func() { Description(stopGraceDesc + "; empty for the default") })
+			Attribute("history", func() {
+				Description(historyDesc + "; 0 for the default")
+				Minimum(0)
+			})
+			Attribute("notify")
 		})
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")

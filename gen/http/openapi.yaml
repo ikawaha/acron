@@ -5674,10 +5674,8 @@ definitions:
                     example: Quia dolore a.
                 description: 'kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it'
                 example:
-                    - Quia dolore a.
-                    - Est hic dolores facere neque sint.
-                    - Qui minima.
-                    - Accusamus doloremque repellendus nisi.
+                    - Read
+                    - Bash(git log:*)
             catch_up:
                 type: string
                 description: 'What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them'
@@ -5695,7 +5693,7 @@ definitions:
                 example: false
             description:
                 type: string
-                description: What the job does
+                description: What the job does, shown in the dashboard
                 example: Suscipit aliquid reprehenderit id qui aliquam distinctio.
             disallowed_tools:
                 type: array
@@ -5731,7 +5729,7 @@ definitions:
             max_wait:
                 type: string
                 description: How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit; empty to clear
-                example: Eum iste ducimus quas incidunt aut.
+                example: 20m
             model:
                 type: string
                 description: 'kind=prompt: claude --model; omit for the default; empty to clear'
@@ -5753,7 +5751,7 @@ definitions:
             stop_grace:
                 type: string
                 description: How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default; empty for the default
-                example: Nesciunt dolor.
+                example: 30s
             tags:
                 type: array
                 items:
@@ -5761,10 +5759,8 @@ definitions:
                     example: Quo consequatur reprehenderit expedita enim.
                 description: Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs. Replaces the list; an empty list clears it
                 example:
-                    - Quo consequatur reprehenderit expedita enim.
-                    - Autem voluptatem voluptatibus vitae sed.
-                    - Aut omnis.
-                    - Dolore earum iste ipsa.
+                    - backup
+                    - example
             timeout_minutes:
                 type: integer
                 description: Stop the run after this many minutes
@@ -5795,13 +5791,11 @@ definitions:
             workdir:
                 type: string
                 description: Absolute path of the working directory
-                example: Molestias repudiandae dolorem rerum dolorum suscipit.
+                example: /Users/me/src/project
         example:
             allowed_tools:
-                - Quia dolore a.
-                - Est hic dolores facere neque sint.
-                - Qui minima.
-                - Accusamus doloremque repellendus nisi.
+                - Read
+                - Bash(git log:*)
             catch_up: skip
             command: Magnam perferendis non.
             default_tools: false
@@ -5815,7 +5809,7 @@ definitions:
                 - example-api
             history: 6051
             interruptible: true
-            max_wait: Eum iste ducimus quas incidunt aut.
+            max_wait: 20m
             model: Facilis maiores qui et ratione ut deleniti.
             notify: true
             permission_mode: Vero suscipit corrupti.
@@ -5832,12 +5826,10 @@ definitions:
                 interval: 30m
                 timezone: Asia/Tokyo
                 type: weekdays
-            stop_grace: Nesciunt dolor.
+            stop_grace: 30s
             tags:
-                - Quo consequatur reprehenderit expedita enim.
-                - Autem voluptatem voluptatibus vitae sed.
-                - Aut omnis.
-                - Dolore earum iste ipsa.
+                - backup
+                - example
             timeout_minutes: 1121
             tools:
                 - Est voluptates facere dolore.
@@ -5845,7 +5837,7 @@ definitions:
                 - Nesciunt dolore omnis perferendis deleniti blanditiis.
             version: Explicabo quasi.
             weight: 5139969022670935866
-            workdir: Molestias repudiandae dolorem rerum dolorum suscipit.
+            workdir: /Users/me/src/project
     Run:
         title: Run
         type: object

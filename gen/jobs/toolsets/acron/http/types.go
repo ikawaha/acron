@@ -924,7 +924,7 @@ type (
 		// the update fails with conflict when the job changed since it was read (e.g.
 		// its file was edited)
 		Version *string `json:"version,omitempty"`
-		// What the job does
+		// What the job does, shown in the dashboard
 		Description *string `json:"description,omitempty"`
 		// When the job runs, as a type and its fields: {type: weekdays, at: [09:00]}
 		// runs Monday to Friday at 9:00. A once schedule runs one time: the job is
