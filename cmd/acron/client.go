@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -44,7 +45,7 @@ func newClient(cfg *config.Config) (*genjobs.Client, error) {
 	doer := bearer{token: token, doer: &http.Client{Timeout: 30 * time.Second}}
 	c := genjobsclient.NewClient("http", cfg.Addr, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
 	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.PauseJobs(), c.ResumeJobs(), c.Run(),
-		c.Cancel(), c.Log(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(),
+		c.Rerun(), c.Cancel(), c.Log(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(),
 		c.PreviewSchedule(), c.Status()), nil
 }
 
@@ -491,6 +492,37 @@ func cmdAction(action string) func(*config.Config, []string) error {
 		fmt.Printf("%s: %s\n", action, name)
 		return nil
 	}
+}
+
+// cmdRerun runs a past run of a job again, with the input it had.
+func cmdRerun(cfg *config.Config, args []string) error {
+	fs := flag.NewFlagSet("rerun", flag.ContinueOnError)
+	force := fs.Bool("force", false, "start at once, even if the groups of the job have no free slots")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() != 2 {
+		return errors.New("usage: acron rerun [-force] <name> <run-id>")
+	}
+	name := fs.Arg(0)
+	id, err := strconv.ParseInt(strings.TrimPrefix(fs.Arg(1), "#"), 10, 64)
+	if err != nil {
+		return fmt.Errorf("run %q: give the ID of a run, as acron show lists them", fs.Arg(1))
+	}
+	c, err := newClient(cfg)
+	if err != nil {
+		return err
+	}
+	r, err := c.Rerun(context.Background(), &genjobs.RerunPayload{Name: name, Run: id, Force: *force})
+	if err != nil {
+		return explain(err)
+	}
+	if r.Status == "queued" {
+		fmt.Printf("queued run #%d of %s, again with the input of #%d: it waits for slots of its groups\n", r.ID, name, id)
+		return nil
+	}
+	fmt.Printf("started run #%d of %s, again with the input of #%d; see `acron logs %s`\n", r.ID, name, id, name)
+	return nil
 }
 
 func cmdGroups(cfg *config.Config, _ []string) error {

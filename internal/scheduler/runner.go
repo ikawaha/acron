@@ -72,6 +72,9 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started 
 	}
 	cmd.Env = append(os.Environ(), "ACRON_JOB="+j.Name, "ACRON_RUN_ID="+strconv.FormatInt(run.ID, 10),
 		"ACRON_ATTEMPT="+strconv.Itoa(max(run.Attempt, 1)))
+	if run.RerunOf != 0 {
+		cmd.Env = append(cmd.Env, "ACRON_RERUN_OF="+strconv.FormatInt(run.RerunOf, 10))
+	}
 	if run.RetryOf != 0 {
 		// A run again may check what the first one left done.
 		cmd.Env = append(cmd.Env, "ACRON_RETRY_OF="+strconv.FormatInt(run.RetryOf, 10))

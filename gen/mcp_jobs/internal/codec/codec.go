@@ -522,9 +522,16 @@ type CreateResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger *string `json:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `json:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `json:"input_saved"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt *int `json:"attempt"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -574,6 +581,9 @@ func ValidateCreateResultRunTransport(value *CreateResultRunTransport) (err erro
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
 	if value.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
 	}
@@ -587,8 +597,8 @@ func ValidateCreateResultRunTransport(value *CreateResultRunTransport) (err erro
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry" || *value.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if value.NotBefore != nil {
@@ -1460,9 +1470,16 @@ type GetResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger *string `json:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `json:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `json:"input_saved"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt *int `json:"attempt"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -1512,6 +1529,9 @@ func ValidateGetResultRunTransport(value *GetResultRunTransport) (err error) {
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
 	if value.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
 	}
@@ -1525,8 +1545,8 @@ func ValidateGetResultRunTransport(value *GetResultRunTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry" || *value.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if value.NotBefore != nil {
@@ -2363,9 +2383,16 @@ type ListResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger *string `json:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `json:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `json:"input_saved"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt *int `json:"attempt"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -2415,6 +2442,9 @@ func ValidateListResultRunTransport(value *ListResultRunTransport) (err error) {
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
 	if value.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
 	}
@@ -2428,8 +2458,8 @@ func ValidateListResultRunTransport(value *ListResultRunTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry" || *value.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if value.NotBefore != nil {
@@ -2744,14 +2774,78 @@ func ValidateLogPayloadTransport(value *LogPayloadTransport) (err error) {
 	return err
 }
 
+// LogResultRunInputTransport stores JSON fields until they have been validated.
+type LogResultRunInputTransport struct {
+	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
+	// command
+	Kind *string `json:"kind"`
+	// kind=prompt: the prompt
+	Prompt *string `json:"prompt,omitempty"`
+	// kind=command: the command
+	Command *string `json:"command,omitempty"`
+	// Working directory
+	Workdir *string `json:"workdir"`
+	// kind=prompt: tools the run may use without asking, as for claude
+	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
+	AllowedTools []string `json:"allowed_tools,omitempty"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `json:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools; absent for the default set (see
+	// default_tools)
+	Tools []string `json:"tools,omitempty"`
+	// kind=prompt: whether the run had the default set of built-in tools
+	DefaultTools *bool `json:"default_tools,omitempty"`
+	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
+	// omit for the default
+	PermissionMode *string `json:"permission_mode,omitempty"`
+	// kind=prompt: claude --model; omit for the default
+	Model *string `json:"model,omitempty"`
+	// Stop the run after this many minutes
+	TimeoutMinutes *int `json:"timeout_minutes"`
+}
+
+// ValidateLogResultRunInputTransport checks decoded JSON before it becomes a service value.
+func ValidateLogResultRunInputTransport(value *LogResultRunInputTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Workdir == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
+	}
+	if value.TimeoutMinutes == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "prompt" || *value.Kind == "command") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"prompt", "command"}))
+		}
+	}
+	return err
+}
+
 // LogResultRunTransport stores JSON fields until they have been validated.
 type LogResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger *string `json:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `json:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `json:"input_saved"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt *int `json:"attempt"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -2801,6 +2895,9 @@ func ValidateLogResultRunTransport(value *LogResultRunTransport) (err error) {
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
 	if value.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
 	}
@@ -2814,8 +2911,8 @@ func ValidateLogResultRunTransport(value *LogResultRunTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry" || *value.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if value.NotBefore != nil {
@@ -2849,6 +2946,9 @@ type LogResultTransport struct {
 	Job *string `json:"job"`
 	// The run
 	Run *LogResultRunTransport `json:"run"`
+	// What the run gave its process, as the job defined it when the run started; a
+	// rerun does it again. Absent when it was not saved
+	Input *LogResultRunInputTransport `json:"input,omitempty"`
 	// Output of the run (stdout and stderr together)
 	Output *string `json:"output"`
 	// Whether only the tail of the output is included
@@ -2877,6 +2977,11 @@ func ValidateLogResultTransport(value *LogResultTransport) (err error) {
 	}
 	if value.Run != nil {
 		if err2 := ValidateLogResultRunTransport(value.Run); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Input != nil {
+		if err2 := ValidateLogResultRunInputTransport(value.Input); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -3273,9 +3378,16 @@ type PauseJobsResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger *string `json:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `json:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `json:"input_saved"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt *int `json:"attempt"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -3325,6 +3437,9 @@ func ValidatePauseJobsResultRunTransport(value *PauseJobsResultRunTransport) (er
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
 	if value.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
 	}
@@ -3338,8 +3453,8 @@ func ValidatePauseJobsResultRunTransport(value *PauseJobsResultRunTransport) (er
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry" || *value.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if value.NotBefore != nil {
@@ -3531,9 +3646,16 @@ type PauseResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger *string `json:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `json:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `json:"input_saved"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt *int `json:"attempt"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -3583,6 +3705,9 @@ func ValidatePauseResultRunTransport(value *PauseResultRunTransport) (err error)
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
 	if value.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
 	}
@@ -3596,8 +3721,8 @@ func ValidatePauseResultRunTransport(value *PauseResultRunTransport) (err error)
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry" || *value.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if value.NotBefore != nil {
@@ -3962,6 +4087,162 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 	}
 	if value.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *value.UpdatedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// RerunPayloadInt64Transport stores JSON fields until they have been validated.
+type RerunPayloadInt64Transport int64
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *RerunPayloadInt64Transport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int64](data)
+	if err != nil {
+		return fmt.Errorf("decode RerunPayloadInt64Transport integer: %w", err)
+	}
+	*value = RerunPayloadInt64Transport(number)
+	return nil
+}
+
+// ValidateRerunPayloadInt64Transport checks decoded JSON before it becomes a service value.
+func ValidateRerunPayloadInt64Transport(value RerunPayloadInt64Transport) (err error) {
+
+	return err
+}
+
+// RerunPayloadTransport stores JSON fields until they have been validated.
+type RerunPayloadTransport struct {
+	// Job name
+	Name *string `json:"name"`
+	// ID of the past run, from get_job or get_log
+	Run *RerunPayloadInt64Transport `json:"run"`
+	// Start at once, even if the groups of the job have no free slots
+	Force *bool `json:"force,omitempty"`
+}
+
+// ValidateRerunPayloadTransport checks decoded JSON before it becomes a service value.
+func ValidateRerunPayloadTransport(value *RerunPayloadTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.Run == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run", "body"))
+	}
+	if value.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	return err
+}
+
+// RerunResultTransport stores JSON fields until they have been validated.
+type RerunResultTransport struct {
+	// Run ID
+	ID *int64 `json:"id"`
+	// What started the run: schedule, catchup (a run missed while the machine
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
+	Trigger *string `json:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `json:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `json:"input_saved"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt *int `json:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `json:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `json:"not_before,omitempty"`
+	// queued (waiting for slots of its groups); pending (recorded, process not
+	// started yet); running; success; failed (non-zero exit or could not start);
+	// timeout; skipped (not started: the previous run was still running, or it was
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
+	Status *string `json:"status"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `json:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `json:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `json:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `json:"denied_tools,omitempty"`
+	// When the run was queued; absent for a run that started at once
+	QueuedAt *string `json:"queued_at,omitempty"`
+	// When the run started, or for a queued run when it was queued
+	StartedAt *string `json:"started_at"`
+	// When the run finished; absent while it is running
+	FinishedAt *string `json:"finished_at,omitempty"`
+	// How long the run took, or has taken so far, in seconds
+	DurationSec *int64 `json:"duration_sec"`
+	// Exit code of the process; absent when it did not run
+	ExitCode *int `json:"exit_code,omitempty"`
+	// Why the run failed or was skipped
+	Error *string `json:"error,omitempty"`
+}
+
+// ValidateRerunResultTransport checks decoded JSON before it becomes a service value.
+func ValidateRerunResultTransport(value *RerunResultTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if value.Trigger == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
+	}
+	if value.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
+	if value.Attempt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
+	}
+	if value.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if value.StartedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("started_at", "body"))
+	}
+	if value.DurationSec == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
+	}
+	if value.Trigger != nil {
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry" || *value.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
+		}
+	}
+	if value.NotBefore != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
+	}
+	if value.Status != nil {
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if value.ErrorKind != nil {
+		if !(*value.ErrorKind == "transient" || *value.ErrorKind == "permanent" || *value.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *value.ErrorKind, []any{"transient", "permanent", "config"}))
+		}
+	}
+	if value.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queued_at", *value.QueuedAt, goa.FormatDateTime))
+	}
+	if value.StartedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *value.StartedAt, goa.FormatDateTime))
+	}
+	if value.FinishedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
 	}
 	return err
 }
@@ -4353,9 +4634,16 @@ type ResumeJobsResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger *string `json:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `json:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `json:"input_saved"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt *int `json:"attempt"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -4405,6 +4693,9 @@ func ValidateResumeJobsResultRunTransport(value *ResumeJobsResultRunTransport) (
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
 	if value.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
 	}
@@ -4418,8 +4709,8 @@ func ValidateResumeJobsResultRunTransport(value *ResumeJobsResultRunTransport) (
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry" || *value.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if value.NotBefore != nil {
@@ -4608,9 +4899,16 @@ type ResumeResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger *string `json:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `json:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `json:"input_saved"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt *int `json:"attempt"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -4660,6 +4958,9 @@ func ValidateResumeResultRunTransport(value *ResumeResultRunTransport) (err erro
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
 	if value.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
 	}
@@ -4673,8 +4974,8 @@ func ValidateResumeResultRunTransport(value *ResumeResultRunTransport) (err erro
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry" || *value.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if value.NotBefore != nil {
@@ -5070,9 +5371,16 @@ type RunResultTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger *string `json:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `json:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `json:"input_saved"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt *int `json:"attempt"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -5122,6 +5430,9 @@ func ValidateRunResultTransport(value *RunResultTransport) (err error) {
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
 	if value.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
 	}
@@ -5135,8 +5446,8 @@ func ValidateRunResultTransport(value *RunResultTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry" || *value.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if value.NotBefore != nil {
@@ -5643,9 +5954,16 @@ type UpdateResultRunTransport struct {
 	// Run ID
 	ID *int64 `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger *string `json:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `json:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `json:"input_saved"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt *int `json:"attempt"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -5695,6 +6013,9 @@ func ValidateUpdateResultRunTransport(value *UpdateResultRunTransport) (err erro
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
 	if value.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
 	}
@@ -5708,8 +6029,8 @@ func ValidateUpdateResultRunTransport(value *UpdateResultRunTransport) (err erro
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry" || *value.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if value.NotBefore != nil {
@@ -6783,6 +7104,9 @@ func EncodeLogResult(in *jobs.RunLog) ([]byte, error) {
 			Truncated: &in.Truncated,
 		}
 		body.Run = encodeRunToLogResultRunTransport(in.Run)
+		if in.Input != nil {
+			body.Input = encodeRunInputToLogResultRunInputTransport(in.Input)
+		}
 	}
 	if err := ValidateLogResultTransport(body); err != nil {
 		return nil, fmt.Errorf("validate LogResult JSON: %w", err)
@@ -7002,6 +7326,78 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 	data, err := json.Marshal(body)
 	if err != nil {
 		return nil, fmt.Errorf("encode PauseResult JSON: %w", err)
+	}
+	return data, nil
+}
+
+// DecodeRerunPayload checks JSON field names from the Goa design and returns a service value.
+func DecodeRerunPayload(data []byte) (out *jobs.RerunPayload, err error) {
+	var body *RerunPayloadTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode RerunPayload JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode RerunPayload JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode RerunPayload JSON after first value: %w", err)
+	}
+	if err := ValidateRerunPayloadTransport(body); err != nil {
+		return out, fmt.Errorf("validate RerunPayload JSON: %w", err)
+	}
+	{
+		out = &jobs.RerunPayload{
+			Name: *body.Name,
+			Run:  int64(*body.Run),
+		}
+		if body.Force != nil {
+			out.Force = *body.Force
+		}
+		if body.Force == nil {
+			out.Force = false
+		}
+	}
+	return out, nil
+}
+
+// EncodeRerunResult turns a service value into JSON using the field names in the Goa design.
+func EncodeRerunResult(in *jobs.Run) ([]byte, error) {
+	var body *RerunResultTransport
+	{
+		body = &RerunResultTransport{
+			ID:          &in.ID,
+			Trigger:     &in.Trigger,
+			RerunOf:     in.RerunOf,
+			InputSaved:  &in.InputSaved,
+			Attempt:     &in.Attempt,
+			RetryOf:     in.RetryOf,
+			NotBefore:   in.NotBefore,
+			Status:      &in.Status,
+			ErrorKind:   in.ErrorKind,
+			CostUsd:     in.CostUsd,
+			NumTurns:    in.NumTurns,
+			QueuedAt:    in.QueuedAt,
+			StartedAt:   &in.StartedAt,
+			FinishedAt:  in.FinishedAt,
+			DurationSec: &in.DurationSec,
+			ExitCode:    in.ExitCode,
+			Error:       in.Error,
+		}
+		if in.DeniedTools != nil {
+			body.DeniedTools = make([]string, len(in.DeniedTools))
+			for i, val := range in.DeniedTools {
+				body.DeniedTools[i] = val
+			}
+		}
+	}
+	if err := ValidateRerunResultTransport(body); err != nil {
+		return nil, fmt.Errorf("validate RerunResult JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode RerunResult JSON: %w", err)
 	}
 	return data, nil
 }
@@ -7244,6 +7640,8 @@ func EncodeRunResult(in *jobs.Run) ([]byte, error) {
 		body = &RunResultTransport{
 			ID:          &in.ID,
 			Trigger:     &in.Trigger,
+			RerunOf:     in.RerunOf,
+			InputSaved:  &in.InputSaved,
 			Attempt:     &in.Attempt,
 			RetryOf:     in.RetryOf,
 			NotBefore:   in.NotBefore,
@@ -8202,10 +8600,45 @@ func encodeRetryToUpdateResultRetryTransport(v *jobs.Retry) *UpdateResultRetryTr
 	return res
 }
 
+func encodeRunInputToLogResultRunInputTransport(v *jobs.RunInput) *LogResultRunInputTransport {
+	res := &LogResultRunInputTransport{
+		Kind:           &v.Kind,
+		Prompt:         v.Prompt,
+		Command:        v.Command,
+		Workdir:        &v.Workdir,
+		DefaultTools:   v.DefaultTools,
+		PermissionMode: v.PermissionMode,
+		Model:          v.Model,
+		TimeoutMinutes: &v.TimeoutMinutes,
+	}
+	if v.AllowedTools != nil {
+		res.AllowedTools = make([]string, len(v.AllowedTools))
+		for i, val := range v.AllowedTools {
+			res.AllowedTools[i] = val
+		}
+	}
+	if v.DisallowedTools != nil {
+		res.DisallowedTools = make([]string, len(v.DisallowedTools))
+		for i, val := range v.DisallowedTools {
+			res.DisallowedTools[i] = val
+		}
+	}
+	if v.Tools != nil {
+		res.Tools = make([]string, len(v.Tools))
+		for i, val := range v.Tools {
+			res.Tools[i] = val
+		}
+	}
+
+	return res
+}
+
 func encodeRunToCreateResultRunTransport(v *jobs.Run) *CreateResultRunTransport {
 	res := &CreateResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8234,6 +8667,8 @@ func encodeRunToCreateResultRunTransport2(v *jobs.Run) *CreateResultRunTransport
 	res := &CreateResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8262,6 +8697,8 @@ func encodeRunToCreateResultRunTransport3(v *jobs.Run) *CreateResultRunTransport
 	res := &CreateResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8290,6 +8727,8 @@ func encodeRunToGetResultRunTransport(v *jobs.Run) *GetResultRunTransport {
 	res := &GetResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8318,6 +8757,8 @@ func encodeRunToGetResultRunTransport2(v *jobs.Run) *GetResultRunTransport {
 	res := &GetResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8346,6 +8787,8 @@ func encodeRunToGetResultRunTransport3(v *jobs.Run) *GetResultRunTransport {
 	res := &GetResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8374,6 +8817,8 @@ func encodeRunToGetResultRunTransport4(v *jobs.Run) *GetResultRunTransport {
 	res := &GetResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8402,6 +8847,8 @@ func encodeRunToListResultRunTransport(v *jobs.Run) *ListResultRunTransport {
 	res := &ListResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8430,6 +8877,8 @@ func encodeRunToListResultRunTransport2(v *jobs.Run) *ListResultRunTransport {
 	res := &ListResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8458,6 +8907,8 @@ func encodeRunToListResultRunTransport3(v *jobs.Run) *ListResultRunTransport {
 	res := &ListResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8486,6 +8937,8 @@ func encodeRunToLogResultRunTransport(v *jobs.Run) *LogResultRunTransport {
 	res := &LogResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8514,6 +8967,8 @@ func encodeRunToPauseJobsResultRunTransport(v *jobs.Run) *PauseJobsResultRunTran
 	res := &PauseJobsResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8542,6 +8997,8 @@ func encodeRunToPauseJobsResultRunTransport2(v *jobs.Run) *PauseJobsResultRunTra
 	res := &PauseJobsResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8570,6 +9027,8 @@ func encodeRunToPauseJobsResultRunTransport3(v *jobs.Run) *PauseJobsResultRunTra
 	res := &PauseJobsResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8598,6 +9057,8 @@ func encodeRunToPauseResultRunTransport(v *jobs.Run) *PauseResultRunTransport {
 	res := &PauseResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8626,6 +9087,8 @@ func encodeRunToPauseResultRunTransport2(v *jobs.Run) *PauseResultRunTransport {
 	res := &PauseResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8654,6 +9117,8 @@ func encodeRunToPauseResultRunTransport3(v *jobs.Run) *PauseResultRunTransport {
 	res := &PauseResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8682,6 +9147,8 @@ func encodeRunToResumeJobsResultRunTransport(v *jobs.Run) *ResumeJobsResultRunTr
 	res := &ResumeJobsResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8710,6 +9177,8 @@ func encodeRunToResumeJobsResultRunTransport2(v *jobs.Run) *ResumeJobsResultRunT
 	res := &ResumeJobsResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8738,6 +9207,8 @@ func encodeRunToResumeJobsResultRunTransport3(v *jobs.Run) *ResumeJobsResultRunT
 	res := &ResumeJobsResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8766,6 +9237,8 @@ func encodeRunToResumeResultRunTransport(v *jobs.Run) *ResumeResultRunTransport 
 	res := &ResumeResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8794,6 +9267,8 @@ func encodeRunToResumeResultRunTransport2(v *jobs.Run) *ResumeResultRunTransport
 	res := &ResumeResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8822,6 +9297,8 @@ func encodeRunToResumeResultRunTransport3(v *jobs.Run) *ResumeResultRunTransport
 	res := &ResumeResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8850,6 +9327,8 @@ func encodeRunToUpdateResultRunTransport(v *jobs.Run) *UpdateResultRunTransport 
 	res := &UpdateResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8878,6 +9357,8 @@ func encodeRunToUpdateResultRunTransport2(v *jobs.Run) *UpdateResultRunTransport
 	res := &UpdateResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -8906,6 +9387,8 @@ func encodeRunToUpdateResultRunTransport3(v *jobs.Run) *UpdateResultRunTransport
 	res := &UpdateResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,

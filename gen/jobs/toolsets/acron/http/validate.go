@@ -437,6 +437,11 @@ func ValidateGetLogResultTransport(body *GetLogResultTransport) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if body.Input != nil {
+		if err2 := ValidateRunInputTransport(body.Input); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	return
 }
 
@@ -739,6 +744,73 @@ func ValidatePauseJobsResultTransport(body *PauseJobsResultTransport) (err error
 	return
 }
 
+// ValidateRerunJobPayloadTransport runs the validations defined on RerunJobPayloadTransport.
+func ValidateRerunJobPayloadTransport(body *RerunJobPayloadTransport) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.Run == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run", "body"))
+	}
+	if body.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	return
+}
+
+// ValidateRerunJobResultTransport runs the validations defined on RerunJobResultTransport.
+func ValidateRerunJobResultTransport(body *RerunJobResultTransport) (err error) {
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Trigger == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
+	}
+	if body.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
+	if body.Attempt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
+	}
+	if body.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if body.StartedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("started_at", "body"))
+	}
+	if body.DurationSec == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
+	}
+	if body.Trigger != nil {
+		if !(*body.Trigger == "schedule" || *body.Trigger == "catchup" || *body.Trigger == "manual" || *body.Trigger == "retry" || *body.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *body.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
+		}
+	}
+	if body.NotBefore != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *body.NotBefore, goa.FormatDateTime))
+	}
+	if body.Status != nil {
+		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if body.ErrorKind != nil {
+		if !(*body.ErrorKind == "transient" || *body.ErrorKind == "permanent" || *body.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *body.ErrorKind, []any{"transient", "permanent", "config"}))
+		}
+	}
+	if body.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queued_at", *body.QueuedAt, goa.FormatDateTime))
+	}
+	if body.StartedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *body.StartedAt, goa.FormatDateTime))
+	}
+	if body.FinishedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *body.FinishedAt, goa.FormatDateTime))
+	}
+	return
+}
+
 // ValidateResumeJobPayloadTransport runs the validations defined on ResumeJobPayloadTransport.
 func ValidateResumeJobPayloadTransport(body *ResumeJobPayloadTransport) (err error) {
 	if body.Name == nil {
@@ -924,6 +996,9 @@ func ValidateRunJobResultTransport(body *RunJobResultTransport) (err error) {
 	if body.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if body.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
 	if body.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
 	}
@@ -937,8 +1012,8 @@ func ValidateRunJobResultTransport(body *RunJobResultTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if body.Trigger != nil {
-		if !(*body.Trigger == "schedule" || *body.Trigger == "catchup" || *body.Trigger == "manual" || *body.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *body.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*body.Trigger == "schedule" || *body.Trigger == "catchup" || *body.Trigger == "manual" || *body.Trigger == "retry" || *body.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *body.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if body.NotBefore != nil {
@@ -1472,6 +1547,25 @@ func ValidateRetryTransport(body *RetryTransport) (err error) {
 	return
 }
 
+// ValidateRunInputTransport runs the validations defined on RunInputTransport.
+func ValidateRunInputTransport(body *RunInputTransport) (err error) {
+	if body.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if body.Workdir == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
+	}
+	if body.TimeoutMinutes == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
+	}
+	if body.Kind != nil {
+		if !(*body.Kind == "prompt" || *body.Kind == "command") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"prompt", "command"}))
+		}
+	}
+	return
+}
+
 // ValidateRunTransport runs the validations defined on RunTransport.
 func ValidateRunTransport(body *RunTransport) (err error) {
 	if body.ID == nil {
@@ -1479,6 +1573,9 @@ func ValidateRunTransport(body *RunTransport) (err error) {
 	}
 	if body.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
+	}
+	if body.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
 	}
 	if body.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
@@ -1493,8 +1590,8 @@ func ValidateRunTransport(body *RunTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if body.Trigger != nil {
-		if !(*body.Trigger == "schedule" || *body.Trigger == "catchup" || *body.Trigger == "manual" || *body.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *body.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*body.Trigger == "schedule" || *body.Trigger == "catchup" || *body.Trigger == "manual" || *body.Trigger == "retry" || *body.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *body.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if body.NotBefore != nil {

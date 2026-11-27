@@ -25,6 +25,7 @@ type Client struct {
 	PauseJobsEndpoint       goa.Endpoint
 	ResumeJobsEndpoint      goa.Endpoint
 	RunEndpoint             goa.Endpoint
+	RerunEndpoint           goa.Endpoint
 	CancelEndpoint          goa.Endpoint
 	LogEndpoint             goa.Endpoint
 	ListGroupsEndpoint      goa.Endpoint
@@ -38,7 +39,7 @@ type Client struct {
 }
 
 // NewClient initializes a "jobs" service client given the endpoints.
-func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, resumeJobs, run, cancel, log, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, previewSchedule, status goa.Endpoint) *Client {
+func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, resumeJobs, run, rerun, cancel, log, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, previewSchedule, status goa.Endpoint) *Client {
 	return &Client{
 		ListEndpoint:            list,
 		GetEndpoint:             get,
@@ -50,6 +51,7 @@ func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, res
 		PauseJobsEndpoint:       pauseJobs,
 		ResumeJobsEndpoint:      resumeJobs,
 		RunEndpoint:             run,
+		RerunEndpoint:           rerun,
 		CancelEndpoint:          cancel,
 		LogEndpoint:             log,
 		ListGroupsEndpoint:      listGroups,
@@ -185,6 +187,21 @@ func (c *Client) ResumeJobs(ctx context.Context, p *JobSelector) (res *BulkResul
 func (c *Client) Run(ctx context.Context, p *RunPayload) (res *Run, err error) {
 	var ires any
 	ires, err = c.RunEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*Run), nil
+}
+
+// Rerun calls the "rerun" endpoint of the "jobs" service.
+// Rerun may return the following errors:
+//   - "not_found" (type *goa.ServiceError): No job has the name, or the job has no run of the ID
+//   - "bad_request" (type *goa.ServiceError): The input of the run was not saved (it ran before acron saved inputs, or did not start)
+//   - "conflict" (type *goa.ServiceError): The job is running, or a run of it is queued
+//   - error: internal error
+func (c *Client) Rerun(ctx context.Context, p *RerunPayload) (res *Run, err error) {
+	var ires any
+	ires, err = c.RerunEndpoint(ctx, p)
 	if err != nil {
 		return
 	}

@@ -473,3 +473,48 @@ func TestRetry(t *testing.T) {
 		t.Errorf("no_retry: %+v, %v", j, err)
 	}
 }
+
+func TestRerun(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses /bin/sh")
+	}
+	ctx := context.Background()
+	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.Local)
+	s, st := newTestService(t, now)
+	for _, name := range []string{"a", "b"} {
+		spec := onceSpec(t, "daily 09:00")
+		spec.Name = name
+		if _, err := s.Create(ctx, spec); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := mustJob(t, st, "a")
+	in := store.InputOf(a)
+	in.Command = "echo then"
+	past := &store.Run{JobID: a.ID, Trigger: store.TriggerSchedule, Status: store.StatusSuccess, StartedAt: now, FinishedAt: &now, Input: in}
+	old := &store.Run{JobID: a.ID, Trigger: store.TriggerSchedule, Status: store.StatusSuccess, StartedAt: now, FinishedAt: &now}
+	for _, r := range []*store.Run{past, old} {
+		if err := st.CreateRun(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if l, err := s.Log(ctx, &genjobs.LogPayload{Name: "a", Run: &past.ID}); err != nil || l.Input == nil || *l.Input.Command != "echo then" || !l.Run.InputSaved {
+		t.Errorf("log: %+v, %v", l, err)
+	}
+	if _, err := s.Rerun(ctx, &genjobs.RerunPayload{Name: "b", Run: past.ID}); err == nil || isBadRequest(err) {
+		t.Errorf("a run of another job: err = %v, want not_found", err)
+	}
+	if _, err := s.Rerun(ctx, &genjobs.RerunPayload{Name: "a", Run: old.ID}); !isBadRequest(err) {
+		t.Errorf("a run without input: err = %v, want bad_request", err)
+	}
+	r, err := s.Rerun(ctx, &genjobs.RerunPayload{Name: "a", Run: past.ID, Force: true})
+	if err != nil || r.Trigger != store.TriggerRerun || r.RerunOf == nil || *r.RerunOf != past.ID || !r.InputSaved {
+		t.Fatalf("rerun: %+v, %v", r, err)
+	}
+	for s.sched.IsRunning(a.ID) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if l, err := s.Log(ctx, &genjobs.LogPayload{Name: "a", Run: &r.ID, Tail: 1000}); err != nil || !strings.Contains(l.Output, "then") {
+		t.Errorf("the rerun ran %+v, %v", l, err)
+	}
+}

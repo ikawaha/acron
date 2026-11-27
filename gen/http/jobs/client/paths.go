@@ -59,6 +59,11 @@ func RunJobsPath(name string) string {
 	return fmt.Sprintf("/api/jobs/%v/run", name)
 }
 
+// RerunJobsPath returns the URL path to the jobs service rerun HTTP endpoint.
+func RerunJobsPath(name string, run int64) string {
+	return fmt.Sprintf("/api/jobs/%v/runs/%v/rerun", name, run)
+}
+
 // CancelJobsPath returns the URL path to the jobs service cancel HTTP endpoint.
 func CancelJobsPath(name string) string {
 	return fmt.Sprintf("/api/jobs/%v/cancel", name)

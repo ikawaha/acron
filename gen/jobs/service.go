@@ -51,6 +51,11 @@ type Service interface {
 	// groups of the job, as a scheduled one; force starts it at once. It returns
 	// when the run is queued or started, not when it ends.
 	Run(context.Context, *RunPayload) (res *Run, err error)
+	// Run a past run of a job again, with the input it had (its prompt or command,
+	// workdir, tools, model and timeout), whatever the job says now. The groups,
+	// retry and notifications of the job are those of now. The run waits for slots
+	// of the groups, as run does; force starts it at once.
+	Rerun(context.Context, *RerunPayload) (res *Run, err error)
 	// Stop the running run of a job, or take its run out of the queue.
 	Cancel(context.Context, *CancelPayload) (err error)
 	// Get the output of a run of a job.
@@ -90,7 +95,7 @@ const ServiceName = "jobs"
 // MethodNames lists the service method names as defined in the design. These
 // are the same values that are set in the endpoint request contexts under the
 // MethodKey key.
-var MethodNames = [20]string{"list", "get", "create", "update", "delete", "pause", "resume", "pause_jobs", "resume_jobs", "run", "cancel", "log", "list_groups", "get_group", "create_group", "update_group", "delete_group", "list_events", "preview_schedule", "status"}
+var MethodNames = [21]string{"list", "get", "create", "update", "delete", "pause", "resume", "pause_jobs", "resume_jobs", "run", "rerun", "cancel", "log", "list_groups", "get_group", "create_group", "update_group", "delete_group", "list_events", "preview_schedule", "status"}
 
 type BulkItem struct {
 	// Job name
@@ -597,6 +602,16 @@ type PausePayload struct {
 	StopRunning bool
 }
 
+// RerunPayload is the payload type of the jobs service rerun method.
+type RerunPayload struct {
+	// Job name
+	Name string
+	// ID of the past run, from get_job or get_log
+	Run int64
+	// Start at once, even if the groups of the job have no free slots
+	Force bool
+}
+
 // ResumePayload is the payload type of the jobs service resume method.
 type ResumePayload struct {
 	// Job name
@@ -622,9 +637,16 @@ type Run struct {
 	// Run ID
 	ID int64
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger string
+	// The past run a rerun repeats
+	RerunOf *int64
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved bool
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt int
 	// The first run of the attempts of a run again; absent for a first run
@@ -663,12 +685,49 @@ type Run struct {
 	Error *string
 }
 
+type RunInput struct {
+	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
+	// command
+	Kind string
+	// kind=prompt: the prompt
+	Prompt *string
+	// kind=command: the command
+	Command *string
+	// Working directory
+	Workdir string
+	// kind=prompt: tools the run may use without asking, as for claude
+	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
+	AllowedTools []string
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string
+	// kind=prompt: the only built-in tools; absent for the default set (see
+	// default_tools)
+	Tools []string
+	// kind=prompt: whether the run had the default set of built-in tools
+	DefaultTools *bool
+	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
+	// omit for the default
+	PermissionMode *string
+	// kind=prompt: claude --model; omit for the default
+	Model *string
+	// Stop the run after this many minutes
+	TimeoutMinutes int
+}
+
 // RunLog is the result type of the jobs service log method.
 type RunLog struct {
 	// Job name
 	Job string
 	// The run
 	Run *Run
+	// What the run gave its process, as the job defined it when the run started; a
+	// rerun does it again. Absent when it was not saved
+	Input *RunInput
 	// Output of the run (stdout and stderr together)
 	Output string
 	// Whether only the tail of the output is included
@@ -1984,12 +2043,72 @@ func validatejsonRetryTransport(value *jsonRetryTransport) (err error) {
 	return err
 }
 
+// jsonRunInputTransport stores JSON fields until they have been validated.
+type jsonRunInputTransport struct {
+	// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
+	// command
+	Kind *string `json:"kind"`
+	// kind=prompt: the prompt
+	Prompt *string `json:"prompt,omitempty"`
+	// kind=command: the command
+	Command *string `json:"command,omitempty"`
+	// Working directory
+	Workdir *string `json:"workdir"`
+	// kind=prompt: tools the run may use without asking, as for claude
+	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
+	AllowedTools []string `json:"allowed_tools,omitempty"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `json:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools; absent for the default set (see
+	// default_tools)
+	Tools []string `json:"tools,omitempty"`
+	// kind=prompt: whether the run had the default set of built-in tools
+	DefaultTools *bool `json:"default_tools,omitempty"`
+	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
+	// omit for the default
+	PermissionMode *string `json:"permission_mode,omitempty"`
+	// kind=prompt: claude --model; omit for the default
+	Model *string `json:"model,omitempty"`
+	// Stop the run after this many minutes
+	TimeoutMinutes *runInputIntTransport `json:"timeout_minutes"`
+}
+
+// validatejsonRunInputTransport checks decoded JSON before it becomes a service value.
+func validatejsonRunInputTransport(value *jsonRunInputTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Workdir == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("workdir", "body"))
+	}
+	if value.TimeoutMinutes == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout_minutes", "body"))
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "prompt" || *value.Kind == "command") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"prompt", "command"}))
+		}
+	}
+	return err
+}
+
 // jsonRunLogTransport stores JSON fields until they have been validated.
 type jsonRunLogTransport struct {
 	// Job name
 	Job *string `json:"job"`
 	// The run
 	Run *jsonRunTransport `json:"run"`
+	// What the run gave its process, as the job defined it when the run started; a
+	// rerun does it again. Absent when it was not saved
+	Input *jsonRunInputTransport `json:"input,omitempty"`
 	// Output of the run (stdout and stderr together)
 	Output *string `json:"output"`
 	// Whether only the tail of the output is included
@@ -2021,6 +2140,11 @@ func validatejsonRunLogTransport(value *jsonRunLogTransport) (err error) {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
+	if value.Input != nil {
+		if err2 := validatejsonRunInputTransport(value.Input); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	return err
 }
 
@@ -2029,9 +2153,16 @@ type jsonRunTransport struct {
 	// Run ID
 	ID *bulkItemInt64Transport `json:"id"`
 	// What started the run: schedule, catchup (a run missed while the machine
-	// slept or the daemon was down), manual, or retry (a run again of a failed
-	// run, by the retry of the job)
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
 	Trigger *string `json:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *bulkItemInt64Transport `json:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `json:"input_saved"`
 	// 1 for a run; 2 and on for its runs again (trigger retry)
 	Attempt *bulkItemIntTransport `json:"attempt"`
 	// The first run of the attempts of a run again; absent for a first run
@@ -2081,6 +2212,9 @@ func validatejsonRunTransport(value *jsonRunTransport) (err error) {
 	if value.Trigger == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
 	}
+	if value.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
 	if value.Attempt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
 	}
@@ -2094,8 +2228,8 @@ func validatejsonRunTransport(value *jsonRunTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
 	}
 	if value.Trigger != nil {
-		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry" || *value.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 		}
 	}
 	if value.NotBefore != nil {
@@ -2377,6 +2511,26 @@ func validatejsonTagCountTransport(value *jsonTagCountTransport) (err error) {
 	return err
 }
 
+// runInputIntTransport stores JSON fields until they have been validated.
+type runInputIntTransport int
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *runInputIntTransport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int](data)
+	if err != nil {
+		return fmt.Errorf("decode runInputIntTransport integer: %w", err)
+	}
+	*value = runInputIntTransport(number)
+	return nil
+}
+
+// ValidaterunInputIntTransport checks decoded JSON before it becomes a service value.
+func ValidaterunInputIntTransport(value runInputIntTransport) (err error) {
+
+	return err
+}
+
 // statusIntTransport stores JSON fields until they have been validated.
 type statusIntTransport int
 
@@ -2537,8 +2691,8 @@ func validateRetryOriginal(value *Retry) (err error) {
 
 // validateRunOriginal checks the original typed value before JSON conversion.
 func validateRunOriginal(value *Run) (err error) {
-	if !(value.Trigger == "schedule" || value.Trigger == "catchup" || value.Trigger == "manual" || value.Trigger == "retry") {
-		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.trigger", value.Trigger, []any{"schedule", "catchup", "manual", "retry"}))
+	if !(value.Trigger == "schedule" || value.Trigger == "catchup" || value.Trigger == "manual" || value.Trigger == "retry" || value.Trigger == "rerun") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.trigger", value.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
 	}
 	if value.NotBefore != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("value.not_before", *value.NotBefore, goa.FormatDateTime))
@@ -2760,6 +2914,14 @@ func validateJobSpecOriginal(value *JobSpec) (err error) {
 	return err
 }
 
+// validateRunInputOriginal checks the original typed value before JSON conversion.
+func validateRunInputOriginal(value *RunInput) (err error) {
+	if !(value.Kind == "prompt" || value.Kind == "command") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.kind", value.Kind, []any{"prompt", "command"}))
+	}
+	return err
+}
+
 // validateRunLogOriginal checks the original typed value before JSON conversion.
 func validateRunLogOriginal(value *RunLog) (err error) {
 	if value.Run == nil {
@@ -2768,6 +2930,11 @@ func validateRunLogOriginal(value *RunLog) (err error) {
 	err = goa.MergeErrors(err, goa.ValidatePattern("value.job", value.Job, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	if value.Run != nil {
 		if err2 := validateRunOriginal(value.Run); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Input != nil {
+		if err2 := validateRunInputOriginal(value.Input); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
 	}
@@ -4738,6 +4905,7 @@ func EncodeRun(in *Run) ([]byte, error) {
 	{
 		body = &jsonRunTransport{
 			Trigger:    &in.Trigger,
+			InputSaved: &in.InputSaved,
 			NotBefore:  in.NotBefore,
 			Status:     &in.Status,
 			ErrorKind:  in.ErrorKind,
@@ -4749,6 +4917,10 @@ func EncodeRun(in *Run) ([]byte, error) {
 		}
 		id := bulkItemInt64Transport(in.ID)
 		body.ID = &id
+		if in.RerunOf != nil {
+			rerunOf := bulkItemInt64Transport(*in.RerunOf)
+			body.RerunOf = &rerunOf
+		}
 		attempt := bulkItemIntTransport(in.Attempt)
 		body.Attempt = &attempt
 		if in.RetryOf != nil {
@@ -4801,6 +4973,7 @@ func ValidateRunValue(in *Run) error {
 	{
 		body = &jsonRunTransport{
 			Trigger:    &in.Trigger,
+			InputSaved: &in.InputSaved,
 			NotBefore:  in.NotBefore,
 			Status:     &in.Status,
 			ErrorKind:  in.ErrorKind,
@@ -4812,6 +4985,10 @@ func ValidateRunValue(in *Run) error {
 		}
 		id := bulkItemInt64Transport(in.ID)
 		body.ID = &id
+		if in.RerunOf != nil {
+			rerunOf := bulkItemInt64Transport(*in.RerunOf)
+			body.RerunOf = &rerunOf
+		}
 		attempt := bulkItemIntTransport(in.Attempt)
 		body.Attempt = &attempt
 		if in.RetryOf != nil {
@@ -4869,6 +5046,7 @@ func DecodeRun(data []byte) (out *Run, err error) {
 		out = &Run{
 			ID:          int64(*body.ID),
 			Trigger:     *body.Trigger,
+			InputSaved:  *body.InputSaved,
 			Attempt:     int(*body.Attempt),
 			NotBefore:   body.NotBefore,
 			Status:      *body.Status,
@@ -4879,6 +5057,10 @@ func DecodeRun(data []byte) (out *Run, err error) {
 			FinishedAt:  body.FinishedAt,
 			DurationSec: int64(*body.DurationSec),
 			Error:       body.Error,
+		}
+		if body.RerunOf != nil {
+			rerunOf := int64(*body.RerunOf)
+			out.RerunOf = &rerunOf
 		}
 		if body.RetryOf != nil {
 			retryOf := int64(*body.RetryOf)
@@ -4902,6 +5084,166 @@ func DecodeRun(data []byte) (out *Run, err error) {
 	return out, nil
 }
 
+// EncodeRunInput turns a service value into JSON using the field names in the Goa design.
+func EncodeRunInput(in *RunInput) ([]byte, error) {
+	if err := checkRunInputValue(in); err != nil {
+		return nil, fmt.Errorf("encode RunInput JSON: %w", err)
+	}
+	if err := validateRunInputOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate RunInput value: %w", err)
+	}
+	var body *jsonRunInputTransport
+	{
+		body = &jsonRunInputTransport{
+			Kind:           &in.Kind,
+			Prompt:         in.Prompt,
+			Command:        in.Command,
+			Workdir:        &in.Workdir,
+			DefaultTools:   in.DefaultTools,
+			PermissionMode: in.PermissionMode,
+			Model:          in.Model,
+		}
+		timeoutMinutes := runInputIntTransport(in.TimeoutMinutes)
+		body.TimeoutMinutes = &timeoutMinutes
+		if in.AllowedTools != nil {
+			body.AllowedTools = make([]string, len(in.AllowedTools))
+			for i, val := range in.AllowedTools {
+				body.AllowedTools[i] = val
+			}
+		}
+		if in.DisallowedTools != nil {
+			body.DisallowedTools = make([]string, len(in.DisallowedTools))
+			for i, val := range in.DisallowedTools {
+				body.DisallowedTools[i] = val
+			}
+		}
+		if in.Tools != nil {
+			body.Tools = make([]string, len(in.Tools))
+			for i, val := range in.Tools {
+				body.Tools[i] = val
+			}
+		}
+	}
+	if err := validatejsonRunInputTransport(body); err != nil {
+		return nil, fmt.Errorf("validate RunInput JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode RunInput JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateRunInputValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateRunInputValue(in *RunInput) error {
+	if err := checkRunInputValue(in); err != nil {
+		return fmt.Errorf("validate RunInput value: %w", err)
+	}
+	if err := validateRunInputOriginal(in); err != nil {
+		return fmt.Errorf("validate RunInput value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "RunInput")
+	}
+
+	var body *jsonRunInputTransport
+	{
+		body = &jsonRunInputTransport{
+			Kind:           &in.Kind,
+			Prompt:         in.Prompt,
+			Command:        in.Command,
+			Workdir:        &in.Workdir,
+			DefaultTools:   in.DefaultTools,
+			PermissionMode: in.PermissionMode,
+			Model:          in.Model,
+		}
+		timeoutMinutes := runInputIntTransport(in.TimeoutMinutes)
+		body.TimeoutMinutes = &timeoutMinutes
+		if in.AllowedTools != nil {
+			body.AllowedTools = make([]string, len(in.AllowedTools))
+			for i, val := range in.AllowedTools {
+				body.AllowedTools[i] = val
+			}
+		}
+		if in.DisallowedTools != nil {
+			body.DisallowedTools = make([]string, len(in.DisallowedTools))
+			for i, val := range in.DisallowedTools {
+				body.DisallowedTools[i] = val
+			}
+		}
+		if in.Tools != nil {
+			body.Tools = make([]string, len(in.Tools))
+			for i, val := range in.Tools {
+				body.Tools[i] = val
+			}
+		}
+	}
+	if err := validatejsonRunInputTransport(body); err != nil {
+		return fmt.Errorf("validate RunInput value: %w", err)
+	}
+	return nil
+}
+
+// DecodeRunInput checks JSON field names from the Goa design and returns a service value.
+func DecodeRunInput(data []byte) (out *RunInput, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode RunInput JSON: %w", err)
+	}
+	if err := validateRunInputJSONValue("", root, ""); err != nil {
+		return out, fmt.Errorf("decode RunInput JSON: %w", err)
+	}
+	var body *jsonRunInputTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode RunInput JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode RunInput JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode RunInput JSON after first value: %w", err)
+	}
+	if err := validatejsonRunInputTransport(body); err != nil {
+		return out, fmt.Errorf("validate RunInput JSON: %w", err)
+	}
+	{
+		out = &RunInput{
+			Kind:           *body.Kind,
+			Prompt:         body.Prompt,
+			Command:        body.Command,
+			Workdir:        *body.Workdir,
+			DefaultTools:   body.DefaultTools,
+			PermissionMode: body.PermissionMode,
+			Model:          body.Model,
+			TimeoutMinutes: int(*body.TimeoutMinutes),
+		}
+		if body.AllowedTools != nil {
+			out.AllowedTools = make([]string, len(body.AllowedTools))
+			for i, val := range body.AllowedTools {
+				out.AllowedTools[i] = val
+			}
+		}
+		if body.DisallowedTools != nil {
+			out.DisallowedTools = make([]string, len(body.DisallowedTools))
+			for i, val := range body.DisallowedTools {
+				out.DisallowedTools[i] = val
+			}
+		}
+		if body.Tools != nil {
+			out.Tools = make([]string, len(body.Tools))
+			for i, val := range body.Tools {
+				out.Tools[i] = val
+			}
+		}
+	}
+	return out, nil
+}
+
 // EncodeRunLog turns a service value into JSON using the field names in the Goa design.
 func EncodeRunLog(in *RunLog) ([]byte, error) {
 	if err := checkRunLogValue(in); err != nil {
@@ -4918,6 +5260,9 @@ func EncodeRunLog(in *RunLog) ([]byte, error) {
 			Truncated: &in.Truncated,
 		}
 		body.Run = encodeRunToRunTransport4(in.Run)
+		if in.Input != nil {
+			body.Input = encodeRunInputToRunInputTransport(in.Input)
+		}
 	}
 	if err := validatejsonRunLogTransport(body); err != nil {
 		return nil, fmt.Errorf("validate RunLog JSON: %w", err)
@@ -4952,6 +5297,9 @@ func ValidateRunLogValue(in *RunLog) error {
 			Truncated: &in.Truncated,
 		}
 		body.Run = encodeRunToRunTransport4(in.Run)
+		if in.Input != nil {
+			body.Input = encodeRunInputToRunInputTransport(in.Input)
+		}
 	}
 	if err := validatejsonRunLogTransport(body); err != nil {
 		return fmt.Errorf("validate RunLog value: %w", err)
@@ -4990,6 +5338,9 @@ func DecodeRunLog(data []byte) (out *RunLog, err error) {
 			Truncated: *body.Truncated,
 		}
 		out.Run = decodeRunTransportToRun(body.Run)
+		if body.Input != nil {
+			out.Input = decodeRunInputTransportToRunInput(body.Input)
+		}
 	}
 	return out, nil
 }
@@ -5746,10 +6097,44 @@ func decodeRetryTransportToRetry(v *jsonRetryTransport) *Retry {
 	return res
 }
 
+func decodeRunInputTransportToRunInput(v *jsonRunInputTransport) *RunInput {
+	res := &RunInput{
+		Kind:           *v.Kind,
+		Prompt:         v.Prompt,
+		Command:        v.Command,
+		Workdir:        *v.Workdir,
+		DefaultTools:   v.DefaultTools,
+		PermissionMode: v.PermissionMode,
+		Model:          v.Model,
+		TimeoutMinutes: int(*v.TimeoutMinutes),
+	}
+	if v.AllowedTools != nil {
+		res.AllowedTools = make([]string, len(v.AllowedTools))
+		for i, val := range v.AllowedTools {
+			res.AllowedTools[i] = val
+		}
+	}
+	if v.DisallowedTools != nil {
+		res.DisallowedTools = make([]string, len(v.DisallowedTools))
+		for i, val := range v.DisallowedTools {
+			res.DisallowedTools[i] = val
+		}
+	}
+	if v.Tools != nil {
+		res.Tools = make([]string, len(v.Tools))
+		for i, val := range v.Tools {
+			res.Tools[i] = val
+		}
+	}
+
+	return res
+}
+
 func decodeRunTransportToRun(v *jsonRunTransport) *Run {
 	res := &Run{
 		ID:          int64(*v.ID),
 		Trigger:     *v.Trigger,
+		InputSaved:  *v.InputSaved,
 		Attempt:     int(*v.Attempt),
 		NotBefore:   v.NotBefore,
 		Status:      *v.Status,
@@ -5760,6 +6145,10 @@ func decodeRunTransportToRun(v *jsonRunTransport) *Run {
 		FinishedAt:  v.FinishedAt,
 		DurationSec: int64(*v.DurationSec),
 		Error:       v.Error,
+	}
+	if v.RerunOf != nil {
+		rerunOf := int64(*v.RerunOf)
+		res.RerunOf = &rerunOf
 	}
 	if v.RetryOf != nil {
 		retryOf := int64(*v.RetryOf)
@@ -6227,9 +6616,44 @@ func encodeRetryToRetryTransport(v *Retry) *jsonRetryTransport {
 	return res
 }
 
+func encodeRunInputToRunInputTransport(v *RunInput) *jsonRunInputTransport {
+	res := &jsonRunInputTransport{
+		Kind:           &v.Kind,
+		Prompt:         v.Prompt,
+		Command:        v.Command,
+		Workdir:        &v.Workdir,
+		DefaultTools:   v.DefaultTools,
+		PermissionMode: v.PermissionMode,
+		Model:          v.Model,
+	}
+	timeoutMinutes := runInputIntTransport(v.TimeoutMinutes)
+	res.TimeoutMinutes = &timeoutMinutes
+	if v.AllowedTools != nil {
+		res.AllowedTools = make([]string, len(v.AllowedTools))
+		for i, val := range v.AllowedTools {
+			res.AllowedTools[i] = val
+		}
+	}
+	if v.DisallowedTools != nil {
+		res.DisallowedTools = make([]string, len(v.DisallowedTools))
+		for i, val := range v.DisallowedTools {
+			res.DisallowedTools[i] = val
+		}
+	}
+	if v.Tools != nil {
+		res.Tools = make([]string, len(v.Tools))
+		for i, val := range v.Tools {
+			res.Tools[i] = val
+		}
+	}
+
+	return res
+}
+
 func encodeRunToRunTransport(v *Run) *jsonRunTransport {
 	res := &jsonRunTransport{
 		Trigger:    &v.Trigger,
+		InputSaved: &v.InputSaved,
 		NotBefore:  v.NotBefore,
 		Status:     &v.Status,
 		ErrorKind:  v.ErrorKind,
@@ -6241,6 +6665,10 @@ func encodeRunToRunTransport(v *Run) *jsonRunTransport {
 	}
 	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
+	if v.RerunOf != nil {
+		rerunOf := bulkItemInt64Transport(*v.RerunOf)
+		res.RerunOf = &rerunOf
+	}
 	attempt := bulkItemIntTransport(v.Attempt)
 	res.Attempt = &attempt
 	if v.RetryOf != nil {
@@ -6270,6 +6698,7 @@ func encodeRunToRunTransport(v *Run) *jsonRunTransport {
 func encodeRunToRunTransport2(v *Run) *jsonRunTransport {
 	res := &jsonRunTransport{
 		Trigger:    &v.Trigger,
+		InputSaved: &v.InputSaved,
 		NotBefore:  v.NotBefore,
 		Status:     &v.Status,
 		ErrorKind:  v.ErrorKind,
@@ -6281,6 +6710,10 @@ func encodeRunToRunTransport2(v *Run) *jsonRunTransport {
 	}
 	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
+	if v.RerunOf != nil {
+		rerunOf := bulkItemInt64Transport(*v.RerunOf)
+		res.RerunOf = &rerunOf
+	}
 	attempt := bulkItemIntTransport(v.Attempt)
 	res.Attempt = &attempt
 	if v.RetryOf != nil {
@@ -6310,6 +6743,7 @@ func encodeRunToRunTransport2(v *Run) *jsonRunTransport {
 func encodeRunToRunTransport3(v *Run) *jsonRunTransport {
 	res := &jsonRunTransport{
 		Trigger:    &v.Trigger,
+		InputSaved: &v.InputSaved,
 		NotBefore:  v.NotBefore,
 		Status:     &v.Status,
 		ErrorKind:  v.ErrorKind,
@@ -6321,6 +6755,10 @@ func encodeRunToRunTransport3(v *Run) *jsonRunTransport {
 	}
 	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
+	if v.RerunOf != nil {
+		rerunOf := bulkItemInt64Transport(*v.RerunOf)
+		res.RerunOf = &rerunOf
+	}
 	attempt := bulkItemIntTransport(v.Attempt)
 	res.Attempt = &attempt
 	if v.RetryOf != nil {
@@ -6350,6 +6788,7 @@ func encodeRunToRunTransport3(v *Run) *jsonRunTransport {
 func encodeRunToRunTransport4(v *Run) *jsonRunTransport {
 	res := &jsonRunTransport{
 		Trigger:    &v.Trigger,
+		InputSaved: &v.InputSaved,
 		NotBefore:  v.NotBefore,
 		Status:     &v.Status,
 		ErrorKind:  v.ErrorKind,
@@ -6361,6 +6800,10 @@ func encodeRunToRunTransport4(v *Run) *jsonRunTransport {
 	}
 	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
+	if v.RerunOf != nil {
+		rerunOf := bulkItemInt64Transport(*v.RerunOf)
+		res.RerunOf = &rerunOf
+	}
 	attempt := bulkItemIntTransport(v.Attempt)
 	res.Attempt = &attempt
 	if v.RetryOf != nil {
@@ -7118,6 +7561,13 @@ func validateBulkItemJSONValue20(path string, value any, description string) err
 			); err != nil {
 				return err
 			}
+		case "input_saved":
+			if err := validateBulkItemJSONValue17(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
+			); err != nil {
+				return err
+			}
 		case "not_before":
 			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -7136,6 +7586,13 @@ func validateBulkItemJSONValue20(path string, value any, description string) err
 			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "When the run was queued; absent for a run that started at once",
+			); err != nil {
+				return err
+			}
+		case "rerun_of":
+			if err := validateBulkItemJSONValue4(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The past run a rerun repeats",
 			); err != nil {
 				return err
 			}
@@ -7163,7 +7620,7 @@ func validateBulkItemJSONValue20(path string, value any, description string) err
 		case "trigger":
 			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+				typed[key], "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
 			); err != nil {
 				return err
 			}
@@ -7178,9 +7635,11 @@ func validateBulkItemJSONValue20(path string, value any, description string) err
 				"exit_code",
 				"finished_at",
 				"id",
+				"input_saved",
 				"not_before",
 				"num_turns",
 				"queued_at",
+				"rerun_of",
 				"retry_of",
 				"started_at",
 				"status",
@@ -9023,6 +9482,194 @@ func validateJobSpecJSONValue6(path string, value any, description string) error
 	return nil
 }
 
+// validateRunInputJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateRunInputJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "allowed_tools":
+			if err := validateRunInputJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+			); err != nil {
+				return err
+			}
+		case "command":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=command: the command",
+			); err != nil {
+				return err
+			}
+		case "default_tools":
+			if err := validateBulkItemJSONValue17(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: whether the run had the default set of built-in tools",
+			); err != nil {
+				return err
+			}
+		case "disallowed_tools":
+			if err := validateRunInputJSONValue3(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+			); err != nil {
+				return err
+			}
+		case "kind":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command",
+			); err != nil {
+				return err
+			}
+		case "model":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: claude --model; omit for the default",
+			); err != nil {
+				return err
+			}
+		case "permission_mode":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default",
+			); err != nil {
+				return err
+			}
+		case "prompt":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: the prompt",
+			); err != nil {
+				return err
+			}
+		case "timeout_minutes":
+			if err := validateBulkItemJSONValue16(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Stop the run after this many minutes",
+			); err != nil {
+				return err
+			}
+		case "tools":
+			if err := validateRunInputJSONValue4(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: the only built-in tools; absent for the default set (see default_tools)",
+			); err != nil {
+				return err
+			}
+		case "workdir":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Working directory",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"allowed_tools",
+				"command",
+				"default_tools",
+				"disallowed_tools",
+				"kind",
+				"model",
+				"permission_mode",
+				"prompt",
+				"timeout_minutes",
+				"tools",
+				"workdir",
+			})
+		}
+	}
+	return nil
+}
+
+// validateRunInputJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateRunInputJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateRunInputJSONValue3 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateRunInputJSONValue3(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateRunInputJSONValue4 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateRunInputJSONValue4(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBulkItemJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // validateRunLogJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
 func validateRunLogJSONValue(path string, value any, description string) error {
 	field := path
@@ -9043,6 +9690,13 @@ func validateRunLogJSONValue(path string, value any, description string) error {
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "input":
+			if err := validateRunInputJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What the run gave its process, as the job defined it when the run started; a rerun does it again. Absent when it was not saved",
+			); err != nil {
+				return err
+			}
 		case "job":
 			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -9073,6 +9727,7 @@ func validateRunLogJSONValue(path string, value any, description string) error {
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"input",
 				"job",
 				"output",
 				"run",
@@ -10400,6 +11055,80 @@ func checkRunValue(in *Run) error {
 	return nil
 }
 
+// checkRunInputValue checks text and cycles before conversion.
+func checkRunInputValue(in *RunInput) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkRunInputRunInputValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkRunInputRunInputValue checks one generated value on the active path.
+func checkRunInputRunInputValue(in *RunInput, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.Kind)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "kind", false))
+		}
+		if in.Prompt != nil {
+			if !utf8.ValidString(string(*in.Prompt)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "prompt", false))
+			}
+		}
+		if in.Command != nil {
+			if !utf8.ValidString(string(*in.Command)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "command", false))
+			}
+		}
+		if !utf8.ValidString(string(in.Workdir)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "workdir", false))
+		}
+		for index1, item1 := range in.AllowedTools {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "allowed_tools", false), strconv.Itoa(index1), true))
+			}
+		}
+		for index1, item1 := range in.DisallowedTools {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "disallowed_tools", false), strconv.Itoa(index1), true))
+			}
+		}
+		for index1, item1 := range in.Tools {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "tools", false), strconv.Itoa(index1), true))
+			}
+		}
+		if in.PermissionMode != nil {
+			if !utf8.ValidString(string(*in.PermissionMode)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "permission_mode", false))
+			}
+		}
+		if in.Model != nil {
+			if !utf8.ValidString(string(*in.Model)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "model", false))
+			}
+		}
+	}
+	return nil
+}
+
 // checkRunLogValue checks text and cycles before conversion.
 func checkRunLogValue(in *RunLog) error {
 	if in == nil {
@@ -10427,6 +11156,9 @@ func checkRunLogRunLogValue(in *RunLog, field string, active map[any]bool) error
 			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "job", false))
 		}
 		if err := checkBulkItemRunValue(in.Run, generatedJSONChildPath(field, "run", false), active); err != nil {
+			return err
+		}
+		if err := checkRunInputRunInputValue(in.Input, generatedJSONChildPath(field, "input", false), active); err != nil {
 			return err
 		}
 		if !utf8.ValidString(string(in.Output)) {

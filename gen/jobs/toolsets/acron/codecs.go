@@ -206,6 +206,22 @@ func PauseJobsResultCodec() tools.JSONCodec[*PauseJobsResult] {
 	}
 }
 
+// RerunJobPayloadCodec returns a fresh codec for *RerunJobPayload.
+func RerunJobPayloadCodec() tools.JSONCodec[*RerunJobPayload] {
+	return tools.JSONCodec[*RerunJobPayload]{
+		ToJSON:   MarshalRerunJobPayload,
+		FromJSON: UnmarshalRerunJobPayload,
+	}
+}
+
+// RerunJobResultCodec returns a fresh codec for *RerunJobResult.
+func RerunJobResultCodec() tools.JSONCodec[*RerunJobResult] {
+	return tools.JSONCodec[*RerunJobResult]{
+		ToJSON:   MarshalRerunJobResult,
+		FromJSON: UnmarshalRerunJobResult,
+	}
+}
+
 // ResumeJobPayloadCodec returns a fresh codec for *ResumeJobPayload.
 func ResumeJobPayloadCodec() tools.JSONCodec[*ResumeJobPayload] {
 	return tools.JSONCodec[*ResumeJobPayload]{
@@ -584,6 +600,32 @@ var (
 		},
 		FromJSON: func(data []byte) (any, error) {
 			return UnmarshalPauseJobsResult(data)
+		},
+	}
+	// rerunJobPayloadCodec provides an untyped codec for *RerunJobPayload.
+	rerunJobPayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*RerunJobPayload); ok {
+				return MarshalRerunJobPayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *RerunJobPayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalRerunJobPayload(data)
+		},
+	}
+	// rerunJobResultCodec provides an untyped codec for *RerunJobResult.
+	rerunJobResultCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*RerunJobResult); ok {
+				return MarshalRerunJobResult(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *RerunJobResult: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalRerunJobResult(data)
 		},
 	}
 	// resumeJobPayloadCodec provides an untyped codec for *ResumeJobPayload.
@@ -1394,7 +1436,17 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
@@ -1484,7 +1536,17 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("attempt")},
@@ -1584,7 +1646,17 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("attempt")},
@@ -2119,7 +2191,17 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
@@ -2209,7 +2291,17 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("attempt")},
@@ -2309,7 +2401,17 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("attempt")},
@@ -2424,7 +2526,17 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("attempt")},
@@ -2544,7 +2656,17 @@ var getLogResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("attempt")},
@@ -2620,6 +2742,81 @@ var getLogResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input")},
+		JSONType:    "object",
+		Description: "What the run gave its process, as the job defined it when the run started; a rerun does it again. Absent when it was not saved",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("kind")},
+		JSONType:    "string",
+		Description: "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("prompt")},
+		JSONType:    "string",
+		Description: "kind=prompt: the prompt",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("command")},
+		JSONType:    "string",
+		Description: "kind=command: the command",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("workdir")},
+		JSONType:    "string",
+		Description: "Working directory",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("allowed_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("allowed_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("disallowed_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("disallowed_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the only built-in tools; absent for the default set (see default_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the only built-in tools; absent for the default set (see default_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("default_tools")},
+		JSONType:    "boolean",
+		Description: "kind=prompt: whether the run had the default set of built-in tools",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("permission_mode")},
+		JSONType:    "string",
+		Description: "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("model")},
+		JSONType:    "string",
+		Description: "kind=prompt: claude --model; omit for the default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("timeout_minutes")},
+		JSONType:    "integer",
+		Description: "Stop the run after this many minutes",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("output")},
@@ -3194,7 +3391,17 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
@@ -3284,7 +3491,17 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("attempt")},
@@ -3384,7 +3601,17 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("attempt")},
@@ -3904,7 +4131,17 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
@@ -3994,7 +4231,17 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("attempt")},
@@ -4094,7 +4341,17 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("attempt")},
@@ -4579,7 +4836,17 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
@@ -4669,7 +4936,17 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("attempt")},
@@ -4769,7 +5046,17 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("attempt")},
@@ -4865,6 +5152,126 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("file_error")},
 		JSONType:    "string",
 		Description: "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed",
+	},
+}
+var rerunJobPayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Job name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run")},
+		JSONType:    "integer",
+		Description: "ID of the past run, from get_job or get_log",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("force")},
+		JSONType:    "boolean",
+		Description: "Start at once, even if the groups of the job have no free slots",
+	},
+}
+var rerunJobResultFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
 	},
 }
 var resumeJobPayloadFields = []tools.FieldMetadata{
@@ -5179,7 +5586,17 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
@@ -5269,7 +5686,17 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("attempt")},
@@ -5369,7 +5796,17 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("attempt")},
@@ -5849,7 +6286,17 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
@@ -5939,7 +6386,17 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("attempt")},
@@ -6039,7 +6496,17 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("attempt")},
@@ -6164,7 +6631,17 @@ var runJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("attempt")},
@@ -6919,7 +7396,17 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("attempt")},
@@ -7009,7 +7496,17 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("attempt")},
@@ -7109,7 +7606,17 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("trigger")},
 		JSONType:    "string",
-		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("attempt")},
@@ -7608,6 +8115,40 @@ func enrichPauseJobsResultValidationError(err error) error {
 	m := make(map[string]string)
 	for _, is := range issues {
 		if field, ok := tools.LookupFieldMetadata(pauseJobsResultFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichRerunJobPayloadValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(rerunJobPayloadFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichRerunJobResultValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(rerunJobResultFields, is.Field); ok && field.Description != "" {
 			m[is.Field] = field.Description
 		}
 	}
@@ -8476,6 +9017,68 @@ func invalidPauseJobsResultFieldTypeError(err error) error {
 		field = "$payload"
 	}
 	metadata, ok := tools.LookupFieldMetadata(pauseJobsResultFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidRerunJobPayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "RerunJobPayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(rerunJobPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidRerunJobResultFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "RerunJobResultTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(rerunJobResultFields, field)
 	if !ok || metadata.JSONType == "" {
 		return err
 	}
@@ -9719,6 +10322,9 @@ func MarshalGetLogResult(v *GetLogResult) ([]byte, error) {
 		Truncated: &in.Truncated,
 	}
 	out.Run = encodeRunToRunTransport(in.Run)
+	if in.Input != nil {
+		out.Input = encodeRunInputToRunInputTransport(in.Input)
+	}
 	return json.Marshal(out)
 }
 
@@ -9748,6 +10354,9 @@ func UnmarshalGetLogResult(data []byte) (*GetLogResult, error) {
 		Truncated: *in.Truncated,
 	}
 	out.Run = decodeRunTransportToRun(in.Run)
+	if in.Input != nil {
+		out.Input = decodeRunInputTransportToRunInput(in.Input)
+	}
 	return out, nil
 }
 
@@ -10521,6 +11130,139 @@ func UnmarshalPauseJobsResult(data []byte) (*PauseJobsResult, error) {
 	return out, nil
 }
 
+// MarshalRerunJobPayload serializes *RerunJobPayload into JSON.
+func MarshalRerunJobPayload(v *RerunJobPayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("rerunJobPayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.RerunJobPayloadTransport
+	out = &toolhttp.RerunJobPayloadTransport{
+		Name:  &in.Name,
+		Run:   &in.Run,
+		Force: &in.Force,
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalRerunJobPayload deserializes JSON into *RerunJobPayload.
+func UnmarshalRerunJobPayload(data []byte) (*RerunJobPayload, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("rerunJobPayload JSON is empty")
+	}
+	var tv toolhttp.RerunJobPayloadTransport
+	if err := validateRerunJobPayloadJSON(data); err != nil {
+		return nil, invalidRerunJobPayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidRerunJobPayloadFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateRerunJobPayloadTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichRerunJobPayloadValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *RerunJobPayload
+	out = &RerunJobPayload{
+		Name: *in.Name,
+		Run:  *in.Run,
+	}
+	if in.Force != nil {
+		out.Force = *in.Force
+	}
+	if in.Force == nil {
+		out.Force = false
+	}
+	return out, nil
+}
+
+// MarshalRerunJobResult serializes *RerunJobResult into JSON.
+func MarshalRerunJobResult(v *RerunJobResult) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("rerunJobResult is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.RerunJobResultTransport
+	out = &toolhttp.RerunJobResultTransport{
+		ID:          &in.ID,
+		Trigger:     &in.Trigger,
+		RerunOf:     in.RerunOf,
+		InputSaved:  &in.InputSaved,
+		Attempt:     &in.Attempt,
+		RetryOf:     in.RetryOf,
+		NotBefore:   in.NotBefore,
+		Status:      &in.Status,
+		ErrorKind:   in.ErrorKind,
+		CostUsd:     in.CostUsd,
+		NumTurns:    in.NumTurns,
+		QueuedAt:    in.QueuedAt,
+		StartedAt:   &in.StartedAt,
+		FinishedAt:  in.FinishedAt,
+		DurationSec: &in.DurationSec,
+		ExitCode:    in.ExitCode,
+		Error:       in.Error,
+	}
+	if in.DeniedTools != nil {
+		out.DeniedTools = make([]string, len(in.DeniedTools))
+		for i, val := range in.DeniedTools {
+			out.DeniedTools[i] = val
+		}
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalRerunJobResult deserializes JSON into *RerunJobResult.
+func UnmarshalRerunJobResult(data []byte) (*RerunJobResult, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("rerunJobResult JSON is empty")
+	}
+	var tv toolhttp.RerunJobResultTransport
+	if err := validateRunJobResultJSON(data); err != nil {
+		return nil, invalidRerunJobResultFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidRerunJobResultFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateRerunJobResultTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichRerunJobResultValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *RerunJobResult
+	out = &RerunJobResult{
+		ID:          *in.ID,
+		Trigger:     *in.Trigger,
+		RerunOf:     in.RerunOf,
+		InputSaved:  *in.InputSaved,
+		Attempt:     *in.Attempt,
+		RetryOf:     in.RetryOf,
+		NotBefore:   in.NotBefore,
+		Status:      *in.Status,
+		ErrorKind:   in.ErrorKind,
+		CostUsd:     in.CostUsd,
+		NumTurns:    in.NumTurns,
+		QueuedAt:    in.QueuedAt,
+		StartedAt:   *in.StartedAt,
+		FinishedAt:  in.FinishedAt,
+		DurationSec: *in.DurationSec,
+		ExitCode:    in.ExitCode,
+		Error:       in.Error,
+	}
+	if in.DeniedTools != nil {
+		out.DeniedTools = make([]string, len(in.DeniedTools))
+		for i, val := range in.DeniedTools {
+			out.DeniedTools[i] = val
+		}
+	}
+	return out, nil
+}
+
 // MarshalResumeJobPayload serializes *ResumeJobPayload into JSON.
 func MarshalResumeJobPayload(v *ResumeJobPayload) ([]byte, error) {
 	if v == nil {
@@ -10962,6 +11704,8 @@ func MarshalRunJobResult(v *RunJobResult) ([]byte, error) {
 	out = &toolhttp.RunJobResultTransport{
 		ID:          &in.ID,
 		Trigger:     &in.Trigger,
+		RerunOf:     in.RerunOf,
+		InputSaved:  &in.InputSaved,
 		Attempt:     &in.Attempt,
 		RetryOf:     in.RetryOf,
 		NotBefore:   in.NotBefore,
@@ -11008,6 +11752,8 @@ func UnmarshalRunJobResult(data []byte) (*RunJobResult, error) {
 	out = &RunJobResult{
 		ID:          *in.ID,
 		Trigger:     *in.Trigger,
+		RerunOf:     in.RerunOf,
+		InputSaved:  *in.InputSaved,
 		Attempt:     *in.Attempt,
 		RetryOf:     in.RetryOf,
 		NotBefore:   in.NotBefore,
@@ -11657,6 +12403,16 @@ func validateRunJobResultJSON(data []byte) error {
 		return err
 	}
 	return validateListJobsResultRunTransportJSONValue("", root, "")
+}
+
+// validateRerunJobPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateRerunJobPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateRerunJobPayloadJSONValue("", root, "")
 }
 
 // validateGetLogPayloadJSON parses one JSON document and checks the exact value
@@ -12763,6 +13519,13 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "input_saved":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
+			); err != nil {
+				return err
+			}
 		case "not_before":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -12781,6 +13544,13 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "When the run was queued; absent for a run that started at once",
+			); err != nil {
+				return err
+			}
+		case "rerun_of":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The past run a rerun repeats",
 			); err != nil {
 				return err
 			}
@@ -12808,7 +13578,7 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 		case "trigger":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, or retry (a run again of a failed run, by the retry of the job)",
+				typed[key], "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
 			); err != nil {
 				return err
 			}
@@ -12823,9 +13593,11 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 				"exit_code",
 				"finished_at",
 				"id",
+				"input_saved",
 				"not_before",
 				"num_turns",
 				"queued_at",
+				"rerun_of",
 				"retry_of",
 				"started_at",
 				"status",
@@ -14079,6 +14851,58 @@ func validateRunJobPayloadJSONValue(path string, value any, description string) 
 	return nil
 }
 
+// validateRerunJobPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateRerunJobPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "force":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Start at once, even if the groups of the job have no free slots",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Job name",
+			); err != nil {
+				return err
+			}
+		case "run":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "ID of the past run, from get_job or get_log",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"force",
+				"name",
+				"run",
+			})
+		}
+	}
+	return nil
+}
+
 // validateGetLogPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
 func validateGetLogPayloadJSONValue(path string, value any, description string) error {
 	field := path
@@ -14151,6 +14975,13 @@ func validateGetLogResultJSONValue(path string, value any, description string) e
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "input":
+			if err := validateGetLogResultRunInputTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What the run gave its process, as the job defined it when the run started; a rerun does it again. Absent when it was not saved",
+			); err != nil {
+				return err
+			}
 		case "job":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -14181,10 +15012,127 @@ func validateGetLogResultJSONValue(path string, value any, description string) e
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"input",
 				"job",
 				"output",
 				"run",
 				"truncated",
+			})
+		}
+	}
+	return nil
+}
+
+// validateGetLogResultRunInputTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateGetLogResultRunInputTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "allowed_tools":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that",
+			); err != nil {
+				return err
+			}
+		case "command":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=command: the command",
+			); err != nil {
+				return err
+			}
+		case "default_tools":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: whether the run had the default set of built-in tools",
+			); err != nil {
+				return err
+			}
+		case "disallowed_tools":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))",
+			); err != nil {
+				return err
+			}
+		case "kind":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command",
+			); err != nil {
+				return err
+			}
+		case "model":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: claude --model; omit for the default",
+			); err != nil {
+				return err
+			}
+		case "permission_mode":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default",
+			); err != nil {
+				return err
+			}
+		case "prompt":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: the prompt",
+			); err != nil {
+				return err
+			}
+		case "timeout_minutes":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Stop the run after this many minutes",
+			); err != nil {
+				return err
+			}
+		case "tools":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: the only built-in tools; absent for the default set (see default_tools)",
+			); err != nil {
+				return err
+			}
+		case "workdir":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Working directory",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"allowed_tools",
+				"command",
+				"default_tools",
+				"disallowed_tools",
+				"kind",
+				"model",
+				"permission_mode",
+				"prompt",
+				"timeout_minutes",
+				"tools",
+				"workdir",
 			})
 		}
 	}
@@ -15055,6 +16003,8 @@ func decodeRunTransportToRun(v *toolhttp.RunTransport) *Run {
 	res := &Run{
 		ID:          *v.ID,
 		Trigger:     *v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  *v.InputSaved,
 		Attempt:     *v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -15082,6 +16032,8 @@ func encodeRunToRunTransport(v *Run) *toolhttp.RunTransport {
 	res := &toolhttp.RunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
+		RerunOf:     v.RerunOf,
+		InputSaved:  &v.InputSaved,
 		Attempt:     &v.Attempt,
 		RetryOf:     v.RetryOf,
 		NotBefore:   v.NotBefore,
@@ -15283,6 +16235,70 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 	}
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToRunTransport(v.LastRun)
+	}
+
+	return res
+}
+func decodeRunInputTransportToRunInput(v *toolhttp.RunInputTransport) *RunInput {
+	res := &RunInput{
+		Kind:           *v.Kind,
+		Prompt:         v.Prompt,
+		Command:        v.Command,
+		Workdir:        *v.Workdir,
+		DefaultTools:   v.DefaultTools,
+		PermissionMode: v.PermissionMode,
+		Model:          v.Model,
+		TimeoutMinutes: *v.TimeoutMinutes,
+	}
+	if v.AllowedTools != nil {
+		res.AllowedTools = make([]string, len(v.AllowedTools))
+		for i, val := range v.AllowedTools {
+			res.AllowedTools[i] = val
+		}
+	}
+	if v.DisallowedTools != nil {
+		res.DisallowedTools = make([]string, len(v.DisallowedTools))
+		for i, val := range v.DisallowedTools {
+			res.DisallowedTools[i] = val
+		}
+	}
+	if v.Tools != nil {
+		res.Tools = make([]string, len(v.Tools))
+		for i, val := range v.Tools {
+			res.Tools[i] = val
+		}
+	}
+
+	return res
+}
+func encodeRunInputToRunInputTransport(v *RunInput) *toolhttp.RunInputTransport {
+	res := &toolhttp.RunInputTransport{
+		Kind:           &v.Kind,
+		Prompt:         v.Prompt,
+		Command:        v.Command,
+		Workdir:        &v.Workdir,
+		DefaultTools:   v.DefaultTools,
+		PermissionMode: v.PermissionMode,
+		Model:          v.Model,
+		TimeoutMinutes: &v.TimeoutMinutes,
+	}
+	if v.AllowedTools != nil {
+		res.AllowedTools = make([]string, len(v.AllowedTools))
+		for i, val := range v.AllowedTools {
+			res.AllowedTools[i] = val
+		}
+	}
+	if v.DisallowedTools != nil {
+		res.DisallowedTools = make([]string, len(v.DisallowedTools))
+		for i, val := range v.DisallowedTools {
+			res.DisallowedTools[i] = val
+		}
+	}
+	if v.Tools != nil {
+		res.Tools = make([]string, len(v.Tools))
+		for i, val := range v.Tools {
+			res.Tools[i] = val
+		}
 	}
 
 	return res

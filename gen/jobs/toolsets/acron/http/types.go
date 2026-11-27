@@ -418,6 +418,9 @@ type (
 		Job *string `json:"job"`
 		// The run
 		Run *RunTransport `json:"run"`
+		// What the run gave its process, as the job defined it when the run started; a
+		// rerun does it again. Absent when it was not saved
+		Input *RunInputTransport `json:"input,omitempty"`
 		// Output of the run (stdout and stderr together)
 		Output *string `json:"output"`
 		// Whether only the tail of the output is included
@@ -683,6 +686,73 @@ type (
 		// The jobs that matched, by name
 		Jobs []*BulkItemTransport `json:"jobs"`
 	}
+	// RerunJobPayloadTransport is the internal JSON transport type for RerunJobPayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	RerunJobPayloadTransport struct {
+		// Job name
+		Name *string `json:"name"`
+		// ID of the past run, from get_job or get_log
+		Run *int64 `json:"run"`
+		// Start at once, even if the groups of the job have no free slots
+		Force *bool `json:"force,omitempty"`
+	}
+	// RerunJobResultTransport is the internal JSON transport type for RerunJobResult.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	RerunJobResultTransport struct {
+		// Run ID
+		ID *int64 `json:"id"`
+		// What started the run: schedule, catchup (a run missed while the machine
+		// slept or the daemon was down), manual, retry (a run again of a failed run,
+		// by the retry of the job) or rerun (a past run run again by hand, with its
+		// input)
+		Trigger *string `json:"trigger"`
+		// The past run a rerun repeats
+		RerunOf *int64 `json:"rerun_of,omitempty"`
+		// Whether the input of the run (its prompt or command, workdir, tools, model,
+		// timeout) was saved: a run with it can be rerun; one that ran before acron
+		// saved inputs cannot
+		InputSaved *bool `json:"input_saved"`
+		// 1 for a run; 2 and on for its runs again (trigger retry)
+		Attempt *int `json:"attempt"`
+		// The first run of the attempts of a run again; absent for a first run
+		RetryOf *int64 `json:"retry_of,omitempty"`
+		// A queued run again does not start before this time
+		NotBefore *string `json:"not_before,omitempty"`
+		// queued (waiting for slots of its groups); pending (recorded, process not
+		// started yet); running; success; failed (non-zero exit or could not start);
+		// timeout; skipped (not started: the previous run was still running, or it was
+		// missed with catch_up=skip); aborted (the daemon stopped before or while it
+		// ran); stopped (stopped on purpose, by cancel_job or a pause with
+		// stop_running); denied (a prompt run finished, but a tool it asked for was
+		// denied: see denied_tools and allowed_tools)
+		Status *string `json:"status"`
+		// Why a run failed, when it is known: transient (may go away by itself, such
+		// as a busy API), permanent (will not, such as a wrong model or not logged in)
+		// or config (the job needs a change, such as a denied tool)
+		ErrorKind *string `json:"error_kind,omitempty"`
+		// kind=prompt: what the run cost, as claude reports it
+		CostUsd *float64 `json:"cost_usd,omitempty"`
+		// kind=prompt: the turns the run took
+		NumTurns *int `json:"num_turns,omitempty"`
+		// kind=prompt: the tools that asked for permission and were denied
+		DeniedTools []string `json:"denied_tools,omitempty"`
+		// When the run was queued; absent for a run that started at once
+		QueuedAt *string `json:"queued_at,omitempty"`
+		// When the run started, or for a queued run when it was queued
+		StartedAt *string `json:"started_at"`
+		// When the run finished; absent while it is running
+		FinishedAt *string `json:"finished_at,omitempty"`
+		// How long the run took, or has taken so far, in seconds
+		DurationSec *int64 `json:"duration_sec"`
+		// Exit code of the process; absent when it did not run
+		ExitCode *int `json:"exit_code,omitempty"`
+		// Why the run failed or was skipped
+		Error *string `json:"error,omitempty"`
+	}
 	// ResumeJobPayloadTransport is the internal JSON transport type for ResumeJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
 	// decode + validation (missing-field detection) before transforming into
@@ -874,9 +944,16 @@ type (
 		// Run ID
 		ID *int64 `json:"id"`
 		// What started the run: schedule, catchup (a run missed while the machine
-		// slept or the daemon was down), manual, or retry (a run again of a failed
-		// run, by the retry of the job)
+		// slept or the daemon was down), manual, retry (a run again of a failed run,
+		// by the retry of the job) or rerun (a past run run again by hand, with its
+		// input)
 		Trigger *string `json:"trigger"`
+		// The past run a rerun repeats
+		RerunOf *int64 `json:"rerun_of,omitempty"`
+		// Whether the input of the run (its prompt or command, workdir, tools, model,
+		// timeout) was saved: a run with it can be rerun; one that ran before acron
+		// saved inputs cannot
+		InputSaved *bool `json:"input_saved"`
 		// 1 for a run; 2 and on for its runs again (trigger retry)
 		Attempt *int `json:"attempt"`
 		// The first run of the attempts of a run again; absent for a first run
@@ -1477,6 +1554,43 @@ type (
 		// again
 		On []string `json:"on,omitempty"`
 	}
+	// RunInputTransport is the internal JSON transport type for RunInputTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	RunInputTransport struct {
+		// prompt runs the prompt with the claude CLI (claude -p); command runs a shell
+		// command
+		Kind *string `json:"kind"`
+		// kind=prompt: the prompt
+		Prompt *string `json:"prompt,omitempty"`
+		// kind=command: the command
+		Command *string `json:"command,omitempty"`
+		// Working directory
+		Workdir *string `json:"workdir"`
+		// kind=prompt: tools the run may use without asking, as for claude
+		// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
+		// permission prompts in an unattended run, so a tool that asks and is not
+		// listed here is denied, and the run is recorded as denied. This adds to what
+		// Claude Code allows anyway (read-only commands, its settings); it does not
+		// limit the run: use disallowed_tools or tools for that
+		AllowedTools []string `json:"allowed_tools,omitempty"`
+		// kind=prompt: tools the run cannot use at all, as for claude
+		// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+		DisallowedTools []string `json:"disallowed_tools,omitempty"`
+		// kind=prompt: the only built-in tools; absent for the default set (see
+		// default_tools)
+		Tools []string `json:"tools,omitempty"`
+		// kind=prompt: whether the run had the default set of built-in tools
+		DefaultTools *bool `json:"default_tools,omitempty"`
+		// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
+		// omit for the default
+		PermissionMode *string `json:"permission_mode,omitempty"`
+		// kind=prompt: claude --model; omit for the default
+		Model *string `json:"model,omitempty"`
+		// Stop the run after this many minutes
+		TimeoutMinutes *int `json:"timeout_minutes"`
+	}
 	// RunTransport is the internal JSON transport type for RunTransport.
 	// It lives in the toolset-local http package and is used only for JSON
 	// decode + validation (missing-field detection) before transforming into
@@ -1485,9 +1599,16 @@ type (
 		// Run ID
 		ID *int64 `json:"id"`
 		// What started the run: schedule, catchup (a run missed while the machine
-		// slept or the daemon was down), manual, or retry (a run again of a failed
-		// run, by the retry of the job)
+		// slept or the daemon was down), manual, retry (a run again of a failed run,
+		// by the retry of the job) or rerun (a past run run again by hand, with its
+		// input)
 		Trigger *string `json:"trigger"`
+		// The past run a rerun repeats
+		RerunOf *int64 `json:"rerun_of,omitempty"`
+		// Whether the input of the run (its prompt or command, workdir, tools, model,
+		// timeout) was saved: a run with it can be rerun; one that ran before acron
+		// saved inputs cannot
+		InputSaved *bool `json:"input_saved"`
 		// 1 for a run; 2 and on for its runs again (trigger retry)
 		Attempt *int `json:"attempt"`
 		// The first run of the attempts of a run again; absent for a first run
