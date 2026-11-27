@@ -410,8 +410,12 @@ type (
 		// The command line of the process of the run
 		Args []string `json:"args,omitempty"`
 		// What the process would get on stdin: the prompt with the items after it, or
-		// the items of a command job
+		// the items of a command job; with a check of mode per_item, what the process
+		// of the first item would get
 		Stdin *string `json:"stdin,omitempty"`
+		// How many processes the run would start: 1, or one for each item with a check
+		// of mode per_item
+		Processes *int `json:"processes,omitempty"`
 		// The variables acron would add to the environment of the process; the values
 		// that depend on the run are placeholders
 		Env []string `json:"env,omitempty"`
@@ -1578,6 +1582,12 @@ type (
 		// Failed runs after which an item is dead, left out until reset_items, from 1
 		// to 10, 3 by default
 		MaxItemAttempts *int `json:"max_item_attempts,omitempty"`
+		// batch (the default): the job runs once with all the items; per_item: the job
+		// runs once for each item, one after another in the same run, each with the
+		// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+		// with the others, is failed, and a run again or a rerun takes the failed ones
+		// only
+		Mode *string `json:"mode,omitempty"`
 	}
 	// DryCheckTransport is the internal JSON transport type for DryCheckTransport.
 	// It lives in the toolset-local http package and is used only for JSON

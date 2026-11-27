@@ -98,6 +98,11 @@ type Run struct {
 	Input *Input
 	// RerunOf is the run a rerun repeats; 0 for none.
 	RerunOf int64
+	// FailedItems are the keys of the items whose process failed, in a run
+	// of a process for each item; DoneItems, not saved, those whose process
+	// succeeded. A run again or a rerun takes the failed ones only.
+	FailedItems []string
+	DoneItems   []string
 }
 
 // Kinds of failures of a run, for a retry to tell which are worth it.
@@ -142,7 +147,7 @@ func (s *Store) Close() error { return s.db.Close() }
 type scanner interface{ Scan(dest ...any) error }
 
 const runColumns = `id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path, queued_at,
-	cost_usd, num_turns, denied_tools, error_kind, attempt, retry_of, not_before, input, rerun_of`
+	cost_usd, num_turns, denied_tools, error_kind, attempt, retry_of, not_before, input, rerun_of, failed_items`
 
 func scanRun(row scanner) (*Run, error) {
 	var (
@@ -157,9 +162,10 @@ func scanRun(row scanner) (*Run, error) {
 		notBef   sql.NullInt64
 		input    sql.NullString
 		rerunOf  sql.NullInt64
+		failed   string
 	)
 	err := row.Scan(&r.ID, &r.JobID, &r.Trigger, &r.Status, &started, &finished, &code, &r.Error, &r.LogPath, &queued,
-		&cost, &r.Turns, &denied, &r.ErrorKind, &r.Attempt, &retryOf, &notBef, &input, &rerunOf)
+		&cost, &r.Turns, &denied, &r.ErrorKind, &r.Attempt, &retryOf, &notBef, &input, &rerunOf, &failed)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -172,6 +178,9 @@ func scanRun(row scanner) (*Run, error) {
 	r.RetryOf = retryOf.Int64
 	r.NotBefore = fromNull(notBef)
 	r.RerunOf = rerunOf.Int64
+	if err := json.Unmarshal([]byte(failed), &r.FailedItems); err != nil {
+		return nil, fmt.Errorf("run %d: failed_items: %w", r.ID, err)
+	}
 	if input.Valid {
 		if err := json.Unmarshal([]byte(input.String), &r.Input); err != nil {
 			return nil, fmt.Errorf("run %d: input: %w", r.ID, err)
@@ -289,9 +298,13 @@ func (s *Store) FinishRun(ctx context.Context, r *Run) error {
 	if r.CostUSD != nil {
 		cost = *r.CostUSD
 	}
+	failed, err := json.Marshal(r.FailedItems) // null for none
+	if err != nil {
+		return err
+	}
 	if _, err := tx.ExecContext(ctx, `UPDATE runs SET status=?, finished_at=?, exit_code=?, error=?, log_path=?,
-		cost_usd=?, num_turns=?, denied_tools=?, error_kind=? WHERE id=?`, r.Status, toNull(r.FinishedAt), code, r.Error, r.LogPath,
-		cost, r.Turns, string(denied), r.ErrorKind, r.ID); err != nil {
+		cost_usd=?, num_turns=?, denied_tools=?, error_kind=?, failed_items=? WHERE id=?`, r.Status, toNull(r.FinishedAt), code, r.Error, r.LogPath,
+		cost, r.Turns, string(denied), r.ErrorKind, string(failed), r.ID); err != nil {
 		return err
 	}
 	if err := countResult(ctx, tx, r); err != nil {

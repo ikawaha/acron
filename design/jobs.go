@@ -44,6 +44,9 @@ var CheckSpec = Type("Check", func() {
 	Attribute("dedupe_ttl_days", Int, "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default")
 	Attribute("max_items", Int, "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run")
 	Attribute("max_item_attempts", Int, "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default")
+	Attribute("mode", String, "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only", func() {
+		Enum("batch", "per_item")
+	})
 })
 
 // DryItem is an item the check of a dry run found.
@@ -69,7 +72,8 @@ var DryRunResult = Type("DryRun", func() {
 	Attribute("wait_reason", String, "Why a run would wait now (the job runs, a blackout window, the slots of its groups); absent when it would start at once. Runs that wait before it in the queue are not counted")
 	Attribute("check", DryCheck, "What the check of the job found, run once; absent for a job without a check")
 	Attribute("args", ArrayOf(String), "The command line of the process of the run")
-	Attribute("stdin", String, "What the process would get on stdin: the prompt with the items after it, or the items of a command job")
+	Attribute("stdin", String, "What the process would get on stdin: the prompt with the items after it, or the items of a command job; with a check of mode per_item, what the process of the first item would get")
+	Attribute("processes", Int, "How many processes the run would start: 1, or one for each item with a check of mode per_item")
 	Attribute("env", ArrayOf(String), "The variables acron would add to the environment of the process; the values that depend on the run are placeholders")
 	RequiredAttribute("workdir", String, "Working directory")
 	RequiredAttribute("timeout_minutes", Int, "Timeout of the run")

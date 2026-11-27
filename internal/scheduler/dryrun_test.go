@@ -95,3 +95,16 @@ func TestDryRunPrompt(t *testing.T) {
 		t.Errorf("dry run: %+v", d)
 	}
 }
+
+func TestDryRunPerItem(t *testing.T) {
+	s, st, _ := newQueueScheduler(t)
+	j := checkJob(t, st, &store.Check{Dedupe: true, DedupeTTL: time.Hour, MaxItems: 10, MaxItemAttempts: 3, Mode: store.CheckPerItem})
+	write(t, j.Workdir, "items", "a\nb\nc\n")
+	d, err := s.DryRun(context.Background(), j)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Processes != 3 || d.Stdin != "a\n" || !slices.Contains(d.Env, "ACRON_ITEM_KEY=a") || !slices.Contains(d.Env, "ACRON_ITEMS=1") {
+		t.Errorf("dry run: %+v", d)
+	}
+}

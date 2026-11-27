@@ -1179,8 +1179,12 @@ type DryRunResponseBody struct {
 	// The command line of the process of the run
 	Args []string `form:"args,omitempty" json:"args,omitempty" xml:"args,omitempty"`
 	// What the process would get on stdin: the prompt with the items after it, or
-	// the items of a command job
+	// the items of a command job; with a check of mode per_item, what the process
+	// of the first item would get
 	Stdin *string `form:"stdin,omitempty" json:"stdin,omitempty" xml:"stdin,omitempty"`
+	// How many processes the run would start: 1, or one for each item with a check
+	// of mode per_item
+	Processes *int `form:"processes,omitempty" json:"processes,omitempty" xml:"processes,omitempty"`
 	// The variables acron would add to the environment of the process; the values
 	// that depend on the run are placeholders
 	Env []string `form:"env,omitempty" json:"env,omitempty" xml:"env,omitempty"`
@@ -2260,6 +2264,12 @@ type CheckResponseBody struct {
 	// Failed runs after which an item is dead, left out until reset_items, from 1
 	// to 10, 3 by default
 	MaxItemAttempts *int `form:"max_item_attempts,omitempty" json:"max_item_attempts,omitempty" xml:"max_item_attempts,omitempty"`
+	// batch (the default): the job runs once with all the items; per_item: the job
+	// runs once for each item, one after another in the same run, each with the
+	// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+	// with the others, is failed, and a run again or a rerun takes the failed ones
+	// only
+	Mode *string `form:"mode,omitempty" json:"mode,omitempty" xml:"mode,omitempty"`
 }
 
 // RunResponseBody is used to define fields on response body types.
@@ -2612,6 +2622,12 @@ type CheckRequestBody struct {
 	// Failed runs after which an item is dead, left out until reset_items, from 1
 	// to 10, 3 by default
 	MaxItemAttempts *int `form:"max_item_attempts,omitempty" json:"max_item_attempts,omitempty" xml:"max_item_attempts,omitempty"`
+	// batch (the default): the job runs once with all the items; per_item: the job
+	// runs once for each item, one after another in the same run, each with the
+	// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+	// with the others, is failed, and a run again or a rerun takes the failed ones
+	// only
+	Mode *string `form:"mode,omitempty" json:"mode,omitempty" xml:"mode,omitempty"`
 }
 
 // NewCreateRequestBody builds the HTTP request body from the payload of the
@@ -3767,6 +3783,7 @@ func NewDryRunDryRunOK(body *DryRunResponseBody) *jobs.DryRun {
 		WouldRun:       *body.WouldRun,
 		WaitReason:     body.WaitReason,
 		Stdin:          body.Stdin,
+		Processes:      body.Processes,
 		Workdir:        *body.Workdir,
 		TimeoutMinutes: *body.TimeoutMinutes,
 		Error:          body.Error,
@@ -6433,6 +6450,11 @@ func ValidateCheckResponseBody(body *CheckResponseBody) (err error) {
 	if body.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", "body"))
 	}
+	if body.Mode != nil {
+		if !(*body.Mode == "batch" || *body.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *body.Mode, []any{"batch", "per_item"}))
+		}
+	}
 	return
 }
 
@@ -6441,6 +6463,11 @@ func ValidateCheckResponseBody(body *CheckResponseBody) (err error) {
 func validateCheckResponseBody(body *CheckResponseBody, path string) (err error) {
 	if body.Command == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("command", path))
+	}
+	if body.Mode != nil {
+		if !(*body.Mode == "batch" || *body.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".mode", *body.Mode, []any{"batch", "per_item"}))
+		}
 	}
 	return
 }
@@ -7153,6 +7180,27 @@ func validateRetryRequestBody(body *RetryRequestBody, path string) (err error) {
 	for _, e := range body.On {
 		if !(e == "failed" || e == "timeout" || e == "aborted") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".on[*]", e, []any{"failed", "timeout", "aborted"}))
+		}
+	}
+	return
+}
+
+// ValidateCheckRequestBody runs the validations defined on Check
+func ValidateCheckRequestBody(body *CheckRequestBody) (err error) {
+	if body.Mode != nil {
+		if !(*body.Mode == "batch" || *body.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *body.Mode, []any{"batch", "per_item"}))
+		}
+	}
+	return
+}
+
+// validateCheckRequestBody checks Check and reports errors using the path
+// supplied by its caller
+func validateCheckRequestBody(body *CheckRequestBody, path string) (err error) {
+	if body.Mode != nil {
+		if !(*body.Mode == "batch" || *body.Mode == "per_item") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".mode", *body.Mode, []any{"batch", "per_item"}))
 		}
 	}
 	return

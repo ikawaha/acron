@@ -755,6 +755,13 @@ func validCheck(c *store.Check) error {
 	if strings.TrimSpace(c.Command) == "" {
 		return errors.New("check.command: give the command that writes the items to do, one a line")
 	}
+	switch c.Mode {
+	case "":
+		c.Mode = store.CheckBatch
+	case store.CheckBatch, store.CheckPerItem:
+	default:
+		return fmt.Errorf("check.mode %q: use batch (one run of the job with all the items) or per_item (one for each item)", c.Mode)
+	}
 	if c.Timeout == 0 {
 		c.Timeout = store.DefaultCheckTimeout
 	}

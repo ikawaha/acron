@@ -285,11 +285,24 @@ func (s *Scheduler) markItems(j *store.Job, run *store.Run, retried bool) {
 	if len(keys) == 0 || c == nil || !c.Dedupe {
 		return
 	}
-	success := run.Status == store.StatusSuccess
-	if !success && (retried || !run.Failed()) {
+	mark := func(keys []string, success bool) {
+		if err := s.store.MarkItems(context.Background(), j.ID, run.ID, keys, success, c.MaxItemAttempts); err != nil {
+			s.log.Error("record the items", "job", j.Name, "run", run.ID, "err", err)
+		}
+	}
+	// A process for each item: each item is done or failed by itself. The
+	// items done are done even when the failed ones are run again.
+	if run.Input.PerItem {
+		mark(run.DoneItems, true)
+		if !retried && run.Failed() {
+			mark(run.FailedItems, false)
+		}
 		return
 	}
-	if err := s.store.MarkItems(context.Background(), j.ID, run.ID, keys, success, c.MaxItemAttempts); err != nil {
-		s.log.Error("record the items", "job", j.Name, "run", run.ID, "err", err)
+	switch {
+	case run.Status == store.StatusSuccess:
+		mark(keys, true)
+	case !retried && run.Failed():
+		mark(keys, false)
 	}
 }

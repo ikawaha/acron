@@ -383,8 +383,12 @@ type (
 		// The command line of the process of the run
 		Args []string
 		// What the process would get on stdin: the prompt with the items after it, or
-		// the items of a command job
+		// the items of a command job; with a check of mode per_item, what the process
+		// of the first item would get
 		Stdin *string
+		// How many processes the run would start: 1, or one for each item with a check
+		// of mode per_item
+		Processes *int
 		// The variables acron would add to the environment of the process; the values
 		// that depend on the run are placeholders
 		Env []string
@@ -1449,6 +1453,12 @@ type (
 		// Failed runs after which an item is dead, left out until reset_items, from 1
 		// to 10, 3 by default
 		MaxItemAttempts *int
+		// batch (the default): the job runs once with all the items; per_item: the job
+		// runs once for each item, one after another in the same run, each with the
+		// timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on
+		// with the others, is failed, and a run again or a rerun takes the failed ones
+		// only
+		Mode *string
 	}
 	// DryCheck is a nested type used by the generated JSON contract.
 	DryCheck = struct {

@@ -465,7 +465,11 @@ func (s *Scheduler) RerunNow(ctx context.Context, j *store.Job, past *store.Run,
 	if past.Input == nil {
 		return nil, ErrNoInput
 	}
-	return s.runNow(ctx, j, &store.Run{Trigger: store.TriggerRerun, RerunOf: past.ID, Input: past.Input}, force)
+	in := past.Input
+	if len(past.FailedItems) > 0 {
+		in = in.WithItems(past.FailedItems) // a run of a process for each item: the items that failed
+	}
+	return s.runNow(ctx, j, &store.Run{Trigger: store.TriggerRerun, RerunOf: past.ID, Input: in}, force)
 }
 
 // runNow queues run, or starts it at once with force, and admits the queue.

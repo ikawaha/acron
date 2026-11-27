@@ -615,7 +615,7 @@ function renderDetail() {
       ${j.queue_reason ? `<dt>待機中</dt><dd class="queue-reason">${esc(j.queue_reason)}${j.queue_deadline && j.schedule.type !== "within" ? `<div class="desc">${fmtTime(j.queue_deadline)} までに起動しなければスキップ（max_wait）</div>` : ""}</dd>` : ""}
       ${j.max_wait ? `<dt>待ちの上限</dt><dd>${esc(j.max_wait)}</dd>` : ""}
       ${j.tags?.length ? `<dt>タグ</dt><dd>${tagsOf(j)}</dd>` : ""}
-      ${j.check ? `<dt>事前チェック</dt><dd class="mono">${esc(j.check.command)}<div class="desc">新しい項目があるときだけ、1 回に ${j.check.max_items} 件まで実行${j.check.dedupe ? `。済みの項目は ${j.check.dedupe_ttl_days} 日覚え、${j.check.max_item_attempts} 回失敗した項目は止める` : ""}</div></dd>` : ""}
+      ${j.check ? `<dt>事前チェック</dt><dd class="mono">${esc(j.check.command)}<div class="desc">新しい項目があるときだけ、1 回に ${j.check.max_items} 件まで${j.check.mode === "per_item" ? "、項目ごとに 1 回ずつ" : "まとめて"}実行${j.check.dedupe ? `。済みの項目は ${j.check.dedupe_ttl_days} 日覚え、${j.check.max_item_attempts} 回失敗した項目は止める` : ""}</div></dd>` : ""}
       ${j.blackout?.length ? `<dt>起動しない時間帯</dt><dd>${j.blackout.map(esc).join("、")}${j.schedule.timezone ? `（${esc(j.schedule.timezone)}）` : ""}<div class="desc">この間に来た実行は、終わるまで待ちます。グループの時間帯も効きます</div></dd>` : ""}
       <dt>グループ</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? `（枠 ${j.weight}）` : ""}` : "—"}</dd>
       <dt>最後の成功</dt><dd>${j.last_success ? `<button class="last-ok" data-job="${esc(j.name)}" data-run="${j.last_success.id}">${fmtTime(j.last_success.started_at)}（${rel(j.last_success.started_at)}、#${j.last_success.id}）</button>` : "まだありません"}${j.consecutive_failures ? `<div class="desc error">${j.last_success ? "そのあと" : "これまで"} ${j.consecutive_failures} 回連続で失敗</div>` : ""}</dd>
@@ -647,7 +647,7 @@ function renderDryRun(d) {
       ${c.error ? `<div class="error">チェックが失敗しました: ${esc(c.error)}</div>` : ""}
       ${c.log?.trim() ? `<pre>${esc(c.log)}</pre>` : ""}
       ${c.items.length ? `<table class="runs"><tbody>${c.items.map(it => `<tr><td class="${it.status === "new" ? "st-success" : "muted"}">${dryLabel[it.status]}</td><td class="mono">${esc(it.line)}</td></tr>`).join("")}</tbody></table>` : (c.error ? "" : '<div class="muted">項目はありません</div>')}` : ""}
-    <div style="margin-top:8px">${d.would_run ? "本処理が動きます" : "本処理は動きません（対象がないか、チェックが失敗）"}</div>
+    <div style="margin-top:8px">${d.would_run ? (d.processes > 1 ? `本処理が項目ごとに ${d.processes} 回動きます（下は 1 回目に渡すもの）` : "本処理が動きます") : "本処理は動きません（対象がないか、チェックが失敗）"}</div>
     ${d.would_run ? `${d.error ? `<div class="error">${esc(d.error)}</div>` : ""}
       ${d.args?.length ? `<div class="desc mono">${esc(d.args.join(" "))}</div>` : ""}
       <div class="desc mono">workdir: ${esc(d.workdir)} · timeout: ${d.timeout_minutes}m${(d.env || []).map(e => ` · ${esc(e)}`).join("")}</div>
