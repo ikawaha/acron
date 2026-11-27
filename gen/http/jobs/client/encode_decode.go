@@ -2083,6 +2083,7 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
+		Deadline:            v.Deadline,
 		Enabled:             *v.Enabled,
 		State:               *v.State,
 		ConsecutiveFailures: *v.ConsecutiveFailures,
@@ -2151,11 +2152,15 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 // *jobs.Schedule from a value of type *ScheduleResponseBody.
 func unmarshalScheduleResponseBodyToJobsSchedule(v *ScheduleResponseBody) *jobs.Schedule {
 	res := &jobs.Schedule{
-		Type:     *v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        *v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))
@@ -2205,6 +2210,7 @@ func unmarshalRunResponseBodyToJobsRun(v *RunResponseBody) *jobs.Run {
 func unmarshalStateCountsResponseBodyToJobsStateCounts(v *StateCountsResponseBody) *jobs.StateCounts {
 	res := &jobs.StateCounts{
 		Failing: *v.Failing,
+		Overdue: *v.Overdue,
 		Stopped: *v.Stopped,
 		Running: *v.Running,
 		Queued:  *v.Queued,
@@ -2245,11 +2251,15 @@ func unmarshalTagCountResponseBodyToJobsTagCount(v *TagCountResponseBody) *jobs.
 // *ScheduleRequestBody from a value of type *jobs.Schedule.
 func marshalJobsScheduleToScheduleRequestBody(v *jobs.Schedule) *ScheduleRequestBody {
 	res := &ScheduleRequestBody{
-		Type:     v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))
@@ -2271,11 +2281,15 @@ func marshalJobsScheduleToScheduleRequestBody(v *jobs.Schedule) *ScheduleRequest
 // *jobs.Schedule from a value of type *ScheduleRequestBody.
 func marshalScheduleRequestBodyToJobsSchedule(v *ScheduleRequestBody) *jobs.Schedule {
 	res := &jobs.Schedule{
-		Type:     v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))

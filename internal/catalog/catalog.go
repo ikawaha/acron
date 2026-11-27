@@ -132,6 +132,9 @@ func Validate(j *store.Job) error {
 	if j.MaxWait != 0 && (j.MaxWait < time.Minute || j.MaxWait > 7*24*time.Hour || j.MaxWait%time.Second != 0) {
 		return fmt.Errorf("max_wait %s: give whole seconds from 1m to 168h (7 days)", FormatDuration(j.MaxWait))
 	}
+	if j.MaxWait != 0 && j.Schedule.IsWithin() {
+		return errors.New("max_wait: a job of a within schedule is not dropped for waiting; past its deadline it is overdue and starts first")
+	}
 	if j.StopGrace != 0 && (j.StopGrace < time.Second || j.StopGrace > MaxStopGrace || j.StopGrace%time.Second != 0) {
 		return fmt.Errorf("stop_grace %s: give whole seconds from 1s to %s", FormatDuration(j.StopGrace), FormatDuration(MaxStopGrace))
 	}
@@ -462,7 +465,10 @@ func (c *Catalog) load(ctx context.Context, name string, byName map[string]store
 	default:
 		reschedule = next == nil
 	}
-	if reschedule && enabled {
+	switch {
+	case reschedule && enabled && j.Schedule.IsWithin():
+		next = nil // the scheduler plans it from the runs of the job
+	case reschedule && enabled:
 		n, err := schedule.Next(j.Schedule, c.now())
 		if err != nil {
 			return false, invalid("%w", err)

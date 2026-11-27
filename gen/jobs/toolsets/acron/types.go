@@ -247,15 +247,21 @@ type (
 		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
-		// When its queued run is skipped for waiting longer than max_wait
+		// When its queued run is skipped for waiting longer than max_wait; for a
+		// within schedule, when the run is due (it is not skipped, but is overdue past
+		// it)
 		QueueDeadline *string
+		// within: when the next run is due, Within after the anchor; past it, the job
+		// is overdue
+		Deadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), stopped (the
-		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-		// succeeded), idle (never ran) or done (a job with a once schedule whose last
-		// run succeeded); see recent_runs and last_success for the runs before
+		// its groups), paused, failing (the last run did not succeed), overdue (a job
+		// with a within schedule past its deadline), stopped (the last run was stopped
+		// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+		// (never ran) or done (a job with a once schedule whose last run succeeded);
+		// see recent_runs and last_success for the runs before
 		State string
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*Run
@@ -529,15 +535,21 @@ type (
 		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
-		// When its queued run is skipped for waiting longer than max_wait
+		// When its queued run is skipped for waiting longer than max_wait; for a
+		// within schedule, when the run is due (it is not skipped, but is overdue past
+		// it)
 		QueueDeadline *string
+		// within: when the next run is due, Within after the anchor; past it, the job
+		// is overdue
+		Deadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), stopped (the
-		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-		// succeeded), idle (never ran) or done (a job with a once schedule whose last
-		// run succeeded); see recent_runs and last_success for the runs before
+		// its groups), paused, failing (the last run did not succeed), overdue (a job
+		// with a within schedule past its deadline), stopped (the last run was stopped
+		// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+		// (never ran) or done (a job with a once schedule whose last run succeeded);
+		// see recent_runs and last_success for the runs before
 		State string
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*Run
@@ -681,15 +693,21 @@ type (
 		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
-		// When its queued run is skipped for waiting longer than max_wait
+		// When its queued run is skipped for waiting longer than max_wait; for a
+		// within schedule, when the run is due (it is not skipped, but is overdue past
+		// it)
 		QueueDeadline *string
+		// within: when the next run is due, Within after the anchor; past it, the job
+		// is overdue
+		Deadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), stopped (the
-		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-		// succeeded), idle (never ran) or done (a job with a once schedule whose last
-		// run succeeded); see recent_runs and last_success for the runs before
+		// its groups), paused, failing (the last run did not succeed), overdue (a job
+		// with a within schedule past its deadline), stopped (the last run was stopped
+		// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+		// (never ran) or done (a job with a once schedule whose last run succeeded);
+		// see recent_runs and last_success for the runs before
 		State string
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*Run
@@ -1019,15 +1037,21 @@ type (
 		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
-		// When its queued run is skipped for waiting longer than max_wait
+		// When its queued run is skipped for waiting longer than max_wait; for a
+		// within schedule, when the run is due (it is not skipped, but is overdue past
+		// it)
 		QueueDeadline *string
+		// within: when the next run is due, Within after the anchor; past it, the job
+		// is overdue
+		Deadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), stopped (the
-		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-		// succeeded), idle (never ran) or done (a job with a once schedule whose last
-		// run succeeded); see recent_runs and last_success for the runs before
+		// its groups), paused, failing (the last run did not succeed), overdue (a job
+		// with a within schedule past its deadline), stopped (the last run was stopped
+		// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+		// (never ran) or done (a job with a once schedule whose last run succeeded);
+		// see recent_runs and last_success for the runs before
 		State string
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*Run
@@ -1232,15 +1256,21 @@ type (
 		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
-		// When its queued run is skipped for waiting longer than max_wait
+		// When its queued run is skipped for waiting longer than max_wait; for a
+		// within schedule, when the run is due (it is not skipped, but is overdue past
+		// it)
 		QueueDeadline *string
+		// within: when the next run is due, Within after the anchor; past it, the job
+		// is overdue
+		Deadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), stopped (the
-		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
-		// succeeded), idle (never ran) or done (a job with a once schedule whose last
-		// run succeeded); see recent_runs and last_success for the runs before
+		// its groups), paused, failing (the last run did not succeed), overdue (a job
+		// with a within schedule past its deadline), stopped (the last run was stopped
+		// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
+		// (never ran) or done (a job with a once schedule whose last run succeeded);
+		// see recent_runs and last_success for the runs before
 		State string
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*Run
@@ -1308,7 +1338,8 @@ type (
 		// every: every interval; daily: every day at the times; weekdays: Monday to
 		// Friday at the times; weekly: on the days at the times; monthly: on the day
 		// of the month at the times; once: one time; cron: a cron expression, for what
-		// the others cannot say
+		// the others cannot say; within: within a time of the last success, when the
+		// exact time does not matter (it spreads the load)
 		Type string
 		// every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval
 		// that divides a day runs at its multiples from midnight (30m at :00 and :30);
@@ -1327,11 +1358,28 @@ type (
 		// IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of
 		// acron (timezone in ~/.acron/config.yaml)
 		Timezone *string
+		// within: the next run is due this long after the anchor, in whole minutes
+		// from 1m to 168h, such as 1h; past it, the job is overdue and its run starts
+		// before the others
+		Within *string
+		// within: the next run is not queued before this long after the anchor; half
+		// of within by default
+		MinInterval *string
+		// within: what the times count from: success (the end of the last success; the
+		// default) or start (the start of the last run that succeeded or failed)
+		Anchor *string
+		// within: a run that failed is run again this long after it ended, 5m by
+		// default; past the deadline, the wait doubles with each failure, up to
+		// within. A failure that another run cannot fix (a denied tool, a permanent
+		// error) waits within
+		RetryAfter *string
 	}
 	// StateCounts is a nested type used by the generated JSON contract.
 	StateCounts = struct {
 		// Jobs whose last run did not succeed
 		Failing int
+		// Jobs with a within schedule past their deadline
+		Overdue int
 		// Jobs whose last run was stopped on purpose
 		Stopped int
 		// Jobs running now

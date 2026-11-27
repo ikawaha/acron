@@ -657,3 +657,30 @@ func TestNotifyCommand(t *testing.T) {
 		t.Errorf("notify: false with notify_command: err = %v", err)
 	}
 }
+
+func TestWithinFile(t *testing.T) {
+	base := "kind: command\nworkdir: " + t.TempDir() + "\ncommand: \"true\"\n"
+	j, err := decode("j", []byte(base+"schedule:\n  type: within\n  within: 60m\n  min_interval: 40m\n  anchor: start\n  retry_after: 10m\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := schedule.Spec{Type: schedule.Within, Within: "1h", MinInterval: "40m", Anchor: schedule.AnchorStart, RetryAfter: "10m"}
+	if err := Validate(j); err != nil || !j.Schedule.Equal(want) {
+		t.Fatalf("schedule %+v, %v", j.Schedule, err)
+	}
+	b, _ := encode(j, nil)
+	again, err := decode("j", b)
+	if err != nil || !again.Schedule.Equal(want) {
+		t.Errorf("round trip: %+v, %v\n%s", again.Schedule, err, b)
+	}
+	if j, err = decode("j", []byte(base+"schedule: within 1h\n")); err != nil || j.Schedule.Within != "1h" {
+		t.Errorf("within 1h: %+v, %v", j.Schedule, err)
+	}
+	j, err = decode("j", []byte(base+"schedule: within 1h\nmax_wait: 20m\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Validate(j); err == nil || !strings.Contains(err.Error(), "max_wait") {
+		t.Errorf("max_wait with within: err = %v", err)
+	}
+}

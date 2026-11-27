@@ -61,7 +61,7 @@ func cmdList(cfg *config.Config, args []string) error {
 	fs := flag.NewFlagSet("ls", flag.ContinueOnError)
 	sort := fs.String("sort", "state", "order: state, name, next_run or last_run")
 	desc := fs.Bool("r", false, "reverse the order")
-	state := fs.String("state", "", "list only these states, comma separated (failing,running,queued,ok,idle,paused,done)")
+	state := fs.String("state", "", "list only these states, comma separated (failing,overdue,running,queued,ok,idle,paused,done)")
 	tag := fs.String("tag", "", "list only the jobs with all these tags, comma separated")
 	group := fs.String("group", "", "list only the jobs in this group")
 	by := fs.String("by", "", "group: list the jobs under each of their groups")
@@ -287,6 +287,14 @@ func scheduleFields(s *genjobs.Schedule) string {
 	if s.Timezone != nil {
 		f = append(f, "timezone: "+*s.Timezone)
 	}
+	for _, kv := range []struct {
+		k string
+		v *string
+	}{{"within", s.Within}, {"min_interval", s.MinInterval}, {"anchor", s.Anchor}, {"retry_after", s.RetryAfter}} {
+		if kv.v != nil {
+			f = append(f, kv.k+": "+*kv.v)
+		}
+	}
 	return strings.Join(f, ", ")
 }
 
@@ -329,8 +337,15 @@ func cmdShow(cfg *config.Config, args []string) error {
 	if j.QueueReason != nil {
 		fmt.Fprintf(w, "waiting\t%s\n", *j.QueueReason)
 	}
-	if j.QueueDeadline != nil {
+	if j.QueueDeadline != nil && j.Schedule.Type != "within" {
 		fmt.Fprintf(w, "\tskipped if not started by %s (max_wait)\n", shortTime(*j.QueueDeadline))
+	}
+	if j.Deadline != nil {
+		note := "the next run is due by then"
+		if j.State == "overdue" {
+			note = "past it: the run starts before the others"
+		}
+		fmt.Fprintf(w, "deadline\t%s (%s)\n", shortTime(*j.Deadline), note)
 	}
 	if j.MaxWait != nil {
 		fmt.Fprintf(w, "max_wait\t%s\n", *j.MaxWait)
@@ -587,7 +602,7 @@ func cmdPauseResume(action string) func(*config.Config, []string) error {
 		fs := flag.NewFlagSet(action, flag.ContinueOnError)
 		tag := fs.String("tag", "", "the jobs with all these tags, comma separated")
 		group := fs.String("group", "", "the jobs in this group")
-		state := fs.String("state", "", "the jobs in these states, comma separated (failing,running,queued,ok,idle,paused,done)")
+		state := fs.String("state", "", "the jobs in these states, comma separated (failing,overdue,running,queued,ok,idle,paused,done)")
 		all := fs.Bool("all", false, "all jobs")
 		yes := fs.Bool("y", false, "do not ask for a confirmation")
 		var stop *bool

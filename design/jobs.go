@@ -34,8 +34,8 @@ var Run = Type("Run", func() {
 // union, which models fill in more reliably; the service checks the fields
 // of each type.
 var Schedule = Type("Schedule", func() {
-	RequiredAttribute("type", String, "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say", func() {
-		Enum("every", "daily", "weekdays", "weekly", "monthly", "once", "cron")
+	RequiredAttribute("type", String, "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)", func() {
+		Enum("every", "daily", "weekdays", "weekly", "monthly", "once", "cron", "within")
 		Example("weekdays")
 	})
 	Attribute("interval", String, "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run", func() {
@@ -58,6 +58,18 @@ var Schedule = Type("Schedule", func() {
 	})
 	Attribute("timezone", String, "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)", func() {
 		Example("Asia/Tokyo")
+	})
+	Attribute("within", String, "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others", func() {
+		Example("1h")
+	})
+	Attribute("min_interval", String, "within: the next run is not queued before this long after the anchor; half of within by default", func() {
+		Example("40m")
+	})
+	Attribute("anchor", String, "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)", func() {
+		Enum("success", "start")
+	})
+	Attribute("retry_after", String, "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within", func() {
+		Example("5m")
 	})
 })
 
@@ -123,9 +135,10 @@ var Job = Type("Job", func() {
 	Attribute("queue_reason", String, "Why its queued run waits, while one does", func() {
 		Example("group example-api: 1 of 1 slots in use")
 	})
-	Attribute("queue_deadline", String, "When its queued run is skipped for waiting longer than max_wait", timeDSL)
+	Attribute("queue_deadline", String, "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)", timeDSL)
+	Attribute("deadline", String, "within: when the next run is due, Within after the anchor; past it, the job is overdue", timeDSL)
 	RequiredAttribute("enabled", Boolean, "Whether the job runs on schedule; false while paused")
-	RequiredAttribute("state", String, "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before", stateDSL)
+	RequiredAttribute("state", String, "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before", stateDSL)
 	RequiredAttribute("recent_runs", ArrayOf(Run), "The latest runs, up to 5, oldest first; skipped and queued runs are left out")
 	Attribute("last_success", Run, "The latest run that succeeded; absent when none did")
 	RequiredAttribute("consecutive_failures", Int, "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it")
@@ -225,6 +238,7 @@ var FileError = Type("FileError", func() {
 
 var StateCounts = Type("StateCounts", func() {
 	RequiredAttribute("failing", Int, "Jobs whose last run did not succeed")
+	RequiredAttribute("overdue", Int, "Jobs with a within schedule past their deadline")
 	RequiredAttribute("stopped", Int, "Jobs whose last run was stopped on purpose")
 	RequiredAttribute("running", Int, "Jobs running now")
 	RequiredAttribute("queued", Int, "Jobs whose run waits for slots of its groups")
@@ -292,6 +306,7 @@ Jobs that use the same resource, such as one server, can be put in a group (crea
 To pause or resume many jobs at once, such as all the jobs with a tag, use pause_jobs and resume_jobs with the filters of list_jobs.
 acron tells which jobs fail by their state (list_jobs with state failing), and records failures beginning, going on and over, and files that cannot be used, as events (list_events).
 For a task to do once at a later time ("check this tomorrow at 10"), create a job with a schedule of type once; it stays with its runs after it ran.
+When the exact time does not matter but the job should succeed regularly ("about once an hour"), use a schedule of type within: acron picks the time, which spreads the load, and the job is overdue (state overdue) when it did not succeed in time.
 A prompt job runs unattended in a new session: write a self-contained prompt, list the tools it needs in allowed_tools (which allows them without asking but does not limit the run; limit it with tools or disallowed_tools), and say where it should leave its result. Before creating a job, check list_jobs for one that already does the same. After creating a job or changing its schedule, tell the user the schedule_text and next_runs of the result, so that they can check the times.
 Each job is also kept as a YAML file in ~/.acron/jobs, which the user may edit; change jobs with these tools, not by writing those files, so that the user approves each change.`
 

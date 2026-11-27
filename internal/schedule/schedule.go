@@ -25,10 +25,17 @@ const (
 	Monthly  = "monthly"  // on day Day of each month at At
 	Once     = "once"     // one time, at At[0]
 	Cron     = "cron"     // a cron expression, Expr
+	Within   = "within"   // within Within of the last success (or start), not before MinInterval
 )
 
 // Types lists the types of schedules.
-var Types = []string{Every, Daily, Weekdays, Weekly, Monthly, Once, Cron}
+var Types = []string{Every, Daily, Weekdays, Weekly, Monthly, Once, Cron, Within}
+
+// Anchors of a within schedule: what its times count from.
+const (
+	AnchorSuccess = "success" // the end of the last run that succeeded (the default)
+	AnchorStart   = "start"   // the start of the last run that ended, whether it succeeded or failed
+)
 
 // DayNames are the names of the days of the week, in the order of time.Weekday.
 var DayNames = []string{"sun", "mon", "tue", "wed", "thu", "fri", "sat"}
@@ -49,6 +56,14 @@ type Spec struct {
 	Day      int      `json:"day,omitempty"`      // monthly: 1 to 31
 	Expr     string   `json:"expr,omitempty"`     // cron
 	Timezone string   `json:"timezone,omitempty"` // IANA name; empty for the time zone of acron (time.Local)
+
+	// within: the next run is due Within after the anchor, and is not queued
+	// before MinInterval after it (half of Within when empty). A run that
+	// failed is run again RetryAfter after it ended (5m when empty).
+	Within      string `json:"within,omitempty"`
+	MinInterval string `json:"min_interval,omitempty"`
+	Anchor      string `json:"anchor,omitempty"` // AnchorStart, or empty for AnchorSuccess
+	RetryAfter  string `json:"retry_after,omitempty"`
 }
 
 // Equal reports whether two normalized schedules are the same.
@@ -60,6 +75,10 @@ func (s Spec) Equal(o Spec) bool {
 
 // IsOnce reports whether the schedule runs one time only.
 func (s Spec) IsOnce() bool { return s.Type == Once }
+
+// IsWithin reports whether the schedule runs within a time of the previous
+// run, rather than at times of the clock.
+func (s Spec) IsWithin() bool { return s.Type == Within }
 
 // parser reads standard 5-field cron expressions and descriptors such as
 // @hourly and @every 1h30m.
@@ -127,6 +146,13 @@ func Normalize(s Spec) (Spec, error) {
 		}
 		out.Expr = expr
 		allowed["expr"] = true
+	case Within:
+		if err := normalizeWithin(s, &out); err != nil {
+			return Spec{}, err
+		}
+		for _, f := range []string{"within", "min_interval", "anchor", "retry_after"} {
+			allowed[f] = true
+		}
 	case "":
 		return Spec{}, fmt.Errorf("the schedule needs a type: %s", strings.Join(Types, ", "))
 	default:
@@ -135,6 +161,7 @@ func Normalize(s Spec) (Spec, error) {
 	// Fields of other types are mistakes, such as days on a daily schedule.
 	for name, set := range map[string]bool{
 		"interval": s.Interval != "", "at": len(s.At) > 0, "days": len(s.Days) > 0, "day": s.Day != 0, "expr": s.Expr != "",
+		"within": s.Within != "", "min_interval": s.MinInterval != "", "anchor": s.Anchor != "", "retry_after": s.RetryAfter != "",
 	} {
 		if set && !allowed[name] {
 			return Spec{}, fmt.Errorf("a %s schedule does not take %s", s.Type, name)
@@ -274,8 +301,12 @@ func Next(s Spec, t time.Time) (*time.Time, error) {
 	return &next, nil
 }
 
-// NextN returns up to n run times of a normalized schedule after t.
+// NextN returns up to n run times of a normalized schedule after t. A within
+// schedule has none: its times follow its runs (see PlanWithin).
 func NextN(s Spec, t time.Time, n int) ([]time.Time, error) {
+	if s.IsWithin() {
+		return nil, nil
+	}
 	c, err := compile(s)
 	if err != nil {
 		return nil, err
@@ -316,6 +347,8 @@ func compile(s Spec) (cron.Schedule, error) {
 		return onceSchedule{at: at}, nil
 	case Cron:
 		return parser.Parse(tzPrefix(s.Timezone) + s.Expr)
+	case Within:
+		return nil, errors.New("a within schedule has no times of the clock: its times follow its runs")
 	}
 	dom, dow := "*", "*"
 	switch s.Type {

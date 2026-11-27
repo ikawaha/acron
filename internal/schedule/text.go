@@ -44,6 +44,8 @@ func Text(s Spec, lang string) string {
 			at = strings.Replace(s.At[0], "T", " ", 1)
 		}
 		t = pick(ja, at+" に 1 回", "once at "+at)
+	case Within:
+		t = withinText(s, ja)
 	default:
 		t = "cron " + s.Expr
 	}
@@ -91,4 +93,34 @@ func times(at []string, ja bool) string {
 		return strings.Join(ts, "、")
 	}
 	return strings.Join(ts[:len(ts)-1], ", ") + " and " + ts[len(ts)-1]
+}
+
+// withinText describes a within schedule: "成功から 1 時間以内（30 分あける）",
+// "within 1h of the last success (at least 30m apart)".
+func withinText(s Spec, ja bool) string {
+	p, err := s.WithinParams()
+	if err != nil {
+		return "within " + s.Within
+	}
+	from := pick(ja, "成功", "the last success")
+	if p.Anchor == AnchorStart {
+		from = pick(ja, "開始", "the last start")
+	}
+	return pick(ja, fmt.Sprintf("%sから %s以内（%sあける）", from, durationText(p.Within, true), durationText(p.MinInterval, true)),
+		fmt.Sprintf("within %s of %s (at least %s apart)", durationText(p.Within, false), from, durationText(p.MinInterval, false)))
+}
+
+// durationText tells a duration of whole minutes: 1 時間 30 分, 1h30m.
+func durationText(d time.Duration, ja bool) string {
+	if !ja {
+		return formatInterval(d)
+	}
+	h, m := int(d/time.Hour), int(d%time.Hour/time.Minute)
+	switch {
+	case h == 0:
+		return fmt.Sprintf("%d 分", m)
+	case m == 0:
+		return fmt.Sprintf("%d 時間", h)
+	}
+	return fmt.Sprintf("%d 時間 %d 分", h, m)
 }

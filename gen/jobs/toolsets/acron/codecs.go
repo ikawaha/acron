@@ -874,7 +874,7 @@ var createJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("interval")},
@@ -915,6 +915,26 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
 		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("within")},
+		JSONType:    "string",
+		Description: "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("min_interval")},
+		JSONType:    "string",
+		Description: "within: the next run is not queued before this long after the anchor; half of within by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("anchor")},
+		JSONType:    "string",
+		Description: "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("retry_after")},
+		JSONType:    "string",
+		Description: "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -1069,7 +1089,7 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("interval")},
@@ -1110,6 +1130,26 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
 		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("within")},
+		JSONType:    "string",
+		Description: "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("min_interval")},
+		JSONType:    "string",
+		Description: "within: the next run is not queued before this long after the anchor; half of within by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("anchor")},
+		JSONType:    "string",
+		Description: "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("retry_after")},
+		JSONType:    "string",
+		Description: "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -1269,7 +1309,12 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
 		JSONType:    "string",
-		Description: "When its queued run is skipped for waiting longer than max_wait",
+		Description: "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("deadline")},
+		JSONType:    "string",
+		Description: "within: when the next run is due, Within after the anchor; past it, the job is overdue",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("enabled")},
@@ -1279,7 +1324,7 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs")},
@@ -1699,7 +1744,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("interval")},
@@ -1740,6 +1785,26 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
 		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("within")},
+		JSONType:    "string",
+		Description: "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("min_interval")},
+		JSONType:    "string",
+		Description: "within: the next run is not queued before this long after the anchor; half of within by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("anchor")},
+		JSONType:    "string",
+		Description: "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("retry_after")},
+		JSONType:    "string",
+		Description: "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("kind")},
@@ -1899,7 +1964,12 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_deadline")},
 		JSONType:    "string",
-		Description: "When its queued run is skipped for waiting longer than max_wait",
+		Description: "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("deadline")},
+		JSONType:    "string",
+		Description: "within: when the next run is due, Within after the anchor; past it, the job is overdue",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("enabled")},
@@ -1909,7 +1979,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs")},
@@ -2649,7 +2719,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("interval")},
@@ -2690,6 +2760,26 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
 		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("within")},
+		JSONType:    "string",
+		Description: "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("min_interval")},
+		JSONType:    "string",
+		Description: "within: the next run is not queued before this long after the anchor; half of within by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("anchor")},
+		JSONType:    "string",
+		Description: "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule"), tools.FixedField("retry_after")},
+		JSONType:    "string",
+		Description: "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("kind")},
@@ -2849,7 +2939,12 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_deadline")},
 		JSONType:    "string",
-		Description: "When its queued run is skipped for waiting longer than max_wait",
+		Description: "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("deadline")},
+		JSONType:    "string",
+		Description: "within: when the next run is due, Within after the anchor; past it, the job is overdue",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("enabled")},
@@ -2859,7 +2954,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs")},
@@ -3137,6 +3232,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "Jobs whose last run did not succeed",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("overdue")},
+		JSONType:    "integer",
+		Description: "Jobs with a within schedule past their deadline",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("stopped")},
 		JSONType:    "integer",
 		Description: "Jobs whose last run was stopped on purpose",
@@ -3259,7 +3359,7 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("interval")},
@@ -3300,6 +3400,26 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
 		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("within")},
+		JSONType:    "string",
+		Description: "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("min_interval")},
+		JSONType:    "string",
+		Description: "within: the next run is not queued before this long after the anchor; half of within by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("anchor")},
+		JSONType:    "string",
+		Description: "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("retry_after")},
+		JSONType:    "string",
+		Description: "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -3459,7 +3579,12 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
 		JSONType:    "string",
-		Description: "When its queued run is skipped for waiting longer than max_wait",
+		Description: "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("deadline")},
+		JSONType:    "string",
+		Description: "within: when the next run is due, Within after the anchor; past it, the job is overdue",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("enabled")},
@@ -3469,7 +3594,7 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs")},
@@ -3839,7 +3964,7 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("interval")},
@@ -3880,6 +4005,26 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
 		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("within")},
+		JSONType:    "string",
+		Description: "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("min_interval")},
+		JSONType:    "string",
+		Description: "within: the next run is not queued before this long after the anchor; half of within by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("anchor")},
+		JSONType:    "string",
+		Description: "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("retry_after")},
+		JSONType:    "string",
+		Description: "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("kind")},
@@ -4039,7 +4184,12 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_deadline")},
 		JSONType:    "string",
-		Description: "When its queued run is skipped for waiting longer than max_wait",
+		Description: "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("deadline")},
+		JSONType:    "string",
+		Description: "within: when the next run is due, Within after the anchor; past it, the job is overdue",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("enabled")},
@@ -4049,7 +4199,7 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs")},
@@ -4344,7 +4494,7 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("interval")},
@@ -4385,6 +4535,26 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
 		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("within")},
+		JSONType:    "string",
+		Description: "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("min_interval")},
+		JSONType:    "string",
+		Description: "within: the next run is not queued before this long after the anchor; half of within by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("anchor")},
+		JSONType:    "string",
+		Description: "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("retry_after")},
+		JSONType:    "string",
+		Description: "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -4544,7 +4714,12 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
 		JSONType:    "string",
-		Description: "When its queued run is skipped for waiting longer than max_wait",
+		Description: "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("deadline")},
+		JSONType:    "string",
+		Description: "within: when the next run is due, Within after the anchor; past it, the job is overdue",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("enabled")},
@@ -4554,7 +4729,7 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs")},
@@ -4919,7 +5094,7 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("interval")},
@@ -4960,6 +5135,26 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
 		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("within")},
+		JSONType:    "string",
+		Description: "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("min_interval")},
+		JSONType:    "string",
+		Description: "within: the next run is not queued before this long after the anchor; half of within by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("anchor")},
+		JSONType:    "string",
+		Description: "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule"), tools.FixedField("retry_after")},
+		JSONType:    "string",
+		Description: "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("kind")},
@@ -5119,7 +5314,12 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_deadline")},
 		JSONType:    "string",
-		Description: "When its queued run is skipped for waiting longer than max_wait",
+		Description: "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("deadline")},
+		JSONType:    "string",
+		Description: "within: when the next run is due, Within after the anchor; past it, the job is overdue",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("enabled")},
@@ -5129,7 +5329,7 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs")},
@@ -5639,7 +5839,7 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("interval")},
@@ -5680,6 +5880,26 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
 		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("within")},
+		JSONType:    "string",
+		Description: "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("min_interval")},
+		JSONType:    "string",
+		Description: "within: the next run is not queued before this long after the anchor; half of within by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("anchor")},
+		JSONType:    "string",
+		Description: "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("retry_after")},
+		JSONType:    "string",
+		Description: "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("prompt")},
@@ -5829,7 +6049,7 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("type")},
 		JSONType:    "string",
-		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+		Description: "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("interval")},
@@ -5870,6 +6090,26 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("timezone")},
 		JSONType:    "string",
 		Description: "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("within")},
+		JSONType:    "string",
+		Description: "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("min_interval")},
+		JSONType:    "string",
+		Description: "within: the next run is not queued before this long after the anchor; half of within by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("anchor")},
+		JSONType:    "string",
+		Description: "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("schedule"), tools.FixedField("retry_after")},
+		JSONType:    "string",
+		Description: "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("kind")},
@@ -6029,7 +6269,12 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
 		JSONType:    "string",
-		Description: "When its queued run is skipped for waiting longer than max_wait",
+		Description: "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("deadline")},
+		JSONType:    "string",
+		Description: "within: when the next run is due, Within after the anchor; past it, the job is overdue",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("enabled")},
@@ -6039,7 +6284,7 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs")},
@@ -8269,6 +8514,7 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
+		Deadline:            in.Deadline,
 		Enabled:             &in.Enabled,
 		State:               &in.State,
 		ConsecutiveFailures: &in.ConsecutiveFailures,
@@ -8375,6 +8621,7 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
+		Deadline:            in.Deadline,
 		Enabled:             *in.Enabled,
 		State:               *in.State,
 		ConsecutiveFailures: *in.ConsecutiveFailures,
@@ -9283,6 +9530,7 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
+		Deadline:            in.Deadline,
 		Enabled:             &in.Enabled,
 		State:               &in.State,
 		ConsecutiveFailures: &in.ConsecutiveFailures,
@@ -9389,6 +9637,7 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
+		Deadline:            in.Deadline,
 		Enabled:             *in.Enabled,
 		State:               *in.State,
 		ConsecutiveFailures: *in.ConsecutiveFailures,
@@ -9665,6 +9914,7 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
+		Deadline:            in.Deadline,
 		Enabled:             &in.Enabled,
 		State:               &in.State,
 		ConsecutiveFailures: &in.ConsecutiveFailures,
@@ -9771,6 +10021,7 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
+		Deadline:            in.Deadline,
 		Enabled:             *in.Enabled,
 		State:               *in.State,
 		ConsecutiveFailures: *in.ConsecutiveFailures,
@@ -10393,6 +10644,7 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
+		Deadline:            in.Deadline,
 		Enabled:             &in.Enabled,
 		State:               &in.State,
 		ConsecutiveFailures: &in.ConsecutiveFailures,
@@ -10499,6 +10751,7 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		DefaultTools:        in.DefaultTools,
 		QueueReason:         in.QueueReason,
 		QueueDeadline:       in.QueueDeadline,
+		Deadline:            in.Deadline,
 		Enabled:             *in.Enabled,
 		State:               *in.State,
 		ConsecutiveFailures: *in.ConsecutiveFailures,
@@ -11183,6 +11436,13 @@ func validateListJobsResultStateCountsTransportJSONValue(path string, value any,
 			); err != nil {
 				return err
 			}
+		case "overdue":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Jobs with a within schedule past their deadline",
+			); err != nil {
+				return err
+			}
 		case "paused":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -11217,6 +11477,7 @@ func validateListJobsResultStateCountsTransportJSONValue(path string, value any,
 				"failing",
 				"idle",
 				"ok",
+				"overdue",
 				"paused",
 				"queued",
 				"running",
@@ -11390,6 +11651,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "deadline":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "within: when the next run is due, Within after the anchor; past it, the job is overdue",
+			); err != nil {
+				return err
+			}
 		case "default_tools":
 			if err := validateBooleanJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -11533,7 +11801,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 		case "queue_deadline":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "When its queued run is skipped for waiting longer than max_wait",
+				typed[key], "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)",
 			); err != nil {
 				return err
 			}
@@ -11575,7 +11843,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 		case "state":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+				typed[key], "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
 			); err != nil {
 				return err
 			}
@@ -11642,6 +11910,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"command",
 				"consecutive_failures",
 				"created_at",
+				"deadline",
 				"default_tools",
 				"description",
 				"disallowed_tools",
@@ -11910,6 +12179,13 @@ func validateListJobsResultScheduleTransportJSONValue(path string, value any, de
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "anchor":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)",
+			); err != nil {
+				return err
+			}
 		case "at":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -11945,6 +12221,20 @@ func validateListJobsResultScheduleTransportJSONValue(path string, value any, de
 			); err != nil {
 				return err
 			}
+		case "min_interval":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "within: the next run is not queued before this long after the anchor; half of within by default",
+			); err != nil {
+				return err
+			}
+		case "retry_after":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within",
+			); err != nil {
+				return err
+			}
 		case "timezone":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -11955,19 +12245,30 @@ func validateListJobsResultScheduleTransportJSONValue(path string, value any, de
 		case "type":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say",
+				typed[key], "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)",
+			); err != nil {
+				return err
+			}
+		case "within":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others",
 			); err != nil {
 				return err
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"anchor",
 				"at",
 				"day",
 				"days",
 				"expr",
 				"interval",
+				"min_interval",
+				"retry_after",
 				"timezone",
 				"type",
+				"within",
 			})
 		}
 	}
@@ -13858,11 +14159,15 @@ func unknownJSONFieldError(path, field string, allowed []string) error {
 // Helper transform functions
 func decodeScheduleTransportToSchedule(v *toolhttp.ScheduleTransport) *Schedule {
 	res := &Schedule{
-		Type:     *v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        *v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))
@@ -13881,11 +14186,15 @@ func decodeScheduleTransportToSchedule(v *toolhttp.ScheduleTransport) *Schedule 
 }
 func encodeScheduleToScheduleTransport(v *Schedule) *toolhttp.ScheduleTransport {
 	res := &toolhttp.ScheduleTransport{
-		Type:     &v.Type,
-		Interval: v.Interval,
-		Day:      v.Day,
-		Expr:     v.Expr,
-		Timezone: v.Timezone,
+		Type:        &v.Type,
+		Interval:    v.Interval,
+		Day:         v.Day,
+		Expr:        v.Expr,
+		Timezone:    v.Timezone,
+		Within:      v.Within,
+		MinInterval: v.MinInterval,
+		Anchor:      v.Anchor,
+		RetryAfter:  v.RetryAfter,
 	}
 	if v.At != nil {
 		res.At = make([]string, len(v.At))
@@ -13974,6 +14283,7 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
+		Deadline:            v.Deadline,
 		Enabled:             *v.Enabled,
 		State:               *v.State,
 		ConsecutiveFailures: *v.ConsecutiveFailures,
@@ -14061,6 +14371,7 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
+		Deadline:            v.Deadline,
 		Enabled:             &v.Enabled,
 		State:               &v.State,
 		ConsecutiveFailures: &v.ConsecutiveFailures,
@@ -14211,6 +14522,7 @@ func encodeGroupToGroupTransport(v *Group) *toolhttp.GroupTransport {
 func decodeStateCountsTransportToStateCounts(v *toolhttp.StateCountsTransport) *StateCounts {
 	res := &StateCounts{
 		Failing: *v.Failing,
+		Overdue: *v.Overdue,
 		Stopped: *v.Stopped,
 		Running: *v.Running,
 		Queued:  *v.Queued,
@@ -14243,6 +14555,7 @@ func decodeTagCountTransportToTagCount(v *toolhttp.TagCountTransport) *TagCount 
 func encodeStateCountsToStateCountsTransport(v *StateCounts) *toolhttp.StateCountsTransport {
 	res := &toolhttp.StateCountsTransport{
 		Failing: &v.Failing,
+		Overdue: &v.Overdue,
 		Stopped: &v.Stopped,
 		Running: &v.Running,
 		Queued:  &v.Queued,
