@@ -633,7 +633,7 @@ func TestNotifySetting(t *testing.T) {
 }
 
 func TestNotifyCommand(t *testing.T) {
-	base := "kind: command\nschedule: daily 09:00\nworkdir: /tmp\ncommand: \"true\"\n"
+	base := "kind: command\nschedule: daily 09:00\nworkdir: " + t.TempDir() + "\ncommand: \"true\"\n"
 	j, err := decode("j", []byte(base+"notify_command: ~/bin/page.sh\n"))
 	if err != nil {
 		t.Fatal(err)
