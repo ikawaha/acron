@@ -11,6 +11,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -47,6 +48,9 @@ const (
 	// pause that stops it. It tells nothing of how the job does, so the state
 	// of the job comes from the run before.
 	StatusStopped = "stopped"
+	// StatusDenied is a prompt run that finished, but a tool it asked for was
+	// denied: it did not do all its work. It counts as a failure.
+	StatusDenied = "denied"
 )
 
 // Run triggers.
@@ -68,7 +72,20 @@ type Run struct {
 	Error      string
 	LogPath    string
 	QueuedAt   *time.Time // when the run was queued, if it waited for its groups; StartedAt is when it left the queue
+
+	// What a prompt job's result tells; zero for a command job.
+	CostUSD     *float64 // total_cost_usd
+	Turns       int      // num_turns
+	DeniedTools []string // the tools that asked for permission and were denied
+	ErrorKind   string   // why it failed: ErrorTransient, ErrorPermanent or ErrorConfig; empty when it did not, or unknown
 }
+
+// Kinds of failures of a run, for a retry to tell which are worth it.
+const (
+	ErrorTransient = "transient" // may go away by itself: a busy API, the network
+	ErrorPermanent = "permanent" // will not: a wrong model, not logged in
+	ErrorConfig    = "config"    // the job needs a change: denied tools, too few turns
+)
 
 // Duration is how long the run took, or has taken so far.
 func (r *Run) Duration(now time.Time) time.Duration {
@@ -104,7 +121,8 @@ func (s *Store) Close() error { return s.db.Close() }
 
 type scanner interface{ Scan(dest ...any) error }
 
-const runColumns = `id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path, queued_at`
+const runColumns = `id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path, queued_at,
+	cost_usd, num_turns, denied_tools, error_kind`
 
 func scanRun(row scanner) (*Run, error) {
 	var (
@@ -113,8 +131,11 @@ func scanRun(row scanner) (*Run, error) {
 		finished sql.NullInt64
 		code     sql.NullInt64
 		queued   sql.NullInt64
+		cost     sql.NullFloat64
+		denied   string
 	)
-	err := row.Scan(&r.ID, &r.JobID, &r.Trigger, &r.Status, &started, &finished, &code, &r.Error, &r.LogPath, &queued)
+	err := row.Scan(&r.ID, &r.JobID, &r.Trigger, &r.Status, &started, &finished, &code, &r.Error, &r.LogPath, &queued,
+		&cost, &r.Turns, &denied, &r.ErrorKind)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -124,6 +145,12 @@ func scanRun(row scanner) (*Run, error) {
 	r.StartedAt = time.Unix(started, 0)
 	r.FinishedAt = fromNull(finished)
 	r.QueuedAt = fromNull(queued)
+	if cost.Valid {
+		r.CostUSD = &cost.Float64
+	}
+	if err := json.Unmarshal([]byte(denied), &r.DeniedTools); err != nil {
+		return nil, fmt.Errorf("run %d: denied_tools: %w", r.ID, err)
+	}
 	if code.Valid {
 		c := int(code.Int64)
 		r.ExitCode = &c
@@ -214,8 +241,17 @@ func (s *Store) FinishRun(ctx context.Context, r *Run) error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `UPDATE runs SET status=?, finished_at=?, exit_code=?, error=?, log_path=?
-		WHERE id=?`, r.Status, toNull(r.FinishedAt), code, r.Error, r.LogPath, r.ID); err != nil {
+	denied, err := json.Marshal(nonNil(r.DeniedTools))
+	if err != nil {
+		return err
+	}
+	var cost any
+	if r.CostUSD != nil {
+		cost = *r.CostUSD
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE runs SET status=?, finished_at=?, exit_code=?, error=?, log_path=?,
+		cost_usd=?, num_turns=?, denied_tools=?, error_kind=? WHERE id=?`, r.Status, toNull(r.FinishedAt), code, r.Error, r.LogPath,
+		cost, r.Turns, string(denied), r.ErrorKind, r.ID); err != nil {
 		return err
 	}
 	if err := countResult(ctx, tx, r); err != nil {

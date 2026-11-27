@@ -362,6 +362,16 @@ func cmdShow(cfg *config.Config, args []string) error {
 	if len(j.AllowedTools) > 0 {
 		fmt.Fprintf(w, "allowed_tools\t%s\n", strings.Join(j.AllowedTools, ", "))
 	}
+	if len(j.DisallowedTools) > 0 {
+		fmt.Fprintf(w, "disallowed_tools\t%s\n", strings.Join(j.DisallowedTools, ", "))
+	}
+	if j.Kind == "prompt" && !j.DefaultTools {
+		tools := strings.Join(j.Tools, ", ")
+		if tools == "" {
+			tools = "(none: MCP tools only)"
+		}
+		fmt.Fprintf(w, "tools\t%s\n", tools)
+	}
 	fmt.Fprintf(w, "timeout\t%dm\n", j.TimeoutMinutes)
 	fmt.Fprintf(w, "catch_up\t%s\n", j.CatchUp)
 	w.Flush()
@@ -382,6 +392,9 @@ func cmdShow(cfg *config.Config, args []string) error {
 			msg := ""
 			if r.Error != nil {
 				msg = *r.Error
+			}
+			if r.CostUsd != nil {
+				msg = strings.TrimSpace(fmt.Sprintf("$%.3f %s", *r.CostUsd, msg))
 			}
 			fmt.Fprintf(w, "  #%d\t%s\t%s\t%ds\t%s\t%s\t%s\n", r.ID, shortTime(r.StartedAt), r.Status, r.DurationSec, r.Trigger, code, msg)
 		}
@@ -700,7 +713,7 @@ func recentMarks(runs []*genjobs.Run) string {
 		switch r.Status {
 		case "success":
 			b.WriteByte('o')
-		case "failed", "timeout", "aborted":
+		case "failed", "timeout", "aborted", "denied":
 			b.WriteByte('x')
 		case "stopped":
 			b.WriteByte('-')

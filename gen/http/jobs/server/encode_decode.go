@@ -1446,6 +1446,7 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 		TimeoutMinutes:      v.TimeoutMinutes,
 		CatchUp:             v.CatchUp,
 		Weight:              v.Weight,
+		DefaultTools:        v.DefaultTools,
 		QueueReason:         v.QueueReason,
 		QueueDeadline:       v.QueueDeadline,
 		Enabled:             v.Enabled,
@@ -1459,6 +1460,18 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 	}
 	if v.Schedule != nil {
 		res.Schedule = marshalJobsScheduleToScheduleResponseBody(v.Schedule)
+	}
+	if v.DisallowedTools != nil {
+		res.DisallowedTools = make([]string, len(v.DisallowedTools))
+		for i, val := range v.DisallowedTools {
+			res.DisallowedTools[i] = val
+		}
+	}
+	if v.Tools != nil {
+		res.Tools = make([]string, len(v.Tools))
+		for i, val := range v.Tools {
+			res.Tools[i] = val
+		}
 	}
 	if v.AllowedTools != nil {
 		res.AllowedTools = make([]string, len(v.AllowedTools))
@@ -1539,12 +1552,21 @@ func marshalJobsRunToRunResponseBody(v *jobs.Run) *RunResponseBody {
 		ID:          v.ID,
 		Trigger:     v.Trigger,
 		Status:      v.Status,
+		ErrorKind:   v.ErrorKind,
+		CostUsd:     v.CostUsd,
+		NumTurns:    v.NumTurns,
 		QueuedAt:    v.QueuedAt,
 		StartedAt:   v.StartedAt,
 		FinishedAt:  v.FinishedAt,
 		DurationSec: v.DurationSec,
 		ExitCode:    v.ExitCode,
 		Error:       v.Error,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
 	}
 
 	return res

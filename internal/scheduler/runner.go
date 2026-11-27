@@ -59,6 +59,17 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started 
 	}
 	cmd.Stdout = f
 	cmd.Stderr = f
+	// A prompt job writes its result as JSON on stdout: it is kept apart,
+	// and its answer goes to the log once read.
+	var result *os.File
+	if j.Kind == store.KindPrompt {
+		if result, err = os.OpenFile(ResultPath(logPath), os.O_CREATE|os.O_RDWR|os.O_TRUNC, 0o600); err != nil {
+			finish(store.StatusFailed, nil, "create result file: "+err.Error())
+			return
+		}
+		defer result.Close()
+		cmd.Stdout = result
+	}
 	cmd.Env = append(os.Environ(), "ACRON_JOB="+j.Name, "ACRON_RUN_ID="+strconv.FormatInt(run.ID, 10))
 	setProcessGroup(cmd, j.Grace())
 	cmd.WaitDelay = j.Grace() + 5*time.Second // in case the group outlives its SIGKILL
@@ -89,10 +100,17 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started 
 			status = store.StatusStopped
 		}
 		finish(status, codePtr, why.Error())
+	case result != nil:
+		// The result of claude -p says more than its exit code.
+		readResult(result, f, run, err)
+		finish(run.Status, codePtr, run.Error)
 	case err != nil:
 		finish(store.StatusFailed, codePtr, err.Error())
 	default:
 		finish(store.StatusSuccess, codePtr, "")
+	}
+	if result != nil && run.Status != store.StatusSuccess && run.Status != store.StatusDenied && run.Status != store.StatusFailed {
+		copyRaw(result, f) // stopped or timed out: whatever it wrote
 	}
 }
 
@@ -115,9 +133,15 @@ func (r *Runner) command(ctx context.Context, j *store.Job) (*exec.Cmd, error) {
 		if err != nil {
 			return nil, fmt.Errorf("claude CLI not found (%s): %w", bin, err)
 		}
-		args := []string{"-p", "--output-format", "text"}
+		args := []string{"-p", "--output-format", "json"}
 		if len(j.AllowedTools) > 0 {
 			args = append(args, "--allowedTools", strings.Join(j.AllowedTools, ","))
+		}
+		if len(j.DisallowedTools) > 0 {
+			args = append(args, "--disallowedTools", strings.Join(j.DisallowedTools, ","))
+		}
+		if j.Tools != nil { // empty: no built-in tools
+			args = append(args, "--tools", strings.Join(j.Tools, ","))
 		}
 		if j.PermissionMode != "" {
 			args = append(args, "--permission-mode", j.PermissionMode)
@@ -138,8 +162,10 @@ func (r *Runner) command(ctx context.Context, j *store.Job) (*exec.Cmd, error) {
 // RemoveLogs deletes log files of pruned runs.
 func (r *Runner) RemoveLogs(paths []string) {
 	for _, p := range paths {
-		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
-			r.Log.Warn("remove log", "path", p, "err", err)
+		for _, f := range []string{p, ResultPath(p)} {
+			if err := os.Remove(f); err != nil && !errors.Is(err, os.ErrNotExist) {
+				r.Log.Warn("remove log", "path", f, "err", err)
+			}
 		}
 	}
 }

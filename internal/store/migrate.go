@@ -24,7 +24,9 @@ import (
 //	7: jobs.interruptible and stop_grace_sec.
 //	8: jobs.history, and job_state.failures, the failures in a row since the
 //	   latest success.
-const schemaVersion = 8
+//	9: runs.cost_usd, num_turns, denied_tools and error_kind (from the result
+//	   of claude -p), and jobs.disallowed_tools and tools.
+const schemaVersion = 9
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -45,7 +47,11 @@ CREATE TABLE IF NOT EXISTS runs (
 	exit_code   INTEGER,
 	error       TEXT NOT NULL DEFAULT '',
 	log_path    TEXT NOT NULL DEFAULT '',
-	queued_at   INTEGER
+	queued_at   INTEGER,
+	cost_usd     REAL,
+	num_turns    INTEGER NOT NULL DEFAULT 0,
+	denied_tools TEXT NOT NULL DEFAULT '[]',
+	error_kind   TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS runs_job_id ON runs(job_id, id DESC);
 CREATE TABLE IF NOT EXISTS settings (
@@ -79,6 +85,8 @@ CREATE TABLE IF NOT EXISTS jobs (
 	interruptible   INTEGER NOT NULL DEFAULT 0,
 	stop_grace_sec  INTEGER NOT NULL DEFAULT 0,
 	history         INTEGER NOT NULL DEFAULT 0,
+	disallowed_tools TEXT NOT NULL DEFAULT '[]',
+	tools           TEXT NOT NULL DEFAULT 'null',
 	file_path       TEXT NOT NULL,
 	file_hash       TEXT NOT NULL,
 	file_size       INTEGER NOT NULL,
@@ -164,6 +172,12 @@ var upgrades = map[int]string{
 		UPDATE job_state SET failures = (SELECT COUNT(*) FROM runs r WHERE r.job_id = job_state.id
 			AND r.status IN ('failed', 'timeout')
 			AND r.id > COALESCE((SELECT MAX(id) FROM runs o WHERE o.job_id = job_state.id AND o.status = 'success'), 0));`,
+	8: `ALTER TABLE runs ADD COLUMN cost_usd REAL;
+		ALTER TABLE runs ADD COLUMN num_turns INTEGER NOT NULL DEFAULT 0;
+		ALTER TABLE runs ADD COLUMN denied_tools TEXT NOT NULL DEFAULT '[]';
+		ALTER TABLE runs ADD COLUMN error_kind TEXT NOT NULL DEFAULT '';
+		ALTER TABLE jobs ADD COLUMN disallowed_tools TEXT NOT NULL DEFAULT '[]';
+		ALTER TABLE jobs ADD COLUMN tools TEXT NOT NULL DEFAULT 'null';`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -251,7 +265,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, '',
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, '[]', 'null', '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

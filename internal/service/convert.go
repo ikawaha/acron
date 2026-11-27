@@ -40,6 +40,9 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 		Command:             optional(j.Command),
 		Workdir:             j.Workdir,
 		AllowedTools:        j.AllowedTools,
+		DisallowedTools:     j.DisallowedTools,
+		Tools:               j.Tools,
+		DefaultTools:        j.Tools == nil,
 		PermissionMode:      optional(j.PermissionMode),
 		Model:               optional(j.Model),
 		TimeoutMinutes:      j.TimeoutSec / 60,
@@ -151,6 +154,12 @@ func (s *Service) toRun(r *store.Run) *genjobs.Run {
 		t := formatTime(*r.QueuedAt)
 		res.QueuedAt = &t
 	}
+	res.ErrorKind = optional(r.ErrorKind)
+	res.CostUsd = r.CostUSD
+	if r.Turns > 0 {
+		res.NumTurns = &r.Turns
+	}
+	res.DeniedTools = r.DeniedTools
 	return res
 }
 

@@ -34,9 +34,19 @@ type CreateRequestBody struct {
 	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir string `form:"workdir" json:"workdir" xml:"workdir"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `form:"disallowed_tools,omitempty" json:"disallowed_tools,omitempty" xml:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `form:"tools,omitempty" json:"tools,omitempty" xml:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -101,9 +111,23 @@ type UpdateRequestBody struct {
 	Workdir *string `form:"workdir,omitempty" json:"workdir,omitempty" xml:"workdir,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails.
-	// Replaces the list; an empty list clears it
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that. Replaces the list; an
+	// empty list clears it
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an
+	// empty list clears it
+	DisallowedTools []string `form:"disallowed_tools,omitempty" json:"disallowed_tools,omitempty" xml:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set. Replaces the list; [] for none
+	Tools []string `form:"tools,omitempty" json:"tools,omitempty" xml:"tools,omitempty"`
+	// kind=prompt: true to give the run the default set of built-in tools again,
+	// clearing tools
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default; empty to clear
 	PermissionMode *string `form:"permission_mode,omitempty" json:"permission_mode,omitempty" xml:"permission_mode,omitempty"`
@@ -301,9 +325,19 @@ type CreateResponseBody struct {
 	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir *string `form:"workdir,omitempty" json:"workdir,omitempty" xml:"workdir,omitempty"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `form:"disallowed_tools,omitempty" json:"disallowed_tools,omitempty" xml:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `form:"tools,omitempty" json:"tools,omitempty" xml:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -348,6 +382,9 @@ type CreateResponseBody struct {
 	CatchUp *string `form:"catch_up,omitempty" json:"catch_up,omitempty" xml:"catch_up,omitempty"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent)
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -406,9 +443,19 @@ type UpdateResponseBody struct {
 	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir *string `form:"workdir,omitempty" json:"workdir,omitempty" xml:"workdir,omitempty"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `form:"disallowed_tools,omitempty" json:"disallowed_tools,omitempty" xml:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `form:"tools,omitempty" json:"tools,omitempty" xml:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -453,6 +500,9 @@ type UpdateResponseBody struct {
 	CatchUp *string `form:"catch_up,omitempty" json:"catch_up,omitempty" xml:"catch_up,omitempty"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent)
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -511,9 +561,19 @@ type PauseResponseBody struct {
 	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir *string `form:"workdir,omitempty" json:"workdir,omitempty" xml:"workdir,omitempty"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `form:"disallowed_tools,omitempty" json:"disallowed_tools,omitempty" xml:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `form:"tools,omitempty" json:"tools,omitempty" xml:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -558,6 +618,9 @@ type PauseResponseBody struct {
 	CatchUp *string `form:"catch_up,omitempty" json:"catch_up,omitempty" xml:"catch_up,omitempty"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent)
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -616,9 +679,19 @@ type ResumeResponseBody struct {
 	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir *string `form:"workdir,omitempty" json:"workdir,omitempty" xml:"workdir,omitempty"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `form:"disallowed_tools,omitempty" json:"disallowed_tools,omitempty" xml:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `form:"tools,omitempty" json:"tools,omitempty" xml:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -663,6 +736,9 @@ type ResumeResponseBody struct {
 	CatchUp *string `form:"catch_up,omitempty" json:"catch_up,omitempty" xml:"catch_up,omitempty"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent)
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -726,8 +802,19 @@ type RunResponseBody2 struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running; the state of the job comes from the run before)
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
 	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `form:"error_kind,omitempty" json:"error_kind,omitempty" xml:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `form:"cost_usd,omitempty" json:"cost_usd,omitempty" xml:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `form:"num_turns,omitempty" json:"num_turns,omitempty" xml:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `form:"denied_tools,omitempty" json:"denied_tools,omitempty" xml:"denied_tools,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `form:"queued_at,omitempty" json:"queued_at,omitempty" xml:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -1409,9 +1496,19 @@ type JobResponseBody struct {
 	Command *string `form:"command,omitempty" json:"command,omitempty" xml:"command,omitempty"`
 	// Absolute path of the working directory
 	Workdir *string `form:"workdir,omitempty" json:"workdir,omitempty" xml:"workdir,omitempty"`
+	// kind=prompt: tools the run cannot use at all, as for claude
+	// --disallowedTools (e.g. Bash, Edit, Bash(git push:*))
+	DisallowedTools []string `form:"disallowed_tools,omitempty" json:"disallowed_tools,omitempty" xml:"disallowed_tools,omitempty"`
+	// kind=prompt: the only built-in tools the run has, as for claude --tools
+	// (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the
+	// default set
+	Tools []string `form:"tools,omitempty" json:"tools,omitempty" xml:"tools,omitempty"`
 	// kind=prompt: tools the run may use without asking, as for claude
 	// --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer
-	// permission prompts in an unattended run, so a tool not listed here fails
+	// permission prompts in an unattended run, so a tool that asks and is not
+	// listed here is denied, and the run is recorded as denied. This adds to what
+	// Claude Code allows anyway (read-only commands, its settings); it does not
+	// limit the run: use disallowed_tools or tools for that
 	AllowedTools []string `form:"allowed_tools,omitempty" json:"allowed_tools,omitempty" xml:"allowed_tools,omitempty"`
 	// kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...);
 	// omit for the default
@@ -1456,6 +1553,9 @@ type JobResponseBody struct {
 	CatchUp *string `form:"catch_up,omitempty" json:"catch_up,omitempty" xml:"catch_up,omitempty"`
 	// Number of slots a run takes in each group of the job; give a heavy job more
 	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+	// kind=prompt: whether the run has the default set of built-in tools; when
+	// false, tools lists the only ones it has (none when absent)
+	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait
@@ -1530,8 +1630,19 @@ type RunResponseBody struct {
 	// timeout; skipped (not started: the previous run was still running, or it was
 	// missed with catch_up=skip); aborted (the daemon stopped before or while it
 	// ran); stopped (stopped on purpose, by cancel_job or a pause with
-	// stop_running; the state of the job comes from the run before)
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools)
 	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `form:"error_kind,omitempty" json:"error_kind,omitempty" xml:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `form:"cost_usd,omitempty" json:"cost_usd,omitempty" xml:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `form:"num_turns,omitempty" json:"num_turns,omitempty" xml:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `form:"denied_tools,omitempty" json:"denied_tools,omitempty" xml:"denied_tools,omitempty"`
 	// When the run was queued; absent for a run that started at once
 	QueuedAt *string `form:"queued_at,omitempty" json:"queued_at,omitempty" xml:"queued_at,omitempty"`
 	// When the run started, or for a queued run when it was queued
@@ -1689,6 +1800,18 @@ func NewCreateRequestBody(p *jobs.JobSpec) *CreateRequestBody {
 	if p.Schedule != nil {
 		body.Schedule = marshalJobsScheduleToScheduleRequestBody(p.Schedule)
 	}
+	if p.DisallowedTools != nil {
+		body.DisallowedTools = make([]string, len(p.DisallowedTools))
+		for i, val := range p.DisallowedTools {
+			body.DisallowedTools[i] = val
+		}
+	}
+	if p.Tools != nil {
+		body.Tools = make([]string, len(p.Tools))
+		for i, val := range p.Tools {
+			body.Tools[i] = val
+		}
+	}
 	if p.AllowedTools != nil {
 		body.AllowedTools = make([]string, len(p.AllowedTools))
 		for i, val := range p.AllowedTools {
@@ -1743,6 +1866,7 @@ func NewUpdateRequestBody(p *jobs.UpdatePayload) *UpdateRequestBody {
 		Prompt:         p.Prompt,
 		Command:        p.Command,
 		Workdir:        p.Workdir,
+		DefaultTools:   p.DefaultTools,
 		PermissionMode: p.PermissionMode,
 		Model:          p.Model,
 		TimeoutMinutes: p.TimeoutMinutes,
@@ -1760,6 +1884,18 @@ func NewUpdateRequestBody(p *jobs.UpdatePayload) *UpdateRequestBody {
 		body.AllowedTools = make([]string, len(p.AllowedTools))
 		for i, val := range p.AllowedTools {
 			body.AllowedTools[i] = val
+		}
+	}
+	if p.DisallowedTools != nil {
+		body.DisallowedTools = make([]string, len(p.DisallowedTools))
+		for i, val := range p.DisallowedTools {
+			body.DisallowedTools[i] = val
+		}
+	}
+	if p.Tools != nil {
+		body.Tools = make([]string, len(p.Tools))
+		for i, val := range p.Tools {
+			body.Tools[i] = val
 		}
 	}
 	if p.Groups != nil {
@@ -2008,6 +2144,7 @@ func NewCreateJobCreated(body *CreateResponseBody) *jobs.Job {
 		TimeoutMinutes:      *body.TimeoutMinutes,
 		CatchUp:             *body.CatchUp,
 		Weight:              *body.Weight,
+		DefaultTools:        *body.DefaultTools,
 		QueueReason:         body.QueueReason,
 		QueueDeadline:       body.QueueDeadline,
 		Enabled:             *body.Enabled,
@@ -2020,6 +2157,18 @@ func NewCreateJobCreated(body *CreateResponseBody) *jobs.Job {
 		FileError:           body.FileError,
 	}
 	v.Schedule = unmarshalScheduleResponseBodyToJobsSchedule(body.Schedule)
+	if body.DisallowedTools != nil {
+		v.DisallowedTools = make([]string, len(body.DisallowedTools))
+		for i, val := range body.DisallowedTools {
+			v.DisallowedTools[i] = val
+		}
+	}
+	if body.Tools != nil {
+		v.Tools = make([]string, len(body.Tools))
+		for i, val := range body.Tools {
+			v.Tools[i] = val
+		}
+	}
 	if body.AllowedTools != nil {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
 		for i, val := range body.AllowedTools {
@@ -2111,6 +2260,7 @@ func NewUpdateJobOK(body *UpdateResponseBody) *jobs.Job {
 		TimeoutMinutes:      *body.TimeoutMinutes,
 		CatchUp:             *body.CatchUp,
 		Weight:              *body.Weight,
+		DefaultTools:        *body.DefaultTools,
 		QueueReason:         body.QueueReason,
 		QueueDeadline:       body.QueueDeadline,
 		Enabled:             *body.Enabled,
@@ -2123,6 +2273,18 @@ func NewUpdateJobOK(body *UpdateResponseBody) *jobs.Job {
 		FileError:           body.FileError,
 	}
 	v.Schedule = unmarshalScheduleResponseBodyToJobsSchedule(body.Schedule)
+	if body.DisallowedTools != nil {
+		v.DisallowedTools = make([]string, len(body.DisallowedTools))
+		for i, val := range body.DisallowedTools {
+			v.DisallowedTools[i] = val
+		}
+	}
+	if body.Tools != nil {
+		v.Tools = make([]string, len(body.Tools))
+		for i, val := range body.Tools {
+			v.Tools[i] = val
+		}
+	}
 	if body.AllowedTools != nil {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
 		for i, val := range body.AllowedTools {
@@ -2242,6 +2404,7 @@ func NewPauseJobOK(body *PauseResponseBody) *jobs.Job {
 		TimeoutMinutes:      *body.TimeoutMinutes,
 		CatchUp:             *body.CatchUp,
 		Weight:              *body.Weight,
+		DefaultTools:        *body.DefaultTools,
 		QueueReason:         body.QueueReason,
 		QueueDeadline:       body.QueueDeadline,
 		Enabled:             *body.Enabled,
@@ -2254,6 +2417,18 @@ func NewPauseJobOK(body *PauseResponseBody) *jobs.Job {
 		FileError:           body.FileError,
 	}
 	v.Schedule = unmarshalScheduleResponseBodyToJobsSchedule(body.Schedule)
+	if body.DisallowedTools != nil {
+		v.DisallowedTools = make([]string, len(body.DisallowedTools))
+		for i, val := range body.DisallowedTools {
+			v.DisallowedTools[i] = val
+		}
+	}
+	if body.Tools != nil {
+		v.Tools = make([]string, len(body.Tools))
+		for i, val := range body.Tools {
+			v.Tools[i] = val
+		}
+	}
 	if body.AllowedTools != nil {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
 		for i, val := range body.AllowedTools {
@@ -2331,6 +2506,7 @@ func NewResumeJobOK(body *ResumeResponseBody) *jobs.Job {
 		TimeoutMinutes:      *body.TimeoutMinutes,
 		CatchUp:             *body.CatchUp,
 		Weight:              *body.Weight,
+		DefaultTools:        *body.DefaultTools,
 		QueueReason:         body.QueueReason,
 		QueueDeadline:       body.QueueDeadline,
 		Enabled:             *body.Enabled,
@@ -2343,6 +2519,18 @@ func NewResumeJobOK(body *ResumeResponseBody) *jobs.Job {
 		FileError:           body.FileError,
 	}
 	v.Schedule = unmarshalScheduleResponseBodyToJobsSchedule(body.Schedule)
+	if body.DisallowedTools != nil {
+		v.DisallowedTools = make([]string, len(body.DisallowedTools))
+		for i, val := range body.DisallowedTools {
+			v.DisallowedTools[i] = val
+		}
+	}
+	if body.Tools != nil {
+		v.Tools = make([]string, len(body.Tools))
+		for i, val := range body.Tools {
+			v.Tools[i] = val
+		}
+	}
 	if body.AllowedTools != nil {
 		v.AllowedTools = make([]string, len(body.AllowedTools))
 		for i, val := range body.AllowedTools {
@@ -2482,12 +2670,21 @@ func NewRunRunAccepted(body *RunResponseBody2) *jobs.Run {
 		ID:          *body.ID,
 		Trigger:     *body.Trigger,
 		Status:      *body.Status,
+		ErrorKind:   body.ErrorKind,
+		CostUsd:     body.CostUsd,
+		NumTurns:    body.NumTurns,
 		QueuedAt:    body.QueuedAt,
 		StartedAt:   *body.StartedAt,
 		FinishedAt:  body.FinishedAt,
 		DurationSec: *body.DurationSec,
 		ExitCode:    body.ExitCode,
 		Error:       body.Error,
+	}
+	if body.DeniedTools != nil {
+		v.DeniedTools = make([]string, len(body.DeniedTools))
+		for i, val := range body.DeniedTools {
+			v.DeniedTools[i] = val
+		}
 	}
 
 	return v
@@ -2942,6 +3139,9 @@ func ValidateCreateResponseBody(body *CreateResponseBody) (err error) {
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
 	}
+	if body.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
+	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -3057,6 +3257,9 @@ func ValidateUpdateResponseBody(body *UpdateResponseBody) (err error) {
 	}
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if body.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -3174,6 +3377,9 @@ func ValidatePauseResponseBody(body *PauseResponseBody) (err error) {
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
 	}
+	if body.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
+	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -3289,6 +3495,9 @@ func ValidateResumeResponseBody(body *ResumeResponseBody) (err error) {
 	}
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if body.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
 	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
@@ -3435,8 +3644,13 @@ func ValidateRunResponseBody2(body *RunResponseBody2) (err error) {
 		}
 	}
 	if body.Status != nil {
-		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if body.ErrorKind != nil {
+		if !(*body.ErrorKind == "transient" || *body.ErrorKind == "permanent" || *body.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *body.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if body.QueuedAt != nil {
@@ -4344,6 +4558,9 @@ func ValidateJobResponseBody(body *JobResponseBody) (err error) {
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
 	}
+	if body.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", "body"))
+	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", "body"))
 	}
@@ -4460,6 +4677,9 @@ func validateJobResponseBody(body *JobResponseBody, path string) (err error) {
 	}
 	if body.Weight == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("weight", path))
+	}
+	if body.DefaultTools == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("default_tools", path))
 	}
 	if body.Enabled == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("enabled", path))
@@ -4627,8 +4847,13 @@ func ValidateRunResponseBody(body *RunResponseBody) (err error) {
 		}
 	}
 	if body.Status != nil {
-		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if body.ErrorKind != nil {
+		if !(*body.ErrorKind == "transient" || *body.ErrorKind == "permanent" || *body.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *body.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if body.QueuedAt != nil {
@@ -4667,8 +4892,13 @@ func validateRunResponseBody(body *RunResponseBody, path string) (err error) {
 		}
 	}
 	if body.Status != nil {
-		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped"}))
+		if !(*body.Status == "queued" || *body.Status == "pending" || *body.Status == "running" || *body.Status == "success" || *body.Status == "failed" || *body.Status == "timeout" || *body.Status == "skipped" || *body.Status == "aborted" || *body.Status == "stopped" || *body.Status == "denied") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".status", *body.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied"}))
+		}
+	}
+	if body.ErrorKind != nil {
+		if !(*body.ErrorKind == "transient" || *body.ErrorKind == "permanent" || *body.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".error_kind", *body.ErrorKind, []any{"transient", "permanent", "config"}))
 		}
 	}
 	if body.QueuedAt != nil {
