@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -175,40 +176,64 @@ func TestPauseStopRunning(t *testing.T) {
 	}
 }
 
-// A run stopped on purpose leaves the state of the job as the run before
-// made it, and shows as the latest run.
-func TestStoppedRunKeepsState(t *testing.T) {
+// The state of a job comes from its latest run; the runs before show in its
+// recent runs, last success and failures in a row.
+func TestStateFromLatestRun(t *testing.T) {
 	ctx := context.Background()
 	s, st := newTestService(t, time.Date(2026, 11, 26, 12, 0, 0, 0, time.Local))
 	spec := onceSpec(t, "daily 09:00")
 	spec.Name = "j"
+	spec.History = ptr(30)
 	if _, err := s.Create(ctx, spec); err != nil {
 		t.Fatal(err)
 	}
 	j, _ := st.GetJobByName(ctx, "j")
-	add := func(status string) {
+	add := func(status string) int64 {
 		t.Helper()
-		if err := st.CreateRun(ctx, &store.Run{JobID: j.ID, Trigger: store.TriggerManual, Status: status, StartedAt: time.Now()}); err != nil {
+		r := &store.Run{JobID: j.ID, Trigger: store.TriggerManual, Status: status, StartedAt: time.Now()}
+		if err := st.CreateRun(ctx, r); err != nil {
 			t.Fatal(err)
 		}
+		return r.ID
 	}
-	check := func(want string) {
+	get := func() *genjobs.Job {
 		t.Helper()
 		got, err := s.Get(ctx, &genjobs.GetPayload{Name: "j", Runs: 5})
 		if err != nil {
 			t.Fatal(err)
 		}
 		list, _ := s.List(ctx, &genjobs.ListPayload{Sort: "name"})
-		if got.Job.State != want || got.Job.LastRun.Status != store.StatusStopped || list.Jobs[0].State != want {
-			t.Errorf("state = %s (list %s), last run %s; want %s, stopped", got.Job.State, list.Jobs[0].State, got.Job.LastRun.Status, want)
+		if list.Jobs[0].State != got.Job.State || len(list.Jobs[0].RecentRuns) != len(got.Job.RecentRuns) {
+			t.Errorf("list and get differ: %s, %s", list.Jobs[0].State, got.Job.State)
 		}
+		return got.Job
 	}
+
 	add(store.StatusStopped)
-	check(stateIdle) // nothing tells yet
-	add(store.StatusSuccess)
-	add(store.StatusStopped)
-	check(stateOK)
+	if g := get(); g.State != stateStopped || g.LastSuccess != nil || *g.History != 30 {
+		t.Errorf("after a stop: %s, last success %v, history %d", g.State, g.LastSuccess, *g.History)
+	}
+	ok := add(store.StatusSuccess)
 	add(store.StatusFailed)
 	add(store.StatusStopped)
-	check(stateFailing)
+	add(store.StatusSkipped)
+	g := get()
+	if g.State != stateStopped || g.LastSuccess == nil || g.LastSuccess.ID != ok || g.ConsecutiveFailures != 1 {
+		t.Errorf("state %s, last success %+v, failures %d", g.State, g.LastSuccess, g.ConsecutiveFailures)
+	}
+	var recent []string
+	for _, r := range g.RecentRuns {
+		recent = append(recent, r.Status)
+	}
+	if strings.Join(recent, ",") != "stopped,success,failed,stopped" || g.LastRun.Status != store.StatusStopped {
+		t.Errorf("recent = %v, last run %s", recent, g.LastRun.Status)
+	}
+	add(store.StatusFailed)
+	if g := get(); g.State != stateFailing || g.ConsecutiveFailures != 2 {
+		t.Errorf("after another failure: %s, %d", g.State, g.ConsecutiveFailures)
+	}
+	list, _ := s.List(ctx, &genjobs.ListPayload{Sort: "name"})
+	if list.Counts.Failing != 1 || list.Counts.Stopped != 0 {
+		t.Errorf("counts = %+v", list.Counts)
+	}
 }

@@ -81,6 +81,7 @@ var JobTrait = func() {
 	Attribute("max_wait", String, maxWaitDesc, func() { Example("20m") })
 	Attribute("interruptible", Boolean, interruptibleDesc)
 	Attribute("stop_grace", String, stopGraceDesc, func() { Example("30s") })
+	Attribute("history", Int, historyDesc, func() { Minimum(1); Maximum(10000) })
 }
 
 // Job is a job as shown to clients.
@@ -101,9 +102,12 @@ var Job = Type("Job", func() {
 	})
 	Attribute("queue_deadline", String, "When its queued run is skipped for waiting longer than max_wait", timeDSL)
 	RequiredAttribute("enabled", Boolean, "Whether the job runs on schedule; false while paused")
-	RequiredAttribute("state", String, "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)", stateDSL)
+	RequiredAttribute("state", String, "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before", stateDSL)
+	RequiredAttribute("recent_runs", ArrayOf(Run), "The latest runs, up to 5, oldest first; skipped and queued runs are left out")
+	Attribute("last_success", Run, "The latest run that succeeded; absent when none did")
+	RequiredAttribute("consecutive_failures", Int, "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it")
 	Attribute("next_run_at", String, "When the job runs next; absent while paused", timeDSL)
-	Attribute("last_run", Run, "The latest run; absent when the job never ran")
+	Attribute("last_run", Run, "The latest run that was not skipped; absent when the job never ran")
 	RequiredAttribute("created_at", String, "When the job was created", timeDSL)
 	RequiredAttribute("updated_at", String, "When the definition of the job last changed", timeDSL)
 	RequiredAttribute("version", String, versionDesc)
@@ -178,6 +182,7 @@ var FileError = Type("FileError", func() {
 
 var StateCounts = Type("StateCounts", func() {
 	RequiredAttribute("failing", Int, "Jobs whose last run did not succeed")
+	RequiredAttribute("stopped", Int, "Jobs whose last run was stopped on purpose")
 	RequiredAttribute("running", Int, "Jobs running now")
 	RequiredAttribute("queued", Int, "Jobs whose run waits for slots of its groups")
 	RequiredAttribute("ok", Int, "Jobs whose last run succeeded")
@@ -225,6 +230,7 @@ var Status = Type("Status", func() {
 	RequiredAttribute("version", String, "Version of the daemon")
 	RequiredAttribute("started_at", String, "When the daemon started", timeDSL)
 	RequiredAttribute("home", String, "Data directory")
+	RequiredAttribute("history", Int, "How many runs each job keeps unless it gives its own history (history in ~/.acron/config.yaml)")
 	RequiredAttribute("timezone", String, "IANA name of the time zone of acron, in which the schedules without a timezone of their own run and the times are told; empty for the local time of the system", func() {
 		Example("Asia/Tokyo")
 	})
@@ -366,6 +372,7 @@ var _ = Service("jobs", func() {
 			Attribute("max_wait", String, maxWaitDesc+"; empty to clear")
 			Attribute("interruptible", Boolean, interruptibleDesc)
 			Attribute("stop_grace", String, stopGraceDesc+"; empty for the default")
+			Attribute("history", Int, historyDesc+"; 0 for the default", func() { Minimum(0); Maximum(10000) })
 		})
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")

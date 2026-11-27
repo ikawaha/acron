@@ -134,6 +134,11 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string `json:"stop_grace,omitempty"`
+		// How many runs of the job to keep, with their output, besides the latest
+		// success and the first failure of the failures in a row, which are kept as
+		// well; skipped runs are kept apart, the latest 20. By default the history of
+		// ~/.acron/config.yaml, 100 unless it says otherwise
+		History *int `json:"history,omitempty"`
 		// Stop the run after this many minutes
 		TimeoutMinutes *int `json:"timeout_minutes,omitempty"`
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -196,6 +201,11 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string `json:"stop_grace,omitempty"`
+		// How many runs of the job to keep, with their output, besides the latest
+		// success and the first failure of the failures in a row, which are kept as
+		// well; skipped runs are kept apart, the latest 20. By default the history of
+		// ~/.acron/config.yaml, 100 unless it says otherwise
+		History *int `json:"history,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -217,13 +227,21 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), ok (the last
-		// run succeeded), idle (never ran) or done (a job with a once schedule whose
-		// last run succeeded)
+		// its groups), paused, failing (the last run did not succeed), stopped (the
+		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+		// succeeded), idle (never ran) or done (a job with a once schedule whose last
+		// run succeeded); see recent_runs and last_success for the runs before
 		State *string `json:"state"`
+		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+		RecentRuns []*RunTransport `json:"recent_runs"`
+		// The latest run that succeeded; absent when none did
+		LastSuccess *RunTransport `json:"last_success,omitempty"`
+		// Runs that failed or timed out since the latest success (or ever, when none
+		// succeeded); runs stopped, aborted or skipped neither count nor reset it
+		ConsecutiveFailures *int `json:"consecutive_failures"`
 		// When the job runs next; absent while paused
 		NextRunAt *string `json:"next_run_at,omitempty"`
-		// The latest run; absent when the job never ran
+		// The latest run that was not skipped; absent when the job never ran
 		LastRun *RunTransport `json:"last_run,omitempty"`
 		// When the job was created
 		CreatedAt *string `json:"created_at"`
@@ -468,6 +486,11 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string `json:"stop_grace,omitempty"`
+		// How many runs of the job to keep, with their output, besides the latest
+		// success and the first failure of the failures in a row, which are kept as
+		// well; skipped runs are kept apart, the latest 20. By default the history of
+		// ~/.acron/config.yaml, 100 unless it says otherwise
+		History *int `json:"history,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -489,13 +512,21 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), ok (the last
-		// run succeeded), idle (never ran) or done (a job with a once schedule whose
-		// last run succeeded)
+		// its groups), paused, failing (the last run did not succeed), stopped (the
+		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+		// succeeded), idle (never ran) or done (a job with a once schedule whose last
+		// run succeeded); see recent_runs and last_success for the runs before
 		State *string `json:"state"`
+		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+		RecentRuns []*RunTransport `json:"recent_runs"`
+		// The latest run that succeeded; absent when none did
+		LastSuccess *RunTransport `json:"last_success,omitempty"`
+		// Runs that failed or timed out since the latest success (or ever, when none
+		// succeeded); runs stopped, aborted or skipped neither count nor reset it
+		ConsecutiveFailures *int `json:"consecutive_failures"`
 		// When the job runs next; absent while paused
 		NextRunAt *string `json:"next_run_at,omitempty"`
-		// The latest run; absent when the job never ran
+		// The latest run that was not skipped; absent when the job never ran
 		LastRun *RunTransport `json:"last_run,omitempty"`
 		// When the job was created
 		CreatedAt *string `json:"created_at"`
@@ -597,6 +628,11 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string `json:"stop_grace,omitempty"`
+		// How many runs of the job to keep, with their output, besides the latest
+		// success and the first failure of the failures in a row, which are kept as
+		// well; skipped runs are kept apart, the latest 20. By default the history of
+		// ~/.acron/config.yaml, 100 unless it says otherwise
+		History *int `json:"history,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -618,13 +654,21 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), ok (the last
-		// run succeeded), idle (never ran) or done (a job with a once schedule whose
-		// last run succeeded)
+		// its groups), paused, failing (the last run did not succeed), stopped (the
+		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+		// succeeded), idle (never ran) or done (a job with a once schedule whose last
+		// run succeeded); see recent_runs and last_success for the runs before
 		State *string `json:"state"`
+		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+		RecentRuns []*RunTransport `json:"recent_runs"`
+		// The latest run that succeeded; absent when none did
+		LastSuccess *RunTransport `json:"last_success,omitempty"`
+		// Runs that failed or timed out since the latest success (or ever, when none
+		// succeeded); runs stopped, aborted or skipped neither count nor reset it
+		ConsecutiveFailures *int `json:"consecutive_failures"`
 		// When the job runs next; absent while paused
 		NextRunAt *string `json:"next_run_at,omitempty"`
-		// The latest run; absent when the job never ran
+		// The latest run that was not skipped; absent when the job never ran
 		LastRun *RunTransport `json:"last_run,omitempty"`
 		// When the job was created
 		CreatedAt *string `json:"created_at"`
@@ -833,6 +877,11 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default; empty for the default
 		StopGrace *string `json:"stop_grace,omitempty"`
+		// How many runs of the job to keep, with their output, besides the latest
+		// success and the first failure of the failures in a row, which are kept as
+		// well; skipped runs are kept apart, the latest 20. By default the history of
+		// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
+		History *int `json:"history,omitempty"`
 	}
 	// UpdateJobResultTransport is the internal JSON transport type for UpdateJobResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -886,6 +935,11 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string `json:"stop_grace,omitempty"`
+		// How many runs of the job to keep, with their output, besides the latest
+		// success and the first failure of the failures in a row, which are kept as
+		// well; skipped runs are kept apart, the latest 20. By default the history of
+		// ~/.acron/config.yaml, 100 unless it says otherwise
+		History *int `json:"history,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -907,13 +961,21 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), ok (the last
-		// run succeeded), idle (never ran) or done (a job with a once schedule whose
-		// last run succeeded)
+		// its groups), paused, failing (the last run did not succeed), stopped (the
+		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+		// succeeded), idle (never ran) or done (a job with a once schedule whose last
+		// run succeeded); see recent_runs and last_success for the runs before
 		State *string `json:"state"`
+		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+		RecentRuns []*RunTransport `json:"recent_runs"`
+		// The latest run that succeeded; absent when none did
+		LastSuccess *RunTransport `json:"last_success,omitempty"`
+		// Runs that failed or timed out since the latest success (or ever, when none
+		// succeeded); runs stopped, aborted or skipped neither count nor reset it
+		ConsecutiveFailures *int `json:"consecutive_failures"`
 		// When the job runs next; absent while paused
 		NextRunAt *string `json:"next_run_at,omitempty"`
-		// The latest run; absent when the job never ran
+		// The latest run that was not skipped; absent when the job never ran
 		LastRun *RunTransport `json:"last_run,omitempty"`
 		// When the job was created
 		CreatedAt *string `json:"created_at"`
@@ -1050,6 +1112,11 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string `json:"stop_grace,omitempty"`
+		// How many runs of the job to keep, with their output, besides the latest
+		// success and the first failure of the failures in a row, which are kept as
+		// well; skipped runs are kept apart, the latest 20. By default the history of
+		// ~/.acron/config.yaml, 100 unless it says otherwise
+		History *int `json:"history,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -1071,13 +1138,21 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled *bool `json:"enabled"`
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), ok (the last
-		// run succeeded), idle (never ran) or done (a job with a once schedule whose
-		// last run succeeded)
+		// its groups), paused, failing (the last run did not succeed), stopped (the
+		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+		// succeeded), idle (never ran) or done (a job with a once schedule whose last
+		// run succeeded); see recent_runs and last_success for the runs before
 		State *string `json:"state"`
+		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+		RecentRuns []*RunTransport `json:"recent_runs"`
+		// The latest run that succeeded; absent when none did
+		LastSuccess *RunTransport `json:"last_success,omitempty"`
+		// Runs that failed or timed out since the latest success (or ever, when none
+		// succeeded); runs stopped, aborted or skipped neither count nor reset it
+		ConsecutiveFailures *int `json:"consecutive_failures"`
 		// When the job runs next; absent while paused
 		NextRunAt *string `json:"next_run_at,omitempty"`
-		// The latest run; absent when the job never ran
+		// The latest run that was not skipped; absent when the job never ran
 		LastRun *RunTransport `json:"last_run,omitempty"`
 		// When the job was created
 		CreatedAt *string `json:"created_at"`
@@ -1156,6 +1231,8 @@ type (
 	StateCountsTransport struct {
 		// Jobs whose last run did not succeed
 		Failing *int `json:"failing"`
+		// Jobs whose last run was stopped on purpose
+		Stopped *int `json:"stopped"`
 		// Jobs running now
 		Running *int `json:"running"`
 		// Jobs whose run waits for slots of its groups

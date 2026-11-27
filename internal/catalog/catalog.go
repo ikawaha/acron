@@ -119,6 +119,9 @@ func Validate(j *store.Job) error {
 	if j.StopGrace != 0 && (j.StopGrace < time.Second || j.StopGrace > MaxStopGrace || j.StopGrace%time.Second != 0) {
 		return fmt.Errorf("stop_grace %s: give whole seconds from 1s to %s", FormatDuration(j.StopGrace), FormatDuration(MaxStopGrace))
 	}
+	if j.History < 0 || j.History > MaxHistory {
+		return fmt.Errorf("history %d: give the number of runs to keep, from 1 to %d", j.History, MaxHistory)
+	}
 	if j.Weight == 0 {
 		j.Weight = 1
 	}
@@ -635,3 +638,6 @@ func (c *Catalog) reload(ctx context.Context, j *store.Job) error {
 // MaxStopGrace is the longest stop_grace: the daemon waits for the runs it
 // stops when it stops, and a service manager does not wait long.
 const MaxStopGrace = time.Minute
+
+// MaxHistory is the most runs a job may keep.
+const MaxHistory = 10000

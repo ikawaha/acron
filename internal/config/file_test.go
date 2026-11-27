@@ -96,3 +96,24 @@ func TestEnsureTimezone(t *testing.T) {
 		t.Errorf("the file was written: %v", err)
 	}
 }
+
+func TestHistory(t *testing.T) {
+	c := &Config{Home: t.TempDir()}
+	if n, err := c.History(); n != 0 || err != nil {
+		t.Errorf("no file: %d, %v", n, err)
+	}
+	for body, want := range map[string]int{"timezone: UTC\n": 0, "history: 300\n": 300} {
+		if err := os.WriteFile(c.FilePath(), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := c.History(); n != want || err != nil {
+			t.Errorf("%q: %d, %v", body, n, err)
+		}
+	}
+	if err := os.WriteFile(c.FilePath(), []byte("history: -1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.History(); err == nil {
+		t.Error("history -1: no error")
+	}
+}

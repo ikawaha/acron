@@ -1959,31 +1959,33 @@ func DecodeStatusResponse(decoder func(*http.Response) goahttp.Decoder, restoreB
 // value of type *JobResponseBody.
 func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 	res := &jobs.Job{
-		Name:           *v.Name,
-		Description:    v.Description,
-		Kind:           *v.Kind,
-		Prompt:         v.Prompt,
-		Command:        v.Command,
-		Workdir:        *v.Workdir,
-		PermissionMode: v.PermissionMode,
-		Model:          v.Model,
-		MaxWait:        v.MaxWait,
-		Interruptible:  v.Interruptible,
-		StopGrace:      v.StopGrace,
-		ScheduleText:   *v.ScheduleText,
-		ScheduleSource: v.ScheduleSource,
-		TimeoutMinutes: *v.TimeoutMinutes,
-		CatchUp:        *v.CatchUp,
-		Weight:         *v.Weight,
-		QueueReason:    v.QueueReason,
-		QueueDeadline:  v.QueueDeadline,
-		Enabled:        *v.Enabled,
-		State:          *v.State,
-		NextRunAt:      v.NextRunAt,
-		CreatedAt:      *v.CreatedAt,
-		UpdatedAt:      *v.UpdatedAt,
-		Version:        *v.Version,
-		FileError:      v.FileError,
+		Name:                *v.Name,
+		Description:         v.Description,
+		Kind:                *v.Kind,
+		Prompt:              v.Prompt,
+		Command:             v.Command,
+		Workdir:             *v.Workdir,
+		PermissionMode:      v.PermissionMode,
+		Model:               v.Model,
+		MaxWait:             v.MaxWait,
+		Interruptible:       v.Interruptible,
+		StopGrace:           v.StopGrace,
+		History:             v.History,
+		ScheduleText:        *v.ScheduleText,
+		ScheduleSource:      v.ScheduleSource,
+		TimeoutMinutes:      *v.TimeoutMinutes,
+		CatchUp:             *v.CatchUp,
+		Weight:              *v.Weight,
+		QueueReason:         v.QueueReason,
+		QueueDeadline:       v.QueueDeadline,
+		Enabled:             *v.Enabled,
+		State:               *v.State,
+		ConsecutiveFailures: *v.ConsecutiveFailures,
+		NextRunAt:           v.NextRunAt,
+		CreatedAt:           *v.CreatedAt,
+		UpdatedAt:           *v.UpdatedAt,
+		Version:             *v.Version,
+		FileError:           v.FileError,
 	}
 	res.Schedule = unmarshalScheduleResponseBodyToJobsSchedule(v.Schedule)
 	if v.AllowedTools != nil {
@@ -2009,6 +2011,17 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 		for i, val := range v.NextRuns {
 			res.NextRuns[i] = val
 		}
+	}
+	res.RecentRuns = make([]*jobs.Run, len(v.RecentRuns))
+	for i, val := range v.RecentRuns {
+		if val == nil {
+			res.RecentRuns[i] = nil
+			continue
+		}
+		res.RecentRuns[i] = unmarshalRunResponseBodyToJobsRun(val)
+	}
+	if v.LastSuccess != nil {
+		res.LastSuccess = unmarshalRunResponseBodyToJobsRun(v.LastSuccess)
 	}
 	if v.LastRun != nil {
 		res.LastRun = unmarshalRunResponseBodyToJobsRun(v.LastRun)
@@ -2066,6 +2079,7 @@ func unmarshalRunResponseBodyToJobsRun(v *RunResponseBody) *jobs.Run {
 func unmarshalStateCountsResponseBodyToJobsStateCounts(v *StateCountsResponseBody) *jobs.StateCounts {
 	res := &jobs.StateCounts{
 		Failing: *v.Failing,
+		Stopped: *v.Stopped,
 		Running: *v.Running,
 		Queued:  *v.Queued,
 		OK:      *v.OK,

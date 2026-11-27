@@ -122,6 +122,11 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string
+		// How many runs of the job to keep, with their output, besides the latest
+		// success and the first failure of the failures in a row, which are kept as
+		// well; skipped runs are kept apart, the latest 20. By default the history of
+		// ~/.acron/config.yaml, 100 unless it says otherwise
+		History *int
 		// Stop the run after this many minutes
 		TimeoutMinutes int
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -181,6 +186,11 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string
+		// How many runs of the job to keep, with their output, besides the latest
+		// success and the first failure of the failures in a row, which are kept as
+		// well; skipped runs are kept apart, the latest 20. By default the history of
+		// ~/.acron/config.yaml, 100 unless it says otherwise
+		History *int
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -202,13 +212,21 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), ok (the last
-		// run succeeded), idle (never ran) or done (a job with a once schedule whose
-		// last run succeeded)
+		// its groups), paused, failing (the last run did not succeed), stopped (the
+		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+		// succeeded), idle (never ran) or done (a job with a once schedule whose last
+		// run succeeded); see recent_runs and last_success for the runs before
 		State string
+		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+		RecentRuns []*Run
+		// The latest run that succeeded; absent when none did
+		LastSuccess *Run
+		// Runs that failed or timed out since the latest success (or ever, when none
+		// succeeded); runs stopped, aborted or skipped neither count nor reset it
+		ConsecutiveFailures int
 		// When the job runs next; absent while paused
 		NextRunAt *string
-		// The latest run; absent when the job never ran
+		// The latest run that was not skipped; absent when the job never ran
 		LastRun *Run
 		// When the job was created
 		CreatedAt string
@@ -411,6 +429,11 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string
+		// How many runs of the job to keep, with their output, besides the latest
+		// success and the first failure of the failures in a row, which are kept as
+		// well; skipped runs are kept apart, the latest 20. By default the history of
+		// ~/.acron/config.yaml, 100 unless it says otherwise
+		History *int
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -432,13 +455,21 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), ok (the last
-		// run succeeded), idle (never ran) or done (a job with a once schedule whose
-		// last run succeeded)
+		// its groups), paused, failing (the last run did not succeed), stopped (the
+		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+		// succeeded), idle (never ran) or done (a job with a once schedule whose last
+		// run succeeded); see recent_runs and last_success for the runs before
 		State string
+		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+		RecentRuns []*Run
+		// The latest run that succeeded; absent when none did
+		LastSuccess *Run
+		// Runs that failed or timed out since the latest success (or ever, when none
+		// succeeded); runs stopped, aborted or skipped neither count nor reset it
+		ConsecutiveFailures int
 		// When the job runs next; absent while paused
 		NextRunAt *string
-		// The latest run; absent when the job never ran
+		// The latest run that was not skipped; absent when the job never ran
 		LastRun *Run
 		// When the job was created
 		CreatedAt string
@@ -528,6 +559,11 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string
+		// How many runs of the job to keep, with their output, besides the latest
+		// success and the first failure of the failures in a row, which are kept as
+		// well; skipped runs are kept apart, the latest 20. By default the history of
+		// ~/.acron/config.yaml, 100 unless it says otherwise
+		History *int
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -549,13 +585,21 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), ok (the last
-		// run succeeded), idle (never ran) or done (a job with a once schedule whose
-		// last run succeeded)
+		// its groups), paused, failing (the last run did not succeed), stopped (the
+		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+		// succeeded), idle (never ran) or done (a job with a once schedule whose last
+		// run succeeded); see recent_runs and last_success for the runs before
 		State string
+		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+		RecentRuns []*Run
+		// The latest run that succeeded; absent when none did
+		LastSuccess *Run
+		// Runs that failed or timed out since the latest success (or ever, when none
+		// succeeded); runs stopped, aborted or skipped neither count nor reset it
+		ConsecutiveFailures int
 		// When the job runs next; absent while paused
 		NextRunAt *string
-		// The latest run; absent when the job never ran
+		// The latest run that was not skipped; absent when the job never ran
 		LastRun *Run
 		// When the job was created
 		CreatedAt string
@@ -743,6 +787,11 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default; empty for the default
 		StopGrace *string
+		// How many runs of the job to keep, with their output, besides the latest
+		// success and the first failure of the failures in a row, which are kept as
+		// well; skipped runs are kept apart, the latest 20. By default the history of
+		// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
+		History *int
 	}
 	// UpdateJobResult defines the JSON result for the acron.update_job tool.
 	UpdateJobResult = struct {
@@ -793,6 +842,11 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string
+		// How many runs of the job to keep, with their output, besides the latest
+		// success and the first failure of the failures in a row, which are kept as
+		// well; skipped runs are kept apart, the latest 20. By default the history of
+		// ~/.acron/config.yaml, 100 unless it says otherwise
+		History *int
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -814,13 +868,21 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), ok (the last
-		// run succeeded), idle (never ran) or done (a job with a once schedule whose
-		// last run succeeded)
+		// its groups), paused, failing (the last run did not succeed), stopped (the
+		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+		// succeeded), idle (never ran) or done (a job with a once schedule whose last
+		// run succeeded); see recent_runs and last_success for the runs before
 		State string
+		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+		RecentRuns []*Run
+		// The latest run that succeeded; absent when none did
+		LastSuccess *Run
+		// Runs that failed or timed out since the latest success (or ever, when none
+		// succeeded); runs stopped, aborted or skipped neither count nor reset it
+		ConsecutiveFailures int
 		// When the job runs next; absent while paused
 		NextRunAt *string
-		// The latest run; absent when the job never ran
+		// The latest run that was not skipped; absent when the job never ran
 		LastRun *Run
 		// When the job was created
 		CreatedAt string
@@ -945,6 +1007,11 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string
+		// How many runs of the job to keep, with their output, besides the latest
+		// success and the first failure of the failures in a row, which are kept as
+		// well; skipped runs are kept apart, the latest 20. By default the history of
+		// ~/.acron/config.yaml, 100 unless it says otherwise
+		History *int
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -966,13 +1033,21 @@ type (
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
 		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), ok (the last
-		// run succeeded), idle (never ran) or done (a job with a once schedule whose
-		// last run succeeded)
+		// its groups), paused, failing (the last run did not succeed), stopped (the
+		// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+		// succeeded), idle (never ran) or done (a job with a once schedule whose last
+		// run succeeded); see recent_runs and last_success for the runs before
 		State string
+		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+		RecentRuns []*Run
+		// The latest run that succeeded; absent when none did
+		LastSuccess *Run
+		// Runs that failed or timed out since the latest success (or ever, when none
+		// succeeded); runs stopped, aborted or skipped neither count nor reset it
+		ConsecutiveFailures int
 		// When the job runs next; absent while paused
 		NextRunAt *string
-		// The latest run; absent when the job never ran
+		// The latest run that was not skipped; absent when the job never ran
 		LastRun *Run
 		// When the job was created
 		CreatedAt string
@@ -1042,6 +1117,8 @@ type (
 	StateCounts = struct {
 		// Jobs whose last run did not succeed
 		Failing int
+		// Jobs whose last run was stopped on purpose
+		Stopped int
 		// Jobs running now
 		Running int
 		// Jobs whose run waits for slots of its groups

@@ -123,11 +123,15 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		logger.Info("the time zone changed; computed the next runs again", "timezone", time.Local.String(), "jobs", n)
 	}
 
+	history, err := cfg.History()
+	if err != nil {
+		return fmt.Errorf("history: %w", err)
+	}
 	runner := &scheduler.Runner{LogDir: cfg.LogDir(), ClaudeBin: os.Getenv("ACRON_CLAUDE"), Log: logger}
-	sched := scheduler.New(st, runner, logger)
+	sched := scheduler.New(st, runner, logger, scheduler.WithHistory(history))
 	cat.OnChange(sched.Wake)
 	svc := jobsvc.New(st, cat, sched, jobsvc.Options{Home: cfg.Home, LogDir: cfg.LogDir(), Version: version(),
-		Lang: config.Lang(), Timezone: tz})
+		Lang: config.Lang(), Timezone: tz, History: history})
 
 	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {

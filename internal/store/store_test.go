@@ -155,27 +155,3 @@ func TestSettings(t *testing.T) {
 		}
 	}
 }
-
-func TestLastResults(t *testing.T) {
-	ctx := context.Background()
-	st := openTest(t)
-	j := newJob(t, st, time.Now())
-	if r, err := st.LastResult(ctx, j.ID); r != nil || err != nil {
-		t.Fatalf("no runs: %v, %v", r, err)
-	}
-	for i, status := range []string{StatusFailed, StatusStopped, StatusStopped} {
-		r := &Run{JobID: j.ID, Trigger: TriggerManual, Status: status, StartedAt: time.Unix(int64(100+i), 0)}
-		if err := st.CreateRun(ctx, r); err != nil {
-			t.Fatal(err)
-		}
-	}
-	last, _ := st.LastRuns(ctx)
-	results, _ := st.LastResults(ctx)
-	one, err := st.LastResult(ctx, j.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if last[j.ID].Status != StatusStopped || results[j.ID].Status != StatusFailed || one.Status != StatusFailed {
-		t.Errorf("last = %s, result = %s, one = %s", last[j.ID].Status, results[j.ID].Status, one.Status)
-	}
-}

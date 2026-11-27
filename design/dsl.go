@@ -40,6 +40,7 @@ const (
 	cooldownDesc       = "At least this long from the end of a run of the group to the next start, such as 1m; omit for none"
 	queueDesc          = "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)"
 	starveAfterDesc    = "backfill: a run that waited this long is no longer overtaken, such as 30m"
+	historyDesc        = "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise"
 	interruptibleDesc  = "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says"
 	stopGraceDesc      = "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default"
 	stopRunningDesc    = "Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on"
@@ -53,7 +54,7 @@ var kindDSL = func() { Enum("prompt", "command") }
 
 // stateDSL lists the job states, from the ones that need attention: the
 // order of sort=state.
-var stateDSL = func() { Enum("failing", "running", "queued", "ok", "idle", "paused", "done") }
+var stateDSL = func() { Enum("failing", "stopped", "running", "queued", "ok", "idle", "paused", "done") }
 
 // groupNameDSL is the pattern and an example of a group name.
 var groupNameDSL = func() {

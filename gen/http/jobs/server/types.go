@@ -62,6 +62,11 @@ type CreateRequestBody struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `form:"timeout_minutes,omitempty" json:"timeout_minutes,omitempty" xml:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -131,6 +136,11 @@ type UpdateRequestBody struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default; empty for the default
 	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
+	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
 }
 
 // PauseJobsRequestBody is the type of the "jobs" service "pause_jobs" endpoint
@@ -319,6 +329,11 @@ type CreateResponseBody struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -340,13 +355,21 @@ type CreateResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), ok (the last
-	// run succeeded), idle (never ran) or done (a job with a once schedule whose
-	// last run succeeded)
+	// its groups), paused, failing (the last run did not succeed), stopped (the
+	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+	// succeeded), idle (never ran) or done (a job with a once schedule whose last
+	// run succeeded); see recent_runs and last_success for the runs before
 	State string `form:"state" json:"state" xml:"state"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures int `form:"consecutive_failures" json:"consecutive_failures" xml:"consecutive_failures"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
-	// The latest run; absent when the job never ran
+	// The latest run that was not skipped; absent when the job never ran
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
@@ -411,6 +434,11 @@ type UpdateResponseBody struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -432,13 +460,21 @@ type UpdateResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), ok (the last
-	// run succeeded), idle (never ran) or done (a job with a once schedule whose
-	// last run succeeded)
+	// its groups), paused, failing (the last run did not succeed), stopped (the
+	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+	// succeeded), idle (never ran) or done (a job with a once schedule whose last
+	// run succeeded); see recent_runs and last_success for the runs before
 	State string `form:"state" json:"state" xml:"state"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures int `form:"consecutive_failures" json:"consecutive_failures" xml:"consecutive_failures"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
-	// The latest run; absent when the job never ran
+	// The latest run that was not skipped; absent when the job never ran
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
@@ -503,6 +539,11 @@ type PauseResponseBody struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -524,13 +565,21 @@ type PauseResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), ok (the last
-	// run succeeded), idle (never ran) or done (a job with a once schedule whose
-	// last run succeeded)
+	// its groups), paused, failing (the last run did not succeed), stopped (the
+	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+	// succeeded), idle (never ran) or done (a job with a once schedule whose last
+	// run succeeded); see recent_runs and last_success for the runs before
 	State string `form:"state" json:"state" xml:"state"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures int `form:"consecutive_failures" json:"consecutive_failures" xml:"consecutive_failures"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
-	// The latest run; absent when the job never ran
+	// The latest run that was not skipped; absent when the job never ran
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
@@ -595,6 +644,11 @@ type ResumeResponseBody struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -616,13 +670,21 @@ type ResumeResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), ok (the last
-	// run succeeded), idle (never ran) or done (a job with a once schedule whose
-	// last run succeeded)
+	// its groups), paused, failing (the last run did not succeed), stopped (the
+	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+	// succeeded), idle (never ran) or done (a job with a once schedule whose last
+	// run succeeded); see recent_runs and last_success for the runs before
 	State string `form:"state" json:"state" xml:"state"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures int `form:"consecutive_failures" json:"consecutive_failures" xml:"consecutive_failures"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
-	// The latest run; absent when the job never ran
+	// The latest run that was not skipped; absent when the job never ran
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
@@ -841,6 +903,9 @@ type StatusResponseBody struct {
 	StartedAt string `form:"started_at" json:"started_at" xml:"started_at"`
 	// Data directory
 	Home string `form:"home" json:"home" xml:"home"`
+	// How many runs each job keeps unless it gives its own history (history in
+	// ~/.acron/config.yaml)
+	History int `form:"history" json:"history" xml:"history"`
 	// IANA name of the time zone of acron, in which the schedules without a
 	// timezone of their own run and the times are told; empty for the local time
 	// of the system
@@ -1372,6 +1437,11 @@ type JobResponseBody struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1393,13 +1463,21 @@ type JobResponseBody struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), ok (the last
-	// run succeeded), idle (never ran) or done (a job with a once schedule whose
-	// last run succeeded)
+	// its groups), paused, failing (the last run did not succeed), stopped (the
+	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+	// succeeded), idle (never ran) or done (a job with a once schedule whose last
+	// run succeeded); see recent_runs and last_success for the runs before
 	State string `form:"state" json:"state" xml:"state"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *RunResponseBody `form:"last_success,omitempty" json:"last_success,omitempty" xml:"last_success,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures int `form:"consecutive_failures" json:"consecutive_failures" xml:"consecutive_failures"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `form:"next_run_at,omitempty" json:"next_run_at,omitempty" xml:"next_run_at,omitempty"`
-	// The latest run; absent when the job never ran
+	// The latest run that was not skipped; absent when the job never ran
 	LastRun *RunResponseBody `form:"last_run,omitempty" json:"last_run,omitempty" xml:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
@@ -1472,6 +1550,8 @@ type RunResponseBody struct {
 type StateCountsResponseBody struct {
 	// Jobs whose last run did not succeed
 	Failing int `form:"failing" json:"failing" xml:"failing"`
+	// Jobs whose last run was stopped on purpose
+	Stopped int `form:"stopped" json:"stopped" xml:"stopped"`
 	// Jobs running now
 	Running int `form:"running" json:"running" xml:"running"`
 	// Jobs whose run waits for slots of its groups
@@ -1657,31 +1737,33 @@ func NewGetResponseBody(res *jobs.JobDetail) *GetResponseBody {
 // "create" endpoint of the "jobs" service.
 func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 	body := &CreateResponseBody{
-		Name:           res.Name,
-		Description:    res.Description,
-		Kind:           res.Kind,
-		Prompt:         res.Prompt,
-		Command:        res.Command,
-		Workdir:        res.Workdir,
-		PermissionMode: res.PermissionMode,
-		Model:          res.Model,
-		MaxWait:        res.MaxWait,
-		Interruptible:  res.Interruptible,
-		StopGrace:      res.StopGrace,
-		ScheduleText:   res.ScheduleText,
-		ScheduleSource: res.ScheduleSource,
-		TimeoutMinutes: res.TimeoutMinutes,
-		CatchUp:        res.CatchUp,
-		Weight:         res.Weight,
-		QueueReason:    res.QueueReason,
-		QueueDeadline:  res.QueueDeadline,
-		Enabled:        res.Enabled,
-		State:          res.State,
-		NextRunAt:      res.NextRunAt,
-		CreatedAt:      res.CreatedAt,
-		UpdatedAt:      res.UpdatedAt,
-		Version:        res.Version,
-		FileError:      res.FileError,
+		Name:                res.Name,
+		Description:         res.Description,
+		Kind:                res.Kind,
+		Prompt:              res.Prompt,
+		Command:             res.Command,
+		Workdir:             res.Workdir,
+		PermissionMode:      res.PermissionMode,
+		Model:               res.Model,
+		MaxWait:             res.MaxWait,
+		Interruptible:       res.Interruptible,
+		StopGrace:           res.StopGrace,
+		History:             res.History,
+		ScheduleText:        res.ScheduleText,
+		ScheduleSource:      res.ScheduleSource,
+		TimeoutMinutes:      res.TimeoutMinutes,
+		CatchUp:             res.CatchUp,
+		Weight:              res.Weight,
+		QueueReason:         res.QueueReason,
+		QueueDeadline:       res.QueueDeadline,
+		Enabled:             res.Enabled,
+		State:               res.State,
+		ConsecutiveFailures: res.ConsecutiveFailures,
+		NextRunAt:           res.NextRunAt,
+		CreatedAt:           res.CreatedAt,
+		UpdatedAt:           res.UpdatedAt,
+		Version:             res.Version,
+		FileError:           res.FileError,
 	}
 	if res.Schedule != nil {
 		body.Schedule = marshalJobsScheduleToScheduleResponseBody(res.Schedule)
@@ -1709,6 +1791,21 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 		for i, val := range res.NextRuns {
 			body.NextRuns[i] = val
 		}
+	}
+	if res.RecentRuns != nil {
+		body.RecentRuns = make([]*RunResponseBody, len(res.RecentRuns))
+		for i, val := range res.RecentRuns {
+			if val == nil {
+				body.RecentRuns[i] = nil
+				continue
+			}
+			body.RecentRuns[i] = marshalJobsRunToRunResponseBody(val)
+		}
+	} else {
+		body.RecentRuns = []*RunResponseBody{}
+	}
+	if res.LastSuccess != nil {
+		body.LastSuccess = marshalJobsRunToRunResponseBody(res.LastSuccess)
 	}
 	if res.LastRun != nil {
 		body.LastRun = marshalJobsRunToRunResponseBody(res.LastRun)
@@ -1720,31 +1817,33 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 // "update" endpoint of the "jobs" service.
 func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 	body := &UpdateResponseBody{
-		Name:           res.Name,
-		Description:    res.Description,
-		Kind:           res.Kind,
-		Prompt:         res.Prompt,
-		Command:        res.Command,
-		Workdir:        res.Workdir,
-		PermissionMode: res.PermissionMode,
-		Model:          res.Model,
-		MaxWait:        res.MaxWait,
-		Interruptible:  res.Interruptible,
-		StopGrace:      res.StopGrace,
-		ScheduleText:   res.ScheduleText,
-		ScheduleSource: res.ScheduleSource,
-		TimeoutMinutes: res.TimeoutMinutes,
-		CatchUp:        res.CatchUp,
-		Weight:         res.Weight,
-		QueueReason:    res.QueueReason,
-		QueueDeadline:  res.QueueDeadline,
-		Enabled:        res.Enabled,
-		State:          res.State,
-		NextRunAt:      res.NextRunAt,
-		CreatedAt:      res.CreatedAt,
-		UpdatedAt:      res.UpdatedAt,
-		Version:        res.Version,
-		FileError:      res.FileError,
+		Name:                res.Name,
+		Description:         res.Description,
+		Kind:                res.Kind,
+		Prompt:              res.Prompt,
+		Command:             res.Command,
+		Workdir:             res.Workdir,
+		PermissionMode:      res.PermissionMode,
+		Model:               res.Model,
+		MaxWait:             res.MaxWait,
+		Interruptible:       res.Interruptible,
+		StopGrace:           res.StopGrace,
+		History:             res.History,
+		ScheduleText:        res.ScheduleText,
+		ScheduleSource:      res.ScheduleSource,
+		TimeoutMinutes:      res.TimeoutMinutes,
+		CatchUp:             res.CatchUp,
+		Weight:              res.Weight,
+		QueueReason:         res.QueueReason,
+		QueueDeadline:       res.QueueDeadline,
+		Enabled:             res.Enabled,
+		State:               res.State,
+		ConsecutiveFailures: res.ConsecutiveFailures,
+		NextRunAt:           res.NextRunAt,
+		CreatedAt:           res.CreatedAt,
+		UpdatedAt:           res.UpdatedAt,
+		Version:             res.Version,
+		FileError:           res.FileError,
 	}
 	if res.Schedule != nil {
 		body.Schedule = marshalJobsScheduleToScheduleResponseBody(res.Schedule)
@@ -1772,6 +1871,21 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 		for i, val := range res.NextRuns {
 			body.NextRuns[i] = val
 		}
+	}
+	if res.RecentRuns != nil {
+		body.RecentRuns = make([]*RunResponseBody, len(res.RecentRuns))
+		for i, val := range res.RecentRuns {
+			if val == nil {
+				body.RecentRuns[i] = nil
+				continue
+			}
+			body.RecentRuns[i] = marshalJobsRunToRunResponseBody(val)
+		}
+	} else {
+		body.RecentRuns = []*RunResponseBody{}
+	}
+	if res.LastSuccess != nil {
+		body.LastSuccess = marshalJobsRunToRunResponseBody(res.LastSuccess)
 	}
 	if res.LastRun != nil {
 		body.LastRun = marshalJobsRunToRunResponseBody(res.LastRun)
@@ -1783,31 +1897,33 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 // "pause" endpoint of the "jobs" service.
 func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 	body := &PauseResponseBody{
-		Name:           res.Name,
-		Description:    res.Description,
-		Kind:           res.Kind,
-		Prompt:         res.Prompt,
-		Command:        res.Command,
-		Workdir:        res.Workdir,
-		PermissionMode: res.PermissionMode,
-		Model:          res.Model,
-		MaxWait:        res.MaxWait,
-		Interruptible:  res.Interruptible,
-		StopGrace:      res.StopGrace,
-		ScheduleText:   res.ScheduleText,
-		ScheduleSource: res.ScheduleSource,
-		TimeoutMinutes: res.TimeoutMinutes,
-		CatchUp:        res.CatchUp,
-		Weight:         res.Weight,
-		QueueReason:    res.QueueReason,
-		QueueDeadline:  res.QueueDeadline,
-		Enabled:        res.Enabled,
-		State:          res.State,
-		NextRunAt:      res.NextRunAt,
-		CreatedAt:      res.CreatedAt,
-		UpdatedAt:      res.UpdatedAt,
-		Version:        res.Version,
-		FileError:      res.FileError,
+		Name:                res.Name,
+		Description:         res.Description,
+		Kind:                res.Kind,
+		Prompt:              res.Prompt,
+		Command:             res.Command,
+		Workdir:             res.Workdir,
+		PermissionMode:      res.PermissionMode,
+		Model:               res.Model,
+		MaxWait:             res.MaxWait,
+		Interruptible:       res.Interruptible,
+		StopGrace:           res.StopGrace,
+		History:             res.History,
+		ScheduleText:        res.ScheduleText,
+		ScheduleSource:      res.ScheduleSource,
+		TimeoutMinutes:      res.TimeoutMinutes,
+		CatchUp:             res.CatchUp,
+		Weight:              res.Weight,
+		QueueReason:         res.QueueReason,
+		QueueDeadline:       res.QueueDeadline,
+		Enabled:             res.Enabled,
+		State:               res.State,
+		ConsecutiveFailures: res.ConsecutiveFailures,
+		NextRunAt:           res.NextRunAt,
+		CreatedAt:           res.CreatedAt,
+		UpdatedAt:           res.UpdatedAt,
+		Version:             res.Version,
+		FileError:           res.FileError,
 	}
 	if res.Schedule != nil {
 		body.Schedule = marshalJobsScheduleToScheduleResponseBody(res.Schedule)
@@ -1835,6 +1951,21 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 		for i, val := range res.NextRuns {
 			body.NextRuns[i] = val
 		}
+	}
+	if res.RecentRuns != nil {
+		body.RecentRuns = make([]*RunResponseBody, len(res.RecentRuns))
+		for i, val := range res.RecentRuns {
+			if val == nil {
+				body.RecentRuns[i] = nil
+				continue
+			}
+			body.RecentRuns[i] = marshalJobsRunToRunResponseBody(val)
+		}
+	} else {
+		body.RecentRuns = []*RunResponseBody{}
+	}
+	if res.LastSuccess != nil {
+		body.LastSuccess = marshalJobsRunToRunResponseBody(res.LastSuccess)
 	}
 	if res.LastRun != nil {
 		body.LastRun = marshalJobsRunToRunResponseBody(res.LastRun)
@@ -1846,31 +1977,33 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 // "resume" endpoint of the "jobs" service.
 func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 	body := &ResumeResponseBody{
-		Name:           res.Name,
-		Description:    res.Description,
-		Kind:           res.Kind,
-		Prompt:         res.Prompt,
-		Command:        res.Command,
-		Workdir:        res.Workdir,
-		PermissionMode: res.PermissionMode,
-		Model:          res.Model,
-		MaxWait:        res.MaxWait,
-		Interruptible:  res.Interruptible,
-		StopGrace:      res.StopGrace,
-		ScheduleText:   res.ScheduleText,
-		ScheduleSource: res.ScheduleSource,
-		TimeoutMinutes: res.TimeoutMinutes,
-		CatchUp:        res.CatchUp,
-		Weight:         res.Weight,
-		QueueReason:    res.QueueReason,
-		QueueDeadline:  res.QueueDeadline,
-		Enabled:        res.Enabled,
-		State:          res.State,
-		NextRunAt:      res.NextRunAt,
-		CreatedAt:      res.CreatedAt,
-		UpdatedAt:      res.UpdatedAt,
-		Version:        res.Version,
-		FileError:      res.FileError,
+		Name:                res.Name,
+		Description:         res.Description,
+		Kind:                res.Kind,
+		Prompt:              res.Prompt,
+		Command:             res.Command,
+		Workdir:             res.Workdir,
+		PermissionMode:      res.PermissionMode,
+		Model:               res.Model,
+		MaxWait:             res.MaxWait,
+		Interruptible:       res.Interruptible,
+		StopGrace:           res.StopGrace,
+		History:             res.History,
+		ScheduleText:        res.ScheduleText,
+		ScheduleSource:      res.ScheduleSource,
+		TimeoutMinutes:      res.TimeoutMinutes,
+		CatchUp:             res.CatchUp,
+		Weight:              res.Weight,
+		QueueReason:         res.QueueReason,
+		QueueDeadline:       res.QueueDeadline,
+		Enabled:             res.Enabled,
+		State:               res.State,
+		ConsecutiveFailures: res.ConsecutiveFailures,
+		NextRunAt:           res.NextRunAt,
+		CreatedAt:           res.CreatedAt,
+		UpdatedAt:           res.UpdatedAt,
+		Version:             res.Version,
+		FileError:           res.FileError,
 	}
 	if res.Schedule != nil {
 		body.Schedule = marshalJobsScheduleToScheduleResponseBody(res.Schedule)
@@ -1898,6 +2031,21 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 		for i, val := range res.NextRuns {
 			body.NextRuns[i] = val
 		}
+	}
+	if res.RecentRuns != nil {
+		body.RecentRuns = make([]*RunResponseBody, len(res.RecentRuns))
+		for i, val := range res.RecentRuns {
+			if val == nil {
+				body.RecentRuns[i] = nil
+				continue
+			}
+			body.RecentRuns[i] = marshalJobsRunToRunResponseBody(val)
+		}
+	} else {
+		body.RecentRuns = []*RunResponseBody{}
+	}
+	if res.LastSuccess != nil {
+		body.LastSuccess = marshalJobsRunToRunResponseBody(res.LastSuccess)
 	}
 	if res.LastRun != nil {
 		body.LastRun = marshalJobsRunToRunResponseBody(res.LastRun)
@@ -2136,6 +2284,7 @@ func NewStatusResponseBody(res *jobs.Status) *StatusResponseBody {
 		Version:   res.Version,
 		StartedAt: res.StartedAt,
 		Home:      res.Home,
+		History:   res.History,
 		Timezone:  res.Timezone,
 		Jobs:      res.Jobs,
 		Running:   res.Running,
@@ -2546,6 +2695,7 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 		MaxWait:        body.MaxWait,
 		Interruptible:  body.Interruptible,
 		StopGrace:      body.StopGrace,
+		History:        body.History,
 	}
 	if body.TimeoutMinutes != nil {
 		v.TimeoutMinutes = *body.TimeoutMinutes
@@ -2610,6 +2760,7 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		MaxWait:        body.MaxWait,
 		Interruptible:  body.Interruptible,
 		StopGrace:      body.StopGrace,
+		History:        body.History,
 	}
 	if body.Schedule != nil {
 		v.Schedule = unmarshalScheduleRequestBodyToJobsSchedule(body.Schedule)
@@ -2874,6 +3025,14 @@ func ValidateCreateRequestBody(body *CreateRequestBody) (err error) {
 	for _, e := range body.Groups {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if body.History != nil {
+		if *body.History < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 1, true))
+		}
+		if *body.History > 10000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
+		}
+	}
 	if body.TimeoutMinutes != nil {
 		if *body.TimeoutMinutes < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.timeout_minutes", *body.TimeoutMinutes, 1, true))
@@ -2923,6 +3082,14 @@ func ValidateUpdateRequestBody(body *UpdateRequestBody) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.weight", *body.Weight, 1, true))
 		}
 	}
+	if body.History != nil {
+		if *body.History < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 0, true))
+		}
+		if *body.History > 10000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *body.History, 10000, false))
+		}
+	}
 	return
 }
 
@@ -2936,8 +3103,8 @@ func ValidatePauseJobsRequestBody(body *PauseJobsRequestBody) (err error) {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *body.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
 	for _, e := range body.State {
-		if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(e == "failing" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	return
@@ -2953,8 +3120,8 @@ func ValidateResumeJobsRequestBody(body *ResumeJobsRequestBody) (err error) {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *body.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
 	for _, e := range body.State {
-		if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(e == "failing" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	return
