@@ -24,8 +24,6 @@ const (
 	// grace is how late a run may start and still count as on time.
 	// A run later than this was missed (the machine slept or the daemon was down).
 	grace = 2 * time.Minute
-	// keepRuns is the number of runs kept per job; older runs and their logs are deleted.
-	keepRuns = 100
 )
 
 // Errors of RunNow and Cancel.
@@ -59,6 +57,7 @@ type Scheduler struct {
 
 	wake    chan struct{}
 	onWake  func()      // called by Wake too; see WithWake
+	history int         // runs each job keeps unless it says otherwise; see WithHistory
 	admitMu sync.Locker // one admit at a time
 
 	mu      sync.Locker                     // guards running and waiting
@@ -109,6 +108,16 @@ func WithLocks(newLock func(name string) sync.Locker) Option {
 	}
 }
 
+// WithHistory sets how many runs each job keeps, unless it says otherwise;
+// older runs and their logs are deleted (see store.PruneRuns).
+func WithHistory(n int) Option {
+	return func(s *Scheduler) {
+		if n > 0 {
+			s.history = n
+		}
+	}
+}
+
 // WithWake makes Wake call f as well as waking the loop. Tests use it to see
 // the wakes, which the loop of Run would act on, and act on them in its stead.
 func WithWake(f func()) Option {
@@ -128,6 +137,7 @@ func New(st *store.Store, runner Executor, log *slog.Logger, opts ...Option) *Sc
 		running: map[int64]*slot{},
 		waiting: map[int64]Wait{},
 		act:     map[string]*store.GroupActivity{},
+		history: store.DefaultHistory,
 	}
 	for _, o := range opts {
 		o(s)
@@ -669,10 +679,15 @@ func (s *Scheduler) recordSkipped(ctx context.Context, j *store.Job, trigger str
 		return
 	}
 	s.log.Info("job skipped", "job", j.Name, "reason", reason)
+	s.prune(j)
 }
 
 func (s *Scheduler) prune(j *store.Job) {
-	paths, err := s.store.PruneRuns(context.Background(), j.ID, keepRuns)
+	keep := s.history
+	if j.History > 0 {
+		keep = j.History
+	}
+	paths, err := s.store.PruneRuns(context.Background(), j.ID, keep)
 	if err != nil {
 		s.log.Error("prune runs", "job", j.Name, "err", err)
 		return

@@ -950,6 +950,11 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
+		JSONType:    "integer",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("timeout_minutes")},
 		JSONType:    "integer",
 		Description: "Stop the run after this many minutes",
@@ -1110,6 +1115,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
+		JSONType:    "integer",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -1162,7 +1172,117 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs")},
+		JSONType:    "array",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success")},
+		JSONType:    "object",
+		Description: "The latest run that succeeded; absent when none did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("consecutive_failures")},
+		JSONType:    "integer",
+		Description: "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("next_run_at")},
@@ -1172,7 +1292,7 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run")},
 		JSONType:    "object",
-		Description: "The latest run; absent when the job never ran",
+		Description: "The latest run that was not skipped; absent when the job never ran",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("id")},
@@ -1515,6 +1635,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("history")},
+		JSONType:    "integer",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -1567,7 +1692,117 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs")},
+		JSONType:    "array",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success")},
+		JSONType:    "object",
+		Description: "The latest run that succeeded; absent when none did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("consecutive_failures")},
+		JSONType:    "integer",
+		Description: "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("next_run_at")},
@@ -1577,7 +1812,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run")},
 		JSONType:    "object",
-		Description: "The latest run; absent when the job never ran",
+		Description: "The latest run that was not skipped; absent when the job never ran",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("id")},
@@ -2100,6 +2335,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("history")},
+		JSONType:    "integer",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -2152,7 +2392,117 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs")},
+		JSONType:    "array",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success")},
+		JSONType:    "object",
+		Description: "The latest run that succeeded; absent when none did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("consecutive_failures")},
+		JSONType:    "integer",
+		Description: "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("next_run_at")},
@@ -2162,7 +2512,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run")},
 		JSONType:    "object",
-		Description: "The latest run; absent when the job never ran",
+		Description: "The latest run that was not skipped; absent when the job never ran",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("id")},
@@ -2243,6 +2593,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("failing")},
 		JSONType:    "integer",
 		Description: "Jobs whose last run did not succeed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("stopped")},
+		JSONType:    "integer",
+		Description: "Jobs whose last run was stopped on purpose",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("counts"), tools.FixedField("running")},
@@ -2480,6 +2835,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
+		JSONType:    "integer",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -2532,7 +2892,117 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs")},
+		JSONType:    "array",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success")},
+		JSONType:    "object",
+		Description: "The latest run that succeeded; absent when none did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("consecutive_failures")},
+		JSONType:    "integer",
+		Description: "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("next_run_at")},
@@ -2542,7 +3012,7 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run")},
 		JSONType:    "object",
-		Description: "The latest run; absent when the job never ran",
+		Description: "The latest run that was not skipped; absent when the job never ran",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("id")},
@@ -2835,6 +3305,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("history")},
+		JSONType:    "integer",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -2887,7 +3362,117 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs")},
+		JSONType:    "array",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success")},
+		JSONType:    "object",
+		Description: "The latest run that succeeded; absent when none did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("consecutive_failures")},
+		JSONType:    "integer",
+		Description: "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("next_run_at")},
@@ -2897,7 +3482,7 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run")},
 		JSONType:    "object",
-		Description: "The latest run; absent when the job never ran",
+		Description: "The latest run that was not skipped; absent when the job never ran",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("id")},
@@ -3115,6 +3700,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
+		JSONType:    "integer",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -3167,7 +3757,117 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs")},
+		JSONType:    "array",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success")},
+		JSONType:    "object",
+		Description: "The latest run that succeeded; absent when none did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("consecutive_failures")},
+		JSONType:    "integer",
+		Description: "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("next_run_at")},
@@ -3177,7 +3877,7 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run")},
 		JSONType:    "object",
-		Description: "The latest run; absent when the job never ran",
+		Description: "The latest run that was not skipped; absent when the job never ran",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("id")},
@@ -3465,6 +4165,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("history")},
+		JSONType:    "integer",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -3517,7 +4222,117 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs")},
+		JSONType:    "array",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success")},
+		JSONType:    "object",
+		Description: "The latest run that succeeded; absent when none did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("consecutive_failures")},
+		JSONType:    "integer",
+		Description: "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("next_run_at")},
@@ -3527,7 +4342,7 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run")},
 		JSONType:    "object",
-		Description: "The latest run; absent when the job never ran",
+		Description: "The latest run that was not skipped; absent when the job never ran",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("id")},
@@ -3944,6 +4759,11 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		JSONType:    "string",
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default; empty for the default",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
+		JSONType:    "integer",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default",
+	},
 }
 var updateJobResultFields = []tools.FieldMetadata{
 	{
@@ -4085,6 +4905,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
+		JSONType:    "integer",
+		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("schedule_text")},
 		JSONType:    "string",
 		Description: "The schedule in words, such as 'weekdays at 9:00'",
@@ -4137,7 +4962,117 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("state")},
 		JSONType:    "string",
-		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+		Description: "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs")},
+		JSONType:    "array",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success")},
+		JSONType:    "object",
+		Description: "The latest run that succeeded; absent when none did",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down) or manual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running; the state of the job comes from the run before)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("consecutive_failures")},
+		JSONType:    "integer",
+		Description: "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("next_run_at")},
@@ -4147,7 +5082,7 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run")},
 		JSONType:    "object",
-		Description: "The latest run; absent when the job never ran",
+		Description: "The latest run that was not skipped; absent when the job never ran",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("id")},
@@ -5919,6 +6854,7 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 		MaxWait:        in.MaxWait,
 		Interruptible:  in.Interruptible,
 		StopGrace:      in.StopGrace,
+		History:        in.History,
 		TimeoutMinutes: &in.TimeoutMinutes,
 		CatchUp:        &in.CatchUp,
 		Weight:         &in.Weight,
@@ -5978,6 +6914,7 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 		MaxWait:        in.MaxWait,
 		Interruptible:  in.Interruptible,
 		StopGrace:      in.StopGrace,
+		History:        in.History,
 	}
 	if in.TimeoutMinutes != nil {
 		out.TimeoutMinutes = *in.TimeoutMinutes
@@ -6034,31 +6971,33 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 	_ = in
 	var out *toolhttp.CreateJobResultTransport
 	out = &toolhttp.CreateJobResultTransport{
-		Name:           &in.Name,
-		Description:    in.Description,
-		Kind:           &in.Kind,
-		Prompt:         in.Prompt,
-		Command:        in.Command,
-		Workdir:        &in.Workdir,
-		PermissionMode: in.PermissionMode,
-		Model:          in.Model,
-		MaxWait:        in.MaxWait,
-		Interruptible:  in.Interruptible,
-		StopGrace:      in.StopGrace,
-		ScheduleText:   &in.ScheduleText,
-		ScheduleSource: in.ScheduleSource,
-		TimeoutMinutes: &in.TimeoutMinutes,
-		CatchUp:        &in.CatchUp,
-		Weight:         &in.Weight,
-		QueueReason:    in.QueueReason,
-		QueueDeadline:  in.QueueDeadline,
-		Enabled:        &in.Enabled,
-		State:          &in.State,
-		NextRunAt:      in.NextRunAt,
-		CreatedAt:      &in.CreatedAt,
-		UpdatedAt:      &in.UpdatedAt,
-		Version:        &in.Version,
-		FileError:      in.FileError,
+		Name:                &in.Name,
+		Description:         in.Description,
+		Kind:                &in.Kind,
+		Prompt:              in.Prompt,
+		Command:             in.Command,
+		Workdir:             &in.Workdir,
+		PermissionMode:      in.PermissionMode,
+		Model:               in.Model,
+		MaxWait:             in.MaxWait,
+		Interruptible:       in.Interruptible,
+		StopGrace:           in.StopGrace,
+		History:             in.History,
+		ScheduleText:        &in.ScheduleText,
+		ScheduleSource:      in.ScheduleSource,
+		TimeoutMinutes:      &in.TimeoutMinutes,
+		CatchUp:             &in.CatchUp,
+		Weight:              &in.Weight,
+		QueueReason:         in.QueueReason,
+		QueueDeadline:       in.QueueDeadline,
+		Enabled:             &in.Enabled,
+		State:               &in.State,
+		ConsecutiveFailures: &in.ConsecutiveFailures,
+		NextRunAt:           in.NextRunAt,
+		CreatedAt:           &in.CreatedAt,
+		UpdatedAt:           &in.UpdatedAt,
+		Version:             &in.Version,
+		FileError:           in.FileError,
 	}
 	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
 	if in.AllowedTools != nil {
@@ -6084,6 +7023,17 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		for i, val := range in.NextRuns {
 			out.NextRuns[i] = val
 		}
+	}
+	out.RecentRuns = make([]*toolhttp.RunTransport, len(in.RecentRuns))
+	for i, val := range in.RecentRuns {
+		if val == nil {
+			out.RecentRuns[i] = nil
+			continue
+		}
+		out.RecentRuns[i] = encodeRunToRunTransport(val)
+	}
+	if in.LastSuccess != nil {
+		out.LastSuccess = encodeRunToRunTransport(in.LastSuccess)
 	}
 	if in.LastRun != nil {
 		out.LastRun = encodeRunToRunTransport(in.LastRun)
@@ -6112,31 +7062,33 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 	_ = in
 	var out *CreateJobResult
 	out = &CreateJobResult{
-		Name:           *in.Name,
-		Description:    in.Description,
-		Kind:           *in.Kind,
-		Prompt:         in.Prompt,
-		Command:        in.Command,
-		Workdir:        *in.Workdir,
-		PermissionMode: in.PermissionMode,
-		Model:          in.Model,
-		MaxWait:        in.MaxWait,
-		Interruptible:  in.Interruptible,
-		StopGrace:      in.StopGrace,
-		ScheduleText:   *in.ScheduleText,
-		ScheduleSource: in.ScheduleSource,
-		TimeoutMinutes: *in.TimeoutMinutes,
-		CatchUp:        *in.CatchUp,
-		Weight:         *in.Weight,
-		QueueReason:    in.QueueReason,
-		QueueDeadline:  in.QueueDeadline,
-		Enabled:        *in.Enabled,
-		State:          *in.State,
-		NextRunAt:      in.NextRunAt,
-		CreatedAt:      *in.CreatedAt,
-		UpdatedAt:      *in.UpdatedAt,
-		Version:        *in.Version,
-		FileError:      in.FileError,
+		Name:                *in.Name,
+		Description:         in.Description,
+		Kind:                *in.Kind,
+		Prompt:              in.Prompt,
+		Command:             in.Command,
+		Workdir:             *in.Workdir,
+		PermissionMode:      in.PermissionMode,
+		Model:               in.Model,
+		MaxWait:             in.MaxWait,
+		Interruptible:       in.Interruptible,
+		StopGrace:           in.StopGrace,
+		History:             in.History,
+		ScheduleText:        *in.ScheduleText,
+		ScheduleSource:      in.ScheduleSource,
+		TimeoutMinutes:      *in.TimeoutMinutes,
+		CatchUp:             *in.CatchUp,
+		Weight:              *in.Weight,
+		QueueReason:         in.QueueReason,
+		QueueDeadline:       in.QueueDeadline,
+		Enabled:             *in.Enabled,
+		State:               *in.State,
+		ConsecutiveFailures: *in.ConsecutiveFailures,
+		NextRunAt:           in.NextRunAt,
+		CreatedAt:           *in.CreatedAt,
+		UpdatedAt:           *in.UpdatedAt,
+		Version:             *in.Version,
+		FileError:           in.FileError,
 	}
 	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
 	if in.AllowedTools != nil {
@@ -6162,6 +7114,17 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		for i, val := range in.NextRuns {
 			out.NextRuns[i] = val
 		}
+	}
+	out.RecentRuns = make([]*Run, len(in.RecentRuns))
+	for i, val := range in.RecentRuns {
+		if val == nil {
+			out.RecentRuns[i] = nil
+			continue
+		}
+		out.RecentRuns[i] = decodeRunTransportToRun(val)
+	}
+	if in.LastSuccess != nil {
+		out.LastSuccess = decodeRunTransportToRun(in.LastSuccess)
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
@@ -6887,31 +7850,33 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 	_ = in
 	var out *toolhttp.PauseJobResultTransport
 	out = &toolhttp.PauseJobResultTransport{
-		Name:           &in.Name,
-		Description:    in.Description,
-		Kind:           &in.Kind,
-		Prompt:         in.Prompt,
-		Command:        in.Command,
-		Workdir:        &in.Workdir,
-		PermissionMode: in.PermissionMode,
-		Model:          in.Model,
-		MaxWait:        in.MaxWait,
-		Interruptible:  in.Interruptible,
-		StopGrace:      in.StopGrace,
-		ScheduleText:   &in.ScheduleText,
-		ScheduleSource: in.ScheduleSource,
-		TimeoutMinutes: &in.TimeoutMinutes,
-		CatchUp:        &in.CatchUp,
-		Weight:         &in.Weight,
-		QueueReason:    in.QueueReason,
-		QueueDeadline:  in.QueueDeadline,
-		Enabled:        &in.Enabled,
-		State:          &in.State,
-		NextRunAt:      in.NextRunAt,
-		CreatedAt:      &in.CreatedAt,
-		UpdatedAt:      &in.UpdatedAt,
-		Version:        &in.Version,
-		FileError:      in.FileError,
+		Name:                &in.Name,
+		Description:         in.Description,
+		Kind:                &in.Kind,
+		Prompt:              in.Prompt,
+		Command:             in.Command,
+		Workdir:             &in.Workdir,
+		PermissionMode:      in.PermissionMode,
+		Model:               in.Model,
+		MaxWait:             in.MaxWait,
+		Interruptible:       in.Interruptible,
+		StopGrace:           in.StopGrace,
+		History:             in.History,
+		ScheduleText:        &in.ScheduleText,
+		ScheduleSource:      in.ScheduleSource,
+		TimeoutMinutes:      &in.TimeoutMinutes,
+		CatchUp:             &in.CatchUp,
+		Weight:              &in.Weight,
+		QueueReason:         in.QueueReason,
+		QueueDeadline:       in.QueueDeadline,
+		Enabled:             &in.Enabled,
+		State:               &in.State,
+		ConsecutiveFailures: &in.ConsecutiveFailures,
+		NextRunAt:           in.NextRunAt,
+		CreatedAt:           &in.CreatedAt,
+		UpdatedAt:           &in.UpdatedAt,
+		Version:             &in.Version,
+		FileError:           in.FileError,
 	}
 	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
 	if in.AllowedTools != nil {
@@ -6937,6 +7902,17 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		for i, val := range in.NextRuns {
 			out.NextRuns[i] = val
 		}
+	}
+	out.RecentRuns = make([]*toolhttp.RunTransport, len(in.RecentRuns))
+	for i, val := range in.RecentRuns {
+		if val == nil {
+			out.RecentRuns[i] = nil
+			continue
+		}
+		out.RecentRuns[i] = encodeRunToRunTransport(val)
+	}
+	if in.LastSuccess != nil {
+		out.LastSuccess = encodeRunToRunTransport(in.LastSuccess)
 	}
 	if in.LastRun != nil {
 		out.LastRun = encodeRunToRunTransport(in.LastRun)
@@ -6965,31 +7941,33 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 	_ = in
 	var out *PauseJobResult
 	out = &PauseJobResult{
-		Name:           *in.Name,
-		Description:    in.Description,
-		Kind:           *in.Kind,
-		Prompt:         in.Prompt,
-		Command:        in.Command,
-		Workdir:        *in.Workdir,
-		PermissionMode: in.PermissionMode,
-		Model:          in.Model,
-		MaxWait:        in.MaxWait,
-		Interruptible:  in.Interruptible,
-		StopGrace:      in.StopGrace,
-		ScheduleText:   *in.ScheduleText,
-		ScheduleSource: in.ScheduleSource,
-		TimeoutMinutes: *in.TimeoutMinutes,
-		CatchUp:        *in.CatchUp,
-		Weight:         *in.Weight,
-		QueueReason:    in.QueueReason,
-		QueueDeadline:  in.QueueDeadline,
-		Enabled:        *in.Enabled,
-		State:          *in.State,
-		NextRunAt:      in.NextRunAt,
-		CreatedAt:      *in.CreatedAt,
-		UpdatedAt:      *in.UpdatedAt,
-		Version:        *in.Version,
-		FileError:      in.FileError,
+		Name:                *in.Name,
+		Description:         in.Description,
+		Kind:                *in.Kind,
+		Prompt:              in.Prompt,
+		Command:             in.Command,
+		Workdir:             *in.Workdir,
+		PermissionMode:      in.PermissionMode,
+		Model:               in.Model,
+		MaxWait:             in.MaxWait,
+		Interruptible:       in.Interruptible,
+		StopGrace:           in.StopGrace,
+		History:             in.History,
+		ScheduleText:        *in.ScheduleText,
+		ScheduleSource:      in.ScheduleSource,
+		TimeoutMinutes:      *in.TimeoutMinutes,
+		CatchUp:             *in.CatchUp,
+		Weight:              *in.Weight,
+		QueueReason:         in.QueueReason,
+		QueueDeadline:       in.QueueDeadline,
+		Enabled:             *in.Enabled,
+		State:               *in.State,
+		ConsecutiveFailures: *in.ConsecutiveFailures,
+		NextRunAt:           in.NextRunAt,
+		CreatedAt:           *in.CreatedAt,
+		UpdatedAt:           *in.UpdatedAt,
+		Version:             *in.Version,
+		FileError:           in.FileError,
 	}
 	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
 	if in.AllowedTools != nil {
@@ -7015,6 +7993,17 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		for i, val := range in.NextRuns {
 			out.NextRuns[i] = val
 		}
+	}
+	out.RecentRuns = make([]*Run, len(in.RecentRuns))
+	for i, val := range in.RecentRuns {
+		if val == nil {
+			out.RecentRuns[i] = nil
+			continue
+		}
+		out.RecentRuns[i] = decodeRunTransportToRun(val)
+	}
+	if in.LastSuccess != nil {
+		out.LastSuccess = decodeRunTransportToRun(in.LastSuccess)
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
@@ -7213,31 +8202,33 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 	_ = in
 	var out *toolhttp.ResumeJobResultTransport
 	out = &toolhttp.ResumeJobResultTransport{
-		Name:           &in.Name,
-		Description:    in.Description,
-		Kind:           &in.Kind,
-		Prompt:         in.Prompt,
-		Command:        in.Command,
-		Workdir:        &in.Workdir,
-		PermissionMode: in.PermissionMode,
-		Model:          in.Model,
-		MaxWait:        in.MaxWait,
-		Interruptible:  in.Interruptible,
-		StopGrace:      in.StopGrace,
-		ScheduleText:   &in.ScheduleText,
-		ScheduleSource: in.ScheduleSource,
-		TimeoutMinutes: &in.TimeoutMinutes,
-		CatchUp:        &in.CatchUp,
-		Weight:         &in.Weight,
-		QueueReason:    in.QueueReason,
-		QueueDeadline:  in.QueueDeadline,
-		Enabled:        &in.Enabled,
-		State:          &in.State,
-		NextRunAt:      in.NextRunAt,
-		CreatedAt:      &in.CreatedAt,
-		UpdatedAt:      &in.UpdatedAt,
-		Version:        &in.Version,
-		FileError:      in.FileError,
+		Name:                &in.Name,
+		Description:         in.Description,
+		Kind:                &in.Kind,
+		Prompt:              in.Prompt,
+		Command:             in.Command,
+		Workdir:             &in.Workdir,
+		PermissionMode:      in.PermissionMode,
+		Model:               in.Model,
+		MaxWait:             in.MaxWait,
+		Interruptible:       in.Interruptible,
+		StopGrace:           in.StopGrace,
+		History:             in.History,
+		ScheduleText:        &in.ScheduleText,
+		ScheduleSource:      in.ScheduleSource,
+		TimeoutMinutes:      &in.TimeoutMinutes,
+		CatchUp:             &in.CatchUp,
+		Weight:              &in.Weight,
+		QueueReason:         in.QueueReason,
+		QueueDeadline:       in.QueueDeadline,
+		Enabled:             &in.Enabled,
+		State:               &in.State,
+		ConsecutiveFailures: &in.ConsecutiveFailures,
+		NextRunAt:           in.NextRunAt,
+		CreatedAt:           &in.CreatedAt,
+		UpdatedAt:           &in.UpdatedAt,
+		Version:             &in.Version,
+		FileError:           in.FileError,
 	}
 	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
 	if in.AllowedTools != nil {
@@ -7263,6 +8254,17 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		for i, val := range in.NextRuns {
 			out.NextRuns[i] = val
 		}
+	}
+	out.RecentRuns = make([]*toolhttp.RunTransport, len(in.RecentRuns))
+	for i, val := range in.RecentRuns {
+		if val == nil {
+			out.RecentRuns[i] = nil
+			continue
+		}
+		out.RecentRuns[i] = encodeRunToRunTransport(val)
+	}
+	if in.LastSuccess != nil {
+		out.LastSuccess = encodeRunToRunTransport(in.LastSuccess)
 	}
 	if in.LastRun != nil {
 		out.LastRun = encodeRunToRunTransport(in.LastRun)
@@ -7291,31 +8293,33 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 	_ = in
 	var out *ResumeJobResult
 	out = &ResumeJobResult{
-		Name:           *in.Name,
-		Description:    in.Description,
-		Kind:           *in.Kind,
-		Prompt:         in.Prompt,
-		Command:        in.Command,
-		Workdir:        *in.Workdir,
-		PermissionMode: in.PermissionMode,
-		Model:          in.Model,
-		MaxWait:        in.MaxWait,
-		Interruptible:  in.Interruptible,
-		StopGrace:      in.StopGrace,
-		ScheduleText:   *in.ScheduleText,
-		ScheduleSource: in.ScheduleSource,
-		TimeoutMinutes: *in.TimeoutMinutes,
-		CatchUp:        *in.CatchUp,
-		Weight:         *in.Weight,
-		QueueReason:    in.QueueReason,
-		QueueDeadline:  in.QueueDeadline,
-		Enabled:        *in.Enabled,
-		State:          *in.State,
-		NextRunAt:      in.NextRunAt,
-		CreatedAt:      *in.CreatedAt,
-		UpdatedAt:      *in.UpdatedAt,
-		Version:        *in.Version,
-		FileError:      in.FileError,
+		Name:                *in.Name,
+		Description:         in.Description,
+		Kind:                *in.Kind,
+		Prompt:              in.Prompt,
+		Command:             in.Command,
+		Workdir:             *in.Workdir,
+		PermissionMode:      in.PermissionMode,
+		Model:               in.Model,
+		MaxWait:             in.MaxWait,
+		Interruptible:       in.Interruptible,
+		StopGrace:           in.StopGrace,
+		History:             in.History,
+		ScheduleText:        *in.ScheduleText,
+		ScheduleSource:      in.ScheduleSource,
+		TimeoutMinutes:      *in.TimeoutMinutes,
+		CatchUp:             *in.CatchUp,
+		Weight:              *in.Weight,
+		QueueReason:         in.QueueReason,
+		QueueDeadline:       in.QueueDeadline,
+		Enabled:             *in.Enabled,
+		State:               *in.State,
+		ConsecutiveFailures: *in.ConsecutiveFailures,
+		NextRunAt:           in.NextRunAt,
+		CreatedAt:           *in.CreatedAt,
+		UpdatedAt:           *in.UpdatedAt,
+		Version:             *in.Version,
+		FileError:           in.FileError,
 	}
 	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
 	if in.AllowedTools != nil {
@@ -7341,6 +8345,17 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		for i, val := range in.NextRuns {
 			out.NextRuns[i] = val
 		}
+	}
+	out.RecentRuns = make([]*Run, len(in.RecentRuns))
+	for i, val := range in.RecentRuns {
+		if val == nil {
+			out.RecentRuns[i] = nil
+			continue
+		}
+		out.RecentRuns[i] = decodeRunTransportToRun(val)
+	}
+	if in.LastSuccess != nil {
+		out.LastSuccess = decodeRunTransportToRun(in.LastSuccess)
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
@@ -7741,6 +8756,7 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		MaxWait:        in.MaxWait,
 		Interruptible:  in.Interruptible,
 		StopGrace:      in.StopGrace,
+		History:        in.History,
 	}
 	if in.Schedule != nil {
 		out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
@@ -7801,6 +8817,7 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		MaxWait:        in.MaxWait,
 		Interruptible:  in.Interruptible,
 		StopGrace:      in.StopGrace,
+		History:        in.History,
 	}
 	if in.Schedule != nil {
 		out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
@@ -7835,31 +8852,33 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 	_ = in
 	var out *toolhttp.UpdateJobResultTransport
 	out = &toolhttp.UpdateJobResultTransport{
-		Name:           &in.Name,
-		Description:    in.Description,
-		Kind:           &in.Kind,
-		Prompt:         in.Prompt,
-		Command:        in.Command,
-		Workdir:        &in.Workdir,
-		PermissionMode: in.PermissionMode,
-		Model:          in.Model,
-		MaxWait:        in.MaxWait,
-		Interruptible:  in.Interruptible,
-		StopGrace:      in.StopGrace,
-		ScheduleText:   &in.ScheduleText,
-		ScheduleSource: in.ScheduleSource,
-		TimeoutMinutes: &in.TimeoutMinutes,
-		CatchUp:        &in.CatchUp,
-		Weight:         &in.Weight,
-		QueueReason:    in.QueueReason,
-		QueueDeadline:  in.QueueDeadline,
-		Enabled:        &in.Enabled,
-		State:          &in.State,
-		NextRunAt:      in.NextRunAt,
-		CreatedAt:      &in.CreatedAt,
-		UpdatedAt:      &in.UpdatedAt,
-		Version:        &in.Version,
-		FileError:      in.FileError,
+		Name:                &in.Name,
+		Description:         in.Description,
+		Kind:                &in.Kind,
+		Prompt:              in.Prompt,
+		Command:             in.Command,
+		Workdir:             &in.Workdir,
+		PermissionMode:      in.PermissionMode,
+		Model:               in.Model,
+		MaxWait:             in.MaxWait,
+		Interruptible:       in.Interruptible,
+		StopGrace:           in.StopGrace,
+		History:             in.History,
+		ScheduleText:        &in.ScheduleText,
+		ScheduleSource:      in.ScheduleSource,
+		TimeoutMinutes:      &in.TimeoutMinutes,
+		CatchUp:             &in.CatchUp,
+		Weight:              &in.Weight,
+		QueueReason:         in.QueueReason,
+		QueueDeadline:       in.QueueDeadline,
+		Enabled:             &in.Enabled,
+		State:               &in.State,
+		ConsecutiveFailures: &in.ConsecutiveFailures,
+		NextRunAt:           in.NextRunAt,
+		CreatedAt:           &in.CreatedAt,
+		UpdatedAt:           &in.UpdatedAt,
+		Version:             &in.Version,
+		FileError:           in.FileError,
 	}
 	out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
 	if in.AllowedTools != nil {
@@ -7885,6 +8904,17 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		for i, val := range in.NextRuns {
 			out.NextRuns[i] = val
 		}
+	}
+	out.RecentRuns = make([]*toolhttp.RunTransport, len(in.RecentRuns))
+	for i, val := range in.RecentRuns {
+		if val == nil {
+			out.RecentRuns[i] = nil
+			continue
+		}
+		out.RecentRuns[i] = encodeRunToRunTransport(val)
+	}
+	if in.LastSuccess != nil {
+		out.LastSuccess = encodeRunToRunTransport(in.LastSuccess)
 	}
 	if in.LastRun != nil {
 		out.LastRun = encodeRunToRunTransport(in.LastRun)
@@ -7913,31 +8943,33 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 	_ = in
 	var out *UpdateJobResult
 	out = &UpdateJobResult{
-		Name:           *in.Name,
-		Description:    in.Description,
-		Kind:           *in.Kind,
-		Prompt:         in.Prompt,
-		Command:        in.Command,
-		Workdir:        *in.Workdir,
-		PermissionMode: in.PermissionMode,
-		Model:          in.Model,
-		MaxWait:        in.MaxWait,
-		Interruptible:  in.Interruptible,
-		StopGrace:      in.StopGrace,
-		ScheduleText:   *in.ScheduleText,
-		ScheduleSource: in.ScheduleSource,
-		TimeoutMinutes: *in.TimeoutMinutes,
-		CatchUp:        *in.CatchUp,
-		Weight:         *in.Weight,
-		QueueReason:    in.QueueReason,
-		QueueDeadline:  in.QueueDeadline,
-		Enabled:        *in.Enabled,
-		State:          *in.State,
-		NextRunAt:      in.NextRunAt,
-		CreatedAt:      *in.CreatedAt,
-		UpdatedAt:      *in.UpdatedAt,
-		Version:        *in.Version,
-		FileError:      in.FileError,
+		Name:                *in.Name,
+		Description:         in.Description,
+		Kind:                *in.Kind,
+		Prompt:              in.Prompt,
+		Command:             in.Command,
+		Workdir:             *in.Workdir,
+		PermissionMode:      in.PermissionMode,
+		Model:               in.Model,
+		MaxWait:             in.MaxWait,
+		Interruptible:       in.Interruptible,
+		StopGrace:           in.StopGrace,
+		History:             in.History,
+		ScheduleText:        *in.ScheduleText,
+		ScheduleSource:      in.ScheduleSource,
+		TimeoutMinutes:      *in.TimeoutMinutes,
+		CatchUp:             *in.CatchUp,
+		Weight:              *in.Weight,
+		QueueReason:         in.QueueReason,
+		QueueDeadline:       in.QueueDeadline,
+		Enabled:             *in.Enabled,
+		State:               *in.State,
+		ConsecutiveFailures: *in.ConsecutiveFailures,
+		NextRunAt:           in.NextRunAt,
+		CreatedAt:           *in.CreatedAt,
+		UpdatedAt:           *in.UpdatedAt,
+		Version:             *in.Version,
+		FileError:           in.FileError,
 	}
 	out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
 	if in.AllowedTools != nil {
@@ -7963,6 +8995,17 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		for i, val := range in.NextRuns {
 			out.NextRuns[i] = val
 		}
+	}
+	out.RecentRuns = make([]*Run, len(in.RecentRuns))
+	for i, val := range in.RecentRuns {
+		if val == nil {
+			out.RecentRuns[i] = nil
+			continue
+		}
+		out.RecentRuns[i] = decodeRunTransportToRun(val)
+	}
+	if in.LastSuccess != nil {
+		out.LastSuccess = decodeRunTransportToRun(in.LastSuccess)
 	}
 	if in.LastRun != nil {
 		out.LastRun = decodeRunTransportToRun(in.LastRun)
@@ -8592,6 +9635,13 @@ func validateListJobsResultStateCountsTransportJSONValue(path string, value any,
 			); err != nil {
 				return err
 			}
+		case "stopped":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Jobs whose last run was stopped on purpose",
+			); err != nil {
+				return err
+			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
 				"done",
@@ -8601,6 +9651,7 @@ func validateListJobsResultStateCountsTransportJSONValue(path string, value any,
 				"paused",
 				"queued",
 				"running",
+				"stopped",
 			})
 		}
 	}
@@ -8756,6 +9807,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "consecutive_failures":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it",
+			); err != nil {
+				return err
+			}
 		case "created_at":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -8791,6 +9849,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "history":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
+			); err != nil {
+				return err
+			}
 		case "interruptible":
 			if err := validateBooleanJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -8808,7 +9873,14 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 		case "last_run":
 			if err := validateListJobsResultRunTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "The latest run; absent when the job never ran",
+				typed[key], "The latest run that was not skipped; absent when the job never ran",
+			); err != nil {
+				return err
+			}
+		case "last_success":
+			if err := validateListJobsResultRunTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The latest run that succeeded; absent when none did",
 			); err != nil {
 				return err
 			}
@@ -8875,6 +9947,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "recent_runs":
+			if err := validateListJobsResultJobTransportRecentRunsJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The latest runs, up to 5, oldest first; skipped and queued runs are left out",
+			); err != nil {
+				return err
+			}
 		case "schedule":
 			if err := validateListJobsResultScheduleTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -8899,7 +9978,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 		case "state":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)",
+				typed[key], "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before",
 			); err != nil {
 				return err
 			}
@@ -8957,14 +10036,17 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"allowed_tools",
 				"catch_up",
 				"command",
+				"consecutive_failures",
 				"created_at",
 				"description",
 				"enabled",
 				"file_error",
 				"groups",
+				"history",
 				"interruptible",
 				"kind",
 				"last_run",
+				"last_success",
 				"max_wait",
 				"model",
 				"name",
@@ -8974,6 +10056,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"prompt",
 				"queue_deadline",
 				"queue_reason",
+				"recent_runs",
 				"schedule",
 				"schedule_source",
 				"schedule_text",
@@ -9122,6 +10205,30 @@ func validateInt64JSONValue(path string, value any, description string) error {
 	}
 	if _, err := strconv.ParseInt(typed.String(), 10, 64); err != nil {
 		return invalidGeneratedFieldTypeError(field, "integer", "number", description)
+	}
+	return nil
+}
+
+// validateListJobsResultJobTransportRecentRunsJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsResultJobTransportRecentRunsJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateListJobsResultRunTransportJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -9350,7 +10457,7 @@ func validateGetJobResultJSONValue(path string, value any, description string) e
 				return err
 			}
 		case "runs":
-			if err := validateGetJobResultRootRunsJSONValue(
+			if err := validateListJobsResultJobTransportRecentRunsJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Latest runs, newest first",
 			); err != nil {
@@ -9361,30 +10468,6 @@ func validateGetJobResultJSONValue(path string, value any, description string) e
 				"job",
 				"runs",
 			})
-		}
-	}
-	return nil
-}
-
-// validateGetJobResultRootRunsJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateGetJobResultRootRunsJSONValue(path string, value any, description string) error {
-	field := path
-	if field == "" {
-		field = "$payload"
-	}
-	if value == nil {
-		return invalidGeneratedFieldTypeError(field, "array", "null", description)
-	}
-	typed, ok := value.([]any)
-	if !ok {
-		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
-	}
-	for index, item := range typed {
-		if err := validateListJobsResultRunTransportJSONValue(
-			generatedJSONChildPath(path, strconv.Itoa(index), true),
-			item, description,
-		); err != nil {
-			return err
 		}
 	}
 	return nil
@@ -9442,6 +10525,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them",
+			); err != nil {
+				return err
+			}
+		case "history":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
 			); err != nil {
 				return err
 			}
@@ -9550,6 +10640,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"command",
 				"description",
 				"groups",
+				"history",
 				"interruptible",
 				"kind",
 				"max_wait",
@@ -9622,6 +10713,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups",
+			); err != nil {
+				return err
+			}
+		case "history":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default",
 			); err != nil {
 				return err
 			}
@@ -9723,6 +10821,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"command",
 				"description",
 				"groups",
+				"history",
 				"interruptible",
 				"max_wait",
 				"model",
@@ -10878,31 +11977,33 @@ func encodeRunToRunTransport(v *Run) *toolhttp.RunTransport {
 }
 func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 	res := &Job{
-		Name:           *v.Name,
-		Description:    v.Description,
-		Kind:           *v.Kind,
-		Prompt:         v.Prompt,
-		Command:        v.Command,
-		Workdir:        *v.Workdir,
-		PermissionMode: v.PermissionMode,
-		Model:          v.Model,
-		MaxWait:        v.MaxWait,
-		Interruptible:  v.Interruptible,
-		StopGrace:      v.StopGrace,
-		ScheduleText:   *v.ScheduleText,
-		ScheduleSource: v.ScheduleSource,
-		TimeoutMinutes: *v.TimeoutMinutes,
-		CatchUp:        *v.CatchUp,
-		Weight:         *v.Weight,
-		QueueReason:    v.QueueReason,
-		QueueDeadline:  v.QueueDeadline,
-		Enabled:        *v.Enabled,
-		State:          *v.State,
-		NextRunAt:      v.NextRunAt,
-		CreatedAt:      *v.CreatedAt,
-		UpdatedAt:      *v.UpdatedAt,
-		Version:        *v.Version,
-		FileError:      v.FileError,
+		Name:                *v.Name,
+		Description:         v.Description,
+		Kind:                *v.Kind,
+		Prompt:              v.Prompt,
+		Command:             v.Command,
+		Workdir:             *v.Workdir,
+		PermissionMode:      v.PermissionMode,
+		Model:               v.Model,
+		MaxWait:             v.MaxWait,
+		Interruptible:       v.Interruptible,
+		StopGrace:           v.StopGrace,
+		History:             v.History,
+		ScheduleText:        *v.ScheduleText,
+		ScheduleSource:      v.ScheduleSource,
+		TimeoutMinutes:      *v.TimeoutMinutes,
+		CatchUp:             *v.CatchUp,
+		Weight:              *v.Weight,
+		QueueReason:         v.QueueReason,
+		QueueDeadline:       v.QueueDeadline,
+		Enabled:             *v.Enabled,
+		State:               *v.State,
+		ConsecutiveFailures: *v.ConsecutiveFailures,
+		NextRunAt:           v.NextRunAt,
+		CreatedAt:           *v.CreatedAt,
+		UpdatedAt:           *v.UpdatedAt,
+		Version:             *v.Version,
+		FileError:           v.FileError,
 	}
 	res.Schedule = decodeScheduleTransportToSchedule(v.Schedule)
 	if v.AllowedTools != nil {
@@ -10929,6 +12030,17 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 			res.NextRuns[i] = val
 		}
 	}
+	res.RecentRuns = make([]*Run, len(v.RecentRuns))
+	for i, val := range v.RecentRuns {
+		if val == nil {
+			res.RecentRuns[i] = nil
+			continue
+		}
+		res.RecentRuns[i] = decodeRunTransportToRun(val)
+	}
+	if v.LastSuccess != nil {
+		res.LastSuccess = decodeRunTransportToRun(v.LastSuccess)
+	}
 	if v.LastRun != nil {
 		res.LastRun = decodeRunTransportToRun(v.LastRun)
 	}
@@ -10937,31 +12049,33 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 }
 func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 	res := &toolhttp.JobTransport{
-		Name:           &v.Name,
-		Description:    v.Description,
-		Kind:           &v.Kind,
-		Prompt:         v.Prompt,
-		Command:        v.Command,
-		Workdir:        &v.Workdir,
-		PermissionMode: v.PermissionMode,
-		Model:          v.Model,
-		MaxWait:        v.MaxWait,
-		Interruptible:  v.Interruptible,
-		StopGrace:      v.StopGrace,
-		ScheduleText:   &v.ScheduleText,
-		ScheduleSource: v.ScheduleSource,
-		TimeoutMinutes: &v.TimeoutMinutes,
-		CatchUp:        &v.CatchUp,
-		Weight:         &v.Weight,
-		QueueReason:    v.QueueReason,
-		QueueDeadline:  v.QueueDeadline,
-		Enabled:        &v.Enabled,
-		State:          &v.State,
-		NextRunAt:      v.NextRunAt,
-		CreatedAt:      &v.CreatedAt,
-		UpdatedAt:      &v.UpdatedAt,
-		Version:        &v.Version,
-		FileError:      v.FileError,
+		Name:                &v.Name,
+		Description:         v.Description,
+		Kind:                &v.Kind,
+		Prompt:              v.Prompt,
+		Command:             v.Command,
+		Workdir:             &v.Workdir,
+		PermissionMode:      v.PermissionMode,
+		Model:               v.Model,
+		MaxWait:             v.MaxWait,
+		Interruptible:       v.Interruptible,
+		StopGrace:           v.StopGrace,
+		History:             v.History,
+		ScheduleText:        &v.ScheduleText,
+		ScheduleSource:      v.ScheduleSource,
+		TimeoutMinutes:      &v.TimeoutMinutes,
+		CatchUp:             &v.CatchUp,
+		Weight:              &v.Weight,
+		QueueReason:         v.QueueReason,
+		QueueDeadline:       v.QueueDeadline,
+		Enabled:             &v.Enabled,
+		State:               &v.State,
+		ConsecutiveFailures: &v.ConsecutiveFailures,
+		NextRunAt:           v.NextRunAt,
+		CreatedAt:           &v.CreatedAt,
+		UpdatedAt:           &v.UpdatedAt,
+		Version:             &v.Version,
+		FileError:           v.FileError,
 	}
 	res.Schedule = encodeScheduleToScheduleTransport(v.Schedule)
 	if v.AllowedTools != nil {
@@ -10987,6 +12101,17 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		for i, val := range v.NextRuns {
 			res.NextRuns[i] = val
 		}
+	}
+	res.RecentRuns = make([]*toolhttp.RunTransport, len(v.RecentRuns))
+	for i, val := range v.RecentRuns {
+		if val == nil {
+			res.RecentRuns[i] = nil
+			continue
+		}
+		res.RecentRuns[i] = encodeRunToRunTransport(val)
+	}
+	if v.LastSuccess != nil {
+		res.LastSuccess = encodeRunToRunTransport(v.LastSuccess)
 	}
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToRunTransport(v.LastRun)
@@ -11049,6 +12174,7 @@ func encodeGroupToGroupTransport(v *Group) *toolhttp.GroupTransport {
 func decodeStateCountsTransportToStateCounts(v *toolhttp.StateCountsTransport) *StateCounts {
 	res := &StateCounts{
 		Failing: *v.Failing,
+		Stopped: *v.Stopped,
 		Running: *v.Running,
 		Queued:  *v.Queued,
 		OK:      *v.OK,
@@ -11080,6 +12206,7 @@ func decodeTagCountTransportToTagCount(v *toolhttp.TagCountTransport) *TagCount 
 func encodeStateCountsToStateCountsTransport(v *StateCounts) *toolhttp.StateCountsTransport {
 	res := &toolhttp.StateCountsTransport{
 		Failing: &v.Failing,
+		Stopped: &v.Stopped,
 		Running: &v.Running,
 		Queued:  &v.Queued,
 		OK:      &v.OK,

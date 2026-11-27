@@ -67,8 +67,8 @@ func DecodeListRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.De
 		}
 		state = qp["state"]
 		for _, e := range state {
-			if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-				err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+			if !(e == "failing" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 			}
 		}
 		tag = qp["tag"]
@@ -1429,31 +1429,33 @@ func EncodeStatusResponse(encoder func(context.Context, http.ResponseWriter) goa
 // a value of type *jobs.Job.
 func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 	res := &JobResponseBody{
-		Name:           v.Name,
-		Description:    v.Description,
-		Kind:           v.Kind,
-		Prompt:         v.Prompt,
-		Command:        v.Command,
-		Workdir:        v.Workdir,
-		PermissionMode: v.PermissionMode,
-		Model:          v.Model,
-		MaxWait:        v.MaxWait,
-		Interruptible:  v.Interruptible,
-		StopGrace:      v.StopGrace,
-		ScheduleText:   v.ScheduleText,
-		ScheduleSource: v.ScheduleSource,
-		TimeoutMinutes: v.TimeoutMinutes,
-		CatchUp:        v.CatchUp,
-		Weight:         v.Weight,
-		QueueReason:    v.QueueReason,
-		QueueDeadline:  v.QueueDeadline,
-		Enabled:        v.Enabled,
-		State:          v.State,
-		NextRunAt:      v.NextRunAt,
-		CreatedAt:      v.CreatedAt,
-		UpdatedAt:      v.UpdatedAt,
-		Version:        v.Version,
-		FileError:      v.FileError,
+		Name:                v.Name,
+		Description:         v.Description,
+		Kind:                v.Kind,
+		Prompt:              v.Prompt,
+		Command:             v.Command,
+		Workdir:             v.Workdir,
+		PermissionMode:      v.PermissionMode,
+		Model:               v.Model,
+		MaxWait:             v.MaxWait,
+		Interruptible:       v.Interruptible,
+		StopGrace:           v.StopGrace,
+		History:             v.History,
+		ScheduleText:        v.ScheduleText,
+		ScheduleSource:      v.ScheduleSource,
+		TimeoutMinutes:      v.TimeoutMinutes,
+		CatchUp:             v.CatchUp,
+		Weight:              v.Weight,
+		QueueReason:         v.QueueReason,
+		QueueDeadline:       v.QueueDeadline,
+		Enabled:             v.Enabled,
+		State:               v.State,
+		ConsecutiveFailures: v.ConsecutiveFailures,
+		NextRunAt:           v.NextRunAt,
+		CreatedAt:           v.CreatedAt,
+		UpdatedAt:           v.UpdatedAt,
+		Version:             v.Version,
+		FileError:           v.FileError,
 	}
 	if v.Schedule != nil {
 		res.Schedule = marshalJobsScheduleToScheduleResponseBody(v.Schedule)
@@ -1481,6 +1483,21 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 		for i, val := range v.NextRuns {
 			res.NextRuns[i] = val
 		}
+	}
+	if v.RecentRuns != nil {
+		res.RecentRuns = make([]*RunResponseBody, len(v.RecentRuns))
+		for i, val := range v.RecentRuns {
+			if val == nil {
+				res.RecentRuns[i] = nil
+				continue
+			}
+			res.RecentRuns[i] = marshalJobsRunToRunResponseBody(val)
+		}
+	} else {
+		res.RecentRuns = []*RunResponseBody{}
+	}
+	if v.LastSuccess != nil {
+		res.LastSuccess = marshalJobsRunToRunResponseBody(v.LastSuccess)
 	}
 	if v.LastRun != nil {
 		res.LastRun = marshalJobsRunToRunResponseBody(v.LastRun)
@@ -1538,6 +1555,7 @@ func marshalJobsRunToRunResponseBody(v *jobs.Run) *RunResponseBody {
 func marshalJobsStateCountsToStateCountsResponseBody(v *jobs.StateCounts) *StateCountsResponseBody {
 	res := &StateCountsResponseBody{
 		Failing: v.Failing,
+		Stopped: v.Stopped,
 		Running: v.Running,
 		Queued:  v.Queued,
 		OK:      v.OK,

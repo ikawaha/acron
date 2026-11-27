@@ -541,3 +541,20 @@ func TestStopSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestHistorySetting(t *testing.T) {
+	j, err := decode("j", []byte("kind: command\nschedule: daily 09:00\nworkdir: /tmp\ncommand: \"true\"\nhistory: 500\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j.History != 500 {
+		t.Errorf("history = %d", j.History)
+	}
+	if b, _ := encode(j, nil); !strings.Contains(string(b), "history: 500\n") {
+		t.Errorf("file:\n%s", b)
+	}
+	j.History = MaxHistory + 1
+	if err := Validate(j); err == nil || !strings.Contains(err.Error(), "history") {
+		t.Errorf("err = %v", err)
+	}
+}

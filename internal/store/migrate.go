@@ -22,7 +22,9 @@ import (
 //	   jobs.max_wait_sec.
 //	6: settings, such as the time zone the next runs were computed in.
 //	7: jobs.interruptible and stop_grace_sec.
-const schemaVersion = 7
+//	8: jobs.history, and job_state.failures, the failures in a row since the
+//	   latest success.
+const schemaVersion = 8
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -30,7 +32,8 @@ CREATE TABLE IF NOT EXISTS job_state (
 	id          INTEGER PRIMARY KEY AUTOINCREMENT,
 	enabled     INTEGER NOT NULL DEFAULT 1,
 	next_run_at INTEGER,
-	created_at  INTEGER NOT NULL
+	created_at  INTEGER NOT NULL,
+	failures    INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS runs (
 	id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -75,6 +78,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 	max_wait_sec    INTEGER NOT NULL DEFAULT 0,
 	interruptible   INTEGER NOT NULL DEFAULT 0,
 	stop_grace_sec  INTEGER NOT NULL DEFAULT 0,
+	history         INTEGER NOT NULL DEFAULT 0,
 	file_path       TEXT NOT NULL,
 	file_hash       TEXT NOT NULL,
 	file_size       INTEGER NOT NULL,
@@ -155,6 +159,11 @@ var upgrades = map[int]string{
 		);`,
 	6: `ALTER TABLE jobs ADD COLUMN interruptible INTEGER NOT NULL DEFAULT 0;
 		ALTER TABLE jobs ADD COLUMN stop_grace_sec INTEGER NOT NULL DEFAULT 0;`,
+	7: `ALTER TABLE jobs ADD COLUMN history INTEGER NOT NULL DEFAULT 0;
+		ALTER TABLE job_state ADD COLUMN failures INTEGER NOT NULL DEFAULT 0;
+		UPDATE job_state SET failures = (SELECT COUNT(*) FROM runs r WHERE r.job_id = job_state.id
+			AND r.status IN ('failed', 'timeout')
+			AND r.id > COALESCE((SELECT MAX(id) FROM runs o WHERE o.job_id = job_state.id AND o.status = 'success'), 0));`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -242,7 +251,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, '',
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

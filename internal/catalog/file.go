@@ -38,6 +38,7 @@ type jobFile struct {
 	MaxWait        string        `yaml:"max_wait,omitempty"`
 	Interruptible  bool          `yaml:"interruptible,omitempty"`
 	StopGrace      string        `yaml:"stop_grace,omitempty"`
+	History        int           `yaml:"history,omitempty"`
 	CatchUp        string        `yaml:"catch_up,omitempty"`
 	Timeout        string        `yaml:"timeout,omitempty"`
 	Workdir        string        `yaml:"workdir"`
@@ -120,6 +121,7 @@ func decode(name string, b []byte) (*store.Job, error) {
 		MaxWait:        maxWait,
 		Interruptible:  f.Interruptible,
 		StopGrace:      grace,
+		History:        f.History,
 	}, nil
 }
 
@@ -142,6 +144,7 @@ func toFile(j *store.Job) jobFile {
 		MaxWait:        maxWaitOf(j),
 		Interruptible:  j.Interruptible,
 		StopGrace:      stopGraceOf(j),
+		History:        j.History,
 		Timeout:        formatTimeout(time.Duration(j.TimeoutSec) * time.Second),
 	}
 }

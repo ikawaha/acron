@@ -387,9 +387,10 @@ paths:
                     type: array
                     items:
                         type: string
-                        example: done
+                        example: queued
                         enum:
                             - failing
+                            - stopped
                             - running
                             - queued
                             - ok
@@ -398,11 +399,11 @@ paths:
                             - done
                     description: List only the jobs in these states, e.g. ["failing"]
                     example:
-                        - done
-                        - idle
+                        - queued
+                        - failing
                   example:
-                    - done
-                    - idle
+                    - queued
+                    - failing
                 - name: tag
                   in: query
                   description: List only the jobs that have all these tags
@@ -473,6 +474,7 @@ paths:
                                     paused: 3024314265245072981
                                     queued: 3245073191276597361
                                     running: 1908807613112595254
+                                    stopped: 1098453978006795474
                                 file_errors:
                                     - at: "2026-11-26T09:00:00+09:00"
                                       error: Qui ducimus sequi quo voluptate recusandae voluptatem.
@@ -488,6 +490,7 @@ paths:
                                         - Bash(git log:*)
                                       catch_up: once
                                       command: Voluptates exercitationem enim quia voluptatem omnis.
+                                      consecutive_failures: 5775816273116909052
                                       created_at: "2026-11-26T09:00:00+09:00"
                                       description: Dolore esse sed qui autem.
                                       enabled: true
@@ -496,9 +499,20 @@ paths:
                                         - example-api
                                         - example-api
                                         - example-api
+                                      history: 5379
                                       interruptible: false
                                       kind: command
                                       last_run:
+                                        duration_sec: 4982586781940124647
+                                        error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                        exit_code: 4506721918775667816
+                                        finished_at: "2026-11-26T09:00:00+09:00"
+                                        id: 59604969906299401
+                                        queued_at: "2026-11-26T09:00:00+09:00"
+                                        started_at: "2026-11-26T09:00:00+09:00"
+                                        status: aborted
+                                        trigger: schedule
+                                      last_success:
                                         duration_sec: 4982586781940124647
                                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                         exit_code: 4506721918775667816
@@ -519,6 +533,34 @@ paths:
                                       prompt: Ducimus velit minus omnis.
                                       queue_deadline: "2026-11-26T09:00:00+09:00"
                                       queue_reason: 'group example-api: 1 of 1 slots in use'
+                                      recent_runs:
+                                        - duration_sec: 4982586781940124647
+                                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                          exit_code: 4506721918775667816
+                                          finished_at: "2026-11-26T09:00:00+09:00"
+                                          id: 59604969906299401
+                                          queued_at: "2026-11-26T09:00:00+09:00"
+                                          started_at: "2026-11-26T09:00:00+09:00"
+                                          status: aborted
+                                          trigger: schedule
+                                        - duration_sec: 4982586781940124647
+                                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                          exit_code: 4506721918775667816
+                                          finished_at: "2026-11-26T09:00:00+09:00"
+                                          id: 59604969906299401
+                                          queued_at: "2026-11-26T09:00:00+09:00"
+                                          started_at: "2026-11-26T09:00:00+09:00"
+                                          status: aborted
+                                          trigger: schedule
+                                        - duration_sec: 4982586781940124647
+                                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                          exit_code: 4506721918775667816
+                                          finished_at: "2026-11-26T09:00:00+09:00"
+                                          id: 59604969906299401
+                                          queued_at: "2026-11-26T09:00:00+09:00"
+                                          started_at: "2026-11-26T09:00:00+09:00"
+                                          status: aborted
+                                          trigger: schedule
                                       schedule:
                                         at:
                                             - "09:00"
@@ -533,7 +575,7 @@ paths:
                                         type: weekdays
                                       schedule_source: 0 9 * * 1-5
                                       schedule_text: weekdays at 9:00
-                                      state: ok
+                                      state: running
                                       stop_grace: 30s
                                       tags:
                                         - backup
@@ -548,6 +590,7 @@ paths:
                                         - Bash(git log:*)
                                       catch_up: once
                                       command: Voluptates exercitationem enim quia voluptatem omnis.
+                                      consecutive_failures: 5775816273116909052
                                       created_at: "2026-11-26T09:00:00+09:00"
                                       description: Dolore esse sed qui autem.
                                       enabled: true
@@ -556,9 +599,20 @@ paths:
                                         - example-api
                                         - example-api
                                         - example-api
+                                      history: 5379
                                       interruptible: false
                                       kind: command
                                       last_run:
+                                        duration_sec: 4982586781940124647
+                                        error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                        exit_code: 4506721918775667816
+                                        finished_at: "2026-11-26T09:00:00+09:00"
+                                        id: 59604969906299401
+                                        queued_at: "2026-11-26T09:00:00+09:00"
+                                        started_at: "2026-11-26T09:00:00+09:00"
+                                        status: aborted
+                                        trigger: schedule
+                                      last_success:
                                         duration_sec: 4982586781940124647
                                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                         exit_code: 4506721918775667816
@@ -579,6 +633,34 @@ paths:
                                       prompt: Ducimus velit minus omnis.
                                       queue_deadline: "2026-11-26T09:00:00+09:00"
                                       queue_reason: 'group example-api: 1 of 1 slots in use'
+                                      recent_runs:
+                                        - duration_sec: 4982586781940124647
+                                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                          exit_code: 4506721918775667816
+                                          finished_at: "2026-11-26T09:00:00+09:00"
+                                          id: 59604969906299401
+                                          queued_at: "2026-11-26T09:00:00+09:00"
+                                          started_at: "2026-11-26T09:00:00+09:00"
+                                          status: aborted
+                                          trigger: schedule
+                                        - duration_sec: 4982586781940124647
+                                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                          exit_code: 4506721918775667816
+                                          finished_at: "2026-11-26T09:00:00+09:00"
+                                          id: 59604969906299401
+                                          queued_at: "2026-11-26T09:00:00+09:00"
+                                          started_at: "2026-11-26T09:00:00+09:00"
+                                          status: aborted
+                                          trigger: schedule
+                                        - duration_sec: 4982586781940124647
+                                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                          exit_code: 4506721918775667816
+                                          finished_at: "2026-11-26T09:00:00+09:00"
+                                          id: 59604969906299401
+                                          queued_at: "2026-11-26T09:00:00+09:00"
+                                          started_at: "2026-11-26T09:00:00+09:00"
+                                          status: aborted
+                                          trigger: schedule
                                       schedule:
                                         at:
                                             - "09:00"
@@ -593,7 +675,7 @@ paths:
                                         type: weekdays
                                       schedule_source: 0 9 * * 1-5
                                       schedule_text: weekdays at 9:00
-                                      state: ok
+                                      state: running
                                       stop_grace: 30s
                                       tags:
                                         - backup
@@ -633,6 +715,7 @@ paths:
                                 - example-api
                                 - example-api
                                 - example-api
+                            history: 5198
                             interruptible: false
                             kind: command
                             max_wait: 20m
@@ -673,6 +756,7 @@ paths:
                                     - Bash(git log:*)
                                 catch_up: skip
                                 command: Labore earum ea ut repellat corrupti.
+                                consecutive_failures: 8083171987565650618
                                 created_at: "2026-11-26T09:00:00+09:00"
                                 description: Et repudiandae vel consequatur eligendi consequatur voluptates.
                                 enabled: false
@@ -681,9 +765,20 @@ paths:
                                     - example-api
                                     - example-api
                                     - example-api
+                                history: 8435
                                 interruptible: true
                                 kind: command
                                 last_run:
+                                    duration_sec: 4982586781940124647
+                                    error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                    exit_code: 4506721918775667816
+                                    finished_at: "2026-11-26T09:00:00+09:00"
+                                    id: 59604969906299401
+                                    queued_at: "2026-11-26T09:00:00+09:00"
+                                    started_at: "2026-11-26T09:00:00+09:00"
+                                    status: aborted
+                                    trigger: schedule
+                                last_success:
                                     duration_sec: 4982586781940124647
                                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                     exit_code: 4506721918775667816
@@ -705,6 +800,43 @@ paths:
                                 prompt: Harum pariatur dicta.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
                                 queue_reason: 'group example-api: 1 of 1 slots in use'
+                                recent_runs:
+                                    - duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                    - duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                    - duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                    - duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
                                 schedule:
                                     at:
                                         - "09:00"
@@ -719,7 +851,7 @@ paths:
                                     type: weekdays
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
-                                state: idle
+                                state: done
                                 stop_grace: 30s
                                 tags:
                                     - backup
@@ -833,6 +965,7 @@ paths:
                                         - Bash(git log:*)
                                     catch_up: once
                                     command: Voluptates exercitationem enim quia voluptatem omnis.
+                                    consecutive_failures: 5775816273116909052
                                     created_at: "2026-11-26T09:00:00+09:00"
                                     description: Dolore esse sed qui autem.
                                     enabled: true
@@ -841,9 +974,20 @@ paths:
                                         - example-api
                                         - example-api
                                         - example-api
+                                    history: 5379
                                     interruptible: false
                                     kind: command
                                     last_run:
+                                        duration_sec: 4982586781940124647
+                                        error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                        exit_code: 4506721918775667816
+                                        finished_at: "2026-11-26T09:00:00+09:00"
+                                        id: 59604969906299401
+                                        queued_at: "2026-11-26T09:00:00+09:00"
+                                        started_at: "2026-11-26T09:00:00+09:00"
+                                        status: aborted
+                                        trigger: schedule
+                                    last_success:
                                         duration_sec: 4982586781940124647
                                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                         exit_code: 4506721918775667816
@@ -864,6 +1008,34 @@ paths:
                                     prompt: Ducimus velit minus omnis.
                                     queue_deadline: "2026-11-26T09:00:00+09:00"
                                     queue_reason: 'group example-api: 1 of 1 slots in use'
+                                    recent_runs:
+                                        - duration_sec: 4982586781940124647
+                                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                          exit_code: 4506721918775667816
+                                          finished_at: "2026-11-26T09:00:00+09:00"
+                                          id: 59604969906299401
+                                          queued_at: "2026-11-26T09:00:00+09:00"
+                                          started_at: "2026-11-26T09:00:00+09:00"
+                                          status: aborted
+                                          trigger: schedule
+                                        - duration_sec: 4982586781940124647
+                                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                          exit_code: 4506721918775667816
+                                          finished_at: "2026-11-26T09:00:00+09:00"
+                                          id: 59604969906299401
+                                          queued_at: "2026-11-26T09:00:00+09:00"
+                                          started_at: "2026-11-26T09:00:00+09:00"
+                                          status: aborted
+                                          trigger: schedule
+                                        - duration_sec: 4982586781940124647
+                                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                          exit_code: 4506721918775667816
+                                          finished_at: "2026-11-26T09:00:00+09:00"
+                                          id: 59604969906299401
+                                          queued_at: "2026-11-26T09:00:00+09:00"
+                                          started_at: "2026-11-26T09:00:00+09:00"
+                                          status: aborted
+                                          trigger: schedule
                                     schedule:
                                         at:
                                             - "09:00"
@@ -878,7 +1050,7 @@ paths:
                                         type: weekdays
                                     schedule_source: 0 9 * * 1-5
                                     schedule_text: weekdays at 9:00
-                                    state: ok
+                                    state: running
                                     stop_grace: 30s
                                     tags:
                                         - backup
@@ -975,6 +1147,7 @@ paths:
                                 - example-api
                                 - example-api
                                 - example-api
+                            history: 6051
                             interruptible: true
                             max_wait: Eum iste ducimus quas incidunt aut.
                             model: Facilis maiores qui et ratione ut deleniti.
@@ -1015,6 +1188,7 @@ paths:
                                     - Bash(git log:*)
                                 catch_up: once
                                 command: Eveniet assumenda nihil veniam molestias.
+                                consecutive_failures: 8216542574094661151
                                 created_at: "2026-11-26T09:00:00+09:00"
                                 description: Eaque minus illum.
                                 enabled: false
@@ -1023,9 +1197,20 @@ paths:
                                     - example-api
                                     - example-api
                                     - example-api
+                                history: 7187
                                 interruptible: true
                                 kind: prompt
                                 last_run:
+                                    duration_sec: 4982586781940124647
+                                    error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                    exit_code: 4506721918775667816
+                                    finished_at: "2026-11-26T09:00:00+09:00"
+                                    id: 59604969906299401
+                                    queued_at: "2026-11-26T09:00:00+09:00"
+                                    started_at: "2026-11-26T09:00:00+09:00"
+                                    status: aborted
+                                    trigger: schedule
+                                last_success:
                                     duration_sec: 4982586781940124647
                                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                     exit_code: 4506721918775667816
@@ -1046,6 +1231,25 @@ paths:
                                 prompt: Officiis quaerat non id impedit.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
                                 queue_reason: 'group example-api: 1 of 1 slots in use'
+                                recent_runs:
+                                    - duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                    - duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
                                 schedule:
                                     at:
                                         - "09:00"
@@ -1060,7 +1264,7 @@ paths:
                                     type: weekdays
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
-                                state: ok
+                                state: failing
                                 stop_grace: 30s
                                 tags:
                                     - backup
@@ -1272,6 +1476,7 @@ paths:
                                     - Bash(git log:*)
                                 catch_up: skip
                                 command: Commodi placeat et temporibus.
+                                consecutive_failures: 2203463063663419814
                                 created_at: "2026-11-26T09:00:00+09:00"
                                 description: Incidunt pariatur corrupti numquam rem et et.
                                 enabled: false
@@ -1279,9 +1484,20 @@ paths:
                                 groups:
                                     - example-api
                                     - example-api
+                                history: 8040
                                 interruptible: false
                                 kind: command
                                 last_run:
+                                    duration_sec: 4982586781940124647
+                                    error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                    exit_code: 4506721918775667816
+                                    finished_at: "2026-11-26T09:00:00+09:00"
+                                    id: 59604969906299401
+                                    queued_at: "2026-11-26T09:00:00+09:00"
+                                    started_at: "2026-11-26T09:00:00+09:00"
+                                    status: aborted
+                                    trigger: schedule
+                                last_success:
                                     duration_sec: 4982586781940124647
                                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                     exit_code: 4506721918775667816
@@ -1303,6 +1519,25 @@ paths:
                                 prompt: Aut et et aspernatur culpa quasi accusantium.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
                                 queue_reason: 'group example-api: 1 of 1 slots in use'
+                                recent_runs:
+                                    - duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                    - duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
                                 schedule:
                                     at:
                                         - "09:00"
@@ -1317,7 +1552,7 @@ paths:
                                     type: weekdays
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
-                                state: paused
+                                state: done
                                 stop_grace: 30s
                                 tags:
                                     - backup
@@ -1371,6 +1606,7 @@ paths:
                                     - Bash(git log:*)
                                 catch_up: once
                                 command: In perferendis est voluptatem eveniet exercitationem.
+                                consecutive_failures: 7959478451028482975
                                 created_at: "2026-11-26T09:00:00+09:00"
                                 description: Amet consequatur quis sint et.
                                 enabled: true
@@ -1380,9 +1616,20 @@ paths:
                                     - example-api
                                     - example-api
                                     - example-api
+                                history: 2119
                                 interruptible: false
                                 kind: prompt
                                 last_run:
+                                    duration_sec: 4982586781940124647
+                                    error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                    exit_code: 4506721918775667816
+                                    finished_at: "2026-11-26T09:00:00+09:00"
+                                    id: 59604969906299401
+                                    queued_at: "2026-11-26T09:00:00+09:00"
+                                    started_at: "2026-11-26T09:00:00+09:00"
+                                    status: aborted
+                                    trigger: schedule
+                                last_success:
                                     duration_sec: 4982586781940124647
                                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                     exit_code: 4506721918775667816
@@ -1405,6 +1652,25 @@ paths:
                                 prompt: Ut id sed.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
                                 queue_reason: 'group example-api: 1 of 1 slots in use'
+                                recent_runs:
+                                    - duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                    - duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
                                 schedule:
                                     at:
                                         - "09:00"
@@ -1419,7 +1685,7 @@ paths:
                                     type: weekdays
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
-                                state: queued
+                                state: failing
                                 stop_grace: 30s
                                 tags:
                                     - backup
@@ -1547,8 +1813,8 @@ paths:
                                 - daily-report
                                 - daily-report
                             state:
-                                - failing
-                                - done
+                                - queued
+                                - running
                             stop_running: true
                             tag:
                                 - Enim laborum.
@@ -1570,6 +1836,7 @@ paths:
                                             - Bash(git log:*)
                                         catch_up: once
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
+                                        consecutive_failures: 5775816273116909052
                                         created_at: "2026-11-26T09:00:00+09:00"
                                         description: Dolore esse sed qui autem.
                                         enabled: true
@@ -1578,9 +1845,20 @@ paths:
                                             - example-api
                                             - example-api
                                             - example-api
+                                        history: 5379
                                         interruptible: false
                                         kind: command
                                         last_run:
+                                            duration_sec: 4982586781940124647
+                                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                            exit_code: 4506721918775667816
+                                            finished_at: "2026-11-26T09:00:00+09:00"
+                                            id: 59604969906299401
+                                            queued_at: "2026-11-26T09:00:00+09:00"
+                                            started_at: "2026-11-26T09:00:00+09:00"
+                                            status: aborted
+                                            trigger: schedule
+                                        last_success:
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             exit_code: 4506721918775667816
@@ -1601,6 +1879,34 @@ paths:
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                                        recent_runs:
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
                                         schedule:
                                             at:
                                                 - "09:00"
@@ -1615,7 +1921,7 @@ paths:
                                             type: weekdays
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
-                                        state: ok
+                                        state: running
                                         stop_grace: 30s
                                         tags:
                                             - backup
@@ -1635,6 +1941,7 @@ paths:
                                             - Bash(git log:*)
                                         catch_up: once
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
+                                        consecutive_failures: 5775816273116909052
                                         created_at: "2026-11-26T09:00:00+09:00"
                                         description: Dolore esse sed qui autem.
                                         enabled: true
@@ -1643,9 +1950,20 @@ paths:
                                             - example-api
                                             - example-api
                                             - example-api
+                                        history: 5379
                                         interruptible: false
                                         kind: command
                                         last_run:
+                                            duration_sec: 4982586781940124647
+                                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                            exit_code: 4506721918775667816
+                                            finished_at: "2026-11-26T09:00:00+09:00"
+                                            id: 59604969906299401
+                                            queued_at: "2026-11-26T09:00:00+09:00"
+                                            started_at: "2026-11-26T09:00:00+09:00"
+                                            status: aborted
+                                            trigger: schedule
+                                        last_success:
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             exit_code: 4506721918775667816
@@ -1666,6 +1984,34 @@ paths:
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                                        recent_runs:
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
                                         schedule:
                                             at:
                                                 - "09:00"
@@ -1680,7 +2026,7 @@ paths:
                                             type: weekdays
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
-                                        state: ok
+                                        state: running
                                         stop_grace: 30s
                                         tags:
                                             - backup
@@ -1700,6 +2046,7 @@ paths:
                                             - Bash(git log:*)
                                         catch_up: once
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
+                                        consecutive_failures: 5775816273116909052
                                         created_at: "2026-11-26T09:00:00+09:00"
                                         description: Dolore esse sed qui autem.
                                         enabled: true
@@ -1708,9 +2055,20 @@ paths:
                                             - example-api
                                             - example-api
                                             - example-api
+                                        history: 5379
                                         interruptible: false
                                         kind: command
                                         last_run:
+                                            duration_sec: 4982586781940124647
+                                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                            exit_code: 4506721918775667816
+                                            finished_at: "2026-11-26T09:00:00+09:00"
+                                            id: 59604969906299401
+                                            queued_at: "2026-11-26T09:00:00+09:00"
+                                            started_at: "2026-11-26T09:00:00+09:00"
+                                            status: aborted
+                                            trigger: schedule
+                                        last_success:
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             exit_code: 4506721918775667816
@@ -1731,6 +2089,34 @@ paths:
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                                        recent_runs:
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
                                         schedule:
                                             at:
                                                 - "09:00"
@@ -1745,7 +2131,7 @@ paths:
                                             type: weekdays
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
-                                        state: ok
+                                        state: running
                                         stop_grace: 30s
                                         tags:
                                             - backup
@@ -1765,6 +2151,7 @@ paths:
                                             - Bash(git log:*)
                                         catch_up: once
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
+                                        consecutive_failures: 5775816273116909052
                                         created_at: "2026-11-26T09:00:00+09:00"
                                         description: Dolore esse sed qui autem.
                                         enabled: true
@@ -1773,9 +2160,20 @@ paths:
                                             - example-api
                                             - example-api
                                             - example-api
+                                        history: 5379
                                         interruptible: false
                                         kind: command
                                         last_run:
+                                            duration_sec: 4982586781940124647
+                                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                            exit_code: 4506721918775667816
+                                            finished_at: "2026-11-26T09:00:00+09:00"
+                                            id: 59604969906299401
+                                            queued_at: "2026-11-26T09:00:00+09:00"
+                                            started_at: "2026-11-26T09:00:00+09:00"
+                                            status: aborted
+                                            trigger: schedule
+                                        last_success:
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             exit_code: 4506721918775667816
@@ -1796,6 +2194,34 @@ paths:
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                                        recent_runs:
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
                                         schedule:
                                             at:
                                                 - "09:00"
@@ -1810,7 +2236,7 @@ paths:
                                             type: weekdays
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
-                                        state: ok
+                                        state: running
                                         stop_grace: 30s
                                         tags:
                                             - backup
@@ -1859,9 +2285,9 @@ paths:
                                 - daily-report
                                 - daily-report
                             state:
-                                - ok
-                                - done
-                                - queued
+                                - stopped
+                                - stopped
+                                - stopped
                                 - queued
                             tag:
                                 - Perspiciatis perspiciatis rerum itaque et sunt eos.
@@ -1884,6 +2310,7 @@ paths:
                                             - Bash(git log:*)
                                         catch_up: once
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
+                                        consecutive_failures: 5775816273116909052
                                         created_at: "2026-11-26T09:00:00+09:00"
                                         description: Dolore esse sed qui autem.
                                         enabled: true
@@ -1892,9 +2319,20 @@ paths:
                                             - example-api
                                             - example-api
                                             - example-api
+                                        history: 5379
                                         interruptible: false
                                         kind: command
                                         last_run:
+                                            duration_sec: 4982586781940124647
+                                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                            exit_code: 4506721918775667816
+                                            finished_at: "2026-11-26T09:00:00+09:00"
+                                            id: 59604969906299401
+                                            queued_at: "2026-11-26T09:00:00+09:00"
+                                            started_at: "2026-11-26T09:00:00+09:00"
+                                            status: aborted
+                                            trigger: schedule
+                                        last_success:
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             exit_code: 4506721918775667816
@@ -1915,6 +2353,34 @@ paths:
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                                        recent_runs:
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
                                         schedule:
                                             at:
                                                 - "09:00"
@@ -1929,7 +2395,7 @@ paths:
                                             type: weekdays
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
-                                        state: ok
+                                        state: running
                                         stop_grace: 30s
                                         tags:
                                             - backup
@@ -1949,6 +2415,7 @@ paths:
                                             - Bash(git log:*)
                                         catch_up: once
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
+                                        consecutive_failures: 5775816273116909052
                                         created_at: "2026-11-26T09:00:00+09:00"
                                         description: Dolore esse sed qui autem.
                                         enabled: true
@@ -1957,9 +2424,20 @@ paths:
                                             - example-api
                                             - example-api
                                             - example-api
+                                        history: 5379
                                         interruptible: false
                                         kind: command
                                         last_run:
+                                            duration_sec: 4982586781940124647
+                                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                            exit_code: 4506721918775667816
+                                            finished_at: "2026-11-26T09:00:00+09:00"
+                                            id: 59604969906299401
+                                            queued_at: "2026-11-26T09:00:00+09:00"
+                                            started_at: "2026-11-26T09:00:00+09:00"
+                                            status: aborted
+                                            trigger: schedule
+                                        last_success:
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             exit_code: 4506721918775667816
@@ -1980,6 +2458,34 @@ paths:
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                                        recent_runs:
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
                                         schedule:
                                             at:
                                                 - "09:00"
@@ -1994,7 +2500,7 @@ paths:
                                             type: weekdays
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
-                                        state: ok
+                                        state: running
                                         stop_grace: 30s
                                         tags:
                                             - backup
@@ -2014,6 +2520,7 @@ paths:
                                             - Bash(git log:*)
                                         catch_up: once
                                         command: Voluptates exercitationem enim quia voluptatem omnis.
+                                        consecutive_failures: 5775816273116909052
                                         created_at: "2026-11-26T09:00:00+09:00"
                                         description: Dolore esse sed qui autem.
                                         enabled: true
@@ -2022,9 +2529,20 @@ paths:
                                             - example-api
                                             - example-api
                                             - example-api
+                                        history: 5379
                                         interruptible: false
                                         kind: command
                                         last_run:
+                                            duration_sec: 4982586781940124647
+                                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                            exit_code: 4506721918775667816
+                                            finished_at: "2026-11-26T09:00:00+09:00"
+                                            id: 59604969906299401
+                                            queued_at: "2026-11-26T09:00:00+09:00"
+                                            started_at: "2026-11-26T09:00:00+09:00"
+                                            status: aborted
+                                            trigger: schedule
+                                        last_success:
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             exit_code: 4506721918775667816
@@ -2045,6 +2563,34 @@ paths:
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                                        recent_runs:
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
+                                            - duration_sec: 4982586781940124647
+                                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                              exit_code: 4506721918775667816
+                                              finished_at: "2026-11-26T09:00:00+09:00"
+                                              id: 59604969906299401
+                                              queued_at: "2026-11-26T09:00:00+09:00"
+                                              started_at: "2026-11-26T09:00:00+09:00"
+                                              status: aborted
+                                              trigger: schedule
                                         schedule:
                                             at:
                                                 - "09:00"
@@ -2059,7 +2605,7 @@ paths:
                                             type: weekdays
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
-                                        state: ok
+                                        state: running
                                         stop_grace: 30s
                                         tags:
                                             - backup
@@ -2164,6 +2710,7 @@ paths:
                                 $ref: '#/components/schemas/Status'
                             example:
                                 failing: 5457362736801973833
+                                history: 6118144168147245225
                                 home: Est eum vero eos modi ut amet.
                                 jobs: 5276908187646557299
                                 paused: 3013107395039820300
@@ -2210,6 +2757,7 @@ components:
                         - Bash(git log:*)
                     catch_up: once
                     command: Voluptates exercitationem enim quia voluptatem omnis.
+                    consecutive_failures: 5775816273116909052
                     created_at: "2026-11-26T09:00:00+09:00"
                     description: Dolore esse sed qui autem.
                     enabled: true
@@ -2218,9 +2766,20 @@ components:
                         - example-api
                         - example-api
                         - example-api
+                    history: 5379
                     interruptible: false
                     kind: command
                     last_run:
+                        duration_sec: 4982586781940124647
+                        error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        exit_code: 4506721918775667816
+                        finished_at: "2026-11-26T09:00:00+09:00"
+                        id: 59604969906299401
+                        queued_at: "2026-11-26T09:00:00+09:00"
+                        started_at: "2026-11-26T09:00:00+09:00"
+                        status: aborted
+                        trigger: schedule
+                    last_success:
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                         exit_code: 4506721918775667816
@@ -2241,6 +2800,34 @@ components:
                     prompt: Ducimus velit minus omnis.
                     queue_deadline: "2026-11-26T09:00:00+09:00"
                     queue_reason: 'group example-api: 1 of 1 slots in use'
+                    recent_runs:
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
                     schedule:
                         at:
                             - "09:00"
@@ -2255,7 +2842,7 @@ components:
                         type: weekdays
                     schedule_source: 0 9 * * 1-5
                     schedule_text: weekdays at 9:00
-                    state: ok
+                    state: running
                     stop_grace: 30s
                     tags:
                         - backup
@@ -2288,6 +2875,7 @@ components:
                                 - Bash(git log:*)
                             catch_up: once
                             command: Voluptates exercitationem enim quia voluptatem omnis.
+                            consecutive_failures: 5775816273116909052
                             created_at: "2026-11-26T09:00:00+09:00"
                             description: Dolore esse sed qui autem.
                             enabled: true
@@ -2296,9 +2884,20 @@ components:
                                 - example-api
                                 - example-api
                                 - example-api
+                            history: 5379
                             interruptible: false
                             kind: command
                             last_run:
+                                duration_sec: 4982586781940124647
+                                error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                exit_code: 4506721918775667816
+                                finished_at: "2026-11-26T09:00:00+09:00"
+                                id: 59604969906299401
+                                queued_at: "2026-11-26T09:00:00+09:00"
+                                started_at: "2026-11-26T09:00:00+09:00"
+                                status: aborted
+                                trigger: schedule
+                            last_success:
                                 duration_sec: 4982586781940124647
                                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                 exit_code: 4506721918775667816
@@ -2319,6 +2918,34 @@ components:
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
                             queue_reason: 'group example-api: 1 of 1 slots in use'
+                            recent_runs:
+                                - duration_sec: 4982586781940124647
+                                  error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                  exit_code: 4506721918775667816
+                                  finished_at: "2026-11-26T09:00:00+09:00"
+                                  id: 59604969906299401
+                                  queued_at: "2026-11-26T09:00:00+09:00"
+                                  started_at: "2026-11-26T09:00:00+09:00"
+                                  status: aborted
+                                  trigger: schedule
+                                - duration_sec: 4982586781940124647
+                                  error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                  exit_code: 4506721918775667816
+                                  finished_at: "2026-11-26T09:00:00+09:00"
+                                  id: 59604969906299401
+                                  queued_at: "2026-11-26T09:00:00+09:00"
+                                  started_at: "2026-11-26T09:00:00+09:00"
+                                  status: aborted
+                                  trigger: schedule
+                                - duration_sec: 4982586781940124647
+                                  error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                  exit_code: 4506721918775667816
+                                  finished_at: "2026-11-26T09:00:00+09:00"
+                                  id: 59604969906299401
+                                  queued_at: "2026-11-26T09:00:00+09:00"
+                                  started_at: "2026-11-26T09:00:00+09:00"
+                                  status: aborted
+                                  trigger: schedule
                             schedule:
                                 at:
                                     - "09:00"
@@ -2333,7 +2960,7 @@ components:
                                 type: weekdays
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
-                            state: ok
+                            state: running
                             stop_grace: 30s
                             tags:
                                 - backup
@@ -2353,6 +2980,7 @@ components:
                                 - Bash(git log:*)
                             catch_up: once
                             command: Voluptates exercitationem enim quia voluptatem omnis.
+                            consecutive_failures: 5775816273116909052
                             created_at: "2026-11-26T09:00:00+09:00"
                             description: Dolore esse sed qui autem.
                             enabled: true
@@ -2361,9 +2989,20 @@ components:
                                 - example-api
                                 - example-api
                                 - example-api
+                            history: 5379
                             interruptible: false
                             kind: command
                             last_run:
+                                duration_sec: 4982586781940124647
+                                error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                exit_code: 4506721918775667816
+                                finished_at: "2026-11-26T09:00:00+09:00"
+                                id: 59604969906299401
+                                queued_at: "2026-11-26T09:00:00+09:00"
+                                started_at: "2026-11-26T09:00:00+09:00"
+                                status: aborted
+                                trigger: schedule
+                            last_success:
                                 duration_sec: 4982586781940124647
                                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                 exit_code: 4506721918775667816
@@ -2384,6 +3023,34 @@ components:
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
                             queue_reason: 'group example-api: 1 of 1 slots in use'
+                            recent_runs:
+                                - duration_sec: 4982586781940124647
+                                  error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                  exit_code: 4506721918775667816
+                                  finished_at: "2026-11-26T09:00:00+09:00"
+                                  id: 59604969906299401
+                                  queued_at: "2026-11-26T09:00:00+09:00"
+                                  started_at: "2026-11-26T09:00:00+09:00"
+                                  status: aborted
+                                  trigger: schedule
+                                - duration_sec: 4982586781940124647
+                                  error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                  exit_code: 4506721918775667816
+                                  finished_at: "2026-11-26T09:00:00+09:00"
+                                  id: 59604969906299401
+                                  queued_at: "2026-11-26T09:00:00+09:00"
+                                  started_at: "2026-11-26T09:00:00+09:00"
+                                  status: aborted
+                                  trigger: schedule
+                                - duration_sec: 4982586781940124647
+                                  error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                  exit_code: 4506721918775667816
+                                  finished_at: "2026-11-26T09:00:00+09:00"
+                                  id: 59604969906299401
+                                  queued_at: "2026-11-26T09:00:00+09:00"
+                                  started_at: "2026-11-26T09:00:00+09:00"
+                                  status: aborted
+                                  trigger: schedule
                             schedule:
                                 at:
                                     - "09:00"
@@ -2398,7 +3065,7 @@ components:
                                 type: weekdays
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
-                            state: ok
+                            state: running
                             stop_grace: 30s
                             tags:
                                 - backup
@@ -2418,6 +3085,7 @@ components:
                                 - Bash(git log:*)
                             catch_up: once
                             command: Voluptates exercitationem enim quia voluptatem omnis.
+                            consecutive_failures: 5775816273116909052
                             created_at: "2026-11-26T09:00:00+09:00"
                             description: Dolore esse sed qui autem.
                             enabled: true
@@ -2426,9 +3094,20 @@ components:
                                 - example-api
                                 - example-api
                                 - example-api
+                            history: 5379
                             interruptible: false
                             kind: command
                             last_run:
+                                duration_sec: 4982586781940124647
+                                error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                exit_code: 4506721918775667816
+                                finished_at: "2026-11-26T09:00:00+09:00"
+                                id: 59604969906299401
+                                queued_at: "2026-11-26T09:00:00+09:00"
+                                started_at: "2026-11-26T09:00:00+09:00"
+                                status: aborted
+                                trigger: schedule
+                            last_success:
                                 duration_sec: 4982586781940124647
                                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                 exit_code: 4506721918775667816
@@ -2449,6 +3128,34 @@ components:
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
                             queue_reason: 'group example-api: 1 of 1 slots in use'
+                            recent_runs:
+                                - duration_sec: 4982586781940124647
+                                  error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                  exit_code: 4506721918775667816
+                                  finished_at: "2026-11-26T09:00:00+09:00"
+                                  id: 59604969906299401
+                                  queued_at: "2026-11-26T09:00:00+09:00"
+                                  started_at: "2026-11-26T09:00:00+09:00"
+                                  status: aborted
+                                  trigger: schedule
+                                - duration_sec: 4982586781940124647
+                                  error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                  exit_code: 4506721918775667816
+                                  finished_at: "2026-11-26T09:00:00+09:00"
+                                  id: 59604969906299401
+                                  queued_at: "2026-11-26T09:00:00+09:00"
+                                  started_at: "2026-11-26T09:00:00+09:00"
+                                  status: aborted
+                                  trigger: schedule
+                                - duration_sec: 4982586781940124647
+                                  error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                  exit_code: 4506721918775667816
+                                  finished_at: "2026-11-26T09:00:00+09:00"
+                                  id: 59604969906299401
+                                  queued_at: "2026-11-26T09:00:00+09:00"
+                                  started_at: "2026-11-26T09:00:00+09:00"
+                                  status: aborted
+                                  trigger: schedule
                             schedule:
                                 at:
                                     - "09:00"
@@ -2463,7 +3170,7 @@ components:
                                 type: weekdays
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
-                            state: ok
+                            state: running
                             stop_grace: 30s
                             tags:
                                 - backup
@@ -2483,6 +3190,7 @@ components:
                                 - Bash(git log:*)
                             catch_up: once
                             command: Voluptates exercitationem enim quia voluptatem omnis.
+                            consecutive_failures: 5775816273116909052
                             created_at: "2026-11-26T09:00:00+09:00"
                             description: Dolore esse sed qui autem.
                             enabled: true
@@ -2491,9 +3199,20 @@ components:
                                 - example-api
                                 - example-api
                                 - example-api
+                            history: 5379
                             interruptible: false
                             kind: command
                             last_run:
+                                duration_sec: 4982586781940124647
+                                error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                exit_code: 4506721918775667816
+                                finished_at: "2026-11-26T09:00:00+09:00"
+                                id: 59604969906299401
+                                queued_at: "2026-11-26T09:00:00+09:00"
+                                started_at: "2026-11-26T09:00:00+09:00"
+                                status: aborted
+                                trigger: schedule
+                            last_success:
                                 duration_sec: 4982586781940124647
                                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                 exit_code: 4506721918775667816
@@ -2514,6 +3233,34 @@ components:
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
                             queue_reason: 'group example-api: 1 of 1 slots in use'
+                            recent_runs:
+                                - duration_sec: 4982586781940124647
+                                  error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                  exit_code: 4506721918775667816
+                                  finished_at: "2026-11-26T09:00:00+09:00"
+                                  id: 59604969906299401
+                                  queued_at: "2026-11-26T09:00:00+09:00"
+                                  started_at: "2026-11-26T09:00:00+09:00"
+                                  status: aborted
+                                  trigger: schedule
+                                - duration_sec: 4982586781940124647
+                                  error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                  exit_code: 4506721918775667816
+                                  finished_at: "2026-11-26T09:00:00+09:00"
+                                  id: 59604969906299401
+                                  queued_at: "2026-11-26T09:00:00+09:00"
+                                  started_at: "2026-11-26T09:00:00+09:00"
+                                  status: aborted
+                                  trigger: schedule
+                                - duration_sec: 4982586781940124647
+                                  error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                  exit_code: 4506721918775667816
+                                  finished_at: "2026-11-26T09:00:00+09:00"
+                                  id: 59604969906299401
+                                  queued_at: "2026-11-26T09:00:00+09:00"
+                                  started_at: "2026-11-26T09:00:00+09:00"
+                                  status: aborted
+                                  trigger: schedule
                             schedule:
                                 at:
                                     - "09:00"
@@ -2528,7 +3275,7 @@ components:
                                 type: weekdays
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
-                            state: ok
+                            state: running
                             stop_grace: 30s
                             tags:
                                 - backup
@@ -2550,6 +3297,7 @@ components:
                             - Bash(git log:*)
                         catch_up: once
                         command: Voluptates exercitationem enim quia voluptatem omnis.
+                        consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
                         description: Dolore esse sed qui autem.
                         enabled: true
@@ -2558,9 +3306,20 @@ components:
                             - example-api
                             - example-api
                             - example-api
+                        history: 5379
                         interruptible: false
                         kind: command
                         last_run:
+                            duration_sec: 4982586781940124647
+                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            exit_code: 4506721918775667816
+                            finished_at: "2026-11-26T09:00:00+09:00"
+                            id: 59604969906299401
+                            queued_at: "2026-11-26T09:00:00+09:00"
+                            started_at: "2026-11-26T09:00:00+09:00"
+                            status: aborted
+                            trigger: schedule
+                        last_success:
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             exit_code: 4506721918775667816
@@ -2581,6 +3340,34 @@ components:
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                        recent_runs:
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
                         schedule:
                             at:
                                 - "09:00"
@@ -2595,7 +3382,7 @@ components:
                             type: weekdays
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
-                        state: ok
+                        state: running
                         stop_grace: 30s
                         tags:
                             - backup
@@ -2615,6 +3402,7 @@ components:
                             - Bash(git log:*)
                         catch_up: once
                         command: Voluptates exercitationem enim quia voluptatem omnis.
+                        consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
                         description: Dolore esse sed qui autem.
                         enabled: true
@@ -2623,9 +3411,20 @@ components:
                             - example-api
                             - example-api
                             - example-api
+                        history: 5379
                         interruptible: false
                         kind: command
                         last_run:
+                            duration_sec: 4982586781940124647
+                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            exit_code: 4506721918775667816
+                            finished_at: "2026-11-26T09:00:00+09:00"
+                            id: 59604969906299401
+                            queued_at: "2026-11-26T09:00:00+09:00"
+                            started_at: "2026-11-26T09:00:00+09:00"
+                            status: aborted
+                            trigger: schedule
+                        last_success:
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             exit_code: 4506721918775667816
@@ -2646,6 +3445,34 @@ components:
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                        recent_runs:
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
                         schedule:
                             at:
                                 - "09:00"
@@ -2660,7 +3487,7 @@ components:
                             type: weekdays
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
-                        state: ok
+                        state: running
                         stop_grace: 30s
                         tags:
                             - backup
@@ -2680,6 +3507,7 @@ components:
                             - Bash(git log:*)
                         catch_up: once
                         command: Voluptates exercitationem enim quia voluptatem omnis.
+                        consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
                         description: Dolore esse sed qui autem.
                         enabled: true
@@ -2688,9 +3516,20 @@ components:
                             - example-api
                             - example-api
                             - example-api
+                        history: 5379
                         interruptible: false
                         kind: command
                         last_run:
+                            duration_sec: 4982586781940124647
+                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            exit_code: 4506721918775667816
+                            finished_at: "2026-11-26T09:00:00+09:00"
+                            id: 59604969906299401
+                            queued_at: "2026-11-26T09:00:00+09:00"
+                            started_at: "2026-11-26T09:00:00+09:00"
+                            status: aborted
+                            trigger: schedule
+                        last_success:
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             exit_code: 4506721918775667816
@@ -2711,6 +3550,34 @@ components:
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                        recent_runs:
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
                         schedule:
                             at:
                                 - "09:00"
@@ -2725,7 +3592,7 @@ components:
                             type: weekdays
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
-                        state: ok
+                        state: running
                         stop_grace: 30s
                         tags:
                             - backup
@@ -2745,6 +3612,7 @@ components:
                             - Bash(git log:*)
                         catch_up: once
                         command: Voluptates exercitationem enim quia voluptatem omnis.
+                        consecutive_failures: 5775816273116909052
                         created_at: "2026-11-26T09:00:00+09:00"
                         description: Dolore esse sed qui autem.
                         enabled: true
@@ -2753,9 +3621,20 @@ components:
                             - example-api
                             - example-api
                             - example-api
+                        history: 5379
                         interruptible: false
                         kind: command
                         last_run:
+                            duration_sec: 4982586781940124647
+                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            exit_code: 4506721918775667816
+                            finished_at: "2026-11-26T09:00:00+09:00"
+                            id: 59604969906299401
+                            queued_at: "2026-11-26T09:00:00+09:00"
+                            started_at: "2026-11-26T09:00:00+09:00"
+                            status: aborted
+                            trigger: schedule
+                        last_success:
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             exit_code: 4506721918775667816
@@ -2776,6 +3655,34 @@ components:
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                        recent_runs:
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
                         schedule:
                             at:
                                 - "09:00"
@@ -2790,7 +3697,7 @@ components:
                             type: weekdays
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
-                        state: ok
+                        state: running
                         stop_grace: 30s
                         tags:
                             - backup
@@ -3162,6 +4069,11 @@ components:
                     type: string
                     description: Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)
                     example: Voluptates exercitationem enim quia voluptatem omnis.
+                consecutive_failures:
+                    type: integer
+                    description: Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it
+                    example: 5775816273116909052
+                    format: int64
                 created_at:
                     type: string
                     description: When the job was created
@@ -3190,6 +4102,13 @@ components:
                         - example-api
                         - example-api
                         - example-api
+                history:
+                    type: integer
+                    description: How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise
+                    example: 5379
+                    format: int64
+                    minimum: 1
+                    maximum: 10000
                 interruptible:
                     type: boolean
                     description: Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says
@@ -3202,6 +4121,8 @@ components:
                         - prompt
                         - command
                 last_run:
+                    $ref: '#/components/schemas/Run'
+                last_success:
                     $ref: '#/components/schemas/Run'
                 max_wait:
                     type: string
@@ -3248,6 +4169,39 @@ components:
                     type: string
                     description: Why its queued run waits, while one does
                     example: 'group example-api: 1 of 1 slots in use'
+                recent_runs:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Run'
+                    description: The latest runs, up to 5, oldest first; skipped and queued runs are left out
+                    example:
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
                 schedule:
                     $ref: '#/components/schemas/Schedule'
                 schedule_source:
@@ -3260,10 +4214,11 @@ components:
                     example: weekdays at 9:00
                 state:
                     type: string
-                    description: 'Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded)'
-                    example: ok
+                    description: 'Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before'
+                    example: running
                     enum:
                         - failing
+                        - stopped
                         - running
                         - queued
                         - ok
@@ -3312,6 +4267,7 @@ components:
                     - Bash(git log:*)
                 catch_up: once
                 command: Voluptates exercitationem enim quia voluptatem omnis.
+                consecutive_failures: 5775816273116909052
                 created_at: "2026-11-26T09:00:00+09:00"
                 description: Dolore esse sed qui autem.
                 enabled: true
@@ -3320,9 +4276,20 @@ components:
                     - example-api
                     - example-api
                     - example-api
+                history: 5379
                 interruptible: false
                 kind: command
                 last_run:
+                    duration_sec: 4982586781940124647
+                    error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                    exit_code: 4506721918775667816
+                    finished_at: "2026-11-26T09:00:00+09:00"
+                    id: 59604969906299401
+                    queued_at: "2026-11-26T09:00:00+09:00"
+                    started_at: "2026-11-26T09:00:00+09:00"
+                    status: aborted
+                    trigger: schedule
+                last_success:
                     duration_sec: 4982586781940124647
                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                     exit_code: 4506721918775667816
@@ -3343,6 +4310,34 @@ components:
                 prompt: Ducimus velit minus omnis.
                 queue_deadline: "2026-11-26T09:00:00+09:00"
                 queue_reason: 'group example-api: 1 of 1 slots in use'
+                recent_runs:
+                    - duration_sec: 4982586781940124647
+                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      exit_code: 4506721918775667816
+                      finished_at: "2026-11-26T09:00:00+09:00"
+                      id: 59604969906299401
+                      queued_at: "2026-11-26T09:00:00+09:00"
+                      started_at: "2026-11-26T09:00:00+09:00"
+                      status: aborted
+                      trigger: schedule
+                    - duration_sec: 4982586781940124647
+                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      exit_code: 4506721918775667816
+                      finished_at: "2026-11-26T09:00:00+09:00"
+                      id: 59604969906299401
+                      queued_at: "2026-11-26T09:00:00+09:00"
+                      started_at: "2026-11-26T09:00:00+09:00"
+                      status: aborted
+                      trigger: schedule
+                    - duration_sec: 4982586781940124647
+                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      exit_code: 4506721918775667816
+                      finished_at: "2026-11-26T09:00:00+09:00"
+                      id: 59604969906299401
+                      queued_at: "2026-11-26T09:00:00+09:00"
+                      started_at: "2026-11-26T09:00:00+09:00"
+                      status: aborted
+                      trigger: schedule
                 schedule:
                     at:
                         - "09:00"
@@ -3357,7 +4352,7 @@ components:
                     type: weekdays
                 schedule_source: 0 9 * * 1-5
                 schedule_text: weekdays at 9:00
-                state: ok
+                state: running
                 stop_grace: 30s
                 tags:
                     - backup
@@ -3378,6 +4373,8 @@ components:
                 - weight
                 - enabled
                 - state
+                - recent_runs
+                - consecutive_failures
                 - created_at
                 - updated_at
                 - version
@@ -3435,6 +4432,7 @@ components:
                         - Bash(git log:*)
                     catch_up: once
                     command: Voluptates exercitationem enim quia voluptatem omnis.
+                    consecutive_failures: 5775816273116909052
                     created_at: "2026-11-26T09:00:00+09:00"
                     description: Dolore esse sed qui autem.
                     enabled: true
@@ -3443,9 +4441,20 @@ components:
                         - example-api
                         - example-api
                         - example-api
+                    history: 5379
                     interruptible: false
                     kind: command
                     last_run:
+                        duration_sec: 4982586781940124647
+                        error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        exit_code: 4506721918775667816
+                        finished_at: "2026-11-26T09:00:00+09:00"
+                        id: 59604969906299401
+                        queued_at: "2026-11-26T09:00:00+09:00"
+                        started_at: "2026-11-26T09:00:00+09:00"
+                        status: aborted
+                        trigger: schedule
+                    last_success:
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                         exit_code: 4506721918775667816
@@ -3466,6 +4475,34 @@ components:
                     prompt: Ducimus velit minus omnis.
                     queue_deadline: "2026-11-26T09:00:00+09:00"
                     queue_reason: 'group example-api: 1 of 1 slots in use'
+                    recent_runs:
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
                     schedule:
                         at:
                             - "09:00"
@@ -3480,7 +4517,7 @@ components:
                         type: weekdays
                     schedule_source: 0 9 * * 1-5
                     schedule_text: weekdays at 9:00
-                    state: ok
+                    state: running
                     stop_grace: 30s
                     tags:
                         - backup
@@ -3560,6 +4597,7 @@ components:
                             - Bash(git log:*)
                           catch_up: once
                           command: Voluptates exercitationem enim quia voluptatem omnis.
+                          consecutive_failures: 5775816273116909052
                           created_at: "2026-11-26T09:00:00+09:00"
                           description: Dolore esse sed qui autem.
                           enabled: true
@@ -3568,9 +4606,20 @@ components:
                             - example-api
                             - example-api
                             - example-api
+                          history: 5379
                           interruptible: false
                           kind: command
                           last_run:
+                            duration_sec: 4982586781940124647
+                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            exit_code: 4506721918775667816
+                            finished_at: "2026-11-26T09:00:00+09:00"
+                            id: 59604969906299401
+                            queued_at: "2026-11-26T09:00:00+09:00"
+                            started_at: "2026-11-26T09:00:00+09:00"
+                            status: aborted
+                            trigger: schedule
+                          last_success:
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             exit_code: 4506721918775667816
@@ -3591,6 +4640,34 @@ components:
                           prompt: Ducimus velit minus omnis.
                           queue_deadline: "2026-11-26T09:00:00+09:00"
                           queue_reason: 'group example-api: 1 of 1 slots in use'
+                          recent_runs:
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
                           schedule:
                             at:
                                 - "09:00"
@@ -3605,7 +4682,7 @@ components:
                             type: weekdays
                           schedule_source: 0 9 * * 1-5
                           schedule_text: weekdays at 9:00
-                          state: ok
+                          state: running
                           stop_grace: 30s
                           tags:
                             - backup
@@ -3620,6 +4697,7 @@ components:
                             - Bash(git log:*)
                           catch_up: once
                           command: Voluptates exercitationem enim quia voluptatem omnis.
+                          consecutive_failures: 5775816273116909052
                           created_at: "2026-11-26T09:00:00+09:00"
                           description: Dolore esse sed qui autem.
                           enabled: true
@@ -3628,9 +4706,20 @@ components:
                             - example-api
                             - example-api
                             - example-api
+                          history: 5379
                           interruptible: false
                           kind: command
                           last_run:
+                            duration_sec: 4982586781940124647
+                            error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                            exit_code: 4506721918775667816
+                            finished_at: "2026-11-26T09:00:00+09:00"
+                            id: 59604969906299401
+                            queued_at: "2026-11-26T09:00:00+09:00"
+                            started_at: "2026-11-26T09:00:00+09:00"
+                            status: aborted
+                            trigger: schedule
+                          last_success:
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             exit_code: 4506721918775667816
@@ -3651,6 +4740,34 @@ components:
                           prompt: Ducimus velit minus omnis.
                           queue_deadline: "2026-11-26T09:00:00+09:00"
                           queue_reason: 'group example-api: 1 of 1 slots in use'
+                          recent_runs:
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
+                            - duration_sec: 4982586781940124647
+                              error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                              exit_code: 4506721918775667816
+                              finished_at: "2026-11-26T09:00:00+09:00"
+                              id: 59604969906299401
+                              queued_at: "2026-11-26T09:00:00+09:00"
+                              started_at: "2026-11-26T09:00:00+09:00"
+                              status: aborted
+                              trigger: schedule
                           schedule:
                             at:
                                 - "09:00"
@@ -3665,7 +4782,7 @@ components:
                             type: weekdays
                           schedule_source: 0 9 * * 1-5
                           schedule_text: weekdays at 9:00
-                          state: ok
+                          state: running
                           stop_grace: 30s
                           tags:
                             - backup
@@ -3699,6 +4816,7 @@ components:
                     paused: 3024314265245072981
                     queued: 3245073191276597361
                     running: 1908807613112595254
+                    stopped: 1098453978006795474
                 file_errors:
                     - at: "2026-11-26T09:00:00+09:00"
                       error: Qui ducimus sequi quo voluptate recusandae voluptatem.
@@ -3714,6 +4832,7 @@ components:
                         - Bash(git log:*)
                       catch_up: once
                       command: Voluptates exercitationem enim quia voluptatem omnis.
+                      consecutive_failures: 5775816273116909052
                       created_at: "2026-11-26T09:00:00+09:00"
                       description: Dolore esse sed qui autem.
                       enabled: true
@@ -3722,9 +4841,20 @@ components:
                         - example-api
                         - example-api
                         - example-api
+                      history: 5379
                       interruptible: false
                       kind: command
                       last_run:
+                        duration_sec: 4982586781940124647
+                        error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        exit_code: 4506721918775667816
+                        finished_at: "2026-11-26T09:00:00+09:00"
+                        id: 59604969906299401
+                        queued_at: "2026-11-26T09:00:00+09:00"
+                        started_at: "2026-11-26T09:00:00+09:00"
+                        status: aborted
+                        trigger: schedule
+                      last_success:
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                         exit_code: 4506721918775667816
@@ -3745,6 +4875,34 @@ components:
                       prompt: Ducimus velit minus omnis.
                       queue_deadline: "2026-11-26T09:00:00+09:00"
                       queue_reason: 'group example-api: 1 of 1 slots in use'
+                      recent_runs:
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
                       schedule:
                         at:
                             - "09:00"
@@ -3759,7 +4917,7 @@ components:
                         type: weekdays
                       schedule_source: 0 9 * * 1-5
                       schedule_text: weekdays at 9:00
-                      state: ok
+                      state: running
                       stop_grace: 30s
                       tags:
                         - backup
@@ -3774,6 +4932,7 @@ components:
                         - Bash(git log:*)
                       catch_up: once
                       command: Voluptates exercitationem enim quia voluptatem omnis.
+                      consecutive_failures: 5775816273116909052
                       created_at: "2026-11-26T09:00:00+09:00"
                       description: Dolore esse sed qui autem.
                       enabled: true
@@ -3782,9 +4941,20 @@ components:
                         - example-api
                         - example-api
                         - example-api
+                      history: 5379
                       interruptible: false
                       kind: command
                       last_run:
+                        duration_sec: 4982586781940124647
+                        error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                        exit_code: 4506721918775667816
+                        finished_at: "2026-11-26T09:00:00+09:00"
+                        id: 59604969906299401
+                        queued_at: "2026-11-26T09:00:00+09:00"
+                        started_at: "2026-11-26T09:00:00+09:00"
+                        status: aborted
+                        trigger: schedule
+                      last_success:
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                         exit_code: 4506721918775667816
@@ -3805,6 +4975,34 @@ components:
                       prompt: Ducimus velit minus omnis.
                       queue_deadline: "2026-11-26T09:00:00+09:00"
                       queue_reason: 'group example-api: 1 of 1 slots in use'
+                      recent_runs:
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
+                        - duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
                       schedule:
                         at:
                             - "09:00"
@@ -3819,7 +5017,7 @@ components:
                         type: weekdays
                       schedule_source: 0 9 * * 1-5
                       schedule_text: weekdays at 9:00
-                      state: ok
+                      state: running
                       stop_grace: 30s
                       tags:
                         - backup
@@ -3869,9 +5067,10 @@ components:
                     type: array
                     items:
                         type: string
-                        example: ok
+                        example: stopped
                         enum:
                             - failing
+                            - stopped
                             - running
                             - queued
                             - ok
@@ -3880,9 +5079,9 @@ components:
                             - done
                     description: Only the jobs in these states
                     example:
-                        - ok
-                        - done
-                        - queued
+                        - stopped
+                        - stopped
+                        - stopped
                         - queued
                 tag:
                     type: array
@@ -3905,9 +5104,9 @@ components:
                     - daily-report
                     - daily-report
                 state:
-                    - ok
-                    - done
-                    - queued
+                    - stopped
+                    - stopped
+                    - stopped
                     - queued
                 tag:
                     - Perspiciatis perspiciatis rerum itaque et sunt eos.
@@ -3953,6 +5152,13 @@ components:
                         - example-api
                         - example-api
                         - example-api
+                history:
+                    type: integer
+                    description: How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise
+                    example: 5198
+                    format: int64
+                    minimum: 1
+                    maximum: 10000
                 interruptible:
                     type: boolean
                     description: Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says
@@ -4036,6 +5242,7 @@ components:
                     - example-api
                     - example-api
                     - example-api
+                history: 5198
                 interruptible: false
                 kind: command
                 max_wait: 20m
@@ -4095,9 +5302,10 @@ components:
                     type: array
                     items:
                         type: string
-                        example: failing
+                        example: queued
                         enum:
                             - failing
+                            - stopped
                             - running
                             - queued
                             - ok
@@ -4106,8 +5314,8 @@ components:
                             - done
                     description: Only the jobs in these states
                     example:
-                        - failing
-                        - done
+                        - queued
+                        - running
                 stop_running:
                     type: boolean
                     description: Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on
@@ -4131,8 +5339,8 @@ components:
                     - daily-report
                     - daily-report
                 state:
-                    - failing
-                    - done
+                    - queued
+                    - running
                 stop_running: true
                 tag:
                     - Enim laborum.
@@ -4403,6 +5611,11 @@ components:
                     description: Jobs running now
                     example: 1908807613112595254
                     format: int64
+                stopped:
+                    type: integer
+                    description: Jobs whose last run was stopped on purpose
+                    example: 1098453978006795474
+                    format: int64
             example:
                 done: 6812787858477731199
                 failing: 2196071349674700215
@@ -4411,8 +5624,10 @@ components:
                 paused: 3024314265245072981
                 queued: 3245073191276597361
                 running: 1908807613112595254
+                stopped: 1098453978006795474
             required:
                 - failing
+                - stopped
                 - running
                 - queued
                 - ok
@@ -4426,6 +5641,11 @@ components:
                     type: integer
                     description: Number of jobs whose last run did not succeed
                     example: 5457362736801973833
+                    format: int64
+                history:
+                    type: integer
+                    description: How many runs each job keeps unless it gives its own history (history in ~/.acron/config.yaml)
+                    example: 6118144168147245225
                     format: int64
                 home:
                     type: string
@@ -4461,6 +5681,7 @@ components:
                     example: Cupiditate perspiciatis dolor.
             example:
                 failing: 5457362736801973833
+                history: 6118144168147245225
                 home: Est eum vero eos modi ut amet.
                 jobs: 5276908187646557299
                 paused: 3013107395039820300
@@ -4472,6 +5693,7 @@ components:
                 - version
                 - started_at
                 - home
+                - history
                 - timezone
                 - jobs
                 - running
@@ -4580,6 +5802,13 @@ components:
                         - example-api
                         - example-api
                         - example-api
+                history:
+                    type: integer
+                    description: How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
+                    example: 6051
+                    format: int64
+                    minimum: 0
+                    maximum: 10000
                 interruptible:
                     type: boolean
                     description: Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says
@@ -4652,6 +5881,7 @@ components:
                     - example-api
                     - example-api
                     - example-api
+                history: 6051
                 interruptible: true
                 max_wait: Eum iste ducimus quas incidunt aut.
                 model: Facilis maiores qui et ratione ut deleniti.

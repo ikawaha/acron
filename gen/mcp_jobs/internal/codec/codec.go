@@ -317,6 +317,11 @@ type CreatePayloadTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *CreatePayloadIntTransport `json:"history,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *CreatePayloadIntTransport `json:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -360,6 +365,14 @@ func ValidateCreatePayloadTransport(value *CreatePayloadTransport) (err error) {
 	}
 	for _, e := range value.Groups {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if value.History != nil {
+		if int(*value.History) < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", int(*value.History), 1, true))
+		}
+		if int(*value.History) > 10000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", int(*value.History), 10000, false))
+		}
 	}
 	if value.TimeoutMinutes != nil {
 		if int(*value.TimeoutMinutes) < 1 {
@@ -556,6 +569,11 @@ type CreateResultTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *int `json:"history,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -577,13 +595,21 @@ type CreateResultTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), ok (the last
-	// run succeeded), idle (never ran) or done (a job with a once schedule whose
-	// last run succeeded)
+	// its groups), paused, failing (the last run did not succeed), stopped (the
+	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+	// succeeded), idle (never ran) or done (a job with a once schedule whose last
+	// run succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*CreateResultRunTransport `json:"recent_runs"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *CreateResultRunTransport `json:"last_success,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures *int `json:"consecutive_failures"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
-	// The latest run; absent when the job never ran
+	// The latest run that was not skipped; absent when the job never ran
 	LastRun *CreateResultRunTransport `json:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `json:"created_at"`
@@ -633,6 +659,12 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 	if value.State == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
 	}
+	if value.RecentRuns == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("recent_runs", "body"))
+	}
+	if value.ConsecutiveFailures == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("consecutive_failures", "body"))
+	}
 	if value.CreatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("created_at", "body"))
 	}
@@ -658,6 +690,14 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 	for _, e := range value.Groups {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if value.History != nil {
+		if *value.History < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 1, true))
+		}
+		if *value.History > 10000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -670,8 +710,20 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	for _, e := range value.RecentRuns {
+		if e != nil {
+			if err2 := ValidateCreateResultRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if value.LastSuccess != nil {
+		if err2 := ValidateCreateResultRunTransport(value.LastSuccess); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	if value.NextRunAt != nil {
@@ -937,6 +989,11 @@ type GetResultJobTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *int `json:"history,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -958,13 +1015,21 @@ type GetResultJobTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), ok (the last
-	// run succeeded), idle (never ran) or done (a job with a once schedule whose
-	// last run succeeded)
+	// its groups), paused, failing (the last run did not succeed), stopped (the
+	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+	// succeeded), idle (never ran) or done (a job with a once schedule whose last
+	// run succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*GetResultRunTransport `json:"recent_runs"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *GetResultRunTransport `json:"last_success,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures *int `json:"consecutive_failures"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
-	// The latest run; absent when the job never ran
+	// The latest run that was not skipped; absent when the job never ran
 	LastRun *GetResultRunTransport `json:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `json:"created_at"`
@@ -1014,6 +1079,12 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 	if value.State == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
 	}
+	if value.RecentRuns == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("recent_runs", "body"))
+	}
+	if value.ConsecutiveFailures == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("consecutive_failures", "body"))
+	}
 	if value.CreatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("created_at", "body"))
 	}
@@ -1039,6 +1110,14 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 	for _, e := range value.Groups {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if value.History != nil {
+		if *value.History < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 1, true))
+		}
+		if *value.History > 10000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -1051,8 +1130,20 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	for _, e := range value.RecentRuns {
+		if e != nil {
+			if err2 := ValidateGetResultRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if value.LastSuccess != nil {
+		if err2 := ValidateGetResultRunTransport(value.LastSuccess); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	if value.NextRunAt != nil {
@@ -1407,8 +1498,8 @@ func ValidateListPayloadTransport(value *ListPayloadTransport) (err error) {
 		}
 	}
 	for _, e := range value.State {
-		if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(e == "failing" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if value.Group != nil {
@@ -1514,6 +1605,11 @@ type ListResultJobTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *int `json:"history,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1535,13 +1631,21 @@ type ListResultJobTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), ok (the last
-	// run succeeded), idle (never ran) or done (a job with a once schedule whose
-	// last run succeeded)
+	// its groups), paused, failing (the last run did not succeed), stopped (the
+	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+	// succeeded), idle (never ran) or done (a job with a once schedule whose last
+	// run succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*ListResultRunTransport `json:"recent_runs"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *ListResultRunTransport `json:"last_success,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures *int `json:"consecutive_failures"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
-	// The latest run; absent when the job never ran
+	// The latest run that was not skipped; absent when the job never ran
 	LastRun *ListResultRunTransport `json:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `json:"created_at"`
@@ -1591,6 +1695,12 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 	if value.State == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
 	}
+	if value.RecentRuns == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("recent_runs", "body"))
+	}
+	if value.ConsecutiveFailures == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("consecutive_failures", "body"))
+	}
 	if value.CreatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("created_at", "body"))
 	}
@@ -1616,6 +1726,14 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 	for _, e := range value.Groups {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if value.History != nil {
+		if *value.History < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 1, true))
+		}
+		if *value.History > 10000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -1628,8 +1746,20 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	for _, e := range value.RecentRuns {
+		if e != nil {
+			if err2 := ValidateListResultRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if value.LastSuccess != nil {
+		if err2 := ValidateListResultRunTransport(value.LastSuccess); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	if value.NextRunAt != nil {
@@ -1778,6 +1908,8 @@ func ValidateListResultScheduleTransport(value *ListResultScheduleTransport) (er
 type ListResultStateCountsTransport struct {
 	// Jobs whose last run did not succeed
 	Failing *int `json:"failing"`
+	// Jobs whose last run was stopped on purpose
+	Stopped *int `json:"stopped"`
 	// Jobs running now
 	Running *int `json:"running"`
 	// Jobs whose run waits for slots of its groups
@@ -1799,6 +1931,9 @@ func ValidateListResultStateCountsTransport(value *ListResultStateCountsTranspor
 	}
 	if value.Failing == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("failing", "body"))
+	}
+	if value.Stopped == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("stopped", "body"))
 	}
 	if value.Running == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("running", "body"))
@@ -2115,8 +2250,8 @@ func ValidatePauseJobsPayloadTransport(value *PauseJobsPayloadTransport) (err er
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *value.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
 	for _, e := range value.State {
-		if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(e == "failing" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	return err
@@ -2218,6 +2353,11 @@ type PauseJobsResultJobTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *int `json:"history,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -2239,13 +2379,21 @@ type PauseJobsResultJobTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), ok (the last
-	// run succeeded), idle (never ran) or done (a job with a once schedule whose
-	// last run succeeded)
+	// its groups), paused, failing (the last run did not succeed), stopped (the
+	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+	// succeeded), idle (never ran) or done (a job with a once schedule whose last
+	// run succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*PauseJobsResultRunTransport `json:"recent_runs"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *PauseJobsResultRunTransport `json:"last_success,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures *int `json:"consecutive_failures"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
-	// The latest run; absent when the job never ran
+	// The latest run that was not skipped; absent when the job never ran
 	LastRun *PauseJobsResultRunTransport `json:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `json:"created_at"`
@@ -2295,6 +2443,12 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 	if value.State == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
 	}
+	if value.RecentRuns == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("recent_runs", "body"))
+	}
+	if value.ConsecutiveFailures == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("consecutive_failures", "body"))
+	}
 	if value.CreatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("created_at", "body"))
 	}
@@ -2320,6 +2474,14 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 	for _, e := range value.Groups {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if value.History != nil {
+		if *value.History < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 1, true))
+		}
+		if *value.History > 10000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -2332,8 +2494,20 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	for _, e := range value.RecentRuns {
+		if e != nil {
+			if err2 := ValidatePauseJobsResultRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if value.LastSuccess != nil {
+		if err2 := ValidatePauseJobsResultRunTransport(value.LastSuccess); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	if value.NextRunAt != nil {
@@ -2699,6 +2873,11 @@ type PauseResultTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *int `json:"history,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -2720,13 +2899,21 @@ type PauseResultTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), ok (the last
-	// run succeeded), idle (never ran) or done (a job with a once schedule whose
-	// last run succeeded)
+	// its groups), paused, failing (the last run did not succeed), stopped (the
+	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+	// succeeded), idle (never ran) or done (a job with a once schedule whose last
+	// run succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*PauseResultRunTransport `json:"recent_runs"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *PauseResultRunTransport `json:"last_success,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures *int `json:"consecutive_failures"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
-	// The latest run; absent when the job never ran
+	// The latest run that was not skipped; absent when the job never ran
 	LastRun *PauseResultRunTransport `json:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `json:"created_at"`
@@ -2776,6 +2963,12 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 	if value.State == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
 	}
+	if value.RecentRuns == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("recent_runs", "body"))
+	}
+	if value.ConsecutiveFailures == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("consecutive_failures", "body"))
+	}
 	if value.CreatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("created_at", "body"))
 	}
@@ -2801,6 +2994,14 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 	for _, e := range value.Groups {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if value.History != nil {
+		if *value.History < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 1, true))
+		}
+		if *value.History > 10000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -2813,8 +3014,20 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	for _, e := range value.RecentRuns {
+		if e != nil {
+			if err2 := ValidatePauseResultRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if value.LastSuccess != nil {
+		if err2 := ValidatePauseResultRunTransport(value.LastSuccess); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	if value.NextRunAt != nil {
@@ -2861,8 +3074,8 @@ func ValidateResumeJobsPayloadTransport(value *ResumeJobsPayloadTransport) (err 
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *value.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
 	for _, e := range value.State {
-		if !(e == "failing" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(e == "failing" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	return err
@@ -2964,6 +3177,11 @@ type ResumeJobsResultJobTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *int `json:"history,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -2985,13 +3203,21 @@ type ResumeJobsResultJobTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), ok (the last
-	// run succeeded), idle (never ran) or done (a job with a once schedule whose
-	// last run succeeded)
+	// its groups), paused, failing (the last run did not succeed), stopped (the
+	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+	// succeeded), idle (never ran) or done (a job with a once schedule whose last
+	// run succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*ResumeJobsResultRunTransport `json:"recent_runs"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *ResumeJobsResultRunTransport `json:"last_success,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures *int `json:"consecutive_failures"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
-	// The latest run; absent when the job never ran
+	// The latest run that was not skipped; absent when the job never ran
 	LastRun *ResumeJobsResultRunTransport `json:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `json:"created_at"`
@@ -3041,6 +3267,12 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 	if value.State == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
 	}
+	if value.RecentRuns == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("recent_runs", "body"))
+	}
+	if value.ConsecutiveFailures == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("consecutive_failures", "body"))
+	}
 	if value.CreatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("created_at", "body"))
 	}
@@ -3066,6 +3298,14 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 	for _, e := range value.Groups {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if value.History != nil {
+		if *value.History < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 1, true))
+		}
+		if *value.History > 10000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -3078,8 +3318,20 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	for _, e := range value.RecentRuns {
+		if e != nil {
+			if err2 := ValidateResumeJobsResultRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if value.LastSuccess != nil {
+		if err2 := ValidateResumeJobsResultRunTransport(value.LastSuccess); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	if value.NextRunAt != nil {
@@ -3442,6 +3694,11 @@ type ResumeResultTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *int `json:"history,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -3463,13 +3720,21 @@ type ResumeResultTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), ok (the last
-	// run succeeded), idle (never ran) or done (a job with a once schedule whose
-	// last run succeeded)
+	// its groups), paused, failing (the last run did not succeed), stopped (the
+	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+	// succeeded), idle (never ran) or done (a job with a once schedule whose last
+	// run succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*ResumeResultRunTransport `json:"recent_runs"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *ResumeResultRunTransport `json:"last_success,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures *int `json:"consecutive_failures"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
-	// The latest run; absent when the job never ran
+	// The latest run that was not skipped; absent when the job never ran
 	LastRun *ResumeResultRunTransport `json:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `json:"created_at"`
@@ -3519,6 +3784,12 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 	if value.State == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
 	}
+	if value.RecentRuns == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("recent_runs", "body"))
+	}
+	if value.ConsecutiveFailures == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("consecutive_failures", "body"))
+	}
 	if value.CreatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("created_at", "body"))
 	}
@@ -3544,6 +3815,14 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 	for _, e := range value.Groups {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if value.History != nil {
+		if *value.History < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 1, true))
+		}
+		if *value.History > 10000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -3556,8 +3835,20 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	for _, e := range value.RecentRuns {
+		if e != nil {
+			if err2 := ValidateResumeResultRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if value.LastSuccess != nil {
+		if err2 := ValidateResumeResultRunTransport(value.LastSuccess); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	if value.NextRunAt != nil {
@@ -3960,6 +4251,11 @@ type UpdatePayloadTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default; empty for the default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
+	History *UpdatePayloadIntTransport `json:"history,omitempty"`
 }
 
 // ValidateUpdatePayloadTransport checks decoded JSON before it becomes a service value.
@@ -3997,6 +4293,14 @@ func ValidateUpdatePayloadTransport(value *UpdatePayloadTransport) (err error) {
 	if value.Weight != nil {
 		if int(*value.Weight) < 1 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.weight", int(*value.Weight), 1, true))
+		}
+	}
+	if value.History != nil {
+		if int(*value.History) < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", int(*value.History), 0, true))
+		}
+		if int(*value.History) > 10000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", int(*value.History), 10000, false))
 		}
 	}
 	return err
@@ -4176,6 +4480,11 @@ type UpdateResultTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How many runs of the job to keep, with their output, besides the latest
+	// success and the first failure of the failures in a row, which are kept as
+	// well; skipped runs are kept apart, the latest 20. By default the history of
+	// ~/.acron/config.yaml, 100 unless it says otherwise
+	History *int `json:"history,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText *string `json:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -4197,13 +4506,21 @@ type UpdateResultTransport struct {
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
 	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), ok (the last
-	// run succeeded), idle (never ran) or done (a job with a once schedule whose
-	// last run succeeded)
+	// its groups), paused, failing (the last run did not succeed), stopped (the
+	// last run was stopped on purpose, by cancel_job or a pause), ok (the last run
+	// succeeded), idle (never ran) or done (a job with a once schedule whose last
+	// run succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
+	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
+	RecentRuns []*UpdateResultRunTransport `json:"recent_runs"`
+	// The latest run that succeeded; absent when none did
+	LastSuccess *UpdateResultRunTransport `json:"last_success,omitempty"`
+	// Runs that failed or timed out since the latest success (or ever, when none
+	// succeeded); runs stopped, aborted or skipped neither count nor reset it
+	ConsecutiveFailures *int `json:"consecutive_failures"`
 	// When the job runs next; absent while paused
 	NextRunAt *string `json:"next_run_at,omitempty"`
-	// The latest run; absent when the job never ran
+	// The latest run that was not skipped; absent when the job never ran
 	LastRun *UpdateResultRunTransport `json:"last_run,omitempty"`
 	// When the job was created
 	CreatedAt *string `json:"created_at"`
@@ -4253,6 +4570,12 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	if value.State == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
 	}
+	if value.RecentRuns == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("recent_runs", "body"))
+	}
+	if value.ConsecutiveFailures == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("consecutive_failures", "body"))
+	}
 	if value.CreatedAt == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("created_at", "body"))
 	}
@@ -4278,6 +4601,14 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	for _, e := range value.Groups {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.groups[*]", e, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
+	if value.History != nil {
+		if *value.History < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 1, true))
+		}
+		if *value.History > 10000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.history", *value.History, 10000, false))
+		}
+	}
 	for _, e := range value.NextRuns {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_runs[*]", e, goa.FormatDateTime))
 	}
@@ -4290,8 +4621,20 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	for _, e := range value.RecentRuns {
+		if e != nil {
+			if err2 := ValidateUpdateResultRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if value.LastSuccess != nil {
+		if err2 := ValidateUpdateResultRunTransport(value.LastSuccess); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	if value.NextRunAt != nil {
@@ -4445,6 +4788,10 @@ func DecodeCreatePayload(data []byte) (out *jobs.JobSpec, err error) {
 			Interruptible:  body.Interruptible,
 			StopGrace:      body.StopGrace,
 		}
+		if body.History != nil {
+			history := int(*body.History)
+			out.History = &history
+		}
 		if body.TimeoutMinutes != nil {
 			out.TimeoutMinutes = int(*body.TimeoutMinutes)
 		}
@@ -4497,31 +4844,33 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 	var body *CreateResultTransport
 	{
 		body = &CreateResultTransport{
-			Name:           &in.Name,
-			Description:    in.Description,
-			Kind:           &in.Kind,
-			Prompt:         in.Prompt,
-			Command:        in.Command,
-			Workdir:        &in.Workdir,
-			PermissionMode: in.PermissionMode,
-			Model:          in.Model,
-			MaxWait:        in.MaxWait,
-			Interruptible:  in.Interruptible,
-			StopGrace:      in.StopGrace,
-			ScheduleText:   &in.ScheduleText,
-			ScheduleSource: in.ScheduleSource,
-			TimeoutMinutes: &in.TimeoutMinutes,
-			CatchUp:        &in.CatchUp,
-			Weight:         &in.Weight,
-			QueueReason:    in.QueueReason,
-			QueueDeadline:  in.QueueDeadline,
-			Enabled:        &in.Enabled,
-			State:          &in.State,
-			NextRunAt:      in.NextRunAt,
-			CreatedAt:      &in.CreatedAt,
-			UpdatedAt:      &in.UpdatedAt,
-			Version:        &in.Version,
-			FileError:      in.FileError,
+			Name:                &in.Name,
+			Description:         in.Description,
+			Kind:                &in.Kind,
+			Prompt:              in.Prompt,
+			Command:             in.Command,
+			Workdir:             &in.Workdir,
+			PermissionMode:      in.PermissionMode,
+			Model:               in.Model,
+			MaxWait:             in.MaxWait,
+			Interruptible:       in.Interruptible,
+			StopGrace:           in.StopGrace,
+			History:             in.History,
+			ScheduleText:        &in.ScheduleText,
+			ScheduleSource:      in.ScheduleSource,
+			TimeoutMinutes:      &in.TimeoutMinutes,
+			CatchUp:             &in.CatchUp,
+			Weight:              &in.Weight,
+			QueueReason:         in.QueueReason,
+			QueueDeadline:       in.QueueDeadline,
+			Enabled:             &in.Enabled,
+			State:               &in.State,
+			ConsecutiveFailures: &in.ConsecutiveFailures,
+			NextRunAt:           in.NextRunAt,
+			CreatedAt:           &in.CreatedAt,
+			UpdatedAt:           &in.UpdatedAt,
+			Version:             &in.Version,
+			FileError:           in.FileError,
 		}
 		body.Schedule = encodeScheduleToCreateResultScheduleTransport(in.Schedule)
 		if in.AllowedTools != nil {
@@ -4548,8 +4897,19 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 				body.NextRuns[i] = val
 			}
 		}
+		body.RecentRuns = make([]*CreateResultRunTransport, len(in.RecentRuns))
+		for i, val := range in.RecentRuns {
+			if val == nil {
+				body.RecentRuns[i] = nil
+				continue
+			}
+			body.RecentRuns[i] = encodeRunToCreateResultRunTransport(val)
+		}
+		if in.LastSuccess != nil {
+			body.LastSuccess = encodeRunToCreateResultRunTransport2(in.LastSuccess)
+		}
 		if in.LastRun != nil {
-			body.LastRun = encodeRunToCreateResultRunTransport(in.LastRun)
+			body.LastRun = encodeRunToCreateResultRunTransport3(in.LastRun)
 		}
 	}
 	if err := ValidateCreateResultTransport(body); err != nil {
@@ -4717,7 +5077,7 @@ func EncodeGetResult(in *jobs.JobDetail) ([]byte, error) {
 				body.Runs[i] = nil
 				continue
 			}
-			body.Runs[i] = encodeRunToGetResultRunTransport2(val)
+			body.Runs[i] = encodeRunToGetResultRunTransport4(val)
 		}
 	}
 	if err := ValidateGetResultTransport(body); err != nil {
@@ -5028,31 +5388,33 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 	var body *PauseResultTransport
 	{
 		body = &PauseResultTransport{
-			Name:           &in.Name,
-			Description:    in.Description,
-			Kind:           &in.Kind,
-			Prompt:         in.Prompt,
-			Command:        in.Command,
-			Workdir:        &in.Workdir,
-			PermissionMode: in.PermissionMode,
-			Model:          in.Model,
-			MaxWait:        in.MaxWait,
-			Interruptible:  in.Interruptible,
-			StopGrace:      in.StopGrace,
-			ScheduleText:   &in.ScheduleText,
-			ScheduleSource: in.ScheduleSource,
-			TimeoutMinutes: &in.TimeoutMinutes,
-			CatchUp:        &in.CatchUp,
-			Weight:         &in.Weight,
-			QueueReason:    in.QueueReason,
-			QueueDeadline:  in.QueueDeadline,
-			Enabled:        &in.Enabled,
-			State:          &in.State,
-			NextRunAt:      in.NextRunAt,
-			CreatedAt:      &in.CreatedAt,
-			UpdatedAt:      &in.UpdatedAt,
-			Version:        &in.Version,
-			FileError:      in.FileError,
+			Name:                &in.Name,
+			Description:         in.Description,
+			Kind:                &in.Kind,
+			Prompt:              in.Prompt,
+			Command:             in.Command,
+			Workdir:             &in.Workdir,
+			PermissionMode:      in.PermissionMode,
+			Model:               in.Model,
+			MaxWait:             in.MaxWait,
+			Interruptible:       in.Interruptible,
+			StopGrace:           in.StopGrace,
+			History:             in.History,
+			ScheduleText:        &in.ScheduleText,
+			ScheduleSource:      in.ScheduleSource,
+			TimeoutMinutes:      &in.TimeoutMinutes,
+			CatchUp:             &in.CatchUp,
+			Weight:              &in.Weight,
+			QueueReason:         in.QueueReason,
+			QueueDeadline:       in.QueueDeadline,
+			Enabled:             &in.Enabled,
+			State:               &in.State,
+			ConsecutiveFailures: &in.ConsecutiveFailures,
+			NextRunAt:           in.NextRunAt,
+			CreatedAt:           &in.CreatedAt,
+			UpdatedAt:           &in.UpdatedAt,
+			Version:             &in.Version,
+			FileError:           in.FileError,
 		}
 		body.Schedule = encodeScheduleToPauseResultScheduleTransport(in.Schedule)
 		if in.AllowedTools != nil {
@@ -5079,8 +5441,19 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 				body.NextRuns[i] = val
 			}
 		}
+		body.RecentRuns = make([]*PauseResultRunTransport, len(in.RecentRuns))
+		for i, val := range in.RecentRuns {
+			if val == nil {
+				body.RecentRuns[i] = nil
+				continue
+			}
+			body.RecentRuns[i] = encodeRunToPauseResultRunTransport(val)
+		}
+		if in.LastSuccess != nil {
+			body.LastSuccess = encodeRunToPauseResultRunTransport2(in.LastSuccess)
+		}
 		if in.LastRun != nil {
-			body.LastRun = encodeRunToPauseResultRunTransport(in.LastRun)
+			body.LastRun = encodeRunToPauseResultRunTransport3(in.LastRun)
 		}
 	}
 	if err := ValidatePauseResultTransport(body); err != nil {
@@ -5196,31 +5569,33 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 	var body *ResumeResultTransport
 	{
 		body = &ResumeResultTransport{
-			Name:           &in.Name,
-			Description:    in.Description,
-			Kind:           &in.Kind,
-			Prompt:         in.Prompt,
-			Command:        in.Command,
-			Workdir:        &in.Workdir,
-			PermissionMode: in.PermissionMode,
-			Model:          in.Model,
-			MaxWait:        in.MaxWait,
-			Interruptible:  in.Interruptible,
-			StopGrace:      in.StopGrace,
-			ScheduleText:   &in.ScheduleText,
-			ScheduleSource: in.ScheduleSource,
-			TimeoutMinutes: &in.TimeoutMinutes,
-			CatchUp:        &in.CatchUp,
-			Weight:         &in.Weight,
-			QueueReason:    in.QueueReason,
-			QueueDeadline:  in.QueueDeadline,
-			Enabled:        &in.Enabled,
-			State:          &in.State,
-			NextRunAt:      in.NextRunAt,
-			CreatedAt:      &in.CreatedAt,
-			UpdatedAt:      &in.UpdatedAt,
-			Version:        &in.Version,
-			FileError:      in.FileError,
+			Name:                &in.Name,
+			Description:         in.Description,
+			Kind:                &in.Kind,
+			Prompt:              in.Prompt,
+			Command:             in.Command,
+			Workdir:             &in.Workdir,
+			PermissionMode:      in.PermissionMode,
+			Model:               in.Model,
+			MaxWait:             in.MaxWait,
+			Interruptible:       in.Interruptible,
+			StopGrace:           in.StopGrace,
+			History:             in.History,
+			ScheduleText:        &in.ScheduleText,
+			ScheduleSource:      in.ScheduleSource,
+			TimeoutMinutes:      &in.TimeoutMinutes,
+			CatchUp:             &in.CatchUp,
+			Weight:              &in.Weight,
+			QueueReason:         in.QueueReason,
+			QueueDeadline:       in.QueueDeadline,
+			Enabled:             &in.Enabled,
+			State:               &in.State,
+			ConsecutiveFailures: &in.ConsecutiveFailures,
+			NextRunAt:           in.NextRunAt,
+			CreatedAt:           &in.CreatedAt,
+			UpdatedAt:           &in.UpdatedAt,
+			Version:             &in.Version,
+			FileError:           in.FileError,
 		}
 		body.Schedule = encodeScheduleToResumeResultScheduleTransport(in.Schedule)
 		if in.AllowedTools != nil {
@@ -5247,8 +5622,19 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 				body.NextRuns[i] = val
 			}
 		}
+		body.RecentRuns = make([]*ResumeResultRunTransport, len(in.RecentRuns))
+		for i, val := range in.RecentRuns {
+			if val == nil {
+				body.RecentRuns[i] = nil
+				continue
+			}
+			body.RecentRuns[i] = encodeRunToResumeResultRunTransport(val)
+		}
+		if in.LastSuccess != nil {
+			body.LastSuccess = encodeRunToResumeResultRunTransport2(in.LastSuccess)
+		}
 		if in.LastRun != nil {
-			body.LastRun = encodeRunToResumeResultRunTransport(in.LastRun)
+			body.LastRun = encodeRunToResumeResultRunTransport3(in.LastRun)
 		}
 	}
 	if err := ValidateResumeResultTransport(body); err != nil {
@@ -5430,6 +5816,10 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 			weight := int(*body.Weight)
 			out.Weight = &weight
 		}
+		if body.History != nil {
+			history := int(*body.History)
+			out.History = &history
+		}
 		if body.Schedule != nil {
 			out.Schedule = decodeUpdatePayloadScheduleTransportToSchedule(body.Schedule)
 		}
@@ -5460,31 +5850,33 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 	var body *UpdateResultTransport
 	{
 		body = &UpdateResultTransport{
-			Name:           &in.Name,
-			Description:    in.Description,
-			Kind:           &in.Kind,
-			Prompt:         in.Prompt,
-			Command:        in.Command,
-			Workdir:        &in.Workdir,
-			PermissionMode: in.PermissionMode,
-			Model:          in.Model,
-			MaxWait:        in.MaxWait,
-			Interruptible:  in.Interruptible,
-			StopGrace:      in.StopGrace,
-			ScheduleText:   &in.ScheduleText,
-			ScheduleSource: in.ScheduleSource,
-			TimeoutMinutes: &in.TimeoutMinutes,
-			CatchUp:        &in.CatchUp,
-			Weight:         &in.Weight,
-			QueueReason:    in.QueueReason,
-			QueueDeadline:  in.QueueDeadline,
-			Enabled:        &in.Enabled,
-			State:          &in.State,
-			NextRunAt:      in.NextRunAt,
-			CreatedAt:      &in.CreatedAt,
-			UpdatedAt:      &in.UpdatedAt,
-			Version:        &in.Version,
-			FileError:      in.FileError,
+			Name:                &in.Name,
+			Description:         in.Description,
+			Kind:                &in.Kind,
+			Prompt:              in.Prompt,
+			Command:             in.Command,
+			Workdir:             &in.Workdir,
+			PermissionMode:      in.PermissionMode,
+			Model:               in.Model,
+			MaxWait:             in.MaxWait,
+			Interruptible:       in.Interruptible,
+			StopGrace:           in.StopGrace,
+			History:             in.History,
+			ScheduleText:        &in.ScheduleText,
+			ScheduleSource:      in.ScheduleSource,
+			TimeoutMinutes:      &in.TimeoutMinutes,
+			CatchUp:             &in.CatchUp,
+			Weight:              &in.Weight,
+			QueueReason:         in.QueueReason,
+			QueueDeadline:       in.QueueDeadline,
+			Enabled:             &in.Enabled,
+			State:               &in.State,
+			ConsecutiveFailures: &in.ConsecutiveFailures,
+			NextRunAt:           in.NextRunAt,
+			CreatedAt:           &in.CreatedAt,
+			UpdatedAt:           &in.UpdatedAt,
+			Version:             &in.Version,
+			FileError:           in.FileError,
 		}
 		body.Schedule = encodeScheduleToUpdateResultScheduleTransport(in.Schedule)
 		if in.AllowedTools != nil {
@@ -5511,8 +5903,19 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 				body.NextRuns[i] = val
 			}
 		}
+		body.RecentRuns = make([]*UpdateResultRunTransport, len(in.RecentRuns))
+		for i, val := range in.RecentRuns {
+			if val == nil {
+				body.RecentRuns[i] = nil
+				continue
+			}
+			body.RecentRuns[i] = encodeRunToUpdateResultRunTransport(val)
+		}
+		if in.LastSuccess != nil {
+			body.LastSuccess = encodeRunToUpdateResultRunTransport2(in.LastSuccess)
+		}
 		if in.LastRun != nil {
-			body.LastRun = encodeRunToUpdateResultRunTransport(in.LastRun)
+			body.LastRun = encodeRunToUpdateResultRunTransport3(in.LastRun)
 		}
 	}
 	if err := ValidateUpdateResultTransport(body); err != nil {
@@ -5643,31 +6046,33 @@ func encodeGroupToListGroupsResultGroupTransport(v *jobs.Group) *ListGroupsResul
 
 func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 	res := &GetResultJobTransport{
-		Name:           &v.Name,
-		Description:    v.Description,
-		Kind:           &v.Kind,
-		Prompt:         v.Prompt,
-		Command:        v.Command,
-		Workdir:        &v.Workdir,
-		PermissionMode: v.PermissionMode,
-		Model:          v.Model,
-		MaxWait:        v.MaxWait,
-		Interruptible:  v.Interruptible,
-		StopGrace:      v.StopGrace,
-		ScheduleText:   &v.ScheduleText,
-		ScheduleSource: v.ScheduleSource,
-		TimeoutMinutes: &v.TimeoutMinutes,
-		CatchUp:        &v.CatchUp,
-		Weight:         &v.Weight,
-		QueueReason:    v.QueueReason,
-		QueueDeadline:  v.QueueDeadline,
-		Enabled:        &v.Enabled,
-		State:          &v.State,
-		NextRunAt:      v.NextRunAt,
-		CreatedAt:      &v.CreatedAt,
-		UpdatedAt:      &v.UpdatedAt,
-		Version:        &v.Version,
-		FileError:      v.FileError,
+		Name:                &v.Name,
+		Description:         v.Description,
+		Kind:                &v.Kind,
+		Prompt:              v.Prompt,
+		Command:             v.Command,
+		Workdir:             &v.Workdir,
+		PermissionMode:      v.PermissionMode,
+		Model:               v.Model,
+		MaxWait:             v.MaxWait,
+		Interruptible:       v.Interruptible,
+		StopGrace:           v.StopGrace,
+		History:             v.History,
+		ScheduleText:        &v.ScheduleText,
+		ScheduleSource:      v.ScheduleSource,
+		TimeoutMinutes:      &v.TimeoutMinutes,
+		CatchUp:             &v.CatchUp,
+		Weight:              &v.Weight,
+		QueueReason:         v.QueueReason,
+		QueueDeadline:       v.QueueDeadline,
+		Enabled:             &v.Enabled,
+		State:               &v.State,
+		ConsecutiveFailures: &v.ConsecutiveFailures,
+		NextRunAt:           v.NextRunAt,
+		CreatedAt:           &v.CreatedAt,
+		UpdatedAt:           &v.UpdatedAt,
+		Version:             &v.Version,
+		FileError:           v.FileError,
 	}
 	res.Schedule = encodeScheduleToGetResultScheduleTransport(v.Schedule)
 	if v.AllowedTools != nil {
@@ -5694,8 +6099,19 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 			res.NextRuns[i] = val
 		}
 	}
+	res.RecentRuns = make([]*GetResultRunTransport, len(v.RecentRuns))
+	for i, val := range v.RecentRuns {
+		if val == nil {
+			res.RecentRuns[i] = nil
+			continue
+		}
+		res.RecentRuns[i] = encodeRunToGetResultRunTransport(val)
+	}
+	if v.LastSuccess != nil {
+		res.LastSuccess = encodeRunToGetResultRunTransport2(v.LastSuccess)
+	}
 	if v.LastRun != nil {
-		res.LastRun = encodeRunToGetResultRunTransport(v.LastRun)
+		res.LastRun = encodeRunToGetResultRunTransport3(v.LastRun)
 	}
 
 	return res
@@ -5703,31 +6119,33 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 
 func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 	res := &ListResultJobTransport{
-		Name:           &v.Name,
-		Description:    v.Description,
-		Kind:           &v.Kind,
-		Prompt:         v.Prompt,
-		Command:        v.Command,
-		Workdir:        &v.Workdir,
-		PermissionMode: v.PermissionMode,
-		Model:          v.Model,
-		MaxWait:        v.MaxWait,
-		Interruptible:  v.Interruptible,
-		StopGrace:      v.StopGrace,
-		ScheduleText:   &v.ScheduleText,
-		ScheduleSource: v.ScheduleSource,
-		TimeoutMinutes: &v.TimeoutMinutes,
-		CatchUp:        &v.CatchUp,
-		Weight:         &v.Weight,
-		QueueReason:    v.QueueReason,
-		QueueDeadline:  v.QueueDeadline,
-		Enabled:        &v.Enabled,
-		State:          &v.State,
-		NextRunAt:      v.NextRunAt,
-		CreatedAt:      &v.CreatedAt,
-		UpdatedAt:      &v.UpdatedAt,
-		Version:        &v.Version,
-		FileError:      v.FileError,
+		Name:                &v.Name,
+		Description:         v.Description,
+		Kind:                &v.Kind,
+		Prompt:              v.Prompt,
+		Command:             v.Command,
+		Workdir:             &v.Workdir,
+		PermissionMode:      v.PermissionMode,
+		Model:               v.Model,
+		MaxWait:             v.MaxWait,
+		Interruptible:       v.Interruptible,
+		StopGrace:           v.StopGrace,
+		History:             v.History,
+		ScheduleText:        &v.ScheduleText,
+		ScheduleSource:      v.ScheduleSource,
+		TimeoutMinutes:      &v.TimeoutMinutes,
+		CatchUp:             &v.CatchUp,
+		Weight:              &v.Weight,
+		QueueReason:         v.QueueReason,
+		QueueDeadline:       v.QueueDeadline,
+		Enabled:             &v.Enabled,
+		State:               &v.State,
+		ConsecutiveFailures: &v.ConsecutiveFailures,
+		NextRunAt:           v.NextRunAt,
+		CreatedAt:           &v.CreatedAt,
+		UpdatedAt:           &v.UpdatedAt,
+		Version:             &v.Version,
+		FileError:           v.FileError,
 	}
 	res.Schedule = encodeScheduleToListResultScheduleTransport(v.Schedule)
 	if v.AllowedTools != nil {
@@ -5754,8 +6172,19 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 			res.NextRuns[i] = val
 		}
 	}
+	res.RecentRuns = make([]*ListResultRunTransport, len(v.RecentRuns))
+	for i, val := range v.RecentRuns {
+		if val == nil {
+			res.RecentRuns[i] = nil
+			continue
+		}
+		res.RecentRuns[i] = encodeRunToListResultRunTransport(val)
+	}
+	if v.LastSuccess != nil {
+		res.LastSuccess = encodeRunToListResultRunTransport2(v.LastSuccess)
+	}
 	if v.LastRun != nil {
-		res.LastRun = encodeRunToListResultRunTransport(v.LastRun)
+		res.LastRun = encodeRunToListResultRunTransport3(v.LastRun)
 	}
 
 	return res
@@ -5763,31 +6192,33 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 
 func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTransport {
 	res := &PauseJobsResultJobTransport{
-		Name:           &v.Name,
-		Description:    v.Description,
-		Kind:           &v.Kind,
-		Prompt:         v.Prompt,
-		Command:        v.Command,
-		Workdir:        &v.Workdir,
-		PermissionMode: v.PermissionMode,
-		Model:          v.Model,
-		MaxWait:        v.MaxWait,
-		Interruptible:  v.Interruptible,
-		StopGrace:      v.StopGrace,
-		ScheduleText:   &v.ScheduleText,
-		ScheduleSource: v.ScheduleSource,
-		TimeoutMinutes: &v.TimeoutMinutes,
-		CatchUp:        &v.CatchUp,
-		Weight:         &v.Weight,
-		QueueReason:    v.QueueReason,
-		QueueDeadline:  v.QueueDeadline,
-		Enabled:        &v.Enabled,
-		State:          &v.State,
-		NextRunAt:      v.NextRunAt,
-		CreatedAt:      &v.CreatedAt,
-		UpdatedAt:      &v.UpdatedAt,
-		Version:        &v.Version,
-		FileError:      v.FileError,
+		Name:                &v.Name,
+		Description:         v.Description,
+		Kind:                &v.Kind,
+		Prompt:              v.Prompt,
+		Command:             v.Command,
+		Workdir:             &v.Workdir,
+		PermissionMode:      v.PermissionMode,
+		Model:               v.Model,
+		MaxWait:             v.MaxWait,
+		Interruptible:       v.Interruptible,
+		StopGrace:           v.StopGrace,
+		History:             v.History,
+		ScheduleText:        &v.ScheduleText,
+		ScheduleSource:      v.ScheduleSource,
+		TimeoutMinutes:      &v.TimeoutMinutes,
+		CatchUp:             &v.CatchUp,
+		Weight:              &v.Weight,
+		QueueReason:         v.QueueReason,
+		QueueDeadline:       v.QueueDeadline,
+		Enabled:             &v.Enabled,
+		State:               &v.State,
+		ConsecutiveFailures: &v.ConsecutiveFailures,
+		NextRunAt:           v.NextRunAt,
+		CreatedAt:           &v.CreatedAt,
+		UpdatedAt:           &v.UpdatedAt,
+		Version:             &v.Version,
+		FileError:           v.FileError,
 	}
 	res.Schedule = encodeScheduleToPauseJobsResultScheduleTransport(v.Schedule)
 	if v.AllowedTools != nil {
@@ -5814,8 +6245,19 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 			res.NextRuns[i] = val
 		}
 	}
+	res.RecentRuns = make([]*PauseJobsResultRunTransport, len(v.RecentRuns))
+	for i, val := range v.RecentRuns {
+		if val == nil {
+			res.RecentRuns[i] = nil
+			continue
+		}
+		res.RecentRuns[i] = encodeRunToPauseJobsResultRunTransport(val)
+	}
+	if v.LastSuccess != nil {
+		res.LastSuccess = encodeRunToPauseJobsResultRunTransport2(v.LastSuccess)
+	}
 	if v.LastRun != nil {
-		res.LastRun = encodeRunToPauseJobsResultRunTransport(v.LastRun)
+		res.LastRun = encodeRunToPauseJobsResultRunTransport3(v.LastRun)
 	}
 
 	return res
@@ -5823,31 +6265,33 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 
 func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTransport {
 	res := &ResumeJobsResultJobTransport{
-		Name:           &v.Name,
-		Description:    v.Description,
-		Kind:           &v.Kind,
-		Prompt:         v.Prompt,
-		Command:        v.Command,
-		Workdir:        &v.Workdir,
-		PermissionMode: v.PermissionMode,
-		Model:          v.Model,
-		MaxWait:        v.MaxWait,
-		Interruptible:  v.Interruptible,
-		StopGrace:      v.StopGrace,
-		ScheduleText:   &v.ScheduleText,
-		ScheduleSource: v.ScheduleSource,
-		TimeoutMinutes: &v.TimeoutMinutes,
-		CatchUp:        &v.CatchUp,
-		Weight:         &v.Weight,
-		QueueReason:    v.QueueReason,
-		QueueDeadline:  v.QueueDeadline,
-		Enabled:        &v.Enabled,
-		State:          &v.State,
-		NextRunAt:      v.NextRunAt,
-		CreatedAt:      &v.CreatedAt,
-		UpdatedAt:      &v.UpdatedAt,
-		Version:        &v.Version,
-		FileError:      v.FileError,
+		Name:                &v.Name,
+		Description:         v.Description,
+		Kind:                &v.Kind,
+		Prompt:              v.Prompt,
+		Command:             v.Command,
+		Workdir:             &v.Workdir,
+		PermissionMode:      v.PermissionMode,
+		Model:               v.Model,
+		MaxWait:             v.MaxWait,
+		Interruptible:       v.Interruptible,
+		StopGrace:           v.StopGrace,
+		History:             v.History,
+		ScheduleText:        &v.ScheduleText,
+		ScheduleSource:      v.ScheduleSource,
+		TimeoutMinutes:      &v.TimeoutMinutes,
+		CatchUp:             &v.CatchUp,
+		Weight:              &v.Weight,
+		QueueReason:         v.QueueReason,
+		QueueDeadline:       v.QueueDeadline,
+		Enabled:             &v.Enabled,
+		State:               &v.State,
+		ConsecutiveFailures: &v.ConsecutiveFailures,
+		NextRunAt:           v.NextRunAt,
+		CreatedAt:           &v.CreatedAt,
+		UpdatedAt:           &v.UpdatedAt,
+		Version:             &v.Version,
+		FileError:           v.FileError,
 	}
 	res.Schedule = encodeScheduleToResumeJobsResultScheduleTransport(v.Schedule)
 	if v.AllowedTools != nil {
@@ -5874,14 +6318,57 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 			res.NextRuns[i] = val
 		}
 	}
+	res.RecentRuns = make([]*ResumeJobsResultRunTransport, len(v.RecentRuns))
+	for i, val := range v.RecentRuns {
+		if val == nil {
+			res.RecentRuns[i] = nil
+			continue
+		}
+		res.RecentRuns[i] = encodeRunToResumeJobsResultRunTransport(val)
+	}
+	if v.LastSuccess != nil {
+		res.LastSuccess = encodeRunToResumeJobsResultRunTransport2(v.LastSuccess)
+	}
 	if v.LastRun != nil {
-		res.LastRun = encodeRunToResumeJobsResultRunTransport(v.LastRun)
+		res.LastRun = encodeRunToResumeJobsResultRunTransport3(v.LastRun)
 	}
 
 	return res
 }
 
 func encodeRunToCreateResultRunTransport(v *jobs.Run) *CreateResultRunTransport {
+	res := &CreateResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeRunToCreateResultRunTransport2(v *jobs.Run) *CreateResultRunTransport {
+	res := &CreateResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeRunToCreateResultRunTransport3(v *jobs.Run) *CreateResultRunTransport {
 	res := &CreateResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
@@ -5929,7 +6416,71 @@ func encodeRunToGetResultRunTransport2(v *jobs.Run) *GetResultRunTransport {
 	return res
 }
 
+func encodeRunToGetResultRunTransport3(v *jobs.Run) *GetResultRunTransport {
+	res := &GetResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeRunToGetResultRunTransport4(v *jobs.Run) *GetResultRunTransport {
+	res := &GetResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
 func encodeRunToListResultRunTransport(v *jobs.Run) *ListResultRunTransport {
+	res := &ListResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeRunToListResultRunTransport2(v *jobs.Run) *ListResultRunTransport {
+	res := &ListResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeRunToListResultRunTransport3(v *jobs.Run) *ListResultRunTransport {
 	res := &ListResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
@@ -5977,7 +6528,71 @@ func encodeRunToPauseJobsResultRunTransport(v *jobs.Run) *PauseJobsResultRunTran
 	return res
 }
 
+func encodeRunToPauseJobsResultRunTransport2(v *jobs.Run) *PauseJobsResultRunTransport {
+	res := &PauseJobsResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeRunToPauseJobsResultRunTransport3(v *jobs.Run) *PauseJobsResultRunTransport {
+	res := &PauseJobsResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
 func encodeRunToPauseResultRunTransport(v *jobs.Run) *PauseResultRunTransport {
+	res := &PauseResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeRunToPauseResultRunTransport2(v *jobs.Run) *PauseResultRunTransport {
+	res := &PauseResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeRunToPauseResultRunTransport3(v *jobs.Run) *PauseResultRunTransport {
 	res := &PauseResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
@@ -6009,6 +6624,38 @@ func encodeRunToResumeJobsResultRunTransport(v *jobs.Run) *ResumeJobsResultRunTr
 	return res
 }
 
+func encodeRunToResumeJobsResultRunTransport2(v *jobs.Run) *ResumeJobsResultRunTransport {
+	res := &ResumeJobsResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeRunToResumeJobsResultRunTransport3(v *jobs.Run) *ResumeJobsResultRunTransport {
+	res := &ResumeJobsResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
 func encodeRunToResumeResultRunTransport(v *jobs.Run) *ResumeResultRunTransport {
 	res := &ResumeResultRunTransport{
 		ID:          &v.ID,
@@ -6025,7 +6672,71 @@ func encodeRunToResumeResultRunTransport(v *jobs.Run) *ResumeResultRunTransport 
 	return res
 }
 
+func encodeRunToResumeResultRunTransport2(v *jobs.Run) *ResumeResultRunTransport {
+	res := &ResumeResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeRunToResumeResultRunTransport3(v *jobs.Run) *ResumeResultRunTransport {
+	res := &ResumeResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
 func encodeRunToUpdateResultRunTransport(v *jobs.Run) *UpdateResultRunTransport {
+	res := &UpdateResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeRunToUpdateResultRunTransport2(v *jobs.Run) *UpdateResultRunTransport {
+	res := &UpdateResultRunTransport{
+		ID:          &v.ID,
+		Trigger:     &v.Trigger,
+		Status:      &v.Status,
+		QueuedAt:    v.QueuedAt,
+		StartedAt:   &v.StartedAt,
+		FinishedAt:  v.FinishedAt,
+		DurationSec: &v.DurationSec,
+		ExitCode:    v.ExitCode,
+		Error:       v.Error,
+	}
+
+	return res
+}
+
+func encodeRunToUpdateResultRunTransport3(v *jobs.Run) *UpdateResultRunTransport {
 	res := &UpdateResultRunTransport{
 		ID:          &v.ID,
 		Trigger:     &v.Trigger,
@@ -6236,6 +6947,7 @@ func encodeScheduleToUpdateResultScheduleTransport(v *jobs.Schedule) *UpdateResu
 func encodeStateCountsToListResultStateCountsTransport(v *jobs.StateCounts) *ListResultStateCountsTransport {
 	res := &ListResultStateCountsTransport{
 		Failing: &v.Failing,
+		Stopped: &v.Stopped,
 		Running: &v.Running,
 		Queued:  &v.Queued,
 		OK:      &v.OK,

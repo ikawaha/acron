@@ -3,6 +3,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -29,6 +30,7 @@ type Service struct {
 	version   string
 	lang      string
 	timezone  string
+	history   int
 	startedAt time.Time
 	now       func() time.Time
 }
@@ -41,6 +43,9 @@ type Options struct {
 	LogDir  string // directory of run logs
 	Version string // version of the daemon
 	Lang    string // language of the schedule texts: schedule.Ja or schedule.En
+	// History is how many runs each job keeps unless it says otherwise; 0
+	// for store.DefaultHistory.
+	History int
 	// Timezone is the IANA name of the time zone of acron, reported by status;
 	// empty for the local time of the system, not known by name.
 	Timezone string
@@ -57,6 +62,7 @@ func New(st *store.Store, cat *catalog.Catalog, sched *scheduler.Scheduler, o Op
 		version:   o.Version,
 		lang:      o.Lang,
 		timezone:  o.Timezone,
+		history:   cmp.Or(o.History, store.DefaultHistory),
 		startedAt: time.Now(),
 		now:       func() time.Time { return time.Now().Round(0) },
 	}
@@ -72,19 +78,11 @@ func (s *Service) Get(ctx context.Context, p *genjobs.GetPayload) (*genjobs.JobD
 	if err != nil {
 		return nil, err
 	}
-	var last *store.Run
-	if len(runs) > 0 {
-		last = runs[0]
-	}
-	ferrs, err := s.fileErrors(ctx)
+	job, err := s.withLastRun(ctx, j)
 	if err != nil {
 		return nil, err
 	}
-	result, err := s.store.LastResult(ctx, j.ID)
-	if err != nil {
-		return nil, err
-	}
-	res := &genjobs.JobDetail{Job: s.toJob(j, last, result, ferrs), Runs: make([]*genjobs.Run, 0, len(runs))}
+	res := &genjobs.JobDetail{Job: job, Runs: make([]*genjobs.Run, 0, len(runs))}
 	for _, r := range runs {
 		res.Runs = append(res.Runs, s.toRun(r))
 	}
@@ -110,6 +108,7 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		Tags:           p.Tags,
 		Weight:         p.Weight,
 		Interruptible:  p.Interruptible != nil && *p.Interruptible,
+		History:        derefInt(p.History),
 		Enabled:        !p.Paused,
 	}
 	var err error
@@ -183,6 +182,9 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	}
 	if p.Interruptible != nil {
 		j.Interruptible = *p.Interruptible
+	}
+	if p.History != nil {
+		j.History = *p.History
 	}
 	if p.StopGrace != nil {
 		if j.StopGrace, err = catalog.ParseDuration("stop_grace", *p.StopGrace); err != nil {
@@ -394,6 +396,7 @@ func (s *Service) Status(ctx context.Context) (*genjobs.Status, error) {
 		StartedAt: formatTime(s.startedAt),
 		Home:      s.home,
 		Timezone:  s.timezone,
+		History:   s.history,
 		Jobs:      len(jobs),
 		Running:   c.Running,
 		Failing:   c.Failing,
@@ -441,15 +444,11 @@ func (s *Service) checkOnce(j *store.Job) error {
 }
 
 func (s *Service) withLastRun(ctx context.Context, j *store.Job) (*genjobs.Job, error) {
-	runs, err := s.store.ListRuns(ctx, j.ID, 1)
+	last, err := s.store.LastRun(ctx, j.ID)
 	if err != nil {
 		return nil, err
 	}
-	var last *store.Run
-	if len(runs) > 0 {
-		last = runs[0]
-	}
-	result, err := s.store.LastResult(ctx, j.ID)
+	sum, err := s.store.JobRunSummary(ctx, j.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -457,7 +456,7 @@ func (s *Service) withLastRun(ctx context.Context, j *store.Job) (*genjobs.Job, 
 	if err != nil {
 		return nil, err
 	}
-	return s.toJob(j, last, result, ferrs), nil
+	return s.toJob(j, last, sum, ferrs), nil
 }
 
 // fileErrors returns the errors of the job files, by job name.
@@ -501,6 +500,13 @@ func tail(path string, n int64) (string, bool, error) {
 		return "", false, err
 	}
 	return string(b), truncated, nil
+}
+
+func derefInt(p *int) int {
+	if p == nil {
+		return 0
+	}
+	return *p
 }
 
 func deref(p *string) string {

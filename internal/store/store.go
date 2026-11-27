@@ -181,7 +181,25 @@ func (s *Store) insertRun(ctx context.Context, db execer, r *Run) error {
 	if err != nil {
 		return err
 	}
-	r.ID, err = res.LastInsertId()
+	if r.ID, err = res.LastInsertId(); err != nil {
+		return err
+	}
+	return countResult(ctx, db, r)
+}
+
+// countResult keeps the failures in a row of the job of a finished run: a
+// success resets them, a failure adds one, and other runs leave them.
+func countResult(ctx context.Context, db execer, r *Run) error {
+	var q string
+	switch {
+	case r.Status == StatusSuccess:
+		q = `UPDATE job_state SET failures=0 WHERE id=?`
+	case r.Failed():
+		q = `UPDATE job_state SET failures=failures+1 WHERE id=?`
+	default:
+		return nil
+	}
+	_, err := db.ExecContext(ctx, q, r.JobID)
 	return err
 }
 
@@ -191,9 +209,19 @@ func (s *Store) FinishRun(ctx context.Context, r *Run) error {
 	if r.ExitCode != nil {
 		code = *r.ExitCode
 	}
-	_, err := s.db.ExecContext(ctx, `UPDATE runs SET status=?, finished_at=?, exit_code=?, error=?, log_path=?
-		WHERE id=?`, r.Status, toNull(r.FinishedAt), code, r.Error, r.LogPath, r.ID)
-	return err
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `UPDATE runs SET status=?, finished_at=?, exit_code=?, error=?, log_path=?
+		WHERE id=?`, r.Status, toNull(r.FinishedAt), code, r.Error, r.LogPath, r.ID); err != nil {
+		return err
+	}
+	if err := countResult(ctx, tx, r); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // GetRun returns a run by ID.
@@ -220,29 +248,11 @@ func (s *Store) ListRuns(ctx context.Context, jobID int64, limit int) ([]*Run, e
 	return runs, rows.Err()
 }
 
-// LastRuns returns the latest run of each job, keyed by job ID.
+// LastRuns returns the latest run of each job that was not skipped and is
+// not queued, by job ID.
 func (s *Store) LastRuns(ctx context.Context) (map[int64]*Run, error) {
-	return s.lastRuns(ctx, `SELECT MAX(id) FROM runs GROUP BY job_id`)
-}
-
-// LastResults returns the latest run of each job that tells how the job
-// does: the latest one not stopped from outside (StatusStopped), by job ID.
-func (s *Store) LastResults(ctx context.Context) (map[int64]*Run, error) {
-	return s.lastRuns(ctx, `SELECT MAX(id) FROM runs WHERE status != '`+StatusStopped+`' GROUP BY job_id`)
-}
-
-// LastResult is LastResults for one job; nil when it has none.
-func (s *Store) LastResult(ctx context.Context, jobID int64) (*Run, error) {
-	r, err := scanRun(s.db.QueryRowContext(ctx, `SELECT `+runColumns+` FROM runs
-		WHERE job_id=? AND status != ? ORDER BY id DESC LIMIT 1`, jobID, StatusStopped))
-	if errors.Is(err, ErrNotFound) || errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	return r, err
-}
-
-func (s *Store) lastRuns(ctx context.Context, ids string) (map[int64]*Run, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT `+runColumns+` FROM runs WHERE id IN (`+ids+`)`)
+	rows, err := s.db.QueryContext(ctx, `SELECT `+runColumns+` FROM runs WHERE id IN
+		(SELECT MAX(id) FROM runs WHERE status NOT IN (?, ?) GROUP BY job_id)`, StatusSkipped, StatusQueued)
 	if err != nil {
 		return nil, err
 	}
@@ -256,6 +266,16 @@ func (s *Store) lastRuns(ctx context.Context, ids string) (map[int64]*Run, error
 		m[r.JobID] = r
 	}
 	return m, rows.Err()
+}
+
+// LastRun is LastRuns for one job; nil when it has none.
+func (s *Store) LastRun(ctx context.Context, jobID int64) (*Run, error) {
+	r, err := scanRun(s.db.QueryRowContext(ctx, `SELECT `+runColumns+` FROM runs
+		WHERE job_id=? AND status NOT IN (?, ?) ORDER BY id DESC LIMIT 1`, jobID, StatusSkipped, StatusQueued))
+	if errors.Is(err, ErrNotFound) || errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return r, err
 }
 
 // QueuedRuns returns the runs waiting for their groups, oldest first.
@@ -340,43 +360,6 @@ func (s *Store) AbortRunning(ctx context.Context) (int64, error) {
 		n += c
 	}
 	return n, nil
-}
-
-// PruneRuns deletes all but the newest keep runs of a job and returns the log paths of the deleted runs.
-func (s *Store) PruneRuns(ctx context.Context, jobID int64, keep int) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, log_path FROM runs WHERE job_id=? ORDER BY id DESC LIMIT -1 OFFSET ?`,
-		jobID, keep)
-	if err != nil {
-		return nil, err
-	}
-	var (
-		ids   []int64
-		paths []string
-	)
-	for rows.Next() {
-		var (
-			id int64
-			p  string
-		)
-		if err := rows.Scan(&id, &p); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		ids = append(ids, id)
-		if p != "" {
-			paths = append(paths, p)
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	for _, id := range ids {
-		if _, err := s.db.ExecContext(ctx, `DELETE FROM runs WHERE id=?`, id); err != nil {
-			return nil, err
-		}
-	}
-	return paths, nil
 }
 
 func toNull(t *time.Time) any {

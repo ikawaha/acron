@@ -19,6 +19,27 @@ func (c *Config) FilePath() string { return filepath.Join(c.Home, "config.yaml")
 // file is what config.yaml holds.
 type file struct {
 	Timezone string `yaml:"timezone"`
+	History  int    `yaml:"history"`
+}
+
+// History reads from config.yaml how many runs each job keeps, unless the
+// job says otherwise; 0 when the file does not say.
+func (c *Config) History() (int, error) {
+	b, err := os.ReadFile(c.FilePath())
+	if errors.Is(err, fs.ErrNotExist) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	var f file
+	if err := yaml.Unmarshal(b, &f); err != nil {
+		return 0, fmt.Errorf("%s: %w", c.FilePath(), err)
+	}
+	if f.History < 0 || f.History > 10000 {
+		return 0, fmt.Errorf("%s: history %d: give the number of runs each job keeps, from 1 to 10000", c.FilePath(), f.History)
+	}
+	return f.History, nil
 }
 
 // Timezone reads the time zone of acron from config.yaml: the IANA name and

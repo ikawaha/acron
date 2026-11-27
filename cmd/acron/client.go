@@ -206,7 +206,7 @@ func printJobs(jobs []*genjobs.Job) {
 		return
 	}
 	tagged := slices.ContainsFunc(jobs, func(j *genjobs.Job) bool { return len(j.Tags) > 0 })
-	rows := [][]string{{"STATE", "NAME", "SCHEDULE", "NEXT", "LAST"}}
+	rows := [][]string{{"STATE", "NAME", "SCHEDULE", "NEXT", "RECENT", "LAST OK"}}
 	if tagged {
 		rows[0] = append(rows[0], "TAGS")
 	}
@@ -215,11 +215,11 @@ func printJobs(jobs []*genjobs.Job) {
 		if j.NextRunAt != nil {
 			next = shortTime(*j.NextRunAt)
 		}
-		last := "-"
-		if j.LastRun != nil {
-			last = j.LastRun.Status + " " + shortTime(j.LastRun.StartedAt)
+		lastOK := "-"
+		if j.LastSuccess != nil {
+			lastOK = shortTime(j.LastSuccess.StartedAt)
 		}
-		row := []string{j.State, j.Name, j.ScheduleText, next, last}
+		row := []string{j.State, j.Name, j.ScheduleText, next, recentMarks(j.RecentRuns), lastOK}
 		if tagged {
 			row = append(row, strings.Join(j.Tags, ","))
 		}
@@ -347,6 +347,15 @@ func cmdShow(cfg *config.Config, args []string) error {
 	}
 	if len(j.Tags) > 0 {
 		fmt.Fprintf(w, "tags\t%s\n", strings.Join(j.Tags, ", "))
+	}
+	if j.LastSuccess != nil {
+		fmt.Fprintf(w, "last ok\t%s (#%d)\n", shortTime(j.LastSuccess.StartedAt), j.LastSuccess.ID)
+	}
+	if j.ConsecutiveFailures > 0 {
+		fmt.Fprintf(w, "\t%d failure(s) in a row since\n", j.ConsecutiveFailures)
+	}
+	if j.History != nil {
+		fmt.Fprintf(w, "history\tkeeps %d runs\n", *j.History)
 	}
 	fmt.Fprintf(w, "kind\t%s\n", j.Kind)
 	fmt.Fprintf(w, "workdir\t%s\n", j.Workdir)
@@ -678,4 +687,28 @@ func confirm(q string) bool {
 	line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
 	v := strings.ToLower(strings.TrimSpace(line))
 	return v == "y" || v == "yes"
+}
+
+// recentMarks shows the latest runs of a job, oldest first, one mark each:
+// o succeeded, x failed (or timed out, or aborted), - stopped, > running.
+func recentMarks(runs []*genjobs.Run) string {
+	if len(runs) == 0 {
+		return "-"
+	}
+	var b strings.Builder
+	for _, r := range runs {
+		switch r.Status {
+		case "success":
+			b.WriteByte('o')
+		case "failed", "timeout", "aborted":
+			b.WriteByte('x')
+		case "stopped":
+			b.WriteByte('-')
+		case "running", "pending":
+			b.WriteByte('>')
+		default:
+			b.WriteByte('?')
+		}
+	}
+	return b.String()
 }

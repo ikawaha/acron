@@ -15,6 +15,7 @@ const (
 	stateQueued  = "queued"
 	statePaused  = "paused"
 	stateFailing = "failing"
+	stateStopped = "stopped"
 	stateOK      = "ok"
 	stateIdle    = "idle"
 	stateDone    = "done"
@@ -22,32 +23,37 @@ const (
 
 // toJob describes a job with its latest run and the error of its file, if
 // ferrs (by job name) has one.
-// toJob shows a job with its latest run, last, and the latest run that tells
-// how it does (not stopped from outside), result, from which its state comes.
-func (s *Service) toJob(j *store.Job, last, result *store.Run, ferrs map[string]store.FileError) *genjobs.Job {
+// toJob shows a job with its latest run (not skipped or queued), last, from
+// which its state comes, and what its runs tell of it, sum.
+func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, ferrs map[string]store.FileError) *genjobs.Job {
+	if sum == nil {
+		sum = &store.RunSummary{}
+	}
 	res := &genjobs.Job{
-		Name:           j.Name,
-		Description:    optional(j.Description),
-		Schedule:       toSchedule(j.Schedule),
-		ScheduleText:   schedule.Text(j.Schedule, s.lang),
-		ScheduleSource: optional(j.ScheduleSource),
-		Kind:           j.Kind,
-		Prompt:         optional(j.Prompt),
-		Command:        optional(j.Command),
-		Workdir:        j.Workdir,
-		AllowedTools:   j.AllowedTools,
-		PermissionMode: optional(j.PermissionMode),
-		Model:          optional(j.Model),
-		TimeoutMinutes: j.TimeoutSec / 60,
-		CatchUp:        j.CatchUp,
-		Groups:         j.Groups,
-		Tags:           j.Tags,
-		Weight:         max(j.Weight, 1),
-		Enabled:        j.Enabled,
-		State:          s.state(j, result),
-		CreatedAt:      formatTime(j.CreatedAt),
-		UpdatedAt:      formatTime(j.UpdatedAt),
-		Version:        j.FileHash,
+		Name:                j.Name,
+		Description:         optional(j.Description),
+		Schedule:            toSchedule(j.Schedule),
+		ScheduleText:        schedule.Text(j.Schedule, s.lang),
+		ScheduleSource:      optional(j.ScheduleSource),
+		Kind:                j.Kind,
+		Prompt:              optional(j.Prompt),
+		Command:             optional(j.Command),
+		Workdir:             j.Workdir,
+		AllowedTools:        j.AllowedTools,
+		PermissionMode:      optional(j.PermissionMode),
+		Model:               optional(j.Model),
+		TimeoutMinutes:      j.TimeoutSec / 60,
+		CatchUp:             j.CatchUp,
+		Groups:              j.Groups,
+		Tags:                j.Tags,
+		Weight:              max(j.Weight, 1),
+		Enabled:             j.Enabled,
+		State:               s.state(j, last),
+		RecentRuns:          make([]*genjobs.Run, 0, len(sum.Recent)),
+		ConsecutiveFailures: sum.Failures,
+		CreatedAt:           formatTime(j.CreatedAt),
+		UpdatedAt:           formatTime(j.UpdatedAt),
+		Version:             j.FileHash,
 	}
 	if j.Enabled && j.NextRunAt != nil {
 		t := formatTime(*j.NextRunAt)
@@ -74,6 +80,15 @@ func (s *Service) toJob(j *store.Job, last, result *store.Run, ferrs map[string]
 		v := catalog.FormatDuration(j.MaxWait)
 		res.MaxWait = &v
 	}
+	for _, r := range sum.Recent {
+		res.RecentRuns = append(res.RecentRuns, s.toRun(r))
+	}
+	if sum.LastSuccess != nil {
+		res.LastSuccess = s.toRun(sum.LastSuccess)
+	}
+	if j.History > 0 {
+		res.History = &j.History // absent for the default of acron, in status
+	}
 	res.Interruptible = &j.Interruptible
 	grace := catalog.FormatDuration(j.Grace())
 	res.StopGrace = &grace
@@ -86,18 +101,22 @@ func (s *Service) toJob(j *store.Job, last, result *store.Run, ferrs map[string]
 	return res
 }
 
-// state sums up a job from its latest run that tells how it does, last.
+// state sums up a job from its latest run, last: the runs before show in its
+// recent runs and last success.
 func (s *Service) state(j *store.Job, last *store.Run) string {
 	switch {
 	case s.sched.IsRunning(j.ID):
 		return stateRunning
 	case s.isQueued(j.ID):
 		return stateQueued
-	case !j.Enabled && last != nil && last.Status != store.StatusSkipped && s.oncePassed(j):
+	case !j.Enabled && last != nil && s.oncePassed(j):
 		// A once job after its time: done when the latest run (on schedule,
 		// or a manual run again) succeeded.
-		if last.Status == store.StatusSuccess {
+		switch last.Status {
+		case store.StatusSuccess:
 			return stateDone
+		case store.StatusStopped:
+			return stateStopped
 		}
 		return stateFailing
 	case !j.Enabled:
@@ -108,6 +127,8 @@ func (s *Service) state(j *store.Job, last *store.Run) string {
 	switch last.Status {
 	case store.StatusFailed, store.StatusTimeout, store.StatusAborted:
 		return stateFailing
+	case store.StatusStopped:
+		return stateStopped
 	}
 	return stateOK
 }
