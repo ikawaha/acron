@@ -7,6 +7,110 @@ servers:
     - url: http://127.0.0.1:7319
       name: acron
 paths:
+    /api/events:
+        get:
+            tags:
+                - jobs
+            summary: list_events jobs
+            description: 'List the events of jobs: failures beginning, going on and over, and files that cannot be used, oldest first. acron does not keep what a client has seen: give after (the last_id seen before) or since to get the new ones.'
+            operationId: jobs#list_events
+            parameters:
+                - name: after
+                  in: query
+                  description: Only the events after this ID, such as the last_id of a previous call
+                  allowEmptyValue: true
+                  schema:
+                    type: integer
+                    description: Only the events after this ID, such as the last_id of a previous call
+                    example: 7158067629321283437
+                    format: int64
+                    minimum: 0
+                  example: 7158067629321283437
+                - name: since
+                  in: query
+                  description: Only the events of this last while, such as 24h
+                  allowEmptyValue: true
+                  schema:
+                    type: string
+                    description: Only the events of this last while, such as 24h
+                    example: 24h
+                  example: 24h
+                - name: limit
+                  in: query
+                  description: Most events to return, the newest ones when there are more
+                  allowEmptyValue: true
+                  schema:
+                    type: integer
+                    description: Most events to return, the newest ones when there are more
+                    default: 50
+                    example: 116
+                    format: int64
+                    minimum: 1
+                    maximum: 1000
+                  example: 116
+            responses:
+                "200":
+                    description: OK response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/EventList'
+                            example:
+                                events:
+                                    - at: "2026-11-26T09:00:00+09:00"
+                                      error: Sit minima nihil.
+                                      error_kind: Architecto in hic soluta dolor.
+                                      failures: 5939422771159331332
+                                      id: 7010400740248904771
+                                      job: Consequatur veritatis rerum ut.
+                                      kind: still_failing
+                                      run_id: 3686773008567359368
+                                      status: Vitae amet quas est omnis placeat.
+                                      text: Dolorem a itaque.
+                                    - at: "2026-11-26T09:00:00+09:00"
+                                      error: Sit minima nihil.
+                                      error_kind: Architecto in hic soluta dolor.
+                                      failures: 5939422771159331332
+                                      id: 7010400740248904771
+                                      job: Consequatur veritatis rerum ut.
+                                      kind: still_failing
+                                      run_id: 3686773008567359368
+                                      status: Vitae amet quas est omnis placeat.
+                                      text: Dolorem a itaque.
+                                    - at: "2026-11-26T09:00:00+09:00"
+                                      error: Sit minima nihil.
+                                      error_kind: Architecto in hic soluta dolor.
+                                      failures: 5939422771159331332
+                                      id: 7010400740248904771
+                                      job: Consequatur veritatis rerum ut.
+                                      kind: still_failing
+                                      run_id: 3686773008567359368
+                                      status: Vitae amet quas est omnis placeat.
+                                      text: Dolorem a itaque.
+                                    - at: "2026-11-26T09:00:00+09:00"
+                                      error: Sit minima nihil.
+                                      error_kind: Architecto in hic soluta dolor.
+                                      failures: 5939422771159331332
+                                      id: 7010400740248904771
+                                      job: Consequatur veritatis rerum ut.
+                                      kind: still_failing
+                                      run_id: 3686773008567359368
+                                      status: Vitae amet quas est omnis placeat.
+                                      text: Dolorem a itaque.
+                                last_id: 7187346735698328140
+                "400":
+                    description: 'bad_request: since is not a duration'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: bad_request
+                                temporary: false
+                                timeout: false
     /api/groups:
         get:
             tags:
@@ -546,6 +650,7 @@ paths:
                                       next_runs:
                                         - "2026-11-26T09:00:00+09:00"
                                         - "2026-11-26T09:00:00+09:00"
+                                      notify: false
                                       permission_mode: Expedita est ipsa in ut qui.
                                       prompt: Ducimus velit minus omnis.
                                       queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -684,6 +789,7 @@ paths:
                                       next_runs:
                                         - "2026-11-26T09:00:00+09:00"
                                         - "2026-11-26T09:00:00+09:00"
+                                      notify: false
                                       permission_mode: Expedita est ipsa in ut qui.
                                       prompt: Ducimus velit minus omnis.
                                       queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -802,6 +908,7 @@ paths:
                             max_wait: 20m
                             model: Nam earum aut dolores.
                             name: daily-report
+                            notify: true
                             paused: true
                             permission_mode: Neque quis veritatis aut at.
                             prompt: Aperiam eius iusto et tempore.
@@ -897,6 +1004,7 @@ paths:
                                     - "2026-11-26T09:00:00+09:00"
                                     - "2026-11-26T09:00:00+09:00"
                                     - "2026-11-26T09:00:00+09:00"
+                                notify: false
                                 permission_mode: Iure at possimus distinctio facere consectetur.
                                 prompt: Harum pariatur dicta.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -1148,6 +1256,7 @@ paths:
                                     next_runs:
                                         - "2026-11-26T09:00:00+09:00"
                                         - "2026-11-26T09:00:00+09:00"
+                                    notify: false
                                     permission_mode: Expedita est ipsa in ut qui.
                                     prompt: Ducimus velit minus omnis.
                                     queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -1345,6 +1454,7 @@ paths:
                             interruptible: true
                             max_wait: Eum iste ducimus quas incidunt aut.
                             model: Facilis maiores qui et ratione ut deleniti.
+                            notify: true
                             permission_mode: Vero suscipit corrupti.
                             prompt: Distinctio dolor similique laborum ab.
                             schedule:
@@ -1441,6 +1551,7 @@ paths:
                                 next_runs:
                                     - "2026-11-26T09:00:00+09:00"
                                     - "2026-11-26T09:00:00+09:00"
+                                notify: false
                                 permission_mode: Vero eum.
                                 prompt: Officiis quaerat non id impedit.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -1770,6 +1881,7 @@ paths:
                                     - "2026-11-26T09:00:00+09:00"
                                     - "2026-11-26T09:00:00+09:00"
                                     - "2026-11-26T09:00:00+09:00"
+                                notify: false
                                 permission_mode: Vel earum qui omnis et repellendus.
                                 prompt: Aut et et aspernatur culpa quasi accusantium.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -1936,6 +2048,7 @@ paths:
                                     - "2026-11-26T09:00:00+09:00"
                                     - "2026-11-26T09:00:00+09:00"
                                     - "2026-11-26T09:00:00+09:00"
+                                notify: true
                                 permission_mode: Velit officia aspernatur sequi qui eaque.
                                 prompt: Ut id sed.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -2201,6 +2314,7 @@ paths:
                                         next_runs:
                                             - "2026-11-26T09:00:00+09:00"
                                             - "2026-11-26T09:00:00+09:00"
+                                        notify: false
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -2344,6 +2458,7 @@ paths:
                                         next_runs:
                                             - "2026-11-26T09:00:00+09:00"
                                             - "2026-11-26T09:00:00+09:00"
+                                        notify: false
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -2487,6 +2602,7 @@ paths:
                                         next_runs:
                                             - "2026-11-26T09:00:00+09:00"
                                             - "2026-11-26T09:00:00+09:00"
+                                        notify: false
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -2630,6 +2746,7 @@ paths:
                                         next_runs:
                                             - "2026-11-26T09:00:00+09:00"
                                             - "2026-11-26T09:00:00+09:00"
+                                        notify: false
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -2827,6 +2944,7 @@ paths:
                                         next_runs:
                                             - "2026-11-26T09:00:00+09:00"
                                             - "2026-11-26T09:00:00+09:00"
+                                        notify: false
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -2970,6 +3088,7 @@ paths:
                                         next_runs:
                                             - "2026-11-26T09:00:00+09:00"
                                             - "2026-11-26T09:00:00+09:00"
+                                        notify: false
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -3113,6 +3232,7 @@ paths:
                                         next_runs:
                                             - "2026-11-26T09:00:00+09:00"
                                             - "2026-11-26T09:00:00+09:00"
+                                        notify: false
                                         permission_mode: Expedita est ipsa in ut qui.
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -3388,6 +3508,7 @@ components:
                     next_runs:
                         - "2026-11-26T09:00:00+09:00"
                         - "2026-11-26T09:00:00+09:00"
+                    notify: false
                     permission_mode: Expedita est ipsa in ut qui.
                     prompt: Ducimus velit minus omnis.
                     queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -3544,6 +3665,7 @@ components:
                             next_runs:
                                 - "2026-11-26T09:00:00+09:00"
                                 - "2026-11-26T09:00:00+09:00"
+                            notify: false
                             permission_mode: Expedita est ipsa in ut qui.
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -3687,6 +3809,7 @@ components:
                             next_runs:
                                 - "2026-11-26T09:00:00+09:00"
                                 - "2026-11-26T09:00:00+09:00"
+                            notify: false
                             permission_mode: Expedita est ipsa in ut qui.
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -3830,6 +3953,7 @@ components:
                             next_runs:
                                 - "2026-11-26T09:00:00+09:00"
                                 - "2026-11-26T09:00:00+09:00"
+                            notify: false
                             permission_mode: Expedita est ipsa in ut qui.
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -3973,6 +4097,7 @@ components:
                             next_runs:
                                 - "2026-11-26T09:00:00+09:00"
                                 - "2026-11-26T09:00:00+09:00"
+                            notify: false
                             permission_mode: Expedita est ipsa in ut qui.
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -4118,6 +4243,7 @@ components:
                         next_runs:
                             - "2026-11-26T09:00:00+09:00"
                             - "2026-11-26T09:00:00+09:00"
+                        notify: false
                         permission_mode: Expedita est ipsa in ut qui.
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -4261,6 +4387,7 @@ components:
                         next_runs:
                             - "2026-11-26T09:00:00+09:00"
                             - "2026-11-26T09:00:00+09:00"
+                        notify: false
                         permission_mode: Expedita est ipsa in ut qui.
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -4404,6 +4531,7 @@ components:
                         next_runs:
                             - "2026-11-26T09:00:00+09:00"
                             - "2026-11-26T09:00:00+09:00"
+                        notify: false
                         permission_mode: Expedita est ipsa in ut qui.
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -4547,6 +4675,7 @@ components:
                         next_runs:
                             - "2026-11-26T09:00:00+09:00"
                             - "2026-11-26T09:00:00+09:00"
+                        notify: false
                         permission_mode: Expedita est ipsa in ut qui.
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -4722,6 +4851,175 @@ components:
                 - temporary
                 - timeout
                 - fault
+        Event:
+            type: object
+            properties:
+                at:
+                    type: string
+                    description: When it happened
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                error:
+                    type: string
+                    description: The error of the run or the file. It may hold text from outside, such as the answer of a prompt job
+                    example: Sit minima nihil.
+                error_kind:
+                    type: string
+                    description: The kind of failure of the run
+                    example: Architecto in hic soluta dolor.
+                failures:
+                    type: integer
+                    description: The failures in a row
+                    example: 5939422771159331332
+                    format: int64
+                id:
+                    type: integer
+                    description: Event ID, in order
+                    example: 7010400740248904771
+                    format: int64
+                job:
+                    type: string
+                    description: The job, or the file for a file_error
+                    example: Consequatur veritatis rerum ut.
+                kind:
+                    type: string
+                    description: failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of) or file_error (a job or group file cannot be used)
+                    example: still_failing
+                    enum:
+                        - failed
+                        - still_failing
+                        - recovered
+                        - file_error
+                run_id:
+                    type: integer
+                    description: The run
+                    example: 3686773008567359368
+                    format: int64
+                status:
+                    type: string
+                    description: The status of the run
+                    example: Vitae amet quas est omnis placeat.
+                text:
+                    type: string
+                    description: The event in a line, in the language of the daemon, without the error
+                    example: Dolorem a itaque.
+            example:
+                at: "2026-11-26T09:00:00+09:00"
+                error: Sit minima nihil.
+                error_kind: Architecto in hic soluta dolor.
+                failures: 5939422771159331332
+                id: 7010400740248904771
+                job: Consequatur veritatis rerum ut.
+                kind: still_failing
+                run_id: 3686773008567359368
+                status: Vitae amet quas est omnis placeat.
+                text: Dolorem a itaque.
+            required:
+                - id
+                - kind
+                - job
+                - at
+                - text
+        EventList:
+            type: object
+            properties:
+                events:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Event'
+                    description: The events, oldest first
+                    example:
+                        - at: "2026-11-26T09:00:00+09:00"
+                          error: Sit minima nihil.
+                          error_kind: Architecto in hic soluta dolor.
+                          failures: 5939422771159331332
+                          id: 7010400740248904771
+                          job: Consequatur veritatis rerum ut.
+                          kind: still_failing
+                          run_id: 3686773008567359368
+                          status: Vitae amet quas est omnis placeat.
+                          text: Dolorem a itaque.
+                        - at: "2026-11-26T09:00:00+09:00"
+                          error: Sit minima nihil.
+                          error_kind: Architecto in hic soluta dolor.
+                          failures: 5939422771159331332
+                          id: 7010400740248904771
+                          job: Consequatur veritatis rerum ut.
+                          kind: still_failing
+                          run_id: 3686773008567359368
+                          status: Vitae amet quas est omnis placeat.
+                          text: Dolorem a itaque.
+                        - at: "2026-11-26T09:00:00+09:00"
+                          error: Sit minima nihil.
+                          error_kind: Architecto in hic soluta dolor.
+                          failures: 5939422771159331332
+                          id: 7010400740248904771
+                          job: Consequatur veritatis rerum ut.
+                          kind: still_failing
+                          run_id: 3686773008567359368
+                          status: Vitae amet quas est omnis placeat.
+                          text: Dolorem a itaque.
+                        - at: "2026-11-26T09:00:00+09:00"
+                          error: Sit minima nihil.
+                          error_kind: Architecto in hic soluta dolor.
+                          failures: 5939422771159331332
+                          id: 7010400740248904771
+                          job: Consequatur veritatis rerum ut.
+                          kind: still_failing
+                          run_id: 3686773008567359368
+                          status: Vitae amet quas est omnis placeat.
+                          text: Dolorem a itaque.
+                last_id:
+                    type: integer
+                    description: The ID of the latest event of all; give it as after next time for the newer ones. 0 for none
+                    example: 7187346735698328140
+                    format: int64
+            example:
+                events:
+                    - at: "2026-11-26T09:00:00+09:00"
+                      error: Sit minima nihil.
+                      error_kind: Architecto in hic soluta dolor.
+                      failures: 5939422771159331332
+                      id: 7010400740248904771
+                      job: Consequatur veritatis rerum ut.
+                      kind: still_failing
+                      run_id: 3686773008567359368
+                      status: Vitae amet quas est omnis placeat.
+                      text: Dolorem a itaque.
+                    - at: "2026-11-26T09:00:00+09:00"
+                      error: Sit minima nihil.
+                      error_kind: Architecto in hic soluta dolor.
+                      failures: 5939422771159331332
+                      id: 7010400740248904771
+                      job: Consequatur veritatis rerum ut.
+                      kind: still_failing
+                      run_id: 3686773008567359368
+                      status: Vitae amet quas est omnis placeat.
+                      text: Dolorem a itaque.
+                    - at: "2026-11-26T09:00:00+09:00"
+                      error: Sit minima nihil.
+                      error_kind: Architecto in hic soluta dolor.
+                      failures: 5939422771159331332
+                      id: 7010400740248904771
+                      job: Consequatur veritatis rerum ut.
+                      kind: still_failing
+                      run_id: 3686773008567359368
+                      status: Vitae amet quas est omnis placeat.
+                      text: Dolorem a itaque.
+                    - at: "2026-11-26T09:00:00+09:00"
+                      error: Sit minima nihil.
+                      error_kind: Architecto in hic soluta dolor.
+                      failures: 5939422771159331332
+                      id: 7010400740248904771
+                      job: Consequatur veritatis rerum ut.
+                      kind: still_failing
+                      run_id: 3686773008567359368
+                      status: Vitae amet quas est omnis placeat.
+                      text: Dolorem a itaque.
+                last_id: 7187346735698328140
+            required:
+                - events
+                - last_id
         FileError:
             type: object
             properties:
@@ -5083,6 +5381,10 @@ components:
                     example:
                         - "2026-11-26T09:00:00+09:00"
                         - "2026-11-26T09:00:00+09:00"
+                notify:
+                    type: boolean
+                    description: Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default
+                    example: false
                 permission_mode:
                     type: string
                     description: 'kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default'
@@ -5281,6 +5583,7 @@ components:
                 next_runs:
                     - "2026-11-26T09:00:00+09:00"
                     - "2026-11-26T09:00:00+09:00"
+                notify: false
                 permission_mode: Expedita est ipsa in ut qui.
                 prompt: Ducimus velit minus omnis.
                 queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -5508,6 +5811,7 @@ components:
                     next_runs:
                         - "2026-11-26T09:00:00+09:00"
                         - "2026-11-26T09:00:00+09:00"
+                    notify: false
                     permission_mode: Expedita est ipsa in ut qui.
                     prompt: Ducimus velit minus omnis.
                     queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -5735,6 +6039,7 @@ components:
                           next_runs:
                             - "2026-11-26T09:00:00+09:00"
                             - "2026-11-26T09:00:00+09:00"
+                          notify: false
                           permission_mode: Expedita est ipsa in ut qui.
                           prompt: Ducimus velit minus omnis.
                           queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -5873,6 +6178,7 @@ components:
                           next_runs:
                             - "2026-11-26T09:00:00+09:00"
                             - "2026-11-26T09:00:00+09:00"
+                          notify: false
                           permission_mode: Expedita est ipsa in ut qui.
                           prompt: Ducimus velit minus omnis.
                           queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -6046,6 +6352,7 @@ components:
                       next_runs:
                         - "2026-11-26T09:00:00+09:00"
                         - "2026-11-26T09:00:00+09:00"
+                      notify: false
                       permission_mode: Expedita est ipsa in ut qui.
                       prompt: Ducimus velit minus omnis.
                       queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -6184,6 +6491,7 @@ components:
                       next_runs:
                         - "2026-11-26T09:00:00+09:00"
                         - "2026-11-26T09:00:00+09:00"
+                      notify: false
                       permission_mode: Expedita est ipsa in ut qui.
                       prompt: Ducimus velit minus omnis.
                       queue_deadline: "2026-11-26T09:00:00+09:00"
@@ -6428,6 +6736,10 @@ components:
                     description: Unique job name
                     example: daily-report
                     pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+                notify:
+                    type: boolean
+                    description: Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default
+                    example: true
                 paused:
                     type: boolean
                     description: Create the job paused
@@ -6506,6 +6818,7 @@ components:
                 max_wait: 20m
                 model: Nam earum aut dolores.
                 name: daily-report
+                notify: true
                 paused: true
                 permission_mode: Neque quis veritatis aut at.
                 prompt: Aperiam eius iusto et tempore.
@@ -7135,6 +7448,10 @@ components:
                     type: string
                     description: 'kind=prompt: claude --model; omit for the default; empty to clear'
                     example: Facilis maiores qui et ratione ut deleniti.
+                notify:
+                    type: boolean
+                    description: Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default
+                    example: true
                 permission_mode:
                     type: string
                     description: 'kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear'
@@ -7213,6 +7530,7 @@ components:
                 interruptible: true
                 max_wait: Eum iste ducimus quas incidunt aut.
                 model: Facilis maiores qui et ratione ut deleniti.
+                notify: true
                 permission_mode: Vero suscipit corrupti.
                 prompt: Distinctio dolor similique laborum ab.
                 schedule:

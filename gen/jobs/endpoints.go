@@ -32,6 +32,7 @@ type Endpoints struct {
 	CreateGroup     goa.Endpoint
 	UpdateGroup     goa.Endpoint
 	DeleteGroup     goa.Endpoint
+	ListEvents      goa.Endpoint
 	PreviewSchedule goa.Endpoint
 	Status          goa.Endpoint
 }
@@ -56,6 +57,7 @@ func NewEndpoints(s Service) *Endpoints {
 		CreateGroup:     NewCreateGroupEndpoint(s),
 		UpdateGroup:     NewUpdateGroupEndpoint(s),
 		DeleteGroup:     NewDeleteGroupEndpoint(s),
+		ListEvents:      NewListEventsEndpoint(s),
 		PreviewSchedule: NewPreviewScheduleEndpoint(s),
 		Status:          NewStatusEndpoint(s),
 	}
@@ -80,6 +82,7 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.CreateGroup = m(e.CreateGroup)
 	e.UpdateGroup = m(e.UpdateGroup)
 	e.DeleteGroup = m(e.DeleteGroup)
+	e.ListEvents = m(e.ListEvents)
 	e.PreviewSchedule = m(e.PreviewSchedule)
 	e.Status = m(e.Status)
 }
@@ -233,6 +236,15 @@ func NewDeleteGroupEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
 		p := req.(*DeleteGroupPayload)
 		return nil, s.DeleteGroup(ctx, p)
+	}
+}
+
+// NewListEventsEndpoint returns an endpoint function that calls the method
+// "list_events" of service "jobs".
+func NewListEventsEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*ListEventsPayload)
+		return s.ListEvents(ctx, p)
 	}
 }
 

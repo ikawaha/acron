@@ -1342,6 +1342,105 @@ func EncodeDeleteGroupError(encoder func(context.Context, http.ResponseWriter) g
 	}
 }
 
+// EncodeListEventsResponse returns an encoder for responses returned by the
+// jobs list_events endpoint.
+func EncodeListEventsResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.EventList)
+		enc := encoder(ctx, w)
+		body := NewListEventsResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeListEventsRequest returns a decoder for requests sent to the jobs
+// list_events endpoint.
+func DecodeListEventsRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.ListEventsPayload, error) {
+	return func(r *http.Request) (*jobs.ListEventsPayload, error) {
+		var payload *jobs.ListEventsPayload
+		var (
+			after *int64
+			since *string
+			limit int
+			err   error
+		)
+		qp := r.URL.Query()
+		{
+			afterRaw := qp.Get("after")
+			if afterRaw != "" {
+				v, err2 := strconv.ParseInt(afterRaw, 10, 64)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("after", afterRaw, "integer"))
+				}
+				after = &v
+			}
+		}
+		if after != nil {
+			if *after < 0 {
+				err = goa.MergeErrors(err, goa.InvalidRangeError("after", *after, 0, true))
+			}
+		}
+		sinceRaw := qp.Get("since")
+		if sinceRaw != "" {
+			since = &sinceRaw
+		}
+		{
+			limitRaw := qp.Get("limit")
+			if limitRaw == "" {
+				limit = 50
+			} else {
+				v, err2 := strconv.ParseInt(limitRaw, 10, strconv.IntSize)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("limit", limitRaw, "integer"))
+				}
+				limit = int(v)
+			}
+		}
+		if limit < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("limit", limit, 1, true))
+		}
+		if limit > 1000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("limit", limit, 1000, false))
+		}
+		if err != nil {
+			return payload, err
+		}
+		payload = NewListEventsPayload(after, since, limit)
+
+		return payload, nil
+	}
+}
+
+// EncodeListEventsError returns an encoder for errors returned by the
+// list_events jobs endpoint.
+func EncodeListEventsError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "bad_request":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewListEventsBadRequestResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusBadRequest)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
 // EncodePreviewScheduleResponse returns an encoder for responses returned by
 // the jobs preview_schedule endpoint.
 func EncodePreviewScheduleResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
@@ -1441,6 +1540,7 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
 		History:             v.History,
+		Notify:              v.Notify,
 		ScheduleText:        v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
 		TimeoutMinutes:      v.TimeoutMinutes,
@@ -1687,6 +1787,25 @@ func marshalJobsGroupToGroupResponseBody(v *jobs.Group) *GroupResponseBody {
 		}
 	} else {
 		res.Waiting = []string{}
+	}
+
+	return res
+}
+
+// marshalJobsEventToEventResponseBody builds a value of type
+// *EventResponseBody from a value of type *jobs.Event.
+func marshalJobsEventToEventResponseBody(v *jobs.Event) *EventResponseBody {
+	res := &EventResponseBody{
+		ID:        v.ID,
+		Kind:      v.Kind,
+		Job:       v.Job,
+		RunID:     v.RunID,
+		Status:    v.Status,
+		Failures:  v.Failures,
+		ErrorKind: v.ErrorKind,
+		Error:     v.Error,
+		At:        v.At,
+		Text:      v.Text,
 	}
 
 	return res

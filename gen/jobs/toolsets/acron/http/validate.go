@@ -427,6 +427,42 @@ func ValidateGetLogResultTransport(body *GetLogResultTransport) (err error) {
 	return
 }
 
+// ValidateListEventsPayloadTransport runs the validations defined on ListEventsPayloadTransport.
+func ValidateListEventsPayloadTransport(body *ListEventsPayloadTransport) (err error) {
+	if body.After != nil {
+		if *body.After < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.after", *body.After, 0, true))
+		}
+	}
+	if body.Limit != nil {
+		if *body.Limit < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", *body.Limit, 1, true))
+		}
+		if *body.Limit > 1000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", *body.Limit, 1000, false))
+		}
+	}
+	return
+}
+
+// ValidateListEventsResultTransport runs the validations defined on ListEventsResultTransport.
+func ValidateListEventsResultTransport(body *ListEventsResultTransport) (err error) {
+	if body.Events == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("events", "body"))
+	}
+	if body.LastID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("last_id", "body"))
+	}
+	for _, e := range body.Events {
+		if e != nil {
+			if err2 := ValidateEventTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
 // ValidateListGroupsResultTransport runs the validations defined on ListGroupsResultTransport.
 func ValidateListGroupsResultTransport(body *ListGroupsResultTransport) (err error) {
 	if body.Groups == nil {
@@ -1148,6 +1184,34 @@ func ValidateBulkItemTransport(body *BulkItemTransport) (err error) {
 		if err2 := ValidateJobTransport(body.Job); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
+	}
+	return
+}
+
+// ValidateEventTransport runs the validations defined on EventTransport.
+func ValidateEventTransport(body *EventTransport) (err error) {
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if body.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", "body"))
+	}
+	if body.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if body.Text == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
+	}
+	if body.Kind != nil {
+		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "file_error") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"failed", "still_failing", "recovered", "file_error"}))
+		}
+	}
+	if body.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *body.At, goa.FormatDateTime))
 	}
 	return
 }

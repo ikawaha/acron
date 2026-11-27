@@ -18,8 +18,61 @@ func (c *Config) FilePath() string { return filepath.Join(c.Home, "config.yaml")
 
 // file is what config.yaml holds.
 type file struct {
-	Timezone string `yaml:"timezone"`
-	History  int    `yaml:"history"`
+	Timezone string     `yaml:"timezone"`
+	History  int        `yaml:"history"`
+	Notify   notifyFile `yaml:"notify"`
+}
+
+type notifyFile struct {
+	OS     *bool  `yaml:"os"`
+	Repeat string `yaml:"repeat"`
+}
+
+// Notify is how acron tells of the failures of jobs.
+type Notify struct {
+	OS     bool          // show notifications of the OS
+	Repeat time.Duration // tell of failures that go on again after this; 0 for never
+}
+
+// DefaultRepeat is how often failures that go on are told of again, unless
+// config.yaml says otherwise.
+const DefaultRepeat = 24 * time.Hour
+
+// Notify reads from config.yaml how acron tells of failures: notifications of
+// the OS on, and reminders every 24h, unless the file says otherwise.
+func (c *Config) Notify() (Notify, error) {
+	n := Notify{OS: true, Repeat: DefaultRepeat}
+	f, err := c.read()
+	if err != nil {
+		return n, err
+	}
+	if f.Notify.OS != nil {
+		n.OS = *f.Notify.OS
+	}
+	if v := strings.TrimSpace(f.Notify.Repeat); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil || d < 0 {
+			return n, fmt.Errorf("%s: notify.repeat %q: give a duration such as 24h, or 0 for no reminders", c.FilePath(), v)
+		}
+		n.Repeat = d
+	}
+	return n, nil
+}
+
+// read reads config.yaml; an empty file when there is none.
+func (c *Config) read() (file, error) {
+	var f file
+	b, err := os.ReadFile(c.FilePath())
+	if errors.Is(err, fs.ErrNotExist) {
+		return f, nil
+	}
+	if err != nil {
+		return f, err
+	}
+	if err := yaml.Unmarshal(b, &f); err != nil {
+		return f, fmt.Errorf("%s: %w", c.FilePath(), err)
+	}
+	return f, nil
 }
 
 // History reads from config.yaml how many runs each job keeps, unless the

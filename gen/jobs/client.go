@@ -32,12 +32,13 @@ type Client struct {
 	CreateGroupEndpoint     goa.Endpoint
 	UpdateGroupEndpoint     goa.Endpoint
 	DeleteGroupEndpoint     goa.Endpoint
+	ListEventsEndpoint      goa.Endpoint
 	PreviewScheduleEndpoint goa.Endpoint
 	StatusEndpoint          goa.Endpoint
 }
 
 // NewClient initializes a "jobs" service client given the endpoints.
-func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, resumeJobs, run, cancel, log, listGroups, getGroup, createGroup, updateGroup, deleteGroup, previewSchedule, status goa.Endpoint) *Client {
+func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, resumeJobs, run, cancel, log, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, previewSchedule, status goa.Endpoint) *Client {
 	return &Client{
 		ListEndpoint:            list,
 		GetEndpoint:             get,
@@ -56,6 +57,7 @@ func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, res
 		CreateGroupEndpoint:     createGroup,
 		UpdateGroupEndpoint:     updateGroup,
 		DeleteGroupEndpoint:     deleteGroup,
+		ListEventsEndpoint:      listEvents,
 		PreviewScheduleEndpoint: previewSchedule,
 		StatusEndpoint:          status,
 	}
@@ -272,6 +274,19 @@ func (c *Client) UpdateGroup(ctx context.Context, p *UpdateGroupPayload) (res *G
 func (c *Client) DeleteGroup(ctx context.Context, p *DeleteGroupPayload) (err error) {
 	_, err = c.DeleteGroupEndpoint(ctx, p)
 	return
+}
+
+// ListEvents calls the "list_events" endpoint of the "jobs" service.
+// ListEvents may return the following errors:
+//   - "bad_request" (type *goa.ServiceError): since is not a duration
+//   - error: internal error
+func (c *Client) ListEvents(ctx context.Context, p *ListEventsPayload) (res *EventList, err error) {
+	var ires any
+	ires, err = c.ListEventsEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*EventList), nil
 }
 
 // PreviewSchedule calls the "preview_schedule" endpoint of the "jobs" service.

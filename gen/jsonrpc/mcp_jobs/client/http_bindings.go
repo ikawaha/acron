@@ -17,6 +17,7 @@ func mcpHTTPBindings() mcpruntime.HTTPBindings {
 			"get_group":    {ReadOnly: true},
 			"get_job":      {ReadOnly: true},
 			"get_log":      {ReadOnly: true},
+			"list_events":  {ReadOnly: true},
 			"list_groups":  {ReadOnly: true},
 			"list_jobs":    {ReadOnly: true},
 			"pause_job":    {Idempotent: true},

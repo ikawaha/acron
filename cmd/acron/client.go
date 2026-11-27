@@ -44,7 +44,7 @@ func newClient(cfg *config.Config) (*genjobs.Client, error) {
 	doer := bearer{token: token, doer: &http.Client{Timeout: 30 * time.Second}}
 	c := genjobsclient.NewClient("http", cfg.Addr, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
 	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.PauseJobs(), c.ResumeJobs(), c.Run(),
-		c.Cancel(), c.Log(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(),
+		c.Cancel(), c.Log(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(),
 		c.PreviewSchedule(), c.Status()), nil
 }
 

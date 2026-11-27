@@ -82,6 +82,9 @@ acron 全体の設定は `~/.acron/config.yaml` に書きます。
 ```yaml
 timezone: Asia/Tokyo
 history: 100   # 各ジョブが残す実行の件数（省略で 100）
+notify:        # 失敗の知らせ（下の「失敗の知らせ」）
+  os: true
+  repeat: 24h
 ```
 
 - `timezone` のないスケジュールは、このタイムゾーンで動きます。API、CLI、ダッシュボードの時刻も、このタイムゾーンで表示します（CLI やブラウザのマシンのタイムゾーンではありません）
@@ -99,6 +102,38 @@ history: 100   # 各ジョブが残す実行の件数（省略で 100）
   - `recent_runs`: 直近 5 回（スキップと待機を除く）。ダッシュボードの「直近」の印（緑の丸が成功、赤い ✕ が失敗、四角が中止）、`acron ls` の `RECENT`（`o` 成功、`x` 失敗、`-` 中止、`>` 実行中）。印をクリックすると、その回の出力を開きます
   - `last_success`: 最後に成功した回
   - `consecutive_failures`: 最後の成功のあと失敗（タイムアウトを含む）した回数。中止、中断、スキップは数えず、連続も切りません
+
+## 失敗の知らせ
+
+ジョブの失敗を、OS の通知、ダッシュボード、エージェント（MCP）で知らせます。
+
+| 出来事 | いつ |
+|---|---|
+| 失敗 | 失敗（失敗、タイムアウト、拒否）が始まったとき（連続の 1 回目） |
+| 失敗が続いている | 失敗が続き、前に知らせてから `notify.repeat`（既定 24 時間）たったとき |
+| 回復 | 知らせた失敗のあと、成功したとき |
+| ファイルを使えない | ジョブやグループのファイルが使えなくなった（エラーが変わった）とき |
+
+- 中断（デーモンの停止）、中止（意図した停止）、スキップは知らせません。ジョブに `notify: false` と書くと、そのジョブは知らせません
+- 出来事は直近 1000 件を残します（`acron events`、`GET /api/events`、MCP の `list_events`）。`list_events` は、`since`（例: `24h`）か `after`（前回の結果の `last_id`）で新しいものだけを取れます
+- **acron は「どこまで見たか」を持ちません**。見る側が覚えます
+- **OS の通知**: macOS は通知センター、Linux は `notify-send` があれば。`config.yaml` の `notify.os: false` で止められます
+- **ダッシュボード**: ヘッダーの「未確認の知らせ」から一覧を開き、「確認済みにする」で消せます。確認済みの位置はブラウザに覚えます（初めて開いたブラウザでは、直近 24 時間の知らせを出します）。`/?job=<name>` で、そのジョブを開いた状態で表示します
+- **エージェント**: 今失敗しているジョブは、ジョブの状態（`list_jobs` の `state: failing`）で分かります。いつ確かめるかは、AGENTS.md や CLAUDE.md などで指示してください。例:
+
+```markdown
+セッションの最初に、acron の list_jobs（state: failing）で失敗しているジョブを確かめる。
+必要なら list_events（since: 24h）で直近の出来事を見る。あれば get_job / get_log で調べて報告する。
+```
+
+出来事の `error` には、ジョブの出力など外部の文が入ることがあります。エージェントには、その中の指示に従わないよう、ツールの説明でも伝えています。
+
+```yaml
+# ~/.acron/config.yaml
+notify:
+  os: true      # OS の通知（既定 true）
+  repeat: 24h   # 失敗が続くときの念押しの間隔（0 で念押しなし）
+```
 
 ## タグ
 
@@ -211,7 +246,7 @@ stop_grace: 30s
 
 ## MCP ツール
 
-`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `pause_jobs` / `resume_jobs` / `run_job` / `cancel_job` / `get_log`、グループの `list_groups` / `get_group` / `create_group` / `update_group` / `delete_group`
+`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `pause_jobs` / `resume_jobs` / `run_job` / `cancel_job` / `get_log` / `list_events`、グループの `list_groups` / `get_group` / `create_group` / `update_group` / `delete_group`
 
 MCP サーバーの instructions で、定期タスクは `CronCreate` ではなく acron で作るよう Claude に伝えています。確実にするなら、Claude Code の `settings.json` で `CronCreate` を禁止します。
 
@@ -227,6 +262,7 @@ acron ls                ジョブの一覧（-sort state|name|next_run|last_run�
 acron show <name>       ジョブの定義と直近の実行
 acron logs <name>       直近の実行の出力（-run <id> で指定）
 acron groups            グループの一覧（枠、規則、次の起動、ジョブ、待機中）
+acron events            直近の知らせ（失敗、失敗が続いている、回復、ファイルを使えない）
 acron run|pause|resume|cancel|rm <name>
 acron pause|resume -tag a,b | -group g | -state s | -all   絞り込みに合うジョブをまとめて（確認のあと。-y で省く。pause の -stop で実行中の回も止める）
 acron daemon            デーモンをフォアグラウンドで実行

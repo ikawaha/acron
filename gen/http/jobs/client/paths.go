@@ -94,6 +94,11 @@ func DeleteGroupJobsPath(name string) string {
 	return fmt.Sprintf("/api/groups/%v", name)
 }
 
+// ListEventsJobsPath returns the URL path to the jobs service list_events HTTP endpoint.
+func ListEventsJobsPath() string {
+	return "/api/events"
+}
+
 // PreviewScheduleJobsPath returns the URL path to the jobs service preview_schedule HTTP endpoint.
 func PreviewScheduleJobsPath() string {
 	return "/api/schedule/preview"

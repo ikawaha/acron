@@ -137,6 +137,9 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int
+		// Whether acron tells of the failures of the job (a notification of the OS,
+		// the SessionStart hook, the dashboard); true by default
+		Notify *bool
 		// Stop the run after this many minutes
 		TimeoutMinutes int
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -211,6 +214,9 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int
+		// Whether acron tells of the failures of the job (a notification of the OS,
+		// the SessionStart hook, the dashboard); true by default
+		Notify *bool
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -350,6 +356,23 @@ type (
 		// Whether only the tail of the output is included
 		Truncated bool
 	}
+	// ListEventsPayload defines the JSON payload for the acron.list_events tool.
+	ListEventsPayload = struct {
+		// Only the events after this ID, such as the last_id of a previous call
+		After *int64
+		// Only the events of this last while, such as 24h
+		Since *string
+		// Most events to return, the newest ones when there are more
+		Limit int
+	}
+	// ListEventsResult defines the JSON result for the acron.list_events tool.
+	ListEventsResult = struct {
+		// The events, oldest first
+		Events []*Event
+		// The ID of the latest event of all; give it as after next time for the newer
+		// ones. 0 for none
+		LastID int64
+	}
 	// ListGroupsPayload defines the JSON payload for the acron.list_groups tool.
 	ListGroupsPayload = struct {
 	}
@@ -468,6 +491,9 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int
+		// Whether acron tells of the failures of the job (a notification of the OS,
+		// the SessionStart hook, the dashboard); true by default
+		Notify *bool
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -612,6 +638,9 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int
+		// Whether acron tells of the failures of the job (a notification of the OS,
+		// the SessionStart hook, the dashboard); true by default
+		Notify *bool
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -869,6 +898,9 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
 		History *int
+		// Whether acron tells of the failures of the job (a notification of the OS,
+		// the SessionStart hook, the dashboard); true by default
+		Notify *bool
 	}
 	// UpdateJobResult defines the JSON result for the acron.update_job tool.
 	UpdateJobResult = struct {
@@ -934,6 +966,9 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int
+		// Whether acron tells of the failures of the job (a notification of the OS,
+		// the SessionStart hook, the dashboard); true by default
+		Notify *bool
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -1000,6 +1035,32 @@ type (
 		Error *string
 		// The job after the operation
 		Job *Job
+	}
+	// Event is a nested type used by the generated JSON contract.
+	Event = struct {
+		// Event ID, in order
+		ID int64
+		// failed (a job began to fail), still_failing (it keeps failing), recovered
+		// (it succeeded after failures that were told of) or file_error (a job or
+		// group file cannot be used)
+		Kind string
+		// The job, or the file for a file_error
+		Job string
+		// The run
+		RunID *int64
+		// The status of the run
+		Status *string
+		// The failures in a row
+		Failures *int
+		// The kind of failure of the run
+		ErrorKind *string
+		// The error of the run or the file. It may hold text from outside, such as the
+		// answer of a prompt job
+		Error *string
+		// When it happened
+		At string
+		// The event in a line, in the language of the daemon, without the error
+		Text string
 	}
 	// FileError is a nested type used by the generated JSON contract.
 	FileError = struct {
@@ -1113,6 +1174,9 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int
+		// Whether acron tells of the failures of the job (a notification of the OS,
+		// the SessionStart hook, the dashboard); true by default
+		Notify *bool
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText string
 		// The schedule as the job file writes it, when the file gives a string such as

@@ -39,6 +39,8 @@ func NewMCPExecutor(caller mcpruntime.Caller) runtime.ToolCallExecutor {
 			return runtime.ExecuteMCPTool(ctx, caller, call, "get_job", genacron.SpecGetJob())
 		case genacron.GetLog:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "get_log", genacron.SpecGetLog())
+		case genacron.ListEvents:
+			return runtime.ExecuteMCPTool(ctx, caller, call, "list_events", genacron.SpecListEvents())
 		case genacron.ListGroups:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "list_groups", genacron.SpecListGroups())
 		case genacron.ListJobs:

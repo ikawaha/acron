@@ -1,0 +1,156 @@
+// Package notify tells the user of the failures of jobs: it decides which
+// runs are worth telling of, records them as events, and shows them as
+// notifications of the OS.
+package notify
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"os/exec"
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/ikawaha/acron/internal/store"
+)
+
+// DefaultRepeat is how often a job that keeps failing is told of again.
+const DefaultRepeat = 24 * time.Hour
+
+// Notifier decides which runs to tell of and tells of them.
+type Notifier struct {
+	Store  *store.Store
+	Log    *slog.Logger
+	Repeat time.Duration // 0: tell of failures once, when they begin
+	Lang   string        // of the notifications: "ja" or "en"
+	// Show shows a notification of the OS; nil for none. ShowOS by default.
+	Show func(title, subtitle, message string) error
+	Now  func() time.Time
+}
+
+func (n *Notifier) now() time.Time {
+	if n.Now != nil {
+		return n.Now()
+	}
+	return time.Now()
+}
+
+// RunFinished tells of a run that finished, if it is worth it: the first of
+// failures in a row, a reminder when they go on for Repeat, and a success
+// after failures that were told of. before is the failures of the job before
+// the run.
+func (n *Notifier) RunFinished(ctx context.Context, j *store.Job, run *store.Run, before store.FailureState) {
+	if j.Quiet {
+		return
+	}
+	now := n.now()
+	e := &store.Event{JobID: j.ID, JobName: j.Name, RunID: run.ID, Status: run.Status, Error: run.Error, ErrorKind: run.ErrorKind}
+	switch {
+	case run.Failed():
+		e.Failures = before.Failures + 1
+		switch {
+		case before.NotifiedAt == nil:
+			e.Kind = store.EventFailed // the first, or failures not told of yet
+		case n.Repeat > 0 && now.Sub(*before.NotifiedAt) >= n.Repeat:
+			e.Kind = store.EventStillFailing
+		default:
+			return
+		}
+		if err := n.Store.SetNotified(ctx, j.ID, &now); err != nil {
+			n.Log.Error("record notified", "job", j.Name, "err", err)
+		}
+	case run.Status == store.StatusSuccess && before.NotifiedAt != nil:
+		e.Kind, e.Failures = store.EventRecovered, before.Failures
+		if err := n.Store.SetNotified(ctx, j.ID, nil); err != nil {
+			n.Log.Error("record notified", "job", j.Name, "err", err)
+		}
+	default:
+		return
+	}
+	e.At = now
+	if err := n.Store.AddEvent(ctx, e); err != nil {
+		n.Log.Error("record event", "job", j.Name, "kind", e.Kind, "err", err)
+	}
+}
+
+// Notify shows an event as a notification of the OS. It is the listener of
+// the store's events (store.OnEvent).
+func (n *Notifier) Notify(e store.Event) {
+	if n.Show == nil {
+		return
+	}
+	go func() { // a notification is best effort, and need not hold up the store
+		if err := n.Show("acron", e.JobName, Text(e, n.Lang)); err != nil {
+			n.Log.Warn("show notification", "event", e.ID, "err", err)
+		}
+	}()
+}
+
+// Text tells an event in a line, in lang ("ja" or "en"). It does not hold the
+// error of the run, which may hold text from outside.
+func Text(e store.Event, lang string) string {
+	ja := lang == "ja"
+	pick := func(j, en string) string {
+		if ja {
+			return j
+		}
+		return en
+	}
+	status := statusText(e.Status, ja)
+	switch e.Kind {
+	case store.EventFailed:
+		if e.Failures > 1 {
+			return pick(fmt.Sprintf("%s（%d 回連続）", status, e.Failures), fmt.Sprintf("%s (%d in a row)", status, e.Failures))
+		}
+		return status
+	case store.EventStillFailing:
+		return pick(fmt.Sprintf("失敗が続いています（%d 回連続、最後は%s）", e.Failures, status),
+			fmt.Sprintf("still failing (%d in a row, last %s)", e.Failures, status))
+	case store.EventRecovered:
+		return pick(fmt.Sprintf("回復しました（%d 回の失敗のあと成功）", e.Failures),
+			fmt.Sprintf("recovered (succeeded after %d failures)", e.Failures))
+	case store.EventFileError:
+		return pick("ファイルを使えません", "the file cannot be used")
+	}
+	return e.Kind
+}
+
+func statusText(status string, ja bool) string {
+	m := map[string][2]string{
+		store.StatusFailed:  {"失敗", "failed"},
+		store.StatusTimeout: {"タイムアウト", "timed out"},
+		store.StatusDenied:  {"ツールが拒否されました", "a tool was denied"},
+	}
+	t, ok := m[status]
+	if !ok {
+		t = m[store.StatusFailed]
+	}
+	if ja {
+		return t[0]
+	}
+	return t[1]
+}
+
+// ShowOS shows a notification of the OS: on macOS with osascript, on Linux
+// with notify-send when it is there. Other systems show none.
+func ShowOS(title, subtitle, message string) error {
+	switch runtime.GOOS {
+	case "darwin":
+		script := fmt.Sprintf("display notification %s with title %s subtitle %s",
+			appleString(message), appleString(title), appleString(subtitle))
+		return exec.Command("osascript", "-e", script).Run()
+	case "linux":
+		path, err := exec.LookPath("notify-send")
+		if err != nil {
+			return nil // nothing to show it with
+		}
+		return exec.Command(path, "--app-name=acron", title+": "+subtitle, message).Run()
+	}
+	return nil
+}
+
+// appleString quotes s as an AppleScript string.
+func appleString(s string) string {
+	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) + `"`
+}

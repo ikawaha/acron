@@ -75,6 +75,10 @@ type Client struct {
 	// delete_group endpoint.
 	DeleteGroupDoer goahttp.Doer
 
+	// ListEvents Doer is the HTTP client used to make requests to the list_events
+	// endpoint.
+	ListEventsDoer goahttp.Doer
+
 	// PreviewSchedule Doer is the HTTP client used to make requests to the
 	// preview_schedule endpoint.
 	PreviewScheduleDoer goahttp.Doer
@@ -119,6 +123,7 @@ func NewClient(
 		CreateGroupDoer:     doer,
 		UpdateGroupDoer:     doer,
 		DeleteGroupDoer:     doer,
+		ListEventsDoer:      doer,
 		PreviewScheduleDoer: doer,
 		StatusDoer:          doer,
 		RestoreResponseBody: restoreBody,
@@ -502,6 +507,30 @@ func (c *Client) DeleteGroup() goa.Endpoint {
 		resp, err := c.DeleteGroupDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("jobs", "delete_group", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// ListEvents returns an endpoint that makes HTTP requests to the jobs service
+// list_events server.
+func (c *Client) ListEvents() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeListEventsRequest(c.encoder)
+		decodeResponse = DecodeListEventsResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildListEventsRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.ListEventsDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "list_events", err)
 		}
 		return decodeResponse(resp)
 	}

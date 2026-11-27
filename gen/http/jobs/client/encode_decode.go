@@ -1794,6 +1794,108 @@ func DecodeDeleteGroupResponse(decoder func(*http.Response) goahttp.Decoder, res
 	}
 }
 
+// BuildListEventsRequest instantiates a HTTP request object with method and
+// path set to call the "jobs" service "list_events" endpoint
+func (c *Client) BuildListEventsRequest(ctx context.Context, v any) (*http.Request, error) {
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: ListEventsJobsPath()}
+	req, err := http.NewRequest("GET", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "list_events", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodeListEventsRequest returns an encoder for requests sent to the jobs
+// list_events server.
+func EncodeListEventsRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.ListEventsPayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "list_events", "*jobs.ListEventsPayload", v)
+		}
+		values := req.URL.Query()
+		if p.After != nil {
+			values.Add("after", strconv.FormatInt(*p.After, 10))
+		}
+		if p.Since != nil {
+			values.Add("since", *p.Since)
+		}
+		values.Add("limit", strconv.Itoa(p.Limit))
+		req.URL.RawQuery = values.Encode()
+		return nil
+	}
+}
+
+// DecodeListEventsResponse returns a decoder for responses returned by the
+// jobs list_events endpoint. restoreBody controls whether the response body
+// should be restored after having been read.
+// DecodeListEventsResponse may return the following errors:
+//   - "bad_request" (type *goa.ServiceError): http.StatusBadRequest
+//   - error: internal error
+func DecodeListEventsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_events", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "list_events", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body ListEventsResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_events", err)
+			}
+			err = ValidateListEventsResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_events", err)
+			}
+			res := NewListEventsEventListOK(&body)
+			return res, nil
+		case http.StatusBadRequest:
+			var (
+				body ListEventsBadRequestResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_events", err)
+			}
+			err = ValidateListEventsBadRequestResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_events", err)
+			}
+			return nil, NewListEventsBadRequest(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_events", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "list_events", resp.StatusCode, string(body))
+		}
+	}
+}
+
 // BuildPreviewScheduleRequest instantiates a HTTP request object with method
 // and path set to call the "jobs" service "preview_schedule" endpoint
 func (c *Client) BuildPreviewScheduleRequest(ctx context.Context, v any) (*http.Request, error) {
@@ -1971,6 +2073,7 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
 		History:             v.History,
+		Notify:              v.Notify,
 		ScheduleText:        *v.ScheduleText,
 		ScheduleSource:      v.ScheduleSource,
 		TimeoutMinutes:      *v.TimeoutMinutes,
@@ -2227,6 +2330,25 @@ func unmarshalGroupResponseBodyToJobsGroup(v *GroupResponseBody) *jobs.Group {
 	res.Waiting = make([]string, len(v.Waiting))
 	for i, val := range v.Waiting {
 		res.Waiting[i] = val
+	}
+
+	return res
+}
+
+// unmarshalEventResponseBodyToJobsEvent builds a value of type *jobs.Event
+// from a value of type *EventResponseBody.
+func unmarshalEventResponseBodyToJobsEvent(v *EventResponseBody) *jobs.Event {
+	res := &jobs.Event{
+		ID:        *v.ID,
+		Kind:      *v.Kind,
+		Job:       *v.Job,
+		RunID:     v.RunID,
+		Status:    v.Status,
+		Failures:  v.Failures,
+		ErrorKind: v.ErrorKind,
+		Error:     v.Error,
+		At:        *v.At,
+		Text:      *v.Text,
 	}
 
 	return res

@@ -26,7 +26,9 @@ import (
 //	   latest success.
 //	9: runs.cost_usd, num_turns, denied_tools and error_kind (from the result
 //	   of claude -p), and jobs.disallowed_tools and tools.
-const schemaVersion = 9
+//	10: events (what to tell the user of), job_state.notified_at and
+//	   jobs.notify.
+const schemaVersion = 10
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -35,7 +37,8 @@ CREATE TABLE IF NOT EXISTS job_state (
 	enabled     INTEGER NOT NULL DEFAULT 1,
 	next_run_at INTEGER,
 	created_at  INTEGER NOT NULL,
-	failures    INTEGER NOT NULL DEFAULT 0
+	failures    INTEGER NOT NULL DEFAULT 0,
+	notified_at INTEGER
 );
 CREATE TABLE IF NOT EXISTS runs (
 	id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -54,6 +57,15 @@ CREATE TABLE IF NOT EXISTS runs (
 	error_kind   TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS runs_job_id ON runs(job_id, id DESC);
+CREATE TABLE IF NOT EXISTS events (
+	id       INTEGER PRIMARY KEY AUTOINCREMENT,
+	kind     TEXT NOT NULL,
+	job_id   INTEGER,
+	job_name TEXT NOT NULL DEFAULT '',
+	run_id   INTEGER,
+	at       INTEGER NOT NULL,
+	data     TEXT NOT NULL DEFAULT '{}'
+);
 CREATE TABLE IF NOT EXISTS settings (
 	key   TEXT PRIMARY KEY,
 	value TEXT NOT NULL
@@ -87,6 +99,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 	history         INTEGER NOT NULL DEFAULT 0,
 	disallowed_tools TEXT NOT NULL DEFAULT '[]',
 	tools           TEXT NOT NULL DEFAULT 'null',
+	notify          INTEGER NOT NULL DEFAULT 1,
 	file_path       TEXT NOT NULL,
 	file_hash       TEXT NOT NULL,
 	file_size       INTEGER NOT NULL,
@@ -178,6 +191,17 @@ var upgrades = map[int]string{
 		ALTER TABLE runs ADD COLUMN error_kind TEXT NOT NULL DEFAULT '';
 		ALTER TABLE jobs ADD COLUMN disallowed_tools TEXT NOT NULL DEFAULT '[]';
 		ALTER TABLE jobs ADD COLUMN tools TEXT NOT NULL DEFAULT 'null';`,
+	9: `CREATE TABLE IF NOT EXISTS events (
+			id       INTEGER PRIMARY KEY AUTOINCREMENT,
+			kind     TEXT NOT NULL,
+			job_id   INTEGER,
+			job_name TEXT NOT NULL DEFAULT '',
+			run_id   INTEGER,
+			at       INTEGER NOT NULL,
+			data     TEXT NOT NULL DEFAULT '{}'
+		);
+		ALTER TABLE job_state ADD COLUMN notified_at INTEGER;
+		ALTER TABLE jobs ADD COLUMN notify INTEGER NOT NULL DEFAULT 1;`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -265,7 +289,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, '[]', 'null', '',
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, '[]', 'null', 1, '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

@@ -29,6 +29,7 @@ type Job struct {
 	// none. A nil Tools leaves the default set.
 	DisallowedTools []string
 	Tools           []string
+	Quiet           bool // do not tell of its failures (the file says notify: false)
 	PermissionMode  string
 	Model           string
 	TimeoutSec      int
@@ -66,7 +67,7 @@ type IndexedFile struct {
 }
 
 const jobColumns = `j.id, j.name, j.description, j.schedule, j.schedule_source, j.kind, j.prompt, j.command, j.workdir, j.allowed_tools,
-	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.history, j.disallowed_tools, j.tools, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
+	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.history, j.disallowed_tools, j.tools, j.notify, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
 
 const jobsFrom = ` FROM jobs j JOIN job_state st ON st.id = j.id`
 
@@ -80,6 +81,7 @@ func scanJob(row scanner) (*Job, error) {
 		grace      int64
 		disallowed string
 		tools2     string
+		notify     int
 		intr       int
 		sched      string
 		enabled    int
@@ -88,7 +90,7 @@ func scanJob(row scanner) (*Job, error) {
 		updated    int64
 	)
 	err := row.Scan(&j.ID, &j.Name, &j.Description, &sched, &j.ScheduleSource, &j.Kind, &j.Prompt, &j.Command, &j.Workdir,
-		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &j.History, &disallowed, &tools2, &j.FileHash, &enabled, &next, &created, &updated)
+		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &j.History, &disallowed, &tools2, &notify, &j.FileHash, &enabled, &next, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -113,6 +115,7 @@ func scanJob(row scanner) (*Job, error) {
 	if err := json.Unmarshal([]byte(disallowed), &j.DisallowedTools); err != nil {
 		return nil, fmt.Errorf("job %s: disallowed_tools: %w", j.Name, err)
 	}
+	j.Quiet = notify == 0
 	if err := json.Unmarshal([]byte(tools2), &j.Tools); err != nil { // null for nil
 		return nil, fmt.Errorf("job %s: tools: %w", j.Name, err)
 	}
@@ -210,12 +213,12 @@ func putIndex(ctx context.Context, tx *sql.Tx, j *Job, f File, now time.Time) er
 	}
 	_, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO jobs (id, name, description, schedule, schedule_source, kind,
 		prompt, command, workdir, allowed_tools, permission_mode, model, timeout_sec, catch_up, groups, tags, weight, max_wait_sec,
-		interruptible, stop_grace_sec, history, disallowed_tools, tools, file_path, file_hash, file_size, file_mtime, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		interruptible, stop_grace_sec, history, disallowed_tools, tools, notify, file_path, file_hash, file_size, file_mtime, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		j.ID, j.Name, j.Description, string(sched), j.ScheduleSource, j.Kind, j.Prompt, j.Command, j.Workdir, string(tools),
 		j.PermissionMode, j.Model, j.TimeoutSec, j.CatchUp, string(groups), string(tags), max(j.Weight, 1), int64(j.MaxWait/time.Second),
 		boolInt(j.Interruptible), int64(j.StopGrace/time.Second), j.History,
-		string(disallowed), string(builtin), f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
+		string(disallowed), string(builtin), boolInt(!j.Quiet), f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
 	if err != nil {
 		return err
 	}
@@ -335,12 +338,19 @@ type FileError struct {
 	At    time.Time
 }
 
-// SetFileError records why the file of a job could not be read.
+// SetFileError records why the file of a job could not be read. A new error,
+// or a changed one, is an event (EventFileError).
 func (s *Store) SetFileError(ctx context.Context, name, msg string) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO file_errors (name, error, at) VALUES (?, ?, ?)
+	res, err := s.db.ExecContext(ctx, `INSERT INTO file_errors (name, error, at) VALUES (?, ?, ?)
 		ON CONFLICT(name) DO UPDATE SET error=excluded.error, at=excluded.at WHERE error<>excluded.error`,
 		name, msg, time.Now().Unix())
-	return err
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return err
+	}
+	return s.AddEvent(ctx, &Event{Kind: EventFileError, JobName: name, Error: msg})
 }
 
 // ClearFileError forgets the error of a file that was read, or went away.

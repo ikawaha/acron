@@ -149,6 +149,9 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int `json:"history,omitempty"`
+		// Whether acron tells of the failures of the job (a notification of the OS,
+		// the SessionStart hook, the dashboard); true by default
+		Notify *bool `json:"notify,omitempty"`
 		// Stop the run after this many minutes
 		TimeoutMinutes *int `json:"timeout_minutes,omitempty"`
 		// What to do with runs missed while the machine slept or the daemon was down:
@@ -226,6 +229,9 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int `json:"history,omitempty"`
+		// Whether acron tells of the failures of the job (a notification of the OS,
+		// the SessionStart hook, the dashboard); true by default
+		Notify *bool `json:"notify,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -389,6 +395,29 @@ type (
 		// Whether only the tail of the output is included
 		Truncated *bool `json:"truncated"`
 	}
+	// ListEventsPayloadTransport is the internal JSON transport type for ListEventsPayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ListEventsPayloadTransport struct {
+		// Only the events after this ID, such as the last_id of a previous call
+		After *int64 `json:"after,omitempty"`
+		// Only the events of this last while, such as 24h
+		Since *string `json:"since,omitempty"`
+		// Most events to return, the newest ones when there are more
+		Limit *int `json:"limit,omitempty"`
+	}
+	// ListEventsResultTransport is the internal JSON transport type for ListEventsResult.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ListEventsResultTransport struct {
+		// The events, oldest first
+		Events []*EventTransport `json:"events"`
+		// The ID of the latest event of all; give it as after next time for the newer
+		// ones. 0 for none
+		LastID *int64 `json:"last_id"`
+	}
 	// ListGroupsPayloadTransport is the internal JSON transport type for ListGroupsPayload.
 	// It lives in the toolset-local http package and is used only for JSON
 	// decode + validation (missing-field detection) before transforming into
@@ -525,6 +554,9 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int `json:"history,omitempty"`
+		// Whether acron tells of the failures of the job (a notification of the OS,
+		// the SessionStart hook, the dashboard); true by default
+		Notify *bool `json:"notify,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -681,6 +713,9 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int `json:"history,omitempty"`
+		// Whether acron tells of the failures of the job (a notification of the OS,
+		// the SessionStart hook, the dashboard); true by default
+		Notify *bool `json:"notify,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -959,6 +994,9 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
 		History *int `json:"history,omitempty"`
+		// Whether acron tells of the failures of the job (a notification of the OS,
+		// the SessionStart hook, the dashboard); true by default
+		Notify *bool `json:"notify,omitempty"`
 	}
 	// UpdateJobResultTransport is the internal JSON transport type for UpdateJobResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1027,6 +1065,9 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int `json:"history,omitempty"`
+		// Whether acron tells of the failures of the job (a notification of the OS,
+		// the SessionStart hook, the dashboard); true by default
+		Notify *bool `json:"notify,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as
@@ -1096,6 +1137,35 @@ type (
 		Error *string `json:"error,omitempty"`
 		// The job after the operation
 		Job *JobTransport `json:"job"`
+	}
+	// EventTransport is the internal JSON transport type for EventTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	EventTransport struct {
+		// Event ID, in order
+		ID *int64 `json:"id"`
+		// failed (a job began to fail), still_failing (it keeps failing), recovered
+		// (it succeeded after failures that were told of) or file_error (a job or
+		// group file cannot be used)
+		Kind *string `json:"kind"`
+		// The job, or the file for a file_error
+		Job *string `json:"job"`
+		// The run
+		RunID *int64 `json:"run_id,omitempty"`
+		// The status of the run
+		Status *string `json:"status,omitempty"`
+		// The failures in a row
+		Failures *int `json:"failures,omitempty"`
+		// The kind of failure of the run
+		ErrorKind *string `json:"error_kind,omitempty"`
+		// The error of the run or the file. It may hold text from outside, such as the
+		// answer of a prompt job
+		Error *string `json:"error,omitempty"`
+		// When it happened
+		At *string `json:"at"`
+		// The event in a line, in the language of the daemon, without the error
+		Text *string `json:"text"`
 	}
 	// FileErrorTransport is the internal JSON transport type for FileErrorTransport.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1218,6 +1288,9 @@ type (
 		// well; skipped runs are kept apart, the latest 20. By default the history of
 		// ~/.acron/config.yaml, 100 unless it says otherwise
 		History *int `json:"history,omitempty"`
+		// Whether acron tells of the failures of the job (a notification of the OS,
+		// the SessionStart hook, the dashboard); true by default
+		Notify *bool `json:"notify,omitempty"`
 		// The schedule in words, such as 'weekdays at 9:00'
 		ScheduleText *string `json:"schedule_text"`
 		// The schedule as the job file writes it, when the file gives a string such as

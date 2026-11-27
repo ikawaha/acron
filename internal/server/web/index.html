@@ -122,8 +122,15 @@
   .rd.st-failed, .rd.st-timeout, .rd.st-aborted, .rd.st-denied { color: var(--fail); font-weight: 700; }
   .last-ok { background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
   .last-ok:hover { text-decoration: underline; }
+  .events-btn { font-size: 12px; padding: 2px 10px; border-radius: 999px; border-color: var(--fail); color: var(--fail); }
+  .events-btn b { margin-left: 3px; }
+  .events { margin: 8px 24px 0; border: 1px solid var(--fail); border-radius: 10px; background: var(--panel); overflow: hidden; }
+  .events td { padding: 7px 12px; font-size: 13px; }
+  .events tbody tr { cursor: default; }
+  button.link { border: 0; background: none; padding: 0; color: var(--text); font-weight: 600; text-decoration: underline; cursor: pointer; }
+  .ok-text { color: var(--ok); }
   .login { max-width: 520px; margin: 80px auto; padding: 0 24px; }
-  @media (max-width: 700px) { .recent { gap: 0; } .rd { width: 13px; font-size: 11px; } .rd i { width: 8px; height: 8px; } td.pick, th.pick { padding-left: 8px; } .hide-sm { display: none; } header, main { padding-left: 16px; padding-right: 16px; } .file-errors { margin-left: 16px; margin-right: 16px; } }
+  @media (max-width: 700px) { .events { margin-left: 16px; margin-right: 16px; } .recent { gap: 0; } .rd { width: 13px; font-size: 11px; } .rd i { width: 8px; height: 8px; } td.pick, th.pick { padding-left: 8px; } .hide-sm { display: none; } header, main { padding-left: 16px; padding-right: 16px; } .file-errors { margin-left: 16px; margin-right: 16px; } }
 </style>
 </head>
 <body>
@@ -140,6 +147,14 @@ let groups = { groups: [], undefined: [] };
 // across pages and refreshes. bulkStop: a pause also stops the running runs
 // of interruptible jobs.
 let checked = new Set(), bulkStop = false;
+// The events not marked seen yet in this browser (failures beginning, going
+// on, over; files that cannot be used), and whether their list is open. The
+// daemon keeps nothing of what was seen: the browser keeps the last ID seen,
+// and without one shows the events of the last 24 hours.
+let unread = [], unreadLast = 0, showEvents = false, eventsSeen = null;
+try { const v = localStorage.getItem("acron.eventsSeen"); if (v !== null && v !== "") eventsSeen = Number(v); } catch {}
+// ?job=<name> opens the dashboard with that job selected.
+try { const q = new URLSearchParams(location.search).get("job"); if (q) selected = q; } catch {}
 // Filters of the list and the grouped view, kept in the browser.
 let tagFilter = [], groupFilter = null, byGroup = false, tagCounts = [];
 try {
@@ -188,6 +203,7 @@ const rel = s => {
   return diff >= 0 ? `${v}後` : `${v}前`;
 };
 const dur = s => s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor(s % 3600 / 60)}m`;
+const firstLine = s => String(s ?? "").trim().split("\n")[0];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const stateLabel = { running: "実行中", queued: "待機中", paused: "停止中", failing: "失敗", stopped: "中止", ok: "正常", idle: "未実行", done: "完了" };
 // A job with a once schedule whose time has passed cannot be resumed until it gets a new time.
@@ -273,8 +289,10 @@ async function refresh() {
   if (editing) return;
   try {
     const q = byGroup ? listQuery(groupedLimit, 0) : listQuery(pageSize, page * pageSize);
-    const [res, gl, st] = await Promise.all([api(`/api/jobs?${q}`), api("/api/groups"), api("/api/status")]);
+    const [res, gl, st, ev] = await Promise.all([api(`/api/jobs?${q}`), api("/api/groups"), api("/api/status"),
+      api(`/api/events?${eventsSeen !== null ? `after=${eventsSeen}` : "since=24h"}&limit=100`)]);
     groups = gl;
+    unread = ev.events; unreadLast = ev.last_id;
     tz = st.timezone || undefined;
     defaultHistory = st.history;
     if (page > 0 && res.jobs.length === 0 && res.total > 0) { page = Math.floor((res.total - 1) / pageSize); return refresh(); }
@@ -456,8 +474,17 @@ function render() {
         <span>失敗 <b>${count("failing")}</b></span>${count("stopped") ? `<span>中止 <b>${count("stopped")}</b></span>` : ""}<span>停止中 <b>${count("paused")}</b></span>${count("queued") ? `<span>待機中 <b>${count("queued")}</b></span>` : ""}
         ${count("done") ? `<label class="toggle"><input type="checkbox" id="show-done" ${showDone ? "checked" : ""}>完了 <b>${count("done")}</b> を表示</label>` : ""}
       </div>
+      ${unread.length ? `<button id="events-btn" class="events-btn" aria-expanded="${showEvents}">未確認の知らせ <b>${unread.length}</b></button>` : ""}
       <div class="updated">${lastError ? `<span class="error">更新失敗: ${esc(lastError)}</span>` : "更新 " + new Date().toLocaleTimeString("ja-JP", { timeZone: tz })}<span class="tz" title="acron のタイムゾーン。時刻はすべてこのタイムゾーンで表示します">${esc(tz || "システムのローカル時刻")}</span></div>
     </header>
+    ${showEvents && unread.length ? `<section class="events" aria-label="未確認の知らせ">
+      <table><tbody>${unread.slice().reverse().map(e => `<tr>
+        <td class="nowrap muted">${fmtTime(e.at)}</td>
+        <td><button class="link" data-open="${esc(e.job)}">${esc(e.job)}</button></td>
+        <td class="${["failed", "still_failing", "file_error"].includes(e.kind) ? "error" : "ok-text"}">${esc(e.text)}${e.error ? `<div class="desc">${esc(firstLine(e.error))}</div>` : ""}</td>
+      </tr>`).join("")}</tbody></table>
+      <div class="actions" style="padding:0 12px 10px"><button id="events-ack" class="primary">確認済みにする</button><button id="events-close">閉じる</button></div>
+    </section>` : ""}
     ${fileErrors.length ? `<section class="file-errors" role="alert">
       <b>使えないジョブファイルが ${fileErrors.length} 件あります。</b>以前に読めたジョブは、最後に読めた定義のまま動きます。
       <ul>${fileErrors.map(e => `<li><code>${esc(e.file)}</code>: ${esc(e.error)}</li>`).join("")}</ul>
@@ -467,6 +494,17 @@ function render() {
       ${detail ? renderDetail() : ""}
     </main>`;
   $app.querySelectorAll("tbody tr[data-name]").forEach(tr => tr.onclick = () => select(tr.dataset.name));
+  const eb = document.getElementById("events-btn");
+  if (eb) eb.onclick = () => { showEvents = !showEvents; render(); };
+  const ec = document.getElementById("events-close");
+  if (ec) ec.onclick = () => { showEvents = false; render(); };
+  const ea = document.getElementById("events-ack");
+  if (ea) ea.onclick = async () => {
+    eventsSeen = unreadLast; // kept for this page even where the browser keeps nothing
+    try { localStorage.setItem("acron.eventsSeen", String(eventsSeen)); } catch {}
+    showEvents = false; await refresh();
+  };
+  $app.querySelectorAll("button[data-open]").forEach(b => b.onclick = () => select(b.dataset.open));
   $app.querySelectorAll("button[data-job][data-run]").forEach(b => b.onclick = async e => {
     e.stopPropagation(); // not the selection of the row alone
     if (selected !== b.dataset.job) { selected = b.dataset.job; logRun = Number(b.dataset.run); await loadDetail(false); render(); }

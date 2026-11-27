@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestSystemTimezone(t *testing.T) {
@@ -115,5 +116,30 @@ func TestHistory(t *testing.T) {
 	}
 	if _, err := c.History(); err == nil {
 		t.Error("history -1: no error")
+	}
+}
+
+func TestNotify(t *testing.T) {
+	c := &Config{Home: t.TempDir()}
+	if n, err := c.Notify(); err != nil || !n.OS || n.Repeat != DefaultRepeat {
+		t.Errorf("no file: %+v, %v", n, err)
+	}
+	for body, want := range map[string]Notify{
+		"notify:\n  os: false\n":     {OS: false, Repeat: DefaultRepeat},
+		"notify:\n  repeat: 6h\n":    {OS: true, Repeat: 6 * time.Hour},
+		"notify:\n  repeat: \"0\"\n": {OS: true, Repeat: 0},
+	} {
+		if err := os.WriteFile(c.FilePath(), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := c.Notify(); err != nil || n != want {
+			t.Errorf("%q: %+v, %v; want %+v", body, n, err, want)
+		}
+	}
+	if err := os.WriteFile(c.FilePath(), []byte("notify:\n  repeat: often\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Notify(); err == nil {
+		t.Error("repeat: often: no error")
 	}
 }

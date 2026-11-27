@@ -43,6 +43,7 @@ const (
 	queueDesc           = "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)"
 	starveAfterDesc     = "backfill: a run that waited this long is no longer overtaken, such as 30m"
 	historyDesc         = "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise"
+	notifyDesc          = "Whether acron tells of the failures of the job (a notification of the OS, the SessionStart hook, the dashboard); true by default"
 	interruptibleDesc   = "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says"
 	stopGraceDesc       = "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default"
 	stopRunningDesc     = "Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on"

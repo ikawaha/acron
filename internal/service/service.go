@@ -111,6 +111,7 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		Weight:          p.Weight,
 		Interruptible:   p.Interruptible != nil && *p.Interruptible,
 		History:         derefInt(p.History),
+		Quiet:           p.Notify != nil && !*p.Notify,
 		Enabled:         !p.Paused,
 	}
 	var err error
@@ -196,6 +197,9 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	}
 	if p.History != nil {
 		j.History = *p.History
+	}
+	if p.Notify != nil {
+		j.Quiet = !*p.Notify
 	}
 	if p.StopGrace != nil {
 		if j.StopGrace, err = catalog.ParseDuration("stop_grace", *p.StopGrace); err != nil {

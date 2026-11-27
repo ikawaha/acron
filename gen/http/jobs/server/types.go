@@ -77,6 +77,9 @@ type CreateRequestBody struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `form:"timeout_minutes,omitempty" json:"timeout_minutes,omitempty" xml:"timeout_minutes,omitempty"`
 	// What to do with runs missed while the machine slept or the daemon was down:
@@ -165,6 +168,9 @@ type UpdateRequestBody struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
 }
 
 // PauseJobsRequestBody is the type of the "jobs" service "pause_jobs" endpoint
@@ -368,6 +374,9 @@ type CreateResponseBody struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -487,6 +496,9 @@ type UpdateResponseBody struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -606,6 +618,9 @@ type PauseResponseBody struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -725,6 +740,9 @@ type ResumeResponseBody struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -971,6 +989,16 @@ type UpdateGroupResponseBody struct {
 	Waiting []string `form:"waiting" json:"waiting" xml:"waiting"`
 	// Version of the definition of the group; it changes whenever its file changes
 	Version string `form:"version" json:"version" xml:"version"`
+}
+
+// ListEventsResponseBody is the type of the "jobs" service "list_events"
+// endpoint HTTP response body.
+type ListEventsResponseBody struct {
+	// The events, oldest first
+	Events []*EventResponseBody `form:"events" json:"events" xml:"events"`
+	// The ID of the latest event of all; give it as after next time for the newer
+	// ones. 0 for none
+	LastID int64 `form:"last_id" json:"last_id" xml:"last_id"`
 }
 
 // PreviewScheduleResponseBody is the type of the "jobs" service
@@ -1461,6 +1489,24 @@ type DeleteGroupConflictResponseBody struct {
 	Fault bool `form:"fault" json:"fault" xml:"fault"`
 }
 
+// ListEventsBadRequestResponseBody is the type of the "jobs" service
+// "list_events" endpoint HTTP response body for the "bad_request" error.
+type ListEventsBadRequestResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
 // PreviewScheduleBadRequestResponseBody is the type of the "jobs" service
 // "preview_schedule" endpoint HTTP response body for the "bad_request" error.
 type PreviewScheduleBadRequestResponseBody struct {
@@ -1543,6 +1589,9 @@ type JobResponseBody struct {
 	// well; skipped runs are kept apart, the latest 20. By default the history of
 	// ~/.acron/config.yaml, 100 unless it says otherwise
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// Whether acron tells of the failures of the job (a notification of the OS,
+	// the SessionStart hook, the dashboard); true by default
+	Notify *bool `form:"notify,omitempty" json:"notify,omitempty" xml:"notify,omitempty"`
 	// The schedule in words, such as 'weekdays at 9:00'
 	ScheduleText string `form:"schedule_text" json:"schedule_text" xml:"schedule_text"`
 	// The schedule as the job file writes it, when the file gives a string such as
@@ -1755,6 +1804,33 @@ type GroupResponseBody struct {
 	Version string `form:"version" json:"version" xml:"version"`
 }
 
+// EventResponseBody is used to define fields on response body types.
+type EventResponseBody struct {
+	// Event ID, in order
+	ID int64 `form:"id" json:"id" xml:"id"`
+	// failed (a job began to fail), still_failing (it keeps failing), recovered
+	// (it succeeded after failures that were told of) or file_error (a job or
+	// group file cannot be used)
+	Kind string `form:"kind" json:"kind" xml:"kind"`
+	// The job, or the file for a file_error
+	Job string `form:"job" json:"job" xml:"job"`
+	// The run
+	RunID *int64 `form:"run_id,omitempty" json:"run_id,omitempty" xml:"run_id,omitempty"`
+	// The status of the run
+	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
+	// The failures in a row
+	Failures *int `form:"failures,omitempty" json:"failures,omitempty" xml:"failures,omitempty"`
+	// The kind of failure of the run
+	ErrorKind *string `form:"error_kind,omitempty" json:"error_kind,omitempty" xml:"error_kind,omitempty"`
+	// The error of the run or the file. It may hold text from outside, such as the
+	// answer of a prompt job
+	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+	// When it happened
+	At string `form:"at" json:"at" xml:"at"`
+	// The event in a line, in the language of the daemon, without the error
+	Text string `form:"text" json:"text" xml:"text"`
+}
+
 // ScheduleRequestBody is used to define fields on request body types.
 type ScheduleRequestBody struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
@@ -1865,6 +1941,7 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 		Interruptible:       res.Interruptible,
 		StopGrace:           res.StopGrace,
 		History:             res.History,
+		Notify:              res.Notify,
 		ScheduleText:        res.ScheduleText,
 		ScheduleSource:      res.ScheduleSource,
 		TimeoutMinutes:      res.TimeoutMinutes,
@@ -1958,6 +2035,7 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 		Interruptible:       res.Interruptible,
 		StopGrace:           res.StopGrace,
 		History:             res.History,
+		Notify:              res.Notify,
 		ScheduleText:        res.ScheduleText,
 		ScheduleSource:      res.ScheduleSource,
 		TimeoutMinutes:      res.TimeoutMinutes,
@@ -2051,6 +2129,7 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 		Interruptible:       res.Interruptible,
 		StopGrace:           res.StopGrace,
 		History:             res.History,
+		Notify:              res.Notify,
 		ScheduleText:        res.ScheduleText,
 		ScheduleSource:      res.ScheduleSource,
 		TimeoutMinutes:      res.TimeoutMinutes,
@@ -2144,6 +2223,7 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 		Interruptible:       res.Interruptible,
 		StopGrace:           res.StopGrace,
 		History:             res.History,
+		Notify:              res.Notify,
 		ScheduleText:        res.ScheduleText,
 		ScheduleSource:      res.ScheduleSource,
 		TimeoutMinutes:      res.TimeoutMinutes,
@@ -2430,6 +2510,27 @@ func NewUpdateGroupResponseBody(res *jobs.Group) *UpdateGroupResponseBody {
 		}
 	} else {
 		body.Waiting = []string{}
+	}
+	return body
+}
+
+// NewListEventsResponseBody builds the HTTP response body from the result of
+// the "list_events" endpoint of the "jobs" service.
+func NewListEventsResponseBody(res *jobs.EventList) *ListEventsResponseBody {
+	body := &ListEventsResponseBody{
+		LastID: res.LastID,
+	}
+	if res.Events != nil {
+		body.Events = make([]*EventResponseBody, len(res.Events))
+		for i, val := range res.Events {
+			if val == nil {
+				body.Events[i] = nil
+				continue
+			}
+			body.Events[i] = marshalJobsEventToEventResponseBody(val)
+		}
+	} else {
+		body.Events = []*EventResponseBody{}
 	}
 	return body
 }
@@ -2821,6 +2922,20 @@ func NewDeleteGroupConflictResponseBody(res *goa.ServiceError) *DeleteGroupConfl
 	return body
 }
 
+// NewListEventsBadRequestResponseBody builds the HTTP response body from the
+// result of the "list_events" endpoint of the "jobs" service.
+func NewListEventsBadRequestResponseBody(res *goa.ServiceError) *ListEventsBadRequestResponseBody {
+	body := &ListEventsBadRequestResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewPreviewScheduleBadRequestResponseBody builds the HTTP response body from
 // the result of the "preview_schedule" endpoint of the "jobs" service.
 func NewPreviewScheduleBadRequestResponseBody(res *goa.ServiceError) *PreviewScheduleBadRequestResponseBody {
@@ -2873,6 +2988,7 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 		Interruptible:  body.Interruptible,
 		StopGrace:      body.StopGrace,
 		History:        body.History,
+		Notify:         body.Notify,
 	}
 	if body.TimeoutMinutes != nil {
 		v.TimeoutMinutes = *body.TimeoutMinutes
@@ -2951,6 +3067,7 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		Interruptible:  body.Interruptible,
 		StopGrace:      body.StopGrace,
 		History:        body.History,
+		Notify:         body.Notify,
 	}
 	if body.Schedule != nil {
 		v.Schedule = unmarshalScheduleRequestBodyToJobsSchedule(body.Schedule)
@@ -3167,6 +3284,16 @@ func NewUpdateGroupPayload(body *UpdateGroupRequestBody, name string) *jobs.Upda
 func NewDeleteGroupPayload(name string) *jobs.DeleteGroupPayload {
 	v := &jobs.DeleteGroupPayload{}
 	v.Name = name
+
+	return v
+}
+
+// NewListEventsPayload builds a jobs service list_events endpoint payload.
+func NewListEventsPayload(after *int64, since *string, limit int) *jobs.ListEventsPayload {
+	v := &jobs.ListEventsPayload{}
+	v.After = after
+	v.Since = since
+	v.Limit = limit
 
 	return v
 }
