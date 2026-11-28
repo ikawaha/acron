@@ -279,9 +279,9 @@ func (c *Client) Log(ctx context.Context, p *LogPayload) (res *RunLog, err error
 }
 
 // ListQueue calls the "list_queue" endpoint of the "jobs" service.
-func (c *Client) ListQueue(ctx context.Context) (res *Queue, err error) {
+func (c *Client) ListQueue(ctx context.Context, p *ListQueuePayload) (res *Queue, err error) {
 	var ires any
-	ires, err = c.ListQueueEndpoint(ctx, nil)
+	ires, err = c.ListQueueEndpoint(ctx, p)
 	if err != nil {
 		return
 	}

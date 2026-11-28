@@ -128,7 +128,9 @@ func ParseEndpoint(
 		jobsLogRunFlag  = new(cliStringFlag)
 		jobsLogTailFlag = jobsLogFlags.String("tail", "16384", "")
 
-		jobsListQueueFlags = flag.NewFlagSet("list-queue", flag.ExitOnError)
+		jobsListQueueFlags     = flag.NewFlagSet("list-queue", flag.ExitOnError)
+		jobsListQueueTagFlag   = new(cliStringFlag)
+		jobsListQueueGroupFlag = new(cliStringFlag)
 
 		jobsListGroupsFlags = flag.NewFlagSet("list-groups", flag.ExitOnError)
 
@@ -180,6 +182,8 @@ func ParseEndpoint(
 	jobsCancelFlags.Var(jobsCancelNameFlag, "name", "Job name")
 	jobsLogFlags.Var(jobsLogNameFlag, "name", "Job name")
 	jobsLogFlags.Var(jobsLogRunFlag, "run", "")
+	jobsListQueueFlags.Var(jobsListQueueTagFlag, "tag", "")
+	jobsListQueueFlags.Var(jobsListQueueGroupFlag, "group", "")
 	jobsGetGroupFlags.Var(jobsGetGroupNameFlag, "name", "Group name")
 	jobsCreateGroupFlags.Var(jobsCreateGroupBodyFlag, "body", "")
 	jobsUpdateGroupFlags.Var(jobsUpdateGroupBodyFlag, "body", "")
@@ -400,6 +404,7 @@ func ParseEndpoint(
 				data, err = jobsc.BuildLogPayload(jobsLogNameFlag.value, jobsLogRunFlag.value, *jobsLogTailFlag)
 			case "list-queue":
 				endpoint = c.ListQueue()
+				data, err = jobsc.BuildListQueuePayload(jobsListQueueTagFlag.value, jobsListQueueGroupFlag.value)
 			case "list-groups":
 				endpoint = c.ListGroups()
 			case "get-group":
@@ -789,6 +794,8 @@ func jobsLogUsage() {
 func jobsListQueueUsage() {
 	// Header with flags
 	fmt.Fprintf(os.Stderr, "%s [flags] jobs list-queue", os.Args[0])
+	fmt.Fprint(os.Stderr, " -tag JSON")
+	fmt.Fprint(os.Stderr, " -group STRING")
 	fmt.Fprintln(os.Stderr)
 
 	// Description
@@ -796,10 +803,12 @@ func jobsListQueueUsage() {
 	fmt.Fprintln(os.Stderr, `List the runs that wait in the queue, in their order, with why each waits, and the runs that take slots now.`)
 
 	// Flags list
+	fmt.Fprintln(os.Stderr, `    -tag JSON: `)
+	fmt.Fprintln(os.Stderr, `    -group STRING: `)
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list-queue")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list-queue --tag '[\n      \"Dolores aspernatur.\",\n      \"At voluptatum omnis reiciendis ad.\",\n      \"Sed rerum error architecto.\",\n      \"Iure eos quisquam.\"\n   ]' --group \"example-api\"")
 }
 
 func jobsListGroupsUsage() {

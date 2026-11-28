@@ -580,6 +580,10 @@ type (
 	}
 	// ListQueuePayload defines the JSON payload for the acron.list_queue tool.
 	ListQueuePayload = struct {
+		// List only the runs of the jobs that have all these tags
+		Tag []string
+		// List only the runs of the jobs in this group
+		Group *string
 	}
 	// ListQueueResult defines the JSON result for the acron.list_queue tool.
 	ListQueueResult = struct {
@@ -591,10 +595,11 @@ type (
 		Blocked []*QueuedRun
 		// The runs running now, the earliest first
 		Running []*SlotRun
-		// Groups, by name, with their slots
+		// Groups, by name, with their slots; with tag or group, only the groups of the
+		// jobs that match, whose slots in use and waiting count the runs of all jobs
 		Groups []*Group
 		// Groups that jobs are in but that are not defined: runs of those jobs wait
-		// until they are
+		// until they are; with tag or group, only those of the jobs that match
 		Undefined []string
 	}
 	// PauseJobPayload defines the JSON payload for the acron.pause_job tool.

@@ -404,8 +404,8 @@ var Queue = Type("Queue", func() {
 	RequiredAttribute("queued", ArrayOf(QueuedRun), "The runs that wait and can start, in their order")
 	RequiredAttribute("blocked", ArrayOf(QueuedRun), "The runs that wait but cannot start until their job or group is changed (a group is not defined, or the job takes more slots than a group has), the oldest first")
 	RequiredAttribute("running", ArrayOf(SlotRun), "The runs running now, the earliest first")
-	RequiredAttribute("groups", ArrayOf(Group), "Groups, by name, with their slots")
-	RequiredAttribute("undefined", ArrayOf(String), "Groups that jobs are in but that are not defined: runs of those jobs wait until they are")
+	RequiredAttribute("groups", ArrayOf(Group), "Groups, by name, with their slots; with tag or group, only the groups of the jobs that match, whose slots in use and waiting count the runs of all jobs")
+	RequiredAttribute("undefined", ArrayOf(String), "Groups that jobs are in but that are not defined: runs of those jobs wait until they are; with tag or group, only those of the jobs that match")
 })
 
 var GroupList = Type("GroupList", func() {
@@ -887,9 +887,17 @@ var _ = Service("jobs", func() {
 
 	Method("list_queue", func() {
 		Description("List the runs that wait in the queue, in their order, with why each waits, and the runs that take slots now.")
+		Payload(func() {
+			Attribute("tag", ArrayOf(String), "List only the runs of the jobs that have all these tags")
+			Attribute("group", String, "List only the runs of the jobs in this group", groupNameDSL)
+		})
 		Result(Queue)
-		HTTP(func() { GET("/api/queue") })
-		Tool("list_queue", "List the queue: the runs that wait (in the order the scheduler looks at them, with why each waits, how long it has waited and when it is skipped), the runs running now with the slots they take, and the slots of each group. Use it to tell why jobs do not start", func() {
+		HTTP(func() {
+			GET("/api/queue")
+			Param("tag")
+			Param("group")
+		})
+		Tool("list_queue", "List the queue: the runs that wait (in the order the scheduler looks at them, with why each waits, how long it has waited and when it is skipped), the runs running now with the slots they take, and the slots of each group. Use it to tell why jobs do not start; filter with tag and group, which keep the place of each run in the whole queue", func() {
 			ReadOnlyHint(true)
 			OpenWorldHint(false)
 		})

@@ -140,6 +140,15 @@ function listQuery(limit, offset) {
   return q;
 }
 
+// queueQuery is the query of the queue as filtered now: the tags and the
+// group are those of the list.
+function queueQuery() {
+  const q = new URLSearchParams();
+  tagFilter.forEach(t => q.append("tag", t));
+  if (groupFilter) q.set("group", groupFilter);
+  return q;
+}
+
 // pickAllMatching checks every job that matches the filters, on all pages.
 async function pickAllMatching() {
   try {
@@ -187,9 +196,9 @@ async function refresh() {
     // The header and the events are on every page; each page reads what it shows.
     const common = Promise.all([api("/api/status"), api(`/api/events?${eventsSeen !== null ? `after=${eventsSeen}` : "since=24h"}&limit=100`)]);
     if (view === "queue") {
-      const [qu, res, [st, ev]] = await Promise.all([api("/api/queue"), api(`/api/jobs?${listQuery(1, 0)}`), common]);
+      const [qu, res, [st, ev]] = await Promise.all([api(`/api/queue?${queueQuery()}`), api(`/api/jobs?${listQuery(1, 0)}`), common]);
       queue = qu; groups = { groups: qu.groups, undefined: qu.undefined };
-      counts = res.counts; fileErrors = res.file_errors || [];
+      counts = res.counts; fileErrors = res.file_errors || []; tagCounts = res.tags || [];
       unread = ev.events; unreadLast = ev.last_id;
       tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history;
       queuedRuns = st.queued_runs; blockedRuns = st.blocked || [];
@@ -282,12 +291,14 @@ function tagsOf(j) {
 }
 
 // renderFilters shows the tags to filter by, the state and the group
-// filtered by, and the switch of the grouped view.
-function renderFilters() {
-  const hasGroups = (groups.groups || []).length || (groups.undefined || []).length;
-  if (!tagCounts.length && !groupFilter && !stateFilter && !hasGroups) return "";
+// filtered by, and the switch of the grouped view. The queue page shares
+// the tags and the group, but has no state or grouped view.
+function renderFilters(onQueue = false) {
+  const hasGroups = !onQueue && ((groups.groups || []).length || (groups.undefined || []).length);
+  const state = !onQueue && stateFilter;
+  if (!tagCounts.length && !groupFilter && !state && !hasGroups) return "";
   return `<div class="filters">
-    ${stateFilter ? `<button class="chip on" id="clear-state" title="状態の絞り込みを外す">状態: ${esc(stateLabel[stateFilter] || stateFilter)} ×</button>` : ""}
+    ${state ? `<button class="chip on" id="clear-state" title="状態の絞り込みを外す">状態: ${esc(stateLabel[stateFilter] || stateFilter)} ×</button>` : ""}
     ${tagCounts.map(t => `<button class="chip ${tagFilter.includes(t.name) ? "on" : ""}" data-tag="${esc(t.name)}" aria-pressed="${tagFilter.includes(t.name)}">${esc(t.name)}<b>${t.jobs}</b></button>`).join("")}
     ${groupFilter ? `<button class="chip on" id="clear-group" title="グループの絞り込みを外す">グループ: ${esc(groupFilter)} ×</button>` : ""}
     ${hasGroups ? `<label class="toggle"><input type="checkbox" id="by-group" ${byGroup ? "checked" : ""}>グループごと</label>` : ""}
@@ -444,10 +455,13 @@ function renderQueuePage() {
   const inGroup = (list, g) => list.filter(r => (r.groups || []).includes(g));
   const lanes = gs.map(g => {
     const running = inGroup(queue.running, g.name);
-    const free = Math.max(0, g.max_concurrent - running.reduce((n, r) => n + r.weight, 0));
+    // With a filter, the slots that the runs of other jobs take stay, without
+    // their names: they are why the runs shown wait.
+    const others = Math.max(0, g.in_use - running.reduce((n, r) => n + r.weight, 0));
+    const free = Math.max(0, g.max_concurrent - g.in_use);
     const over = g.in_use > g.max_concurrent;
     const cells = `<div class="slots" style="grid-template-columns: repeat(${Math.max(g.max_concurrent, g.in_use)}, minmax(0, 1fr))">
-      ${running.map(slotCell).join("")}${Array.from({ length: free }, () => '<span class="slot free">空き slot</span>').join("")}</div>`;
+      ${running.map(slotCell).join("")}${others ? `<span class="slot other" style="grid-column: span ${others}" title="絞り込みに合わないジョブの実行が使っている slot">ほかのジョブ</span>` : ""}${Array.from({ length: free }, () => '<span class="slot free">空き slot</span>').join("")}</div>`;
     const sub = [`slot <b class="${over ? "error" : ""}">${g.in_use} / ${g.max_concurrent}</b>`, esc(groupRules(g)),
       g.next_start_at ? `次の起動 ${fmtTime(g.next_start_at)} 以降` : ""].filter(Boolean).join(" · ");
     return lane(`<button class="link" data-qgroup="${esc(g.name)}" title="このグループのジョブを一覧で見る">${esc(g.name)}</button>`, sub, cells, inGroup(queue.queued, g.name));
@@ -466,7 +480,10 @@ function renderQueuePage() {
       <td class="nowrap">${r.deadline ? `${fmtTime(r.deadline)} ${r.on_deadline === "overdue" ? "遅延" : "スキップ"}<div class="desc qdeadline" data-until="${esc(r.deadline)}">${remaining(r.deadline)}</div>` : '<span class="muted">—</span>'}</td>
       <td class="hide-sm">${(r.groups || []).length ? r.groups.map(esc).join(", ") : '<span class="muted">—</span>'}</td>
     </tr>`).join("");
+  const filtered = tagFilter.length || groupFilter;
+  const filters = renderFilters(true);
   return `<main class="queue-page">
+    ${filters ? `<section class="panel">${filters}${filtered ? '<div class="desc" style="padding:0 12px 10px">絞り込みに合うジョブの回だけを出しています。番号は待ち行列の全体での順番です。</div>' : ""}</section>` : ""}
     ${renderBlockedPanel()}
     <section class="panel">
       <h3 class="panel-title">slot と waiting</h3>
@@ -475,7 +492,7 @@ function renderQueuePage() {
     <section class="panel">
       <h3 class="panel-title">待ち行列 <span class="muted">${queue.queued.length} 件 · スケジューラが判定する順（スキップされる時刻や期限が近いものが先、次に積まれた順）</span></h3>
       ${rows ? `<table><thead><tr><th>#</th><th>ジョブ</th><th class="hide-sm">待った時間</th><th>理由</th><th class="nowrap">スキップ / 遅延</th><th class="hide-sm">グループ</th></tr></thead><tbody>${rows}</tbody></table>`
-        : '<div class="empty">待っている回はありません。</div>'}
+        : `<div class="empty">${filtered ? "絞り込みに合う、待っている回はありません。" : "待っている回はありません。"}</div>`}
     </section>
   </main>`;
 }

@@ -1758,6 +1758,26 @@ func (c *Client) BuildListQueueRequest(ctx context.Context, v any) (*http.Reques
 	return req, nil
 }
 
+// EncodeListQueueRequest returns an encoder for requests sent to the jobs
+// list_queue server.
+func EncodeListQueueRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.ListQueuePayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "list_queue", "*jobs.ListQueuePayload", v)
+		}
+		values := req.URL.Query()
+		for _, value := range p.Tag {
+			values.Add("tag", value)
+		}
+		if p.Group != nil {
+			values.Add("group", *p.Group)
+		}
+		req.URL.RawQuery = values.Encode()
+		return nil
+	}
+}
+
 // DecodeListQueueResponse returns a decoder for responses returned by the jobs
 // list_queue endpoint. restoreBody controls whether the response body should
 // be restored after having been read.

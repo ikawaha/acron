@@ -2749,6 +2749,25 @@ func ValidateListPayloadTransport(value *ListPayloadTransport) (err error) {
 	return err
 }
 
+// ListQueuePayloadTransport stores JSON fields until they have been validated.
+type ListQueuePayloadTransport struct {
+	// List only the runs of the jobs that have all these tags
+	Tag []string `json:"tag,omitempty"`
+	// List only the runs of the jobs in this group
+	Group *string `json:"group,omitempty"`
+}
+
+// ValidateListQueuePayloadTransport checks decoded JSON before it becomes a service value.
+func ValidateListQueuePayloadTransport(value *ListQueuePayloadTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Group != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *value.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	return err
+}
+
 // ListQueueResultGroupTransport stores JSON fields until they have been validated.
 type ListQueueResultGroupTransport struct {
 	// Group name
@@ -3030,10 +3049,11 @@ type ListQueueResultTransport struct {
 	Blocked []*ListQueueResultQueuedRunTransport `json:"blocked"`
 	// The runs running now, the earliest first
 	Running []*ListQueueResultSlotRunTransport `json:"running"`
-	// Groups, by name, with their slots
+	// Groups, by name, with their slots; with tag or group, only the groups of the
+	// jobs that match, whose slots in use and waiting count the runs of all jobs
 	Groups []*ListQueueResultGroupTransport `json:"groups"`
 	// Groups that jobs are in but that are not defined: runs of those jobs wait
-	// until they are
+	// until they are; with tag or group, only those of the jobs that match
 	Undefined []string `json:"undefined"`
 }
 
@@ -9416,6 +9436,37 @@ func DecodeListPayload(data []byte) (out *jobs.ListPayload, err error) {
 		}
 		if body.Offset == nil {
 			out.Offset = 0
+		}
+	}
+	return out, nil
+}
+
+// DecodeListQueuePayload checks JSON field names from the Goa design and returns a service value.
+func DecodeListQueuePayload(data []byte) (out *jobs.ListQueuePayload, err error) {
+	var body *ListQueuePayloadTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode ListQueuePayload JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode ListQueuePayload JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode ListQueuePayload JSON after first value: %w", err)
+	}
+	if err := ValidateListQueuePayloadTransport(body); err != nil {
+		return out, fmt.Errorf("validate ListQueuePayload JSON: %w", err)
+	}
+	{
+		out = &jobs.ListQueuePayload{
+			Group: body.Group,
+		}
+		if body.Tag != nil {
+			out.Tag = make([]string, len(body.Tag))
+			for i, val := range body.Tag {
+				out.Tag[i] = val
+			}
 		}
 	}
 	return out, nil
