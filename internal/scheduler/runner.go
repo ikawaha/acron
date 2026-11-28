@@ -21,7 +21,10 @@ type Runner struct {
 	LogDir    string // directory for run logs
 	StateDir  string // directory of the state directories of the jobs (ACRON_STATE_DIR); empty for none
 	ClaudeBin string // path or name of the claude CLI
-	Log       *slog.Logger
+	// Env is the environment the processes of the runs get, before the
+	// variables of acron; nil for the whole environment of the daemon.
+	Env []string
+	Log *slog.Logger
 }
 
 // Run executes the job and fills in the result fields of run. started, if not

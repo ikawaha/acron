@@ -291,3 +291,22 @@ func TestRunnerChecksAgentArgs(t *testing.T) {
 		t.Error("claude started")
 	}
 }
+
+// The processes of a run get the environment of the runner, not the whole
+// environment of the daemon, with the variables of acron.
+func TestRunnerEnv(t *testing.T) {
+	skipOnWindows(t)
+	t.Setenv("ACRON_TEST_SECRET", "secret")
+	dir := t.TempDir()
+	r := &Runner{LogDir: t.TempDir(), Env: []string{"PATH=" + os.Getenv("PATH"), "KEEP=1"}}
+	j := &store.Job{ID: 1, Name: "env", Kind: store.KindCommand, Workdir: dir, TimeoutSec: 60,
+		Command: `echo "$KEEP:$ACRON_TEST_SECRET:$ACRON_JOB" > out`}
+	run := &store.Run{ID: 3}
+	r.Run(context.Background(), j, run, nil)
+	if run.Status != store.StatusSuccess {
+		t.Fatalf("run: %+v", run)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "out")); string(got) != "1::env\n" {
+		t.Errorf("out = %q", got)
+	}
+}

@@ -11,6 +11,8 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"sort"
+	"strings"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -167,7 +169,18 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	if err != nil {
 		return fmt.Errorf("history: %w", err)
 	}
-	runner := &scheduler.Runner{LogDir: cfg.LogDir(), StateDir: filepath.Join(cfg.Home, "state"), ClaudeBin: os.Getenv("ACRON_CLAUDE"), Log: logger}
+	// Jobs get the variables config.yaml allows, not the secrets that the
+	// shell which started the daemon may have.
+	jobEnv, err := cfg.JobEnv()
+	if err != nil {
+		return fmt.Errorf("env: %w", err)
+	}
+	env, dropped := jobEnv.Filter(os.Environ())
+	if len(dropped) > 0 {
+		sort.Strings(dropped)
+		logger.Info("jobs do not get these variables of the environment; add them to env.pass of config.yaml to pass them", "names", strings.Join(dropped, ","))
+	}
+	runner := &scheduler.Runner{LogDir: cfg.LogDir(), StateDir: filepath.Join(cfg.Home, "state"), ClaudeBin: os.Getenv("ACRON_CLAUDE"), Env: env, Log: logger}
 	sched := scheduler.New(st, runner, logger, scheduler.WithHistory(history),
 		scheduler.WithFinished(func(j *store.Job, run *store.Run, before store.FailureState) {
 			notifier.RunFinished(context.Background(), j, run, before)
