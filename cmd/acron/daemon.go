@@ -91,6 +91,10 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	if err := cfg.EnsureDirs(); err != nil {
 		return err
 	}
+	secured, err := cfg.SecureHome()
+	if err != nil {
+		return err
+	}
 	unlock, err := lockHome(cfg.Home)
 	if err != nil {
 		return err
@@ -109,6 +113,9 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	}
 	defer logFile.Close()
 	logger := slog.New(slog.NewTextHandler(io.MultiWriter(os.Stderr, logFile), nil))
+	for _, f := range secured {
+		logger.Warn("others could read the data of acron; took away their permissions", "change", f)
+	}
 	slog.SetDefault(logger)
 
 	token, err := cfg.EnsureToken()

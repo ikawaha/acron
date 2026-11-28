@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/ikawaha/acron/internal/store"
 )
@@ -126,14 +128,22 @@ func (r *Runner) check(ctx context.Context, j *store.Job, run *store.Run, c *sto
 		}
 		return nil, err
 	}
-	return ParseItems(out.Bytes()), nil
+	items, bad := ParseItems(out.Bytes())
+	if bad > 0 {
+		fmt.Fprintf(log, "== left out %d lines whose key has control characters, is not UTF-8 or is longer than %d bytes\n", bad, MaxItemKey)
+	}
+	return items, nil
 }
+
+// MaxItemKey is the longest key of an item, in bytes.
+const MaxItemKey = 1024
 
 // ParseItems reads the items a check wrote: a line each, the key before the
 // first tab (the whole line without one). Empty lines and repeated keys are
-// left out.
-func ParseItems(b []byte) []store.Item {
-	var items []store.Item
+// left out, and so are keys with control characters, not in UTF-8 or longer
+// than MaxItemKey, which would break the environment of a run
+// (ACRON_ITEM_KEY) or a terminal that shows them; bad is how many of those.
+func ParseItems(b []byte) (items []store.Item, bad int) {
 	seen := map[string]bool{}
 	sc := bufio.NewScanner(bytes.NewReader(b))
 	sc.Buffer(make([]byte, 64*1024), maxCheckOutput)
@@ -144,10 +154,14 @@ func ParseItems(b []byte) []store.Item {
 		if key == "" || seen[key] {
 			continue
 		}
+		if len(key) > MaxItemKey || !utf8.ValidString(key) || strings.ContainsFunc(key, unicode.IsControl) {
+			bad++
+			continue
+		}
 		seen[key] = true
 		items = append(items, store.Item{Key: key, Line: line})
 	}
-	return items
+	return items, bad
 }
 
 // limited writes up to n bytes to w, and drops the rest.

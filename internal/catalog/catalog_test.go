@@ -616,6 +616,37 @@ func TestCommandJobRejectsAgentSettings(t *testing.T) {
 	}
 }
 
+// The settings a prompt job gives to claude cannot begin with - and be
+// taken for another flag.
+func TestPromptJobAgentValues(t *testing.T) {
+	base := "kind: prompt\nschedule: daily 09:00\nworkdir: " + t.TempDir() + "\nprompt: hi\n"
+	for extra, ok := range map[string]bool{
+		"":                                 true,
+		"model: sonnet\n":                  true,
+		"model: claude-sonnet-5-5\n":       true,
+		"model: \"sonnet[1m]\"\n":          true,
+		"model: us.anthropic.claude-x:0\n": true,
+		"permission_mode: acceptEdits\n":   true,
+		"allowed_tools: [Read, \"Bash(git log --oneline:*)\"]\n": true,
+		"model: --dangerously-skip-permissions\n":                false,
+		"model: \"a b\"\n":                                      false,
+		"permission_mode: \"-x\"\n":                             false,
+		"permission_mode: \"plan --y\"\n":                       false,
+		"allowed_tools: [\"--dangerously-skip-permissions\"]\n": false,
+		"disallowed_tools: [\"\"]\n":                            false,
+		"tools: [\"-x\"]\n":                                     false,
+		"allowed_tools: [\"Bash(echo a,b)\"]\n":                 false,
+	} {
+		j, err := decode("j", []byte(base+extra))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Validate(j); (err == nil) != ok {
+			t.Errorf("%q: err = %v", extra, err)
+		}
+	}
+}
+
 func TestNotifySetting(t *testing.T) {
 	base := "kind: command\nschedule: daily 09:00\nworkdir: /tmp\ncommand: \"true\"\n"
 	for extra, quiet := range map[string]bool{"": false, "notify: true\n": false, "notify: false\n": true} {

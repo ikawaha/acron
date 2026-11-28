@@ -94,6 +94,9 @@ func Validate(j *store.Job) error {
 		if j.Prompt == "" {
 			return errors.New("a job of kind prompt needs a prompt")
 		}
+		if err := j.ValidAgentArgs(); err != nil {
+			return err
+		}
 	case store.KindCommand:
 		if j.Command == "" {
 			return errors.New("a job of kind command needs a command")
