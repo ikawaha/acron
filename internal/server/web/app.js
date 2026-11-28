@@ -290,15 +290,34 @@ function tagsOf(j) {
   return j.tags?.length ? `<div class="tags">${j.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : "";
 }
 
-// renderFilters shows the tags to filter by, the state and the group
-// filtered by, and the switch of the grouped view. The queue page shares
-// the tags and the group, but has no state or grouped view.
+// The states to filter the list by, in the order of sort=state; those in
+// alwaysStates are shown with no jobs too.
+const filterStates = ["failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused"];
+const alwaysStates = new Set(["failing", "running", "ok", "paused"]);
+
+// renderStates shows the number of jobs in each state, as buttons that
+// filter the list by the state, and the switch to show the done jobs.
+function renderStates() {
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const btn = (st, label, n, cls = "") => {
+    const on = (stateFilter || "") === st;
+    return `<button class="chip ${cls} ${on ? "on" : ""}" data-state="${st}" aria-pressed="${on}">${label}<b>${n}</b></button>`;
+  };
+  return `<div class="filters" role="group" aria-label="状態で絞り込む"><span class="filter-label">状態</span>
+    ${btn("", "すべて", showDone ? total : total - (counts.done || 0))}
+    ${filterStates.filter(st => alwaysStates.has(st) || counts[st] || stateFilter === st)
+      .map(st => btn(st, stateLabel[st], counts[st] || 0, st === "failing" || st === "blocked" ? "bad" : "")).join("")}
+    ${counts.done ? `<label class="toggle"><input type="checkbox" id="show-done" ${showDone ? "checked" : ""}>完了 <b>${counts.done}</b> も表示</label>` : ""}
+  </div>`;
+}
+
+// renderFilters shows the tags to filter by, the group filtered by, and the
+// switch of the grouped view. The queue page shares the tags and the group,
+// but has no grouped view.
 function renderFilters(onQueue = false) {
   const hasGroups = !onQueue && ((groups.groups || []).length || (groups.undefined || []).length);
-  const state = !onQueue && stateFilter;
-  if (!tagCounts.length && !groupFilter && !state && !hasGroups) return "";
-  return `<div class="filters">
-    ${state ? `<button class="chip on" id="clear-state" title="状態の絞り込みを外す">状態: ${esc(stateLabel[stateFilter] || stateFilter)} ×</button>` : ""}
+  if (!tagCounts.length && !groupFilter && !hasGroups) return "";
+  return `<div class="filters">${tagCounts.length || groupFilter ? '<span class="filter-label">タグ</span>' : ""}
     ${tagCounts.map(t => `<button class="chip ${tagFilter.includes(t.name) ? "on" : ""}" data-tag="${esc(t.name)}" aria-pressed="${tagFilter.includes(t.name)}">${esc(t.name)}<b>${t.jobs}</b></button>`).join("")}
     ${groupFilter ? `<button class="chip on" id="clear-group" title="グループの絞り込みを外す">グループ: ${esc(groupFilter)} ×</button>` : ""}
     ${hasGroups ? `<label class="toggle"><input type="checkbox" id="by-group" ${byGroup ? "checked" : ""}>グループごと</label>` : ""}
@@ -512,16 +531,10 @@ function recentRuns(j) {
     title="#${r.id} ${fmtTime(r.started_at)} ${statusLabel[r.status]}${r.error ? `: ${esc(r.error)}` : ""}" aria-label="#${r.id} ${statusLabel[r.status]}">${mark(r)}</button>`).join("")}</span>`;
 }
 
-// stateCount is a count of the header that filters the list by its state;
-// clicking it again takes the filter off.
-function stateCount(st, cls = "") {
-  const on = stateFilter === st;
-  return `<button class="count-btn ${cls} ${on ? "on" : ""}" data-state="${st}" aria-pressed="${on}" title="${on ? "状態の絞り込みを外す" : `${stateLabel[st]}のジョブだけを一覧に出す`}">${stateLabel[st]} <b>${counts[st] || 0}</b></button>`;
-}
-
 function render() {
   const count = st => counts[st] || 0;
   const all = Object.values(counts).reduce((a, b) => a + b, 0);
+  const attention = count("failing") + count("blocked");
   const shown = jobs;
   const th = (key, label, cls = "") => {
     const on = sort.key === key, desc = sort.desc ?? naturalDesc[key];
@@ -554,23 +567,18 @@ function render() {
       ${total > shown.length && allShown ? `<button id="pick-matching">絞り込みに合う ${total} 件をすべて選ぶ</button>` : ""}
       <button id="pick-clear">選択を解除</button>
     </div>` : "";
-  const list = renderFilters() + bulk + (shown.length ? `<table><thead><tr><th class="pick"><input type="checkbox" id="pick-all" ${allShown ? "checked" : ""} aria-label="表示中のジョブをすべて選ぶ"></th>${th("state", "状態")}${th("name", "ジョブ")}<th class="hide-sm">スケジュール</th>${th("next_run", "次回")}${th("last_run", "直近")}<th class="hide-sm nowrap">最後の成功</th></tr></thead><tbody>${rows}</tbody></table>${pager}${byGroup && total > groupedLimit ? `<div class="desc" style="padding:10px 12px">${groupedLimit} 件まで表示しています（全 ${total} 件）。タグやグループで絞り込んでください。</div>` : ""}`
+  const list = renderStates() + renderFilters() + bulk + (shown.length ? `<table><thead><tr><th class="pick"><input type="checkbox" id="pick-all" ${allShown ? "checked" : ""} aria-label="表示中のジョブをすべて選ぶ"></th>${th("state", "状態")}${th("name", "ジョブ")}<th class="hide-sm">スケジュール</th>${th("next_run", "次回")}${th("last_run", "直近")}<th class="hide-sm nowrap">最後の成功</th></tr></thead><tbody>${rows}</tbody></table>${pager}${byGroup && total > groupedLimit ? `<div class="desc" style="padding:10px 12px">${groupedLimit} 件まで表示しています（全 ${total} 件）。タグやグループで絞り込んでください。</div>` : ""}`
     : filtering ? `<div class="empty">条件に合うジョブはありません。</div>`
-    : all ? `<div class="empty">完了したジョブだけです。上の「完了を表示」で表示できます。</div>`
+    : all ? `<div class="empty">完了したジョブだけです。上の「完了も表示」で表示できます。</div>`
     : `<div class="empty">ジョブはまだありません。<br>Claude に定期タスクを頼むと、ここに表示されます。</div>`);
 
   $app.innerHTML = `
     <header>
       <h1>acron</h1>
       <nav class="tabs" aria-label="ページ">
-        <a href="#jobs" class="${view === "jobs" ? "on" : ""}" ${view === "jobs" ? 'aria-current="page"' : ""}>ジョブ</a>
+        <a href="#jobs" class="${view === "jobs" ? "on" : ""}" ${view === "jobs" ? 'aria-current="page"' : ""}>ジョブ${attention ? ` <b class="tab-alert" title="${esc([count("failing") && `失敗 ${count("failing")}`, count("blocked") && `起動不可 ${count("blocked")}`].filter(Boolean).join("・"))}">${attention}</b>` : ""}</a>
         <a href="#queue" class="${view === "queue" ? "on" : ""}" ${view === "queue" ? 'aria-current="page"' : ""}>待ち行列${queuedRuns ? ` <b>${queuedRuns}</b>` : ""}</a>
       </nav>
-      <div class="counts">
-        <button class="count-btn" data-state="" title="状態の絞り込みを外す">ジョブ <b>${all}</b></button>${stateCount("running")}
-        ${stateCount("failing")}${count("blocked") ? stateCount("blocked", "error") : ""}${count("overdue") ? stateCount("overdue") : ""}${count("stopped") ? stateCount("stopped") : ""}${stateCount("paused")}${count("queued") ? `<a class="count-link" href="#queue" title="待ち行列のページで、待っている理由を見る">待機中 <b>${count("queued")}</b></a>` : ""}
-        ${count("done") ? `<label class="toggle"><input type="checkbox" id="show-done" ${showDone ? "checked" : ""}>完了 <b>${count("done")}</b> を表示</label>` : ""}
-      </div>
       ${unread.length ? `<button id="events-btn" class="events-btn" aria-expanded="${showEvents}">未確認の知らせ <b>${unread.length}</b></button>` : ""}
       <div class="updated">${lastError ? `<span class="error">更新失敗: ${esc(lastError)}</span>` : "更新 " + new Date().toLocaleTimeString("ja-JP", { timeZone: tz })}<span class="tz" title="acron のタイムゾーン。時刻はすべてこのタイムゾーンで表示します">${esc(tz || "システムのローカル時刻")}</span></div>
       <button id="logout" class="logout" title="このブラウザーのログインを終えます。すべてのブラウザーのログインを終えるには acron ui -logout">ログアウト</button>
@@ -648,10 +656,8 @@ function render() {
   $app.querySelectorAll("button[data-state]").forEach(b => b.onclick = () => {
     const st = b.dataset.state || null;
     stateFilter = stateFilter === st ? null : st; page = 0; saveFilters();
-    if (view !== "jobs") location.hash = "#jobs"; else refresh();
+    refresh();
   });
-  const cs = document.getElementById("clear-state");
-  if (cs) cs.onclick = () => { stateFilter = null; page = 0; saveFilters(); refresh(); };
   const cg = document.getElementById("clear-group");
   if (cg) cg.onclick = () => { groupFilter = null; page = 0; saveFilters(); refresh(); };
   $app.querySelectorAll("button[data-fold]").forEach(b => b.onclick = () => {
