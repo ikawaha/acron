@@ -176,7 +176,11 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	if err != nil {
 		return fmt.Errorf("notify: %w", err)
 	}
-	notifier := &notify.Notifier{Store: st, Log: logger, Repeat: nset.Repeat, Lang: config.Lang()}
+	lang, err := cfg.Lang()
+	if err != nil {
+		return fmt.Errorf("lang: %w", err)
+	}
+	notifier := &notify.Notifier{Store: st, Log: logger, Repeat: nset.Repeat, Lang: lang}
 	if nset.OS {
 		notifier.Show = notify.ShowOS
 	}
@@ -220,7 +224,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		logger.Info("jobs do not get these variables of the environment; add them to env.pass of config.yaml to pass them", "names", strings.Join(dropped, ","))
 	}
 	runner := &scheduler.Runner{LogDir: cfg.LogDir(), StateDir: filepath.Join(cfg.Home, "state"), ClaudeBin: os.Getenv("ACRON_CLAUDE"), Env: env, Log: logger}
-	sched := scheduler.New(st, runner, logger, scheduler.WithHistory(history), scheduler.WithLang(config.Lang()),
+	sched := scheduler.New(st, runner, logger, scheduler.WithHistory(history), scheduler.WithLang(lang),
 		scheduler.WithFinished(func(j *store.Job, run *store.Run, before store.FailureState) {
 			notifier.RunFinished(context.Background(), j, run, before)
 		}))
@@ -240,7 +244,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		return w
 	}
 	svc := jobsvc.New(st, cat, sched, jobsvc.Options{Home: cfg.Home, LogDir: cfg.LogDir(), Version: version(),
-		Lang: config.Lang(), Timezone: tz, History: history, Warnings: warnings})
+		Lang: lang, Timezone: tz, History: history, Warnings: warnings})
 
 	srv = server.New(svc, token, cfg.Addr, st)
 	httpSrv := newHTTPServer(srv.Handler())

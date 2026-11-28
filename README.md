@@ -72,7 +72,7 @@ acron ui        # ダッシュボードを開く
 | `within` | `within`, `min_interval`, `anchor`, `retry_after` | `{type: within, within: 1h}` | 前回の成功から 1 時間以内に、時刻は acron に任せて実行する（下の「期限内に実行する」） |
 
 - 時刻は acron のタイムゾーン（下の「設定ファイルとタイムゾーン」）で読みます。ジョブごとに `timezone: America/New_York` のように IANA のタイムゾーンを指定すると、そちらで読みます
-- API と MCP の結果には、スケジュールを言葉にした `schedule_text`（「平日 9:00」）と、次の 3 回の予定 `next_runs` が付きます。言葉の言語は `ACRON_LANG`（`ja` / `en`）か、ロケール（`LANG` など）で決まります
+- API と MCP の結果には、スケジュールを言葉にした `schedule_text`（「平日 9:00」）と、次の 3 回の予定 `next_runs` が付きます。言葉の言語は `ACRON_LANG`（`ja` / `en`）、`config.yaml` の `lang`、ロケール（`LANG` など）の順で決まります
 - ジョブファイルでは、文字列でも書けます。cron 式（`"0 9 * * 1-5"`、`@daily` など）と短い書き方（`within 1h`、`every 30m`、`daily 09:00,18:00`、`weekdays 09:00`、`mon,thu 09:00`、`monthly 1 10:00`、`once 2026-11-27 10:00`）です。文字列のスケジュールは書き換えません。cron 式でも、種類で同じ意味に書けるもの（`0 9 * * 1-5` は `weekdays`）は、`schedule_text` で言葉になります
 - API や MCP でスケジュールを変えると、ファイルには種類と項目の形で書きます
 
@@ -231,6 +231,7 @@ acron 全体の設定は `~/.acron/config.yaml` に書きます。
 
 ```yaml
 timezone: Asia/Tokyo
+lang: ja       # デーモンの書く文の言語（ja / en。省略でロケールから）
 history: 100   # 各ジョブが残す実行の件数（省略で 100）
 notify:        # 失敗の知らせ（下の「失敗の知らせ」）
   os: true
@@ -238,6 +239,7 @@ notify:        # 失敗の知らせ（下の「失敗の知らせ」）
 ```
 
 - `timezone` のないスケジュールは、このタイムゾーンで動きます。API、CLI、ダッシュボードの時刻も、このタイムゾーンで表示します（CLI やブラウザのマシンのタイムゾーンではありません）
+- `lang` は、デーモンの書く文（言葉にしたスケジュール、待っている理由、出来事と通知の文）の言語です。`ja` か `en` で、`ACRON_LANG` があればそちらが優先します。OS のサービス（launchd など）ではロケールが渡らないことが多く、そのときは英語になるので、日本語にするならここに `lang: ja` と書きます。変えたら `acron restart` してください
 - 書いていなければ、デーモンが最初に起動したときに OS のタイムゾーンを調べて書き込みます。以後は固定なので、旅行などで OS のタイムゾーンが変わっても、ジョブの時刻は変わりません。OS のタイムゾーンがわからないときは書き込まず、OS のローカル時刻を使います
 - 書き換えたら、デーモンを再起動してください。起動したときに変更に気づいて、`timezone` のないジョブの次回の時刻を新しいタイムゾーンで計算し直します。止まっている間に過ぎた予定は、`catch_up` に従います
 - 今のタイムゾーンは `acron status`、ダッシュボードの上部、`GET /api/status` の `timezone` でわかります
@@ -517,7 +519,7 @@ acron daemon            デーモンをフォアグラウンドで実行
 | `ACRON_HOME` | `~/.acron` | データディレクトリ（DB、ログ、トークン、`daemon.log`） |
 | `ACRON_ADDR` | `127.0.0.1:7319` | デーモンのアドレス |
 | `ACRON_CLAUDE` | `PATH` 上の `claude` | prompt ジョブが使う claude CLI |
-| `ACRON_LANG` | ロケール（`LANG` など）から。日本語以外は `en` | 言葉にしたスケジュールと待っている理由の言語（`ja` / `en`） |
+| `ACRON_LANG` | `config.yaml` の `lang`、なければロケール（`LANG` など）から。日本語以外は `en` | 言葉にしたスケジュール、待っている理由、出来事の文の言語（`ja` / `en`） |
 | `CLAUDE_CONFIG_DIR` | （claude の既定、`~/.claude`） | prompt ジョブが使う Claude Code の設定ディレクトリ（アカウント、設定、MCP サーバー） |
 
 `ACRON_CLAUDE`、`CLAUDE_CONFIG_DIR`、`ACRON_LANG`（とロケール）は、`acron install` を実行したシェルの値がサービスに引き継がれます。変えるときは、値を設定してから `acron uninstall && acron install && acron start` し直します。シェルのエイリアス（`alias claude=...`）はデーモンには効きません。
