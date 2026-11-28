@@ -29,7 +29,9 @@ func (s *Service) ListQueue(ctx context.Context) (*genjobs.Queue, error) {
 	if err != nil {
 		return nil, err
 	}
-	groups, err := s.ListGroups(ctx)
+	// The groups are told from the same look at the scheduler as the queue,
+	// so that the slots in use agree with the running runs.
+	groups, err := s.groupList(ctx, s.groupViewOf(jobs, queued, snap))
 	if err != nil {
 		return nil, err
 	}

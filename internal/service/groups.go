@@ -9,32 +9,17 @@ import (
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
 	"github.com/ikawaha/acron/internal/catalog"
+	"github.com/ikawaha/acron/internal/scheduler"
 	"github.com/ikawaha/acron/internal/store"
 )
 
 // ListGroups lists the groups of jobs.
 func (s *Service) ListGroups(ctx context.Context) (*genjobs.GroupList, error) {
-	groups, err := s.store.ListGroups(ctx)
-	if err != nil {
-		return nil, err
-	}
 	v, err := s.groupView(ctx)
 	if err != nil {
 		return nil, err
 	}
-	res := &genjobs.GroupList{Groups: make([]*genjobs.Group, 0, len(groups)), Undefined: []string{}}
-	defined := map[string]bool{}
-	for _, g := range groups {
-		defined[g.Name] = true
-		res.Groups = append(res.Groups, v.group(g))
-	}
-	for name := range v.jobs {
-		if !defined[name] {
-			res.Undefined = append(res.Undefined, name)
-		}
-	}
-	slices.Sort(res.Undefined)
-	return res, nil
+	return s.groupList(ctx, v)
 }
 
 // GetGroup gets a group of jobs.
@@ -165,6 +150,12 @@ func (s *Service) groupView(ctx context.Context) (*groupView, error) {
 	if err != nil {
 		return nil, err
 	}
+	return s.groupViewOf(jobs, queued, snap), nil
+}
+
+// groupViewOf is the groupView of the jobs, the queue and the state of the
+// scheduler given, which were read together.
+func (s *Service) groupViewOf(jobs []*store.Job, queued []*store.Run, snap scheduler.Queue) *groupView {
 	v := &groupView{jobs: map[string][]string{}, waiting: map[string][]string{}, usage: snap.Usage,
 		act: snap.Act, now: s.now()}
 	byID := map[int64]*store.Job{}
@@ -181,7 +172,28 @@ func (s *Service) groupView(ctx context.Context) (*groupView, error) {
 			}
 		}
 	}
-	return v, nil
+	return v
+}
+
+// groupList lists the groups as the view tells of them.
+func (s *Service) groupList(ctx context.Context, v *groupView) (*genjobs.GroupList, error) {
+	groups, err := s.store.ListGroups(ctx)
+	if err != nil {
+		return nil, err
+	}
+	res := &genjobs.GroupList{Groups: make([]*genjobs.Group, 0, len(groups)), Undefined: []string{}}
+	defined := map[string]bool{}
+	for _, g := range groups {
+		defined[g.Name] = true
+		res.Groups = append(res.Groups, v.group(g))
+	}
+	for name := range v.jobs {
+		if !defined[name] {
+			res.Undefined = append(res.Undefined, name)
+		}
+	}
+	slices.Sort(res.Undefined)
+	return res, nil
 }
 
 func (v *groupView) group(g *store.Group) *genjobs.Group {

@@ -740,7 +740,7 @@ func cmdQueue(cfg *config.Config, _ []string) error {
 	}
 	now := time.Now()
 	if len(q.Queued) == 0 {
-		fmt.Println("no runs wait")
+		fmt.Fprintln(stdout, "no runs wait")
 	} else {
 		rows := [][]string{{"#", "JOB", "RUN", "TRIGGER", "WAITED", "REASON", "DEADLINE"}}
 		for _, r := range q.Queued {
@@ -761,7 +761,7 @@ func cmdQueue(cfg *config.Config, _ []string) error {
 		printTable(rows)
 	}
 	if len(q.Running) > 0 {
-		fmt.Println()
+		fmt.Fprintln(stdout)
 		rows := [][]string{{"RUNNING", "RUN", "SINCE", "GROUPS", "WEIGHT", "TIMES OUT"}}
 		for _, r := range q.Running {
 			run, groups, timeout := "-", "-", "-"
@@ -779,7 +779,7 @@ func cmdQueue(cfg *config.Config, _ []string) error {
 		printTable(rows)
 	}
 	if len(q.Groups) > 0 {
-		fmt.Println()
+		fmt.Fprintln(stdout)
 		rows := [][]string{{"GROUP", "SLOTS", "QUEUE", "NEXT START"}}
 		for _, g := range q.Groups {
 			next := "-"
@@ -791,7 +791,7 @@ func cmdQueue(cfg *config.Config, _ []string) error {
 		printTable(rows)
 	}
 	if len(q.Undefined) > 0 {
-		fmt.Fprintf(os.Stderr, "\nnot defined (runs of their jobs wait until they are): %s\n", strings.Join(q.Undefined, ", "))
+		fmt.Fprintf(stderr, "\nnot defined (runs of their jobs wait until they are): %s\n", strings.Join(q.Undefined, ", "))
 	}
 	return nil
 }
