@@ -4752,6 +4752,13 @@ paths:
                                 started_at: "2026-11-26T09:00:00+09:00"
                                 timezone: Asia/Tokyo
                                 version: Cupiditate perspiciatis dolor.
+                                warnings:
+                                    - kind: mcp_over_tcp
+                                      message: Distinctio nihil.
+                                    - kind: mcp_over_tcp
+                                      message: Distinctio nihil.
+                                    - kind: mcp_over_tcp
+                                      message: Distinctio nihil.
 components:
     schemas:
         BulkItem:
@@ -6787,6 +6794,26 @@ components:
                 timezone: Dignissimos commodi.
             required:
                 - name
+        DaemonWarning:
+            type: object
+            properties:
+                kind:
+                    type: string
+                    description: 'dashboard_unavailable: the daemon cannot listen on its TCP address, which another process uses, and tries again every 30 seconds (the CLI and MCP work over the socket); mcp_over_tcp: an MCP client sent the token to the TCP address, as a registration of an older acron does (run `acron mcp -add` again)'
+                    example: mcp_over_tcp
+                    enum:
+                        - dashboard_unavailable
+                        - mcp_over_tcp
+                message:
+                    type: string
+                    description: What to do, in words
+                    example: Distinctio nihil.
+            example:
+                kind: mcp_over_tcp
+                message: Distinctio nihil.
+            required:
+                - kind
+                - message
         DryCheck:
             type: object
             properties:
@@ -10424,6 +10451,18 @@ components:
                     type: string
                     description: Version of the daemon
                     example: Cupiditate perspiciatis dolor.
+                warnings:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/DaemonWarning'
+                    description: Things about the daemon to see to
+                    example:
+                        - kind: mcp_over_tcp
+                          message: Distinctio nihil.
+                        - kind: mcp_over_tcp
+                          message: Distinctio nihil.
+                        - kind: mcp_over_tcp
+                          message: Distinctio nihil.
             example:
                 failing: 5457362736801973833
                 history: 6118144168147245225
@@ -10434,6 +10473,13 @@ components:
                 started_at: "2026-11-26T09:00:00+09:00"
                 timezone: Asia/Tokyo
                 version: Cupiditate perspiciatis dolor.
+                warnings:
+                    - kind: mcp_over_tcp
+                      message: Distinctio nihil.
+                    - kind: mcp_over_tcp
+                      message: Distinctio nihil.
+                    - kind: mcp_over_tcp
+                      message: Distinctio nihil.
             required:
                 - version
                 - started_at

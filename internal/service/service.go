@@ -31,6 +31,7 @@ type Service struct {
 	lang      string
 	timezone  string
 	history   int
+	warnings  func() []*genjobs.DaemonWarning
 	startedAt time.Time
 	now       func() time.Time
 }
@@ -49,6 +50,9 @@ type Options struct {
 	// Timezone is the IANA name of the time zone of acron, reported by status;
 	// empty for the local time of the system, not known by name.
 	Timezone string
+	// Warnings tells status of the things about the daemon to see to; nil
+	// for none.
+	Warnings func() []*genjobs.DaemonWarning
 }
 
 // New creates the service.
@@ -63,6 +67,7 @@ func New(st *store.Store, cat *catalog.Catalog, sched *scheduler.Scheduler, o Op
 		lang:      o.Lang,
 		timezone:  o.Timezone,
 		history:   cmp.Or(o.History, store.DefaultHistory),
+		warnings:  o.Warnings,
 		startedAt: time.Now(),
 		now:       func() time.Time { return time.Now().Round(0) },
 	}
@@ -467,7 +472,12 @@ func (s *Service) Status(ctx context.Context) (*genjobs.Status, error) {
 		return nil, err
 	}
 	c := countStates(jobs)
+	var warnings []*genjobs.DaemonWarning
+	if s.warnings != nil {
+		warnings = s.warnings()
+	}
 	return &genjobs.Status{
+		Warnings:  warnings,
 		Version:   s.version,
 		StartedAt: formatTime(s.startedAt),
 		Home:      s.home,

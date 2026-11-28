@@ -1459,6 +1459,8 @@ type StatusResponseBody struct {
 	Failing int `form:"failing" json:"failing" xml:"failing"`
 	// Number of paused jobs
 	Paused int `form:"paused" json:"paused" xml:"paused"`
+	// Things about the daemon to see to
+	Warnings []*DaemonWarningResponseBody `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 }
 
 // GetNotFoundResponseBody is the type of the "jobs" service "get" endpoint
@@ -2590,6 +2592,18 @@ type EventResponseBody struct {
 	Text string `form:"text" json:"text" xml:"text"`
 }
 
+// DaemonWarningResponseBody is used to define fields on response body types.
+type DaemonWarningResponseBody struct {
+	// dashboard_unavailable: the daemon cannot listen on its TCP address, which
+	// another process uses, and tries again every 30 seconds (the CLI and MCP work
+	// over the socket); mcp_over_tcp: an MCP client sent the token to the TCP
+	// address, as a registration of an older acron does (run `acron mcp -add`
+	// again)
+	Kind string `form:"kind" json:"kind" xml:"kind"`
+	// What to do, in words
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
 // ScheduleRequestBody is used to define fields on request body types.
 type ScheduleRequestBody struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
@@ -3603,6 +3617,16 @@ func NewStatusResponseBody(res *jobs.Status) *StatusResponseBody {
 		Running:   res.Running,
 		Failing:   res.Failing,
 		Paused:    res.Paused,
+	}
+	if res.Warnings != nil {
+		body.Warnings = make([]*DaemonWarningResponseBody, len(res.Warnings))
+		for i, val := range res.Warnings {
+			if val == nil {
+				body.Warnings[i] = nil
+				continue
+			}
+			body.Warnings[i] = marshalJobsDaemonWarningToDaemonWarningResponseBody(val)
+		}
 	}
 	return body
 }

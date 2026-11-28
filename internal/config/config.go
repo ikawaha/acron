@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/ikawaha/acron/internal/localsock"
 )
 
 // DefaultAddr is the address the daemon listens on unless ACRON_ADDR says otherwise.
@@ -73,6 +75,10 @@ func (c *Config) LogDir() string { return filepath.Join(c.Home, "logs") }
 
 // TokenPath is the file holding the access token.
 func (c *Config) TokenPath() string { return filepath.Join(c.Home, "token") }
+
+// SocketPath is the Unix domain socket by which the CLI and the MCP relay
+// talk to the daemon (but on Windows, where they use Addr with the token).
+func (c *Config) SocketPath() string { return filepath.Join(c.Home, localsock.Name) }
 
 // BaseURL is the URL of the daemon.
 func (c *Config) BaseURL() string { return "http://" + c.Addr }

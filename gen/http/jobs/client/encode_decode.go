@@ -3055,3 +3055,14 @@ func unmarshalEventResponseBodyToJobsEvent(v *EventResponseBody) *jobs.Event {
 
 	return res
 }
+
+// unmarshalDaemonWarningResponseBodyToJobsDaemonWarning builds a value of type
+// *jobs.DaemonWarning from a value of type *DaemonWarningResponseBody.
+func unmarshalDaemonWarningResponseBodyToJobsDaemonWarning(v *DaemonWarningResponseBody) *jobs.DaemonWarning {
+	res := &jobs.DaemonWarning{
+		Kind:    *v.Kind,
+		Message: *v.Message,
+	}
+
+	return res
+}

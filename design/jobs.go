@@ -402,6 +402,14 @@ var Status = Type("Status", func() {
 	RequiredAttribute("running", Int, "Number of jobs running now")
 	RequiredAttribute("failing", Int, "Number of jobs whose last run did not succeed")
 	RequiredAttribute("paused", Int, "Number of paused jobs")
+	Attribute("warnings", ArrayOf(DaemonWarning), "Things about the daemon to see to")
+})
+
+var DaemonWarning = Type("DaemonWarning", func() {
+	RequiredAttribute("kind", String, "dashboard_unavailable: the daemon cannot listen on its TCP address, which another process uses, and tries again every 30 seconds (the CLI and MCP work over the socket); mcp_over_tcp: an MCP client sent the token to the TCP address, as a registration of an older acron does (run `acron mcp -add` again)", func() {
+		Enum("dashboard_unavailable", "mcp_over_tcp")
+	})
+	RequiredAttribute("message", String, "What to do, in words")
 })
 
 // mcpInstructions is what the MCP server tells clients, which may add it to the

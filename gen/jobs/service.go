@@ -202,6 +202,17 @@ type CreateGroupPayload struct {
 	Timezone *string
 }
 
+type DaemonWarning struct {
+	// dashboard_unavailable: the daemon cannot listen on its TCP address, which
+	// another process uses, and tries again every 30 seconds (the CLI and MCP work
+	// over the socket); mcp_over_tcp: an MCP client sent the token to the TCP
+	// address, as a registration of an older acron does (run `acron mcp -add`
+	// again)
+	Kind string
+	// What to do, in words
+	Message string
+}
+
 // DeleteGroupPayload is the payload type of the jobs service delete_group
 // method.
 type DeleteGroupPayload struct {
@@ -1070,6 +1081,8 @@ type Status struct {
 	Failing int
 	// Number of paused jobs
 	Paused int
+	// Things about the daemon to see to
+	Warnings []*DaemonWarning
 }
 
 type TagCount struct {
@@ -1542,6 +1555,37 @@ func validatejsonCheckTransport(value *jsonCheckTransport) (err error) {
 	if value.Mode != nil {
 		if !(*value.Mode == "batch" || *value.Mode == "per_item") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.mode", *value.Mode, []any{"batch", "per_item"}))
+		}
+	}
+	return err
+}
+
+// jsonDaemonWarningTransport stores JSON fields until they have been validated.
+type jsonDaemonWarningTransport struct {
+	// dashboard_unavailable: the daemon cannot listen on its TCP address, which
+	// another process uses, and tries again every 30 seconds (the CLI and MCP work
+	// over the socket); mcp_over_tcp: an MCP client sent the token to the TCP
+	// address, as a registration of an older acron does (run `acron mcp -add`
+	// again)
+	Kind *string `json:"kind"`
+	// What to do, in words
+	Message *string `json:"message"`
+}
+
+// validatejsonDaemonWarningTransport checks decoded JSON before it becomes a service value.
+func validatejsonDaemonWarningTransport(value *jsonDaemonWarningTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "dashboard_unavailable" || *value.Kind == "mcp_over_tcp") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"dashboard_unavailable", "mcp_over_tcp"}))
 		}
 	}
 	return err
@@ -3056,6 +3100,8 @@ type jsonStatusTransport struct {
 	Failing *statusIntTransport `json:"failing"`
 	// Number of paused jobs
 	Paused *statusIntTransport `json:"paused"`
+	// Things about the daemon to see to
+	Warnings []*jsonDaemonWarningTransport `json:"warnings,omitempty"`
 }
 
 // validatejsonStatusTransport checks decoded JSON before it becomes a service value.
@@ -3092,6 +3138,13 @@ func validatejsonStatusTransport(value *jsonStatusTransport) (err error) {
 	}
 	if value.StartedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *value.StartedAt, goa.FormatDateTime))
+	}
+	for _, e := range value.Warnings {
+		if e != nil {
+			if err2 := validatejsonDaemonWarningTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
 	}
 	return err
 }
@@ -3392,6 +3445,14 @@ func validateBulkResultOriginal(value *BulkResult) (err error) {
 	return err
 }
 
+// validateDaemonWarningOriginal checks the original typed value before JSON conversion.
+func validateDaemonWarningOriginal(value *DaemonWarning) (err error) {
+	if !(value.Kind == "dashboard_unavailable" || value.Kind == "mcp_over_tcp") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.kind", value.Kind, []any{"dashboard_unavailable", "mcp_over_tcp"}))
+	}
+	return err
+}
+
 // validateDryCheckOriginal checks the original typed value before JSON conversion.
 func validateDryCheckOriginal(value *DryCheck) (err error) {
 	if value.Items == nil {
@@ -3673,6 +3734,13 @@ func validateSeenItemOriginal(value *SeenItem) (err error) {
 // validateStatusOriginal checks the original typed value before JSON conversion.
 func validateStatusOriginal(value *Status) (err error) {
 	err = goa.MergeErrors(err, goa.ValidateFormat("value.started_at", value.StartedAt, goa.FormatDateTime))
+	for _, e := range value.Warnings {
+		if e != nil {
+			if err2 := validateDaemonWarningOriginal(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
 	return err
 }
 
@@ -3995,6 +4063,92 @@ func DecodeCheck(data []byte) (out *Check, err error) {
 		if body.MaxItemAttempts != nil {
 			maxItemAttempts := int(*body.MaxItemAttempts)
 			out.MaxItemAttempts = &maxItemAttempts
+		}
+	}
+	return out, nil
+}
+
+// EncodeDaemonWarning turns a service value into JSON using the field names in the Goa design.
+func EncodeDaemonWarning(in *DaemonWarning) ([]byte, error) {
+	if err := checkDaemonWarningValue(in); err != nil {
+		return nil, fmt.Errorf("encode DaemonWarning JSON: %w", err)
+	}
+	if err := validateDaemonWarningOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate DaemonWarning value: %w", err)
+	}
+	var body *jsonDaemonWarningTransport
+	{
+		body = &jsonDaemonWarningTransport{
+			Kind:    &in.Kind,
+			Message: &in.Message,
+		}
+	}
+	if err := validatejsonDaemonWarningTransport(body); err != nil {
+		return nil, fmt.Errorf("validate DaemonWarning JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode DaemonWarning JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateDaemonWarningValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateDaemonWarningValue(in *DaemonWarning) error {
+	if err := checkDaemonWarningValue(in); err != nil {
+		return fmt.Errorf("validate DaemonWarning value: %w", err)
+	}
+	if err := validateDaemonWarningOriginal(in); err != nil {
+		return fmt.Errorf("validate DaemonWarning value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "DaemonWarning")
+	}
+
+	var body *jsonDaemonWarningTransport
+	{
+		body = &jsonDaemonWarningTransport{
+			Kind:    &in.Kind,
+			Message: &in.Message,
+		}
+	}
+	if err := validatejsonDaemonWarningTransport(body); err != nil {
+		return fmt.Errorf("validate DaemonWarning value: %w", err)
+	}
+	return nil
+}
+
+// DecodeDaemonWarning checks JSON field names from the Goa design and returns a service value.
+func DecodeDaemonWarning(data []byte) (out *DaemonWarning, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode DaemonWarning JSON: %w", err)
+	}
+	if err := validateDaemonWarningJSONValue("", root, ""); err != nil {
+		return out, fmt.Errorf("decode DaemonWarning JSON: %w", err)
+	}
+	var body *jsonDaemonWarningTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode DaemonWarning JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode DaemonWarning JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode DaemonWarning JSON after first value: %w", err)
+	}
+	if err := validatejsonDaemonWarningTransport(body); err != nil {
+		return out, fmt.Errorf("validate DaemonWarning JSON: %w", err)
+	}
+	{
+		out = &DaemonWarning{
+			Kind:    *body.Kind,
+			Message: *body.Message,
 		}
 	}
 	return out, nil
@@ -7269,6 +7423,16 @@ func EncodeStatus(in *Status) ([]byte, error) {
 		body.Failing = &failing
 		paused := statusIntTransport(in.Paused)
 		body.Paused = &paused
+		if in.Warnings != nil {
+			body.Warnings = make([]*jsonDaemonWarningTransport, len(in.Warnings))
+			for i, val := range in.Warnings {
+				if val == nil {
+					body.Warnings[i] = nil
+					continue
+				}
+				body.Warnings[i] = encodeDaemonWarningToDaemonWarningTransport(val)
+			}
+		}
 	}
 	if err := validatejsonStatusTransport(body); err != nil {
 		return nil, fmt.Errorf("validate Status JSON: %w", err)
@@ -7313,6 +7477,16 @@ func ValidateStatusValue(in *Status) error {
 		body.Failing = &failing
 		paused := statusIntTransport(in.Paused)
 		body.Paused = &paused
+		if in.Warnings != nil {
+			body.Warnings = make([]*jsonDaemonWarningTransport, len(in.Warnings))
+			for i, val := range in.Warnings {
+				if val == nil {
+					body.Warnings[i] = nil
+					continue
+				}
+				body.Warnings[i] = encodeDaemonWarningToDaemonWarningTransport(val)
+			}
+		}
 	}
 	if err := validatejsonStatusTransport(body); err != nil {
 		return fmt.Errorf("validate Status value: %w", err)
@@ -7355,6 +7529,16 @@ func DecodeStatus(data []byte) (out *Status, err error) {
 			Running:   int(*body.Running),
 			Failing:   int(*body.Failing),
 			Paused:    int(*body.Paused),
+		}
+		if body.Warnings != nil {
+			out.Warnings = make([]*DaemonWarning, len(body.Warnings))
+			for i, val := range body.Warnings {
+				if val == nil {
+					out.Warnings[i] = nil
+					continue
+				}
+				out.Warnings[i] = decodeDaemonWarningTransportToDaemonWarning(val)
+			}
 		}
 	}
 	return out, nil
@@ -7472,6 +7656,15 @@ func decodeCheckTransportToCheck(v *jsonCheckTransport) *Check {
 	if v.MaxItemAttempts != nil {
 		maxItemAttempts := int(*v.MaxItemAttempts)
 		res.MaxItemAttempts = &maxItemAttempts
+	}
+
+	return res
+}
+
+func decodeDaemonWarningTransportToDaemonWarning(v *jsonDaemonWarningTransport) *DaemonWarning {
+	res := &DaemonWarning{
+		Kind:    *v.Kind,
+		Message: *v.Message,
 	}
 
 	return res
@@ -7887,6 +8080,15 @@ func encodeCheckToCheckTransport(v *Check) *jsonCheckTransport {
 	if v.MaxItemAttempts != nil {
 		maxItemAttempts := bulkItemIntTransport(*v.MaxItemAttempts)
 		res.MaxItemAttempts = &maxItemAttempts
+	}
+
+	return res
+}
+
+func encodeDaemonWarningToDaemonWarningTransport(v *DaemonWarning) *jsonDaemonWarningTransport {
+	res := &jsonDaemonWarningTransport{
+		Kind:    &v.Kind,
+		Message: &v.Message,
 	}
 
 	return res
@@ -10112,6 +10314,50 @@ func validateBulkResultJSONValue2(path string, value any, description string) er
 			item, description,
 		); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// validateDaemonWarningJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateDaemonWarningJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "kind":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "dashboard_unavailable: the daemon cannot listen on its TCP address, which another process uses, and tries again every 30 seconds (the CLI and MCP work over the socket); mcp_over_tcp: an MCP client sent the token to the TCP address, as a registration of an older acron does (run `acron mcp -add` again)",
+			); err != nil {
+				return err
+			}
+		case "message":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What to do, in words",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"kind",
+				"message",
+			})
 		}
 	}
 	return nil
@@ -12397,6 +12643,13 @@ func validateStatusJSONValue(path string, value any, description string) error {
 			); err != nil {
 				return err
 			}
+		case "warnings":
+			if err := validateStatusJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Things about the daemon to see to",
+			); err != nil {
+				return err
+			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
 				"failing",
@@ -12408,7 +12661,35 @@ func validateStatusJSONValue(path string, value any, description string) error {
 				"started_at",
 				"timezone",
 				"version",
+				"warnings",
 			})
+		}
+	}
+	return nil
+}
+
+// validateStatusJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateStatusJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if item == nil {
+			continue
+		}
+		if err := validateDaemonWarningJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -13045,6 +13326,39 @@ func checkCheckValue(in *Check) error {
 	active := make(map[any]bool)
 	if err := checkBulkItemCheckValue(in, "$", active); err != nil {
 		return err
+	}
+	return nil
+}
+
+// checkDaemonWarningValue checks text and cycles before conversion.
+func checkDaemonWarningValue(in *DaemonWarning) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkDaemonWarningDaemonWarningValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkDaemonWarningDaemonWarningValue checks one generated value on the active path.
+func checkDaemonWarningDaemonWarningValue(in *DaemonWarning, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.Kind)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "kind", false))
+		}
+		if !utf8.ValidString(string(in.Message)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "message", false))
+		}
 	}
 	return nil
 }
@@ -14071,6 +14385,13 @@ func checkStatusStatusValue(in *Status, field string, active map[any]bool) error
 		}
 		if !utf8.ValidString(string(in.Timezone)) {
 			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "timezone", false))
+		}
+		for index1, item1 := range in.Warnings {
+			_ = index1
+			_ = item1
+			if err := checkDaemonWarningDaemonWarningValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "warnings", false), strconv.Itoa(index1), true), active); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
