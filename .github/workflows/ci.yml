@@ -43,7 +43,7 @@ jobs:
         run: |
           out=$(gofmt -l $(git ls-files '*.go'))
           if [ -n "$out" ]; then
-            echo "gofmt が必要なファイル:"
+            echo "files not formatted by gofmt:"
             echo "$out"
             exit 1
           fi
