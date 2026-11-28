@@ -392,7 +392,7 @@ function renderQueuePage() {
   const rows = queue.queued.map(r => `<tr data-qjob="${esc(r.job)}">
       <td class="nowrap">${r.position}</td>
       <td><div class="name">${esc(r.job)}</div><div class="desc">#${r.run_id} · ${triggerLabel[r.trigger] || esc(r.trigger)}${r.weight > 1 ? ` · slot ${r.weight}` : ""}</div></td>
-      <td class="nowrap"><span data-since="${esc(r.queued_at)}">${elapsed(r.queued_at)}</span><div class="desc">${fmtTime(r.queued_at)} から</div></td>
+      <td class="nowrap hide-sm"><span data-since="${esc(r.queued_at)}">${elapsed(r.queued_at)}</span><div class="desc">${fmtTime(r.queued_at)} から</div></td>
       <td>${waitBadge(r)} <span class="queue-reason">${esc(r.reason || "スケジューラがまだ見ていません")}</span>${r.holds_back ? '<div class="desc">後ろの回を止めています</div>' : ""}</td>
       <td class="nowrap">${r.deadline ? `${fmtTime(r.deadline)}<div class="desc qdeadline" data-until="${esc(r.deadline)}">${remaining(r.deadline)}</div>` : '<span class="muted">—</span>'}</td>
       <td class="hide-sm">${(r.groups || []).length ? r.groups.map(esc).join(", ") : '<span class="muted">—</span>'}</td>
@@ -404,7 +404,7 @@ function renderQueuePage() {
     </section>
     <section class="panel">
       <h3 class="panel-title">待ち行列 <span class="muted">${queue.queued.length} 件 · スケジューラが判定する順（max_wait の期限が近いものが先、次に積まれた順）</span></h3>
-      ${rows ? `<table><thead><tr><th>#</th><th>ジョブ</th><th>待った時間</th><th>理由</th><th>期限</th><th class="hide-sm">グループ</th></tr></thead><tbody>${rows}</tbody></table>`
+      ${rows ? `<table><thead><tr><th>#</th><th>ジョブ</th><th class="hide-sm">待った時間</th><th>理由</th><th>期限</th><th class="hide-sm">グループ</th></tr></thead><tbody>${rows}</tbody></table>`
         : '<div class="empty">待っている回はありません。</div>'}
     </section>
   </main>`;

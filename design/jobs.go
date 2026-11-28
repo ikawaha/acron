@@ -467,6 +467,7 @@ const mcpInstructions = `acron is the user's persistent job scheduler. Jobs run 
 When the user asks for a recurring or scheduled task, create it with create_job instead of the scheduling built into the client (such as CronCreate or /loop), which is lost when the session ends, unless the user asks for something that lasts only for this session.
 Jobs that use the same resource, such as one server, can be put in a group (create_group, then groups on the jobs): runs of the group take at most max_concurrent slots at a time, and the others wait in a queue.
 To pause or resume many jobs at once, such as all the jobs with a tag, use pause_jobs and resume_jobs with the filters of list_jobs.
+To tell why jobs do not start, use list_queue: the runs that wait, in their order, with why each waits, and the runs that take the slots.
 acron tells which jobs fail by their state (list_jobs with state failing), and records failures beginning, going on and over, and files that cannot be used, as events (list_events).
 For a task to do once at a later time ("check this tomorrow at 10"), create a job with a schedule of type once; it stays with its runs after it ran.
 When the exact time does not matter but the job should succeed regularly ("about once an hour"), use a schedule of type within: acron picks the time, which spreads the load, and the job is overdue (state overdue) when it did not succeed in time.
