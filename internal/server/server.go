@@ -4,8 +4,11 @@ package server
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
 	_ "embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -28,8 +31,31 @@ import (
 //go:embed web/index.html
 var indexHTML []byte
 
-// cookieName is the cookie of the dashboard, holding the token.
-const cookieName = "acron_token"
+//go:embed web/app.js
+var appJS []byte
+
+// cookieName is the cookie of the dashboard, holding a session.
+const cookieName = "acron_session"
+
+// oldCookieName is the cookie of the dashboard of older versions, which held
+// the token itself; it is cleared on login.
+const oldCookieName = "acron_token"
+
+// sessionTTL is how long a session of the dashboard lasts unused: each use
+// moves its end to sessionTTL later (at most once in sessionRenew).
+const (
+	sessionTTL   = 30 * 24 * time.Hour
+	sessionRenew = time.Hour
+)
+
+// Sessions keeps the sessions of the dashboard, by the hash of their value.
+type Sessions interface {
+	CreateSession(ctx context.Context, hash string, now, exp time.Time) error
+	Session(ctx context.Context, hash string, now time.Time) (time.Time, bool, error)
+	ExtendSession(ctx context.Context, hash string, exp time.Time) error
+	DeleteSession(ctx context.Context, hash string) error
+	DeleteSessions(ctx context.Context, now time.Time) (int, error)
+}
 
 // csrfHeader must be sent with requests that change something when they are
 // authenticated by the cookie, so that other sites cannot make the browser send them.
@@ -39,18 +65,20 @@ const csrfHeader = "X-Acron-Request"
 // dashboard, and the API for clients with the token) and one for the socket
 // of the data directory (the CLI and the MCP relay of the same user).
 type Server struct {
-	api   *http.ServeMux
-	token string
-	addr  string
-	codes *loginCodes
+	api      *http.ServeMux
+	token    string
+	addr     string
+	codes    *loginCodes
+	sessions Sessions
 	// tcpMCP is when an MCP request with the token last came to the TCP
 	// address (Unix nanoseconds, 0 for never).
 	tcpMCP atomic.Int64
 }
 
 // New builds the handlers. addr is the address the daemon listens on, used
-// to refuse requests for other hosts (DNS rebinding).
-func New(svc genjobs.Service, token, addr string) *Server {
+// to refuse requests for other hosts (DNS rebinding); sessions keeps the
+// logins of the dashboard.
+func New(svc genjobs.Service, token, addr string, sessions Sessions) *Server {
 	mux := goahttp.NewMuxer()
 	eh := func(ctx context.Context, w http.ResponseWriter, err error) {
 		slog.ErrorContext(ctx, "request failed", "error", err)
@@ -66,7 +94,7 @@ func New(svc genjobs.Service, token, addr string) *Server {
 	api.Handle("/mcp", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mux.ServeHTTP(w, r.WithContext(service.WithMCP(r.Context())))
 	}))
-	return &Server{api: api, token: token, addr: addr, codes: newLoginCodes()}
+	return &Server{api: api, token: token, addr: addr, codes: newLoginCodes(), sessions: sessions}
 }
 
 // Handler is the handler of the TCP address.
@@ -79,13 +107,27 @@ func (s *Server) Handler() http.Handler {
 		}
 		s.api.ServeHTTP(w, r)
 	}))
-	root.HandleFunc("GET /login", loginHandler(s.token, s.codes))
+	root.HandleFunc("GET /login", s.login)
+	root.HandleFunc("POST /logout", s.logout)
+	root.HandleFunc("DELETE /local/sessions", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == "" { // guard checked the token
+			http.Error(w, "send the token: a session cannot end the others", http.StatusForbidden)
+			return
+		}
+		s.deleteSessions(w, r)
+	})
 	root.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+		// Inline styles stay (the page writes style attributes); scripts
+		// come only from /app.js.
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 		w.Write(indexHTML)
 	})
-	return guard(root, s.token, s.addr)
+	root.HandleFunc("GET /app.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Write(appJS)
+	})
+	return guard(root, s.token, s.addr, s.session)
 }
 
 // LastTCPMCP is when an MCP client last sent a request with the token to
@@ -113,19 +155,29 @@ func (s *Server) LocalHandler() http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{"code": code, "expires_in": int(loginCodeTTL / time.Second)})
 	})
+	root.HandleFunc("DELETE /local/sessions", s.deleteSessions)
 	return root
 }
 
-// guard refuses requests for other hosts and, but for the dashboard page and
-// /login, requests without the token (Authorization: Bearer, or the cookie).
-func guard(next http.Handler, token, addr string) http.Handler {
+// guard refuses requests for other hosts and, but for the dashboard page,
+// its script and /login, requests without the token (Authorization: Bearer)
+// or a session of the dashboard (the cookie, checked by session). A request
+// with the cookie that changes something needs the csrfHeader and, when the
+// browser tells its Origin, the origin of the dashboard. Every response
+// tells the browser not to frame the page, send no Referer, and not to guess
+// types.
+func guard(next http.Handler, token, addr string, session func(http.ResponseWriter, *http.Request) bool) http.Handler {
 	hosts := allowedHosts(addr)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("X-Content-Type-Options", "nosniff")
 		if !hosts[strings.ToLower(r.Host)] {
 			http.Error(w, "forbidden host", http.StatusForbidden)
 			return
 		}
-		if r.URL.Path == "/" || r.URL.Path == "/login" {
+		if r.URL.Path == "/" || r.URL.Path == "/login" || r.URL.Path == "/app.js" {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -137,10 +189,16 @@ func guard(next http.Handler, token, addr string) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		if c, err := r.Cookie(cookieName); err == nil && equal(c.Value, token) {
-			if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get(csrfHeader) == "" {
-				http.Error(w, "missing "+csrfHeader+" header", http.StatusForbidden)
-				return
+		if session(w, r) {
+			if r.Method != http.MethodGet && r.Method != http.MethodHead {
+				if r.Header.Get(csrfHeader) == "" {
+					http.Error(w, "missing "+csrfHeader+" header", http.StatusForbidden)
+					return
+				}
+				if o := r.Header.Get("Origin"); o != "" && !hosts[strings.ToLower(strings.TrimPrefix(o, "http://"))] {
+					http.Error(w, "forbidden origin", http.StatusForbidden)
+					return
+				}
 			}
 			next.ServeHTTP(w, r)
 			return
@@ -150,33 +208,106 @@ func guard(next http.Handler, token, addr string) http.Handler {
 	})
 }
 
-// loginHandler sets the cookie from the code (or the token) in the URL that
-// `acron ui` opens, and redirects to the dashboard without it. A code is
-// good for one use within a minute, so that one seen in the arguments of the
-// browser, or sent to another process on the port, is of no use later.
-func loginHandler(token string, codes *loginCodes) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		q := r.URL.Query()
-		ok := false
-		if c := q.Get("code"); c != "" {
-			ok = codes.redeem(c, time.Now())
-		} else if t := q.Get("token"); t != "" {
-			ok = equal(t, token)
+// session reports whether the request has the cookie of a session that is
+// not expired, and moves the end of the session to sessionTTL later (also
+// in the cookie) when it was set more than sessionRenew ago.
+func (s *Server) session(w http.ResponseWriter, r *http.Request) bool {
+	c, err := r.Cookie(cookieName)
+	if err != nil || c.Value == "" {
+		return false
+	}
+	now := time.Now()
+	hash := sessionHash(c.Value)
+	exp, ok, err := s.sessions.Session(r.Context(), hash, now)
+	if err != nil {
+		slog.ErrorContext(r.Context(), "read a session", "error", err)
+		return false
+	}
+	if !ok {
+		return false
+	}
+	if next := now.Add(sessionTTL); next.Sub(exp) >= sessionRenew {
+		if err := s.sessions.ExtendSession(r.Context(), hash, next); err != nil {
+			slog.ErrorContext(r.Context(), "extend a session", "error", err)
+		} else {
+			setSessionCookie(w, c.Value, sessionTTL)
 		}
-		if !ok {
-			http.Error(w, "invalid or expired login; run `acron ui` again", http.StatusUnauthorized)
+	}
+	return true
+}
+
+// login starts a session of the dashboard from the code (or the token) in
+// the URL that `acron ui` opens, and redirects to the dashboard without it.
+// A code is good for one use within a minute, so that one seen in the
+// arguments of the browser, or sent to another process on the port, is of
+// no use later. The cookie holds the session, not the token: a session ends
+// unused after sessionTTL, at a logout, or with `acron ui -logout`.
+func (s *Server) login(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	ok := false
+	if c := q.Get("code"); c != "" {
+		ok = s.codes.redeem(c, time.Now())
+	} else if t := q.Get("token"); t != "" {
+		ok = equal(t, s.token)
+	}
+	if !ok {
+		http.Error(w, "invalid or expired login; run `acron ui` again", http.StatusUnauthorized)
+		return
+	}
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	value := hex.EncodeToString(b)
+	now := time.Now()
+	if err := s.sessions.CreateSession(r.Context(), sessionHash(value), now, now.Add(sessionTTL)); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	setSessionCookie(w, value, sessionTTL)
+	http.SetCookie(w, &http.Cookie{Name: oldCookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// deleteSessions ends all the sessions of the dashboard (`acron ui -logout`):
+// on the socket, or on the TCP address with the token (as on Windows), not
+// with a session.
+func (s *Server) deleteSessions(w http.ResponseWriter, r *http.Request) {
+	n, err := s.sessions.DeleteSessions(r.Context(), time.Now())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"deleted": n})
+}
+
+// logout ends the session of the request.
+func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
+	if c, err := r.Cookie(cookieName); err == nil {
+		if err := s.sessions.DeleteSession(r.Context(), sessionHash(c.Value)); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		http.SetCookie(w, &http.Cookie{
-			Name:     cookieName,
-			Value:    token,
-			Path:     "/",
-			HttpOnly: true,
-			SameSite: http.SameSiteStrictMode,
-			MaxAge:   400 * 24 * 60 * 60,
-		})
-		http.Redirect(w, r, "/", http.StatusSeeOther)
 	}
+	setSessionCookie(w, "", -1)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func setSessionCookie(w http.ResponseWriter, value string, ttl time.Duration) {
+	maxAge := -1
+	if ttl > 0 {
+		maxAge = int(ttl / time.Second)
+	}
+	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: value, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: maxAge})
+}
+
+// sessionHash is what the store keeps of a session: its SHA-256, so that a
+// copy of the database does not log anyone in.
+func sessionHash(value string) string {
+	h := sha256.Sum256([]byte(value))
+	return hex.EncodeToString(h[:])
 }
 
 func allowedHosts(addr string) map[string]bool {

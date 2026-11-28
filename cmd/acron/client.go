@@ -729,7 +729,15 @@ func cmdGroups(cfg *config.Config, _ []string) error {
 	return nil
 }
 
-func cmdUI(cfg *config.Config, _ []string) error {
+func cmdUI(cfg *config.Config, args []string) error {
+	fs := flag.NewFlagSet("ui", flag.ContinueOnError)
+	logout := fs.Bool("logout", false, "end the logins of the dashboard in every browser")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *logout {
+		return logoutAll(cfg)
+	}
 	u, err := loginURL(cfg)
 	if err != nil {
 		return err
@@ -754,6 +762,34 @@ func cmdUI(cfg *config.Config, _ []string) error {
 // loginURL is the URL that logs the browser in to the dashboard. Where there
 // is the socket, it carries a code that the daemon gives over it, good for
 // one use within a minute, instead of the token.
+// logoutAll ends the sessions of the dashboard in every browser.
+func logoutAll(cfg *config.Config) error {
+	doer, host, err := daemonHTTP(cfg, 30*time.Second)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequest(http.MethodDelete, "http://"+host+"/local/sessions", nil)
+	if err != nil {
+		return err
+	}
+	res, err := doer.Do(req)
+	if err != nil {
+		return explain(err)
+	}
+	defer res.Body.Close()
+	var body struct {
+		Deleted int `json:"deleted"`
+	}
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("end the logins: %s", res.Status)
+	}
+	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+		return fmt.Errorf("end the logins: %v", err)
+	}
+	fmt.Printf("ended %d logins of the dashboard; run `acron ui` to log in again\n", body.Deleted)
+	return nil
+}
+
 func loginURL(cfg *config.Config) (string, error) {
 	if !localsock.Supported {
 		token, err := cfg.Token()

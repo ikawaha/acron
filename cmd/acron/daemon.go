@@ -190,7 +190,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	svc := jobsvc.New(st, cat, sched, jobsvc.Options{Home: cfg.Home, LogDir: cfg.LogDir(), Version: version(),
 		Lang: config.Lang(), Timezone: tz, History: history, Warnings: warnings})
 
-	srv = server.New(svc, token, cfg.Addr)
+	srv = server.New(svc, token, cfg.Addr, st)
 	httpSrv := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	servers := []*http.Server{httpSrv}
 	srvDone := make(chan error, 2)
