@@ -41,7 +41,7 @@ var commands = map[string]command{
 	"rm":        {"delete a job with its runs and logs: rm <name>", cmdAction("rm")},
 	"ui":        {"open the dashboard in the browser; -logout ends its logins in every browser", cmdUI},
 	"mcp":       {"print the command that registers acron with Claude Code (-add runs it); mcp serve is the MCP server on stdio it registers", cmdMCP},
-	"version":   {"print the version", func(*config.Config, []string) error { fmt.Println(version()); return nil }},
+	"version":   {"print the version", func(*config.Config, []string) error { fmt.Fprintln(stdout, version()); return nil }},
 }
 
 func main() {
@@ -51,7 +51,7 @@ func main() {
 	}
 	cmd, ok := commands[os.Args[1]]
 	if !ok {
-		fmt.Fprintf(os.Stderr, "acron: unknown command %q\n\n", os.Args[1])
+		fmt.Fprintf(stderr, "acron: unknown command %q\n\n", os.Args[1])
 		usage()
 		os.Exit(2)
 	}
@@ -60,29 +60,29 @@ func main() {
 		// The CLI tells times in the time zone of acron, as the daemon does.
 		// The daemon reads it again, and writes it when the file has none.
 		if _, loc, tzErr := cfg.Timezone(); tzErr != nil {
-			fmt.Fprintln(os.Stderr, "acron: warning:", tzErr)
+			fmt.Fprintln(stderr, "acron: warning:", tzErr)
 		} else if loc != nil {
 			time.Local = loc
 		}
 		err = cmd.run(cfg, os.Args[2:])
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "acron:", err)
+		fmt.Fprintln(stderr, "acron:", err)
 		os.Exit(1)
 	}
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: acron <command> [arguments]\n\ncommands:")
+	fmt.Fprintln(stderr, "usage: acron <command> [arguments]\n\ncommands:")
 	names := make([]string, 0, len(commands))
 	for n := range commands {
 		names = append(names, n)
 	}
 	sort.Strings(names)
 	for _, n := range names {
-		fmt.Fprintf(os.Stderr, "  %-10s %s\n", n, commands[n].usage)
+		fmt.Fprintf(stderr, "  %-10s %s\n", n, commands[n].usage)
 	}
-	fmt.Fprintln(os.Stderr, "\nenvironment:\n  ACRON_HOME    data directory (default ~/.acron)\n  ACRON_ADDR    daemon address (default "+config.DefaultAddr+")\n  ACRON_CLAUDE  claude CLI used by prompt jobs (default: claude on PATH)\n  ACRON_LANG    language of the schedules in words: ja or en (default: from the locale)")
+	fmt.Fprintln(stderr, "\nenvironment:\n  ACRON_HOME    data directory (default ~/.acron)\n  ACRON_ADDR    daemon address (default "+config.DefaultAddr+")\n  ACRON_CLAUDE  claude CLI used by prompt jobs (default: claude on PATH)\n  ACRON_LANG    language of the schedules in words: ja or en (default: from the locale)")
 }
 
 func version() string {
