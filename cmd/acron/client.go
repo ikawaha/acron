@@ -152,10 +152,10 @@ func printByGroup(jobs []*genjobs.Job, groups *genjobs.GroupList) {
 			return
 		}
 		if !first {
-			fmt.Println()
+			fmt.Fprintln(stdout)
 		}
 		first = false
-		fmt.Println(title)
+		fmt.Fprintln(stdout, title)
 		printJobs(js)
 	}
 	for _, g := range groups.Groups {
@@ -170,7 +170,7 @@ func printByGroup(jobs []*genjobs.Job, groups *genjobs.GroupList) {
 	}
 	section("== no group", none)
 	if first {
-		fmt.Println("no jobs")
+		fmt.Fprintln(stdout, "no jobs")
 	}
 }
 
@@ -197,9 +197,9 @@ func printFileErrors(errs []*genjobs.FileError) {
 	if len(errs) == 0 {
 		return
 	}
-	fmt.Fprintf(os.Stderr, "\n%d job file(s) cannot be used (a job that ran before keeps its last good definition):\n", len(errs))
+	fmt.Fprintf(stderr, "\n%d job file(s) cannot be used (a job that ran before keeps its last good definition):\n", len(errs))
 	for _, e := range errs {
-		fmt.Fprintf(os.Stderr, "  %s: %s\n", e.File, e.Error)
+		fmt.Fprintf(stderr, "  %s: %s\n", e.File, e.Error)
 	}
 }
 
@@ -216,13 +216,13 @@ func cmdStatus(cfg *config.Config, _ []string) error {
 	if tz == "" {
 		tz = "local time of the system"
 	}
-	fmt.Printf("acron %s at %s (since %s, data %s, timezone %s)\n", st.Version, cfg.BaseURL(), shortTime(st.StartedAt), st.Home, tz)
-	fmt.Printf("jobs %d, running %d, failing %d, paused %d\n\n", st.Jobs, st.Running, st.Failing, st.Paused)
+	fmt.Fprintf(stdout, "acron %s at %s (since %s, data %s, timezone %s)\n", st.Version, cfg.BaseURL(), shortTime(st.StartedAt), st.Home, tz)
+	fmt.Fprintf(stdout, "jobs %d, running %d, failing %d, paused %d\n\n", st.Jobs, st.Running, st.Failing, st.Paused)
 	for _, w := range st.Warnings {
-		fmt.Fprintf(os.Stderr, "warning: %s\n", w.Message)
+		fmt.Fprintf(stderr, "warning: %s\n", w.Message)
 	}
 	if len(st.Warnings) > 0 {
-		fmt.Fprintln(os.Stderr)
+		fmt.Fprintln(stderr)
 	}
 	jobs, ferrs, err := listAll(c, &genjobs.ListPayload{Sort: "state"})
 	if err != nil {
@@ -235,7 +235,7 @@ func cmdStatus(cfg *config.Config, _ []string) error {
 
 func printJobs(jobs []*genjobs.Job) {
 	if len(jobs) == 0 {
-		fmt.Println("no jobs")
+		fmt.Fprintln(stdout, "no jobs")
 		return
 	}
 	tagged := slices.ContainsFunc(jobs, func(j *genjobs.Job) bool { return len(j.Tags) > 0 })
@@ -281,7 +281,7 @@ func printTable(rows [][]string) {
 				b.WriteString(strings.Repeat(" ", widths[i]-displayWidth(c)+2))
 			}
 		}
-		fmt.Println(b.String())
+		fmt.Fprintln(stdout, b.String())
 	}
 }
 
@@ -345,7 +345,7 @@ func cmdShow(cfg *config.Config, args []string) error {
 		return explain(err)
 	}
 	j := d.Job
-	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	w := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
 	fmt.Fprintf(w, "name\t%s\n", j.Name)
 	if j.Description != nil {
 		fmt.Fprintf(w, "description\t%s\n", *j.Description)
@@ -451,14 +451,14 @@ func cmdShow(cfg *config.Config, args []string) error {
 	fmt.Fprintf(w, "catch_up\t%s\n", j.CatchUp)
 	w.Flush()
 	if j.Prompt != nil {
-		fmt.Printf("\nprompt:\n%s\n", indent(*j.Prompt))
+		fmt.Fprintf(stdout, "\nprompt:\n%s\n", indent(*j.Prompt))
 	}
 	if j.Command != nil {
-		fmt.Printf("\ncommand:\n%s\n", indent(*j.Command))
+		fmt.Fprintf(stdout, "\ncommand:\n%s\n", indent(*j.Command))
 	}
 	if len(d.Runs) > 0 {
-		fmt.Println("\nruns:")
-		w = tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+		fmt.Fprintln(stdout, "\nruns:")
+		w = tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
 		for _, r := range d.Runs {
 			code := ""
 			if r.ExitCode != nil {
@@ -504,8 +504,8 @@ func cmdLogs(cfg *config.Config, args []string) error {
 	if err != nil {
 		return explain(err)
 	}
-	fmt.Fprintf(os.Stderr, "# %s run #%d %s %s\n", l.Job, l.Run.ID, l.Run.Status, shortTime(l.Run.StartedAt))
-	fmt.Print(l.Output)
+	fmt.Fprintf(stderr, "# %s run #%d %s %s\n", l.Job, l.Run.ID, l.Run.Status, shortTime(l.Run.StartedAt))
+	fmt.Fprint(stdout, l.Output)
 	return nil
 }
 
@@ -536,10 +536,10 @@ func cmdAction(action string) func(*config.Config, []string) error {
 				return explain(err)
 			}
 			if r.Status == "queued" {
-				fmt.Printf("queued run #%d of %s: it waits (`acron show %s` tells why; -force starts it at once)\n", r.ID, name, name)
+				fmt.Fprintf(stdout, "queued run #%d of %s: it waits (`acron show %s` tells why; -force starts it at once)\n", r.ID, name, name)
 				return nil
 			}
-			fmt.Printf("started run #%d of %s; see `acron logs %s`\n", r.ID, name, name)
+			fmt.Fprintf(stdout, "started run #%d of %s; see `acron logs %s`\n", r.ID, name, name)
 			return nil
 		case "cancel":
 			err = c.Cancel(ctx, &genjobs.CancelPayload{Name: name})
@@ -549,7 +549,7 @@ func cmdAction(action string) func(*config.Config, []string) error {
 		if err != nil {
 			return explain(err)
 		}
-		fmt.Printf("%s: %s\n", action, name)
+		fmt.Fprintf(stdout, "%s: %s\n", action, name)
 		return nil
 	}
 }
@@ -561,42 +561,42 @@ func dryRun(ctx context.Context, c *genjobs.Client, name string) error {
 		return explain(err)
 	}
 	if d.WaitReason != nil {
-		fmt.Printf("wait:    %s\n", *d.WaitReason)
+		fmt.Fprintf(stdout, "wait:    %s\n", *d.WaitReason)
 	} else {
-		fmt.Println("wait:    none, it would start at once")
+		fmt.Fprintln(stdout, "wait:    none, it would start at once")
 	}
 	if ck := d.Check; ck != nil {
-		fmt.Printf("check:   %s\n", ck.Command)
+		fmt.Fprintf(stdout, "check:   %s\n", ck.Command)
 		if ck.Error != nil {
-			fmt.Printf("         failed: %s\n", *ck.Error)
+			fmt.Fprintf(stdout, "         failed: %s\n", *ck.Error)
 		}
 		if ck.Log != nil && strings.TrimSpace(*ck.Log) != "" {
 			pad := strings.Repeat(" ", 11)
-			fmt.Printf("         stderr:\n%s%s\n", pad, strings.ReplaceAll(strings.TrimRight(*ck.Log, "\n"), "\n", "\n"+pad))
+			fmt.Fprintf(stdout, "         stderr:\n%s%s\n", pad, strings.ReplaceAll(strings.TrimRight(*ck.Log, "\n"), "\n", "\n"+pad))
 		}
 		for _, it := range ck.Items {
-			fmt.Printf("         %-5s  %s\n", it.Status, it.Line)
+			fmt.Fprintf(stdout, "         %-5s  %s\n", it.Status, it.Line)
 		}
 	}
 	if !d.WouldRun {
-		fmt.Println("run:     the job would not run")
+		fmt.Fprintln(stdout, "run:     the job would not run")
 		return nil
 	}
-	fmt.Printf("run:     in %s, timeout %dm\n", d.Workdir, d.TimeoutMinutes)
+	fmt.Fprintf(stdout, "run:     in %s, timeout %dm\n", d.Workdir, d.TimeoutMinutes)
 	if d.Processes != nil && *d.Processes > 1 {
-		fmt.Printf("         a process for each of %d items; below, what the first gets\n", *d.Processes)
+		fmt.Fprintf(stdout, "         a process for each of %d items; below, what the first gets\n", *d.Processes)
 	}
 	if d.Error != nil {
-		fmt.Printf("         %s\n", *d.Error)
+		fmt.Fprintf(stdout, "         %s\n", *d.Error)
 	}
 	if len(d.Args) > 0 {
-		fmt.Printf("args:    %q\n", d.Args)
+		fmt.Fprintf(stdout, "args:    %q\n", d.Args)
 	}
 	for _, e := range d.Env {
-		fmt.Printf("env:     %s\n", e)
+		fmt.Fprintf(stdout, "env:     %s\n", e)
 	}
 	if d.Stdin != nil && *d.Stdin != "" {
-		fmt.Printf("stdin:\n%s\n", indent(*d.Stdin))
+		fmt.Fprintf(stdout, "stdin:\n%s\n", indent(*d.Stdin))
 	}
 	return nil
 }
@@ -625,10 +625,10 @@ func cmdRerun(cfg *config.Config, args []string) error {
 		return explain(err)
 	}
 	if r.Status == "queued" {
-		fmt.Printf("queued run #%d of %s, again with the input of #%d: it waits (`acron show %s` tells why; -force starts it at once)\n", r.ID, name, id, name)
+		fmt.Fprintf(stdout, "queued run #%d of %s, again with the input of #%d: it waits (`acron show %s` tells why; -force starts it at once)\n", r.ID, name, id, name)
 		return nil
 	}
-	fmt.Printf("started run #%d of %s, again with the input of #%d; see `acron logs %s`\n", r.ID, name, id, name)
+	fmt.Fprintf(stdout, "started run #%d of %s, again with the input of #%d; see `acron logs %s`\n", r.ID, name, id, name)
 	return nil
 }
 
@@ -663,7 +663,7 @@ func cmdItems(cfg *config.Config, args []string) error {
 		if err != nil {
 			return explain(err)
 		}
-		fmt.Printf("forgot %d items of %s\n", res.Reset, name)
+		fmt.Fprintf(stdout, "forgot %d items of %s\n", res.Reset, name)
 		return nil
 	}
 	res, err := c.ListItems(ctx, &genjobs.ListItemsPayload{Name: name, Status: st})
@@ -671,7 +671,7 @@ func cmdItems(cfg *config.Config, args []string) error {
 		return explain(err)
 	}
 	if len(res.Items) == 0 {
-		fmt.Println("no items")
+		fmt.Fprintln(stdout, "no items")
 		return nil
 	}
 	rows := [][]string{{"STATUS", "KEY", "FAILURES", "UPDATED", "RUN"}}
@@ -696,7 +696,7 @@ func cmdGroups(cfg *config.Config, _ []string) error {
 		return explain(err)
 	}
 	if len(res.Groups) == 0 && len(res.Undefined) == 0 {
-		fmt.Println("no groups")
+		fmt.Fprintln(stdout, "no groups")
 		return nil
 	}
 	rows := [][]string{{"GROUP", "SLOTS", "RULES", "NEXT START", "JOBS", "WAITING"}}
@@ -724,7 +724,7 @@ func cmdGroups(cfg *config.Config, _ []string) error {
 	}
 	printTable(rows)
 	if len(res.Undefined) > 0 {
-		fmt.Fprintf(os.Stderr, "\nnot defined (runs of their jobs wait until they are): %s\n", strings.Join(res.Undefined, ", "))
+		fmt.Fprintf(stderr, "\nnot defined (runs of their jobs wait until they are): %s\n", strings.Join(res.Undefined, ", "))
 	}
 	return nil
 }
@@ -752,10 +752,10 @@ func cmdUI(cfg *config.Config, args []string) error {
 		cmd = exec.Command("xdg-open", u)
 	}
 	if err := cmd.Run(); err != nil {
-		fmt.Println("open this URL in a browser within a minute:", u)
+		fmt.Fprintln(stdout, "open this URL in a browser within a minute:", u)
 		return nil
 	}
-	fmt.Println("opened the dashboard:", cfg.BaseURL())
+	fmt.Fprintln(stdout, "opened the dashboard:", cfg.BaseURL())
 	return nil
 }
 
@@ -786,7 +786,7 @@ func logoutAll(cfg *config.Config) error {
 	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
 		return fmt.Errorf("end the logins: %v", err)
 	}
-	fmt.Printf("ended %d logins of the dashboard; run `acron ui` to log in again\n", body.Deleted)
+	fmt.Fprintf(stdout, "ended %d logins of the dashboard; run `acron ui` to log in again\n", body.Deleted)
 	return nil
 }
 
@@ -896,12 +896,12 @@ func cmdPauseResume(action string) func(*config.Config, []string) error {
 			if err != nil {
 				return explain(err)
 			}
-			fmt.Printf("%s: %s\n", action, name)
+			fmt.Fprintf(stdout, "%s: %s\n", action, name)
 			if action == "pause" && j.State == "running" {
 				if stopRunning && j.Interruptible != nil && *j.Interruptible {
-					fmt.Println("its running run is being stopped")
+					fmt.Fprintln(stdout, "its running run is being stopped")
 				} else {
-					fmt.Println("its running run goes on")
+					fmt.Fprintln(stdout, "its running run goes on")
 				}
 			}
 			return nil
@@ -920,10 +920,10 @@ func cmdPauseResume(action string) func(*config.Config, []string) error {
 				}
 			}
 			if len(names) == 0 {
-				fmt.Println("no jobs match")
+				fmt.Fprintln(stdout, "no jobs match")
 				return nil
 			}
-			fmt.Printf("%s %d job(s): %s\n", action, len(names), strings.Join(names, ", "))
+			fmt.Fprintf(stdout, "%s %d job(s): %s\n", action, len(names), strings.Join(names, ", "))
 			if !confirm("go on? [y/N] ") {
 				return errors.New("canceled")
 			}
@@ -938,7 +938,7 @@ func cmdPauseResume(action string) func(*config.Config, []string) error {
 		if err != nil {
 			return explain(err)
 		}
-		w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+		w := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
 		fmt.Fprintln(w, "JOB\tRESULT\tRUN\tERROR")
 		failed := 0
 		for _, it := range res.Jobs {
@@ -962,7 +962,7 @@ func cmdPauseResume(action string) func(*config.Config, []string) error {
 
 // confirm asks a yes or no question on the terminal.
 func confirm(q string) bool {
-	fmt.Print(q)
+	fmt.Fprint(stdout, q)
 	line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
 	v := strings.ToLower(strings.TrimSpace(line))
 	return v == "y" || v == "yes"

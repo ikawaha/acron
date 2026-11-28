@@ -26,7 +26,7 @@ func cmdEvents(cfg *config.Config, args []string) error {
 		return explain(err)
 	}
 	if len(list.Events) == 0 {
-		fmt.Println("no events")
+		fmt.Fprintln(stdout, "no events")
 		return nil
 	}
 	rows := [][]string{{"ID", "AT", "JOB", "EVENT", "ERROR"}}
