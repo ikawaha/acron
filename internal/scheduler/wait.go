@@ -52,13 +52,13 @@ func (w Wait) Text(lang string) string {
 	case WaitUndefined:
 		return pick(fmt.Sprintf("グループ %s が定義されていません", w.Group), fmt.Sprintf("group %s is not defined", w.Group))
 	case WaitTooHeavy:
-		return pick(fmt.Sprintf("ジョブは枠を %d 使いますが、グループ %s の枠は %d です", w.Weight, w.Group, w.Max),
+		return pick(fmt.Sprintf("ジョブは slot を %d 使いますが、グループ %s の slot は %d です", w.Weight, w.Group, w.Max),
 			fmt.Sprintf("the job takes %d slots, but group %s has %d", w.Weight, w.Group, w.Max))
 	case WaitBehind:
-		return pick(fmt.Sprintf("先に待っている実行がグループ %s の枠を待っています", w.Group),
+		return pick(fmt.Sprintf("先に待っている実行がグループ %s の slot を待っています", w.Group),
 			fmt.Sprintf("an earlier run waits for group %s", w.Group))
 	case WaitSlots:
-		return pick(fmt.Sprintf("グループ %s: 枠 %d / %d 使用中", w.Group, w.Used, w.Max),
+		return pick(fmt.Sprintf("グループ %s: slot %d / %d 使用中", w.Group, w.Used, w.Max),
 			fmt.Sprintf("group %s: %d of %d slots in use", w.Group, w.Used, w.Max))
 	case WaitMinGap:
 		return pick(fmt.Sprintf("グループ %s: 起動の間隔（min_gap）が %s まで空いていません", w.Group, until),
