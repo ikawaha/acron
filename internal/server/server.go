@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -89,6 +90,27 @@ type Server struct {
 	// tcpMCP is when an MCP request with the token last came to the TCP
 	// address (Unix nanoseconds, 0 for never).
 	tcpMCP atomic.Int64
+	// health tells whether the daemon works, for GET /healthz; see SetHealth.
+	health func(context.Context) error
+}
+
+// SetHealth sets what GET /healthz asks: f returns nil when the daemon
+// works, or an error of one word that tells why not.
+func (s *Server) SetHealth(f func(context.Context) error) { s.health = f }
+
+// healthz answers 200 ok when the daemon works, or 503 with one word that
+// tells why not. It asks for no token, so it tells nothing else.
+func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	if s.health != nil {
+		if err := s.health(r.Context()); err != nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			fmt.Fprintln(w, err.Error())
+			return
+		}
+	}
+	fmt.Fprintln(w, "ok")
 }
 
 // New builds the handlers. addr is the address the daemon listens on, used
@@ -124,6 +146,7 @@ func (s *Server) Handler() http.Handler {
 		s.api.ServeHTTP(w, r)
 	}))
 	root.HandleFunc("GET /login", s.login)
+	root.HandleFunc("GET /healthz", s.healthz)
 	root.HandleFunc("POST /logout", s.logout)
 	root.HandleFunc("DELETE /local/sessions", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" { // guard checked the token
@@ -172,6 +195,7 @@ func (s *Server) LocalHandler() http.Handler {
 		json.NewEncoder(w).Encode(map[string]any{"code": code, "expires_in": int(loginCodeTTL / time.Second)})
 	})
 	root.HandleFunc("DELETE /local/sessions", s.deleteSessions)
+	root.HandleFunc("GET /healthz", s.healthz)
 	return limitBody(root)
 }
 
@@ -193,7 +217,7 @@ func guard(next http.Handler, token, addr string, session func(http.ResponseWrit
 			http.Error(w, "forbidden host", http.StatusForbidden)
 			return
 		}
-		if r.URL.Path == "/" || r.URL.Path == "/login" || r.URL.Path == "/app.js" {
+		if r.URL.Path == "/" || r.URL.Path == "/login" || r.URL.Path == "/app.js" || r.URL.Path == "/healthz" {
 			next.ServeHTTP(w, r)
 			return
 		}

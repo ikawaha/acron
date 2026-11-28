@@ -457,6 +457,7 @@ var Status = Type("Status", func() {
 	RequiredAttribute("failing", Int, "Number of jobs whose last run did not succeed")
 	RequiredAttribute("paused", Int, "Number of paused jobs")
 	RequiredAttribute("queued_runs", Int, "Number of runs that wait in the queue, those that cannot start too (see list_queue)")
+	Attribute("scheduler_checked_at", String, "When the scheduler last looked at the due jobs and the queue, which it does at least every 30 seconds; absent before it did. Long past, the scheduler is stuck: warnings tells scheduler_stalled", timeDSL)
 	RequiredAttribute("blocked", ArrayOf(BlockedRun), "The runs that wait but cannot start until their job or group is changed, the oldest first")
 	Attribute("warnings", ArrayOf(DaemonWarning), "Things about the daemon to see to")
 })
@@ -472,8 +473,8 @@ var BlockedRun = Type("BlockedRun", func() {
 })
 
 var DaemonWarning = Type("DaemonWarning", func() {
-	RequiredAttribute("kind", String, "dashboard_unavailable: the daemon cannot listen on its TCP address, which another process uses, and tries again every 30 seconds (the CLI and MCP work over the socket); mcp_over_tcp: an MCP client sent the token to the TCP address, as a registration of an older acron does (run `acron mcp -add` again)", func() {
-		Enum("dashboard_unavailable", "mcp_over_tcp")
+	RequiredAttribute("kind", String, "dashboard_unavailable: the daemon cannot listen on its TCP address, which another process uses, and tries again every 30 seconds (the CLI and MCP work over the socket); mcp_over_tcp: an MCP client sent the token to the TCP address, as a registration of an older acron does (run `acron mcp -add` again); scheduler_stalled: the scheduler has not looked at the jobs for 2 minutes or more, so no job starts (run `acron restart`)", func() {
+		Enum("dashboard_unavailable", "mcp_over_tcp", "scheduler_stalled")
 	})
 	RequiredAttribute("message", String, "What to do, in words")
 })

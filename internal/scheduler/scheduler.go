@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/ikawaha/acron/internal/schedule"
@@ -72,6 +73,21 @@ type Scheduler struct {
 	act     map[string]*store.GroupActivity // group -> its last start and end
 	wakeAt  time.Time                       // when a wait ends (a gap, a deadline); zero for none
 	wg      sync.WaitGroup
+	// checkedAt is when the scheduler last finished looking at the jobs and
+	// the queue, nil for not yet; see CheckedAt.
+	checkedAt atomic.Pointer[time.Time]
+}
+
+// CheckedAt is when the scheduler last finished looking at the due jobs and
+// the queue; zero before it did. It does so at least every tick of the
+// clock of the machine while it is awake: time.Since a time long past tells
+// that the scheduler is stuck. The time keeps its monotonic reading, which
+// does not count the sleep of the machine, as the timer of the loop does not.
+func (s *Scheduler) CheckedAt() time.Time {
+	if t := s.checkedAt.Load(); t != nil {
+		return *t
+	}
+	return time.Time{}
 }
 
 // slot is a running run: the slots it takes, and how to stop it.
@@ -346,6 +362,8 @@ func (s *Scheduler) Check(ctx context.Context) { s.step(ctx) }
 func (s *Scheduler) step(ctx context.Context) {
 	s.checkDue(ctx)
 	s.admit(ctx)
+	now := time.Now() // with its monotonic reading
+	s.checkedAt.Store(&now)
 }
 
 // initNextRuns sets the next run of enabled jobs that have none (e.g. jobs whose schedule was fixed by hand).

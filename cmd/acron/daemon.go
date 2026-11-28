@@ -252,6 +252,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		Lang: lang, Timezone: tz, History: history, Warnings: warnings})
 
 	srv = server.New(svc, token, cfg.Addr, st)
+	srv.SetHealth(svc.Health)
 	httpSrv := newHTTPServer(srv.Handler())
 	servers := []*http.Server{httpSrv}
 	srvDone := make(chan error, 2)

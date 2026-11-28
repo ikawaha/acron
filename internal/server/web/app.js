@@ -591,6 +591,9 @@ function render() {
       </tr>`).join("")}</tbody></table>
       <div class="actions" style="padding:0 12px 10px"><button id="events-ack" class="primary">確認済みにする</button><button id="events-close">閉じる</button></div>
     </section>` : ""}
+    ${daemonWarnings.filter(w => w.kind === "scheduler_stalled").map(w => `<section class="file-errors" role="alert">
+      <b>スケジューラが止まっています。</b>ジョブは起動しません。<code>acron restart</code> で再起動してください。<div class="desc">${esc(w.message)}</div>
+    </section>`).join("")}
     ${daemonWarnings.some(w => w.kind === "mcp_over_tcp") ? `<section class="file-errors" role="alert">
       <b>古い版の MCP の登録が使われています。</b>Claude Code がトークンを TCP のアドレスに送っています。<code>acron mcp -add</code> をもう一度実行し、ソケットを使う登録に置き換えてください。既定の設定（<code>CLAUDE_CONFIG_DIR</code> なし、<code>~/.claude.json</code>）と、使っている <code>CLAUDE_CONFIG_DIR</code> ごとに 1 回ずつです（<code>CLAUDE_CONFIG_DIR=~/.claude</code> は既定とは別の設定になります）。
     </section>` : ""}

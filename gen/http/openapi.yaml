@@ -3369,11 +3369,12 @@ definitions:
         properties:
             kind:
                 type: string
-                description: 'dashboard_unavailable: the daemon cannot listen on its TCP address, which another process uses, and tries again every 30 seconds (the CLI and MCP work over the socket); mcp_over_tcp: an MCP client sent the token to the TCP address, as a registration of an older acron does (run `acron mcp -add` again)'
+                description: 'dashboard_unavailable: the daemon cannot listen on its TCP address, which another process uses, and tries again every 30 seconds (the CLI and MCP work over the socket); mcp_over_tcp: an MCP client sent the token to the TCP address, as a registration of an older acron does (run `acron mcp -add` again); scheduler_stalled: the scheduler has not looked at the jobs for 2 minutes or more, so no job starts (run `acron restart`)'
                 example: mcp_over_tcp
                 enum:
                     - dashboard_unavailable
                     - mcp_over_tcp
+                    - scheduler_stalled
             message:
                 type: string
                 description: What to do, in words
@@ -9619,6 +9620,11 @@ definitions:
                 description: Number of jobs running now
                 example: 5386543721827349469
                 format: int64
+            scheduler_checked_at:
+                type: string
+                description: 'When the scheduler last looked at the due jobs and the queue, which it does at least every 30 seconds; absent before it did. Long past, the scheduler is stuck: warnings tells scheduler_stalled'
+                example: "2026-11-26T09:00:00+09:00"
+                format: date-time
             started_at:
                 type: string
                 description: When the daemon started
@@ -9679,6 +9685,7 @@ definitions:
             paused: 3013107395039820300
             queued_runs: 2835620444354225942
             running: 5386543721827349469
+            scheduler_checked_at: "2026-11-26T09:00:00+09:00"
             started_at: "2026-11-26T09:00:00+09:00"
             timezone: Asia/Tokyo
             version: Cupiditate perspiciatis dolor.
