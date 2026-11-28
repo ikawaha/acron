@@ -133,7 +133,7 @@ func acronWriteTool(t string) bool {
 // nothing.
 var acronReadTools = map[string]bool{
 	"list_jobs": true, "get_job": true, "get_log": true, "list_events": true, "list_items": true,
-	"list_groups": true, "get_group": true, "dry_run_job": true,
+	"list_queue": true, "list_groups": true, "get_group": true, "dry_run_job": true,
 }
 
 // toUsage describes the usage of a job; nil when it did not run.

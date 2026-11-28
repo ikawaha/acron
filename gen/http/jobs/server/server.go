@@ -35,6 +35,7 @@ type Server struct {
 	ResetItems      http.Handler
 	Cancel          http.Handler
 	Log             http.Handler
+	ListQueue       http.Handler
 	ListGroups      http.Handler
 	GetGroup        http.Handler
 	CreateGroup     http.Handler
@@ -88,6 +89,7 @@ func New(
 			{"ResetItems", "POST", "/api/jobs/{name}/items/reset"},
 			{"Cancel", "POST", "/api/jobs/{name}/cancel"},
 			{"Log", "GET", "/api/jobs/{name}/log"},
+			{"ListQueue", "GET", "/api/queue"},
 			{"ListGroups", "GET", "/api/groups"},
 			{"GetGroup", "GET", "/api/groups/{name}"},
 			{"CreateGroup", "POST", "/api/groups"},
@@ -113,6 +115,7 @@ func New(
 		ResetItems:      NewResetItemsHandler(e.ResetItems, mux, decoder, encoder, errhandler, formatter),
 		Cancel:          NewCancelHandler(e.Cancel, mux, decoder, encoder, errhandler, formatter),
 		Log:             NewLogHandler(e.Log, mux, decoder, encoder, errhandler, formatter),
+		ListQueue:       NewListQueueHandler(e.ListQueue, mux, decoder, encoder, errhandler, formatter),
 		ListGroups:      NewListGroupsHandler(e.ListGroups, mux, decoder, encoder, errhandler, formatter),
 		GetGroup:        NewGetGroupHandler(e.GetGroup, mux, decoder, encoder, errhandler, formatter),
 		CreateGroup:     NewCreateGroupHandler(e.CreateGroup, mux, decoder, encoder, errhandler, formatter),
@@ -145,6 +148,7 @@ func (s *Server) Use(m func(http.Handler) http.Handler) {
 	s.ResetItems = m(s.ResetItems)
 	s.Cancel = m(s.Cancel)
 	s.Log = m(s.Log)
+	s.ListQueue = m(s.ListQueue)
 	s.ListGroups = m(s.ListGroups)
 	s.GetGroup = m(s.GetGroup)
 	s.CreateGroup = m(s.CreateGroup)
@@ -176,6 +180,7 @@ func Mount(mux goahttp.Muxer, h *Server) {
 	MountResetItemsHandler(mux, h.ResetItems)
 	MountCancelHandler(mux, h.Cancel)
 	MountLogHandler(mux, h.Log)
+	MountListQueueHandler(mux, h.ListQueue)
 	MountListGroupsHandler(mux, h.ListGroups)
 	MountGetGroupHandler(mux, h.GetGroup)
 	MountCreateGroupHandler(mux, h.CreateGroup)
@@ -1025,6 +1030,52 @@ func NewLogHandler(
 			return
 		}
 		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountListQueueHandler configures the mux to serve the "jobs" service
+// "list_queue" endpoint.
+func MountListQueueHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("GET", "/api/queue", f)
+}
+
+// NewListQueueHandler creates a HTTP handler which loads the HTTP request and
+// calls the "jobs" service "list_queue" endpoint.
+func NewListQueueHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		encodeResponse = EncodeListQueueResponse(encoder)
+		encodeError    = goahttp.ErrorEncoder(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "list_queue")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		var err error
+		res, err := endpoint(ctx, nil)
 		if err != nil {
 			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
 				errhandler(ctx, w, err)

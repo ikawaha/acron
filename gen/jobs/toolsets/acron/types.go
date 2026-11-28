@@ -92,7 +92,8 @@ type (
 		NextStartAt *string
 		// Names of the jobs in the group
 		Jobs []string
-		// Names of the jobs whose run waits in the queue, in the order they wait
+		// Names of the jobs whose run waits in the queue, in the order of the queue
+		// (see list_queue)
 		Waiting []string
 		// Version of the definition of the group; it changes whenever its file changes
 		Version string
@@ -315,6 +316,8 @@ type (
 		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
+		// Why its queued run waits, in fields, while one does
+		QueueWait *QueueWait
 		// When its queued run is skipped for waiting longer than max_wait; for a
 		// within schedule, when the run is due (it is not skipped, but is overdue past
 		// it)
@@ -454,7 +457,8 @@ type (
 		NextStartAt *string
 		// Names of the jobs in the group
 		Jobs []string
-		// Names of the jobs whose run waits in the queue, in the order they wait
+		// Names of the jobs whose run waits in the queue, in the order of the queue
+		// (see list_queue)
 		Waiting []string
 		// Version of the definition of the group; it changes whenever its file changes
 		Version string
@@ -570,6 +574,21 @@ type (
 		FileErrors []*FileError
 		// The tags of all jobs, by name, with the number of jobs that have each
 		Tags []*TagCount
+	}
+	// ListQueuePayload defines the JSON payload for the acron.list_queue tool.
+	ListQueuePayload = struct {
+	}
+	// ListQueueResult defines the JSON result for the acron.list_queue tool.
+	ListQueueResult = struct {
+		// The runs that wait, in their order
+		Queued []*QueuedRun
+		// The runs running now, the earliest first
+		Running []*SlotRun
+		// Groups, by name, with their slots
+		Groups []*Group
+		// Groups that jobs are in but that are not defined: runs of those jobs wait
+		// until they are
+		Undefined []string
 	}
 	// PauseJobPayload defines the JSON payload for the acron.pause_job tool.
 	PauseJobPayload = struct {
@@ -693,6 +712,8 @@ type (
 		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
+		// Why its queued run waits, in fields, while one does
+		QueueWait *QueueWait
 		// When its queued run is skipped for waiting longer than max_wait; for a
 		// within schedule, when the run is due (it is not skipped, but is overdue past
 		// it)
@@ -957,6 +978,8 @@ type (
 		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
+		// Why its queued run waits, in fields, while one does
+		QueueWait *QueueWait
 		// When its queued run is skipped for waiting longer than max_wait; for a
 		// within schedule, when the run is due (it is not skipped, but is overdue past
 		// it)
@@ -1163,7 +1186,8 @@ type (
 		NextStartAt *string
 		// Names of the jobs in the group
 		Jobs []string
-		// Names of the jobs whose run waits in the queue, in the order they wait
+		// Names of the jobs whose run waits in the queue, in the order of the queue
+		// (see list_queue)
 		Waiting []string
 		// Version of the definition of the group; it changes whenever its file changes
 		Version string
@@ -1396,6 +1420,8 @@ type (
 		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
+		// Why its queued run waits, in fields, while one does
+		QueueWait *QueueWait
 		// When its queued run is skipped for waiting longer than max_wait; for a
 		// within schedule, when the run is due (it is not skipped, but is overdue past
 		// it)
@@ -1589,7 +1615,8 @@ type (
 		NextStartAt *string
 		// Names of the jobs in the group
 		Jobs []string
-		// Names of the jobs whose run waits in the queue, in the order they wait
+		// Names of the jobs whose run waits in the queue, in the order of the queue
+		// (see list_queue)
 		Waiting []string
 		// Version of the definition of the group; it changes whenever its file changes
 		Version string
@@ -1708,6 +1735,8 @@ type (
 		DefaultTools *bool
 		// Why its queued run waits, while one does
 		QueueReason *string
+		// Why its queued run waits, in fields, while one does
+		QueueWait *QueueWait
 		// When its queued run is skipped for waiting longer than max_wait; for a
 		// within schedule, when the run is due (it is not skipped, but is overdue past
 		// it)
@@ -1765,6 +1794,59 @@ type (
 		CostUsd24h float64
 		// kind=prompt: what they cost in the last 7 days
 		CostUsd7d float64
+	}
+	// QueueWait is a nested type used by the generated JSON contract.
+	QueueWait = struct {
+		// Why the run waits: slots (a group has no free slots), min_gap or cooldown
+		// (of a group, until until), behind (an earlier run waits for a group and is
+		// not overtaken), too_heavy (the job takes more slots than a group has),
+		// undefined (a group is not defined), blackout (until until), retry (a run
+		// again of a failed run, not before until) or running (the job runs, started
+		// by hand with force)
+		Kind string
+		// The group it waits for; absent for blackout, retry and running
+		Group *string
+		// slots: the slots in use in the group
+		Used *int
+		// slots, too_heavy: the slots of the group
+		Max *int
+		// too_heavy: the slots the job takes
+		Weight *int
+		// retry: the attempt the run is
+		Attempt *int
+		// retry: the attempts the job makes at most
+		MaxAttempts *int
+		// min_gap, cooldown, blackout, retry: when the wait is over
+		Until *string
+	}
+	// QueuedRun is a nested type used by the generated JSON contract.
+	QueuedRun = struct {
+		// Its place in the queue, from 1: the order in which the scheduler looks at
+		// the runs, the nearest deadline first, then in the order they were queued
+		Position int
+		// Run ID
+		RunID int64
+		// Job name
+		Job string
+		// What queued the run, as the trigger of a run tells
+		Trigger string
+		// When the run was queued
+		QueuedAt string
+		// Groups of the job
+		Groups []string
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight int
+		// Why it waits; absent for a run queued so recently that the scheduler has not
+		// looked at it yet
+		Wait *QueueWait
+		// Why it waits, in words
+		Reason *string
+		// When the run is skipped for waiting longer than max_wait; for a within
+		// schedule, when the run is due (it is not skipped, but is overdue past it)
+		Deadline *string
+		// Whether it keeps the later runs of its group waiting: its group is strict,
+		// or it waited so long in a backfill group that it is no longer overtaken
+		HoldsBack bool
 	}
 	// Retry is a nested type used by the generated JSON contract.
 	Retry = struct {
@@ -1931,6 +2013,23 @@ type (
 		UpdatedAt string
 		// The latest run with it
 		Run *int64
+	}
+	// SlotRun is a nested type used by the generated JSON contract.
+	SlotRun = struct {
+		// Job name
+		Job string
+		// Run ID; absent for a moment while the run is being recorded
+		RunID *int64
+		// What started the run, as the trigger of a run tells
+		Trigger *string
+		// When it took its slots
+		StartedAt string
+		// When it times out, unless it ends before
+		TimeoutAt *string
+		// Groups of the job; empty for a job without groups, which takes no slots
+		Groups []string
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight int
 	}
 	// StateCounts is a nested type used by the generated JSON contract.
 	StateCounts = struct {

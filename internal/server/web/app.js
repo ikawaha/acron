@@ -7,6 +7,19 @@ let showDone = false;
 let editing = null;
 // The groups of jobs, with their slots and the jobs that wait.
 let groups = { groups: [], undefined: [] };
+// The page shown: the jobs, or the queue (#queue); the hash of the URL keeps
+// it across reloads. #jobs/<name> opens the jobs with that job selected.
+let view = "jobs", queue = null;
+function readHash() {
+  let h = location.hash.slice(1);
+  try { h = decodeURIComponent(h); } catch {}
+  view = h === "queue" ? "queue" : "jobs";
+  if (h.startsWith("jobs/") && h.length > 5) {
+    selected = h.slice(5); logRun = null;
+    history.replaceState(null, "", "#jobs");
+  }
+}
+readHash();
 // The jobs checked in the list, by name, for an operation on them all; kept
 // across pages and refreshes. bulkStop: a pause also stops the running runs
 // of interruptible jobs.
@@ -158,9 +171,19 @@ async function refresh() {
   // Rendering would replace the form being filled in.
   if (editing) return;
   try {
+    // The header and the events are on every page; each page reads what it shows.
+    const common = Promise.all([api("/api/status"), api(`/api/events?${eventsSeen !== null ? `after=${eventsSeen}` : "since=24h"}&limit=100`)]);
+    if (view === "queue") {
+      const [qu, res, [st, ev]] = await Promise.all([api("/api/queue"), api(`/api/jobs?${listQuery(1, 0)}`), common]);
+      queue = qu; groups = { groups: qu.groups, undefined: qu.undefined };
+      counts = res.counts; fileErrors = res.file_errors || [];
+      unread = ev.events; unreadLast = ev.last_id;
+      tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history;
+      lastError = null;
+      return render();
+    }
     const q = byGroup ? listQuery(groupedLimit, 0) : listQuery(pageSize, page * pageSize);
-    const [res, gl, st, ev] = await Promise.all([api(`/api/jobs?${q}`), api("/api/groups"), api("/api/status"),
-      api(`/api/events?${eventsSeen !== null ? `after=${eventsSeen}` : "since=24h"}&limit=100`)]);
+    const [res, gl, [st, ev]] = await Promise.all([api(`/api/jobs?${q}`), api("/api/groups"), common]);
     groups = gl;
     unread = ev.events; unreadLast = ev.last_id;
     tz = st.timezone || undefined;
@@ -276,20 +299,115 @@ function groupRules(g) {
     g.blackout?.length && `起動しない ${g.blackout.join("、")}${g.timezone ? `（${g.timezone}）` : ""}`].filter(Boolean).join(" · ");
 }
 
-function renderGroups() {
-  const gs = groups.groups || [], undef = groups.undefined || [];
-  if (!gs.length && !undef.length) return "";
-  const rows = gs.map(g => `<tr data-group="${esc(g.name)}" title="このグループのジョブだけを表示">
-      <td><div class="name">${esc(g.name)}</div>${g.description ? `<div class="desc">${esc(g.description)}</div>` : ""}<div class="desc">${esc(groupRules(g))}</div></td>
-      <td class="nowrap">${g.in_use} / ${g.max_concurrent}${g.next_start_at ? `<div class="desc">次の起動 ${fmtTime(g.next_start_at)} 以降</div>` : ""}</td>
-      <td>${g.jobs.length ? g.jobs.map(esc).join(", ") : '<span class="muted">—</span>'}</td>
-      <td>${g.waiting.length ? `<span class="queue-reason">${g.waiting.map(esc).join(", ")}</span>` : '<span class="muted">—</span>'}</td>
+// What each kind of wait of a queued run is called, and whether it is
+// something to fix rather than to wait for.
+const waitLabel = { slots: "枠待ち", min_gap: "間隔待ち", cooldown: "クールダウン", behind: "順番待ち", too_heavy: "枠が足りない",
+  undefined: "グループ未定義", blackout: "停止時間帯", retry: "再試行待ち", running: "実行中" };
+const waitBad = new Set(["too_heavy", "undefined"]);
+
+// elapsed tells how long ago the time s was, such as 12分 or 1時間5分.
+function elapsed(s) {
+  const sec = Math.max(0, Math.floor((Date.now() - new Date(s)) / 1000));
+  if (sec < 60) return `${sec}秒`;
+  if (sec < 3600) return `${Math.floor(sec / 60)}分${sec % 60 ? `${sec % 60}秒` : ""}`;
+  if (sec < 86400) return `${Math.floor(sec / 3600)}時間${Math.floor(sec % 3600 / 60)}分`;
+  return `${Math.floor(sec / 86400)}日${Math.floor(sec % 86400 / 3600)}時間`;
+}
+// remaining tells how long until the time s, or that it passed.
+function remaining(s) {
+  const sec = Math.floor((new Date(s) - Date.now()) / 1000);
+  if (sec <= 0) return "過ぎました";
+  if (sec < 60) return `あと${sec}秒`;
+  if (sec < 3600) return `あと${Math.ceil(sec / 60)}分`;
+  return `あと${Math.floor(sec / 3600)}時間${Math.floor(sec % 3600 / 60)}分`;
+}
+// tick updates the times that count every second, without rendering again.
+function tick() {
+  $app.querySelectorAll("[data-since]").forEach(el => el.textContent = elapsed(el.dataset.since));
+  $app.querySelectorAll("[data-until]").forEach(el => {
+    el.textContent = remaining(el.dataset.until);
+    el.classList.toggle("soon", new Date(el.dataset.until) - Date.now() < 5 * 60 * 1000);
+  });
+  $app.querySelectorAll("[data-progress]").forEach(el => {
+    const [from, to] = el.dataset.progress.split("|").map(t => new Date(t).getTime());
+    el.style.width = `${Math.min(100, Math.max(0, (Date.now() - from) / (to - from) * 100))}%`;
+  });
+}
+setInterval(tick, 1000);
+
+function waitBadge(r) {
+  const k = r.wait?.kind;
+  if (!k) return '<span class="wait-badge">確認待ち</span>';
+  return `<span class="wait-badge ${waitBad.has(k) ? "bad" : ""}" title="${esc(r.reason || "")}">${waitLabel[k] || esc(k)}</span>`;
+}
+
+// queueChip is a queued run in the row of a group: its place, the job, why
+// and how long it waits, and when it is skipped.
+function queueChip(r) {
+  return `<button class="qchip ${r.holds_back ? "holds" : ""}" data-qjob="${esc(r.job)}" title="${esc(r.reason || "")}${r.holds_back ? "（後ろの回を止めています）" : ""}">
+    <span class="qpos">${r.position}</span><span class="qname">${esc(r.job)}</span>
+    ${waitBadge(r)}<span class="muted" data-since="${esc(r.queued_at)}">${elapsed(r.queued_at)}</span>
+    ${r.wait?.until ? `<span class="muted">${fmtTime(r.wait.until)} まで</span>` : ""}
+    ${r.deadline ? `<span class="qdeadline" data-until="${esc(r.deadline)}" title="期限 ${fmtTime(r.deadline)}">${remaining(r.deadline)}</span>` : ""}
+  </button>`;
+}
+
+// slotCell is a running run in the slots of a group, as wide as its weight.
+function slotCell(r) {
+  const prog = r.timeout_at ? `<span class="bar"><i data-progress="${esc(r.started_at)}|${esc(r.timeout_at)}"></i></span>` : "";
+  return `<button class="slot used" style="grid-column: span ${r.weight}" data-qjob="${esc(r.job)}"
+    title="${esc(r.job)}${r.run_id ? ` #${r.run_id}` : ""} · ${fmtTime(r.started_at)} から${r.timeout_at ? ` · タイムアウト ${fmtTime(r.timeout_at)}` : ""}">
+    <span class="qname">${esc(r.job)}</span><span class="muted" data-since="${esc(r.started_at)}">${elapsed(r.started_at)}</span>${prog}</button>`;
+}
+
+// renderQueuePage shows the slots of each group with the runs in them and
+// the runs that wait for them, then the whole queue in its order.
+function renderQueuePage() {
+  if (!queue) return '<main><section class="panel"><div class="empty">読み込み中…</div></section></main>';
+  const gs = queue.groups || [], undef = queue.undefined || [];
+  const lane = (title, sub, cells, waiting, attrs = "") => `<div class="lane" ${attrs}>
+      <div class="lane-head">${title}${sub ? `<div class="desc">${sub}</div>` : ""}</div>
+      <div class="lane-body">${cells}<div class="qchips">${waiting.length ? waiting.map(queueChip).join("") : '<span class="muted">待ちなし</span>'}</div></div>
+    </div>`;
+  const inGroup = (list, g) => list.filter(r => (r.groups || []).includes(g));
+  const lanes = gs.map(g => {
+    const running = inGroup(queue.running, g.name);
+    const free = Math.max(0, g.max_concurrent - running.reduce((n, r) => n + r.weight, 0));
+    const over = g.in_use > g.max_concurrent;
+    const cells = `<div class="slots" style="grid-template-columns: repeat(${Math.max(g.max_concurrent, g.in_use)}, minmax(0, 1fr))">
+      ${running.map(slotCell).join("")}${Array.from({ length: free }, () => '<span class="slot free">空き</span>').join("")}</div>`;
+    const sub = [`枠 <b class="${over ? "error" : ""}">${g.in_use} / ${g.max_concurrent}</b>`, esc(groupRules(g)),
+      g.next_start_at ? `次の起動 ${fmtTime(g.next_start_at)} 以降` : ""].filter(Boolean).join(" · ");
+    return lane(`<button class="link" data-qgroup="${esc(g.name)}" title="このグループのジョブを一覧で見る">${esc(g.name)}</button>`, sub, cells, inGroup(queue.queued, g.name));
+  });
+  for (const name of undef) {
+    lanes.push(lane(`<span class="error">${esc(name)}</span>`, `<span class="error">定義されていません</span>（~/.acron/groups/${esc(name)}.yaml）`, "", inGroup(queue.queued, name)));
+  }
+  const plainRunning = queue.running.filter(r => !(r.groups || []).length);
+  const plainQueued = queue.queued.filter(r => !(r.groups || []).length);
+  if (plainRunning.length || plainQueued.length || !lanes.length) {
+    const cells = plainRunning.length ? `<div class="slots plain">${plainRunning.map(r => slotCell({ ...r, weight: 1 })).join("")}</div>` : "";
+    lanes.push(lane("<b>グループなし</b>", "枠を使いません。待つのは停止時間帯や再試行のときです", cells, plainQueued));
+  }
+  const rows = queue.queued.map(r => `<tr data-qjob="${esc(r.job)}">
+      <td class="nowrap">${r.position}</td>
+      <td><div class="name">${esc(r.job)}</div><div class="desc">#${r.run_id} · ${triggerLabel[r.trigger] || esc(r.trigger)}${r.weight > 1 ? ` · 枠 ${r.weight}` : ""}</div></td>
+      <td class="nowrap"><span data-since="${esc(r.queued_at)}">${elapsed(r.queued_at)}</span><div class="desc">${fmtTime(r.queued_at)} から</div></td>
+      <td>${waitBadge(r)} <span class="queue-reason">${esc(r.reason || "スケジューラがまだ見ていません")}</span>${r.holds_back ? '<div class="desc">後ろの回を止めています</div>' : ""}</td>
+      <td class="nowrap">${r.deadline ? `${fmtTime(r.deadline)}<div class="desc qdeadline" data-until="${esc(r.deadline)}">${remaining(r.deadline)}</div>` : '<span class="muted">—</span>'}</td>
+      <td class="hide-sm">${(r.groups || []).length ? r.groups.map(esc).join(", ") : '<span class="muted">—</span>'}</td>
     </tr>`).join("");
-  return `<section class="panel groups">
-    <h3>グループ</h3>
-    ${gs.length ? `<table><thead><tr><th>グループ</th><th class="nowrap">使用中の枠</th><th>ジョブ</th><th>待機中</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
-    ${undef.length ? `<div class="desc error" style="padding:10px 12px">定義されていないグループ: ${undef.map(esc).join(", ")}。これらのグループのジョブは、グループが定義されるまで起動しません（~/.acron/groups/&lt;名前&gt;.yaml）。</div>` : ""}
-  </section>`;
+  return `<main class="queue-page">
+    <section class="panel">
+      <h3 class="panel-title">枠と待ち</h3>
+      <div class="lanes">${lanes.join("")}</div>
+    </section>
+    <section class="panel">
+      <h3 class="panel-title">待ち行列 <span class="muted">${queue.queued.length} 件 · スケジューラが判定する順（max_wait の期限が近いものが先、次に積まれた順）</span></h3>
+      ${rows ? `<table><thead><tr><th>#</th><th>ジョブ</th><th>待った時間</th><th>理由</th><th>期限</th><th class="hide-sm">グループ</th></tr></thead><tbody>${rows}</tbody></table>`
+        : '<div class="empty">待っている回はありません。</div>'}
+    </section>
+  </main>`;
 }
 
 function renderLogin() {
@@ -350,9 +468,13 @@ function render() {
   $app.innerHTML = `
     <header>
       <h1>acron</h1>
+      <nav class="tabs" aria-label="ページ">
+        <a href="#jobs" class="${view === "jobs" ? "on" : ""}" ${view === "jobs" ? 'aria-current="page"' : ""}>ジョブ</a>
+        <a href="#queue" class="${view === "queue" ? "on" : ""}" ${view === "queue" ? 'aria-current="page"' : ""}>待ち行列${count("queued") ? ` <b>${count("queued")}</b>` : ""}</a>
+      </nav>
       <div class="counts">
         <span>ジョブ <b>${all}</b></span><span>実行中 <b>${count("running")}</b></span>
-        <span>失敗 <b>${count("failing")}</b></span>${count("overdue") ? `<span>期限切れ <b>${count("overdue")}</b></span>` : ""}${count("stopped") ? `<span>中止 <b>${count("stopped")}</b></span>` : ""}<span>停止中 <b>${count("paused")}</b></span>${count("queued") ? `<span>待機中 <b>${count("queued")}</b></span>` : ""}
+        <span>失敗 <b>${count("failing")}</b></span>${count("overdue") ? `<span>期限切れ <b>${count("overdue")}</b></span>` : ""}${count("stopped") ? `<span>中止 <b>${count("stopped")}</b></span>` : ""}<span>停止中 <b>${count("paused")}</b></span>${count("queued") ? `<a class="count-link" href="#queue">待機中 <b>${count("queued")}</b></a>` : ""}
         ${count("done") ? `<label class="toggle"><input type="checkbox" id="show-done" ${showDone ? "checked" : ""}>完了 <b>${count("done")}</b> を表示</label>` : ""}
       </div>
       ${unread.length ? `<button id="events-btn" class="events-btn" aria-expanded="${showEvents}">未確認の知らせ <b>${unread.length}</b></button>` : ""}
@@ -374,10 +496,10 @@ function render() {
       <b>使えないジョブファイルが ${fileErrors.length} 件あります。</b>以前に読めたジョブは、最後に読めた定義のまま動きます。
       <ul>${fileErrors.map(e => `<li><code>${esc(e.file)}</code>: ${esc(e.error)}</li>`).join("")}</ul>
     </section>` : ""}
-    <main class="${detail ? "has-detail" : ""}">
-      <div class="col"><section class="panel">${list}</section>${renderGroups()}</div>
+    ${view === "queue" ? renderQueuePage() : `<main class="${detail ? "has-detail" : ""}">
+      <div class="col"><section class="panel">${list}</section></div>
       ${detail ? renderDetail() : ""}
-    </main>`;
+    </main>`}`;
   $app.querySelectorAll("tbody tr[data-name]").forEach(tr => tr.onclick = () => select(tr.dataset.name));
   const lo = document.getElementById("logout");
   if (lo) lo.onclick = async () => {
@@ -418,10 +540,16 @@ function render() {
     tagFilter = tagFilter.includes(t) ? tagFilter.filter(x => x !== t) : [...tagFilter, t];
     page = 0; saveFilters(); refresh();
   });
-  $app.querySelectorAll("tr[data-group]").forEach(tr => tr.onclick = () => {
-    groupFilter = groupFilter === tr.dataset.group ? null : tr.dataset.group;
-    page = 0; saveFilters(); refresh();
+  // In the queue: a job opens on the jobs page, a group lists its jobs there.
+  $app.querySelectorAll("[data-qjob]").forEach(el => el.onclick = e => {
+    e.stopPropagation();
+    location.hash = "#jobs/" + encodeURIComponent(el.dataset.qjob);
   });
+  $app.querySelectorAll("[data-qgroup]").forEach(el => el.onclick = () => {
+    groupFilter = el.dataset.qgroup; page = 0; saveFilters();
+    location.hash = "#jobs";
+  });
+  tick();
   const cg = document.getElementById("clear-group");
   if (cg) cg.onclick = () => { groupFilter = null; page = 0; saveFilters(); refresh(); };
   const bg = document.getElementById("by-group");
@@ -772,5 +900,9 @@ function bindEdit() {
   };
 }
 
+window.addEventListener("hashchange", () => {
+  if (editing && !confirm("編集中の内容を破棄します。")) { history.replaceState(null, "", "#jobs"); return; }
+  editing = null; readHash(); refresh();
+});
 refresh();
 setInterval(refresh, 5000);

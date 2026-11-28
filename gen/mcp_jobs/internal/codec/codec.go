@@ -162,7 +162,8 @@ type CreateGroupResultTransport struct {
 	NextStartAt *string `json:"next_start_at,omitempty"`
 	// Names of the jobs in the group
 	Jobs []string `json:"jobs"`
-	// Names of the jobs whose run waits in the queue, in the order they wait
+	// Names of the jobs whose run waits in the queue, in the order of the queue
+	// (see list_queue)
 	Waiting []string `json:"waiting"`
 	// Version of the definition of the group; it changes whenever its file changes
 	Version *string `json:"version"`
@@ -658,6 +659,50 @@ func ValidateCreateResultJobUsageTransport(value *CreateResultJobUsageTransport)
 	return err
 }
 
+// CreateResultQueueWaitTransport stores JSON fields until they have been validated.
+type CreateResultQueueWaitTransport struct {
+	// Why the run waits: slots (a group has no free slots), min_gap or cooldown
+	// (of a group, until until), behind (an earlier run waits for a group and is
+	// not overtaken), too_heavy (the job takes more slots than a group has),
+	// undefined (a group is not defined), blackout (until until), retry (a run
+	// again of a failed run, not before until) or running (the job runs, started
+	// by hand with force)
+	Kind *string `json:"kind"`
+	// The group it waits for; absent for blackout, retry and running
+	Group *string `json:"group,omitempty"`
+	// slots: the slots in use in the group
+	Used *int `json:"used,omitempty"`
+	// slots, too_heavy: the slots of the group
+	Max *int `json:"max,omitempty"`
+	// too_heavy: the slots the job takes
+	Weight *int `json:"weight,omitempty"`
+	// retry: the attempt the run is
+	Attempt *int `json:"attempt,omitempty"`
+	// retry: the attempts the job makes at most
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// min_gap, cooldown, blackout, retry: when the wait is over
+	Until *string `json:"until,omitempty"`
+}
+
+// ValidateCreateResultQueueWaitTransport checks decoded JSON before it becomes a service value.
+func ValidateCreateResultQueueWaitTransport(value *CreateResultQueueWaitTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "slots" || *value.Kind == "min_gap" || *value.Kind == "cooldown" || *value.Kind == "behind" || *value.Kind == "too_heavy" || *value.Kind == "undefined" || *value.Kind == "blackout" || *value.Kind == "retry" || *value.Kind == "running") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+		}
+	}
+	if value.Until != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.until", *value.Until, goa.FormatDateTime))
+	}
+	return err
+}
+
 // CreateResultRetryTransport stores JSON fields until they have been validated.
 type CreateResultRetryTransport struct {
 	// Runs in all, the first one too, from 2 to 10; 3 by default
@@ -996,6 +1041,8 @@ type CreateResultTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *CreateResultQueueWaitTransport `json:"queue_wait,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait; for a
 	// within schedule, when the run is due (it is not skipped, but is overdue past
 	// it)
@@ -1132,6 +1179,11 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 	if value.CatchUp != nil {
 		if !(*value.CatchUp == "once" || *value.CatchUp == "skip") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *value.CatchUp, []any{"once", "skip"}))
+		}
+	}
+	if value.QueueWait != nil {
+		if err2 := ValidateCreateResultQueueWaitTransport(value.QueueWait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	if value.QueueDeadline != nil {
@@ -1422,7 +1474,8 @@ type GetGroupResultTransport struct {
 	NextStartAt *string `json:"next_start_at,omitempty"`
 	// Names of the jobs in the group
 	Jobs []string `json:"jobs"`
-	// Names of the jobs whose run waits in the queue, in the order they wait
+	// Names of the jobs whose run waits in the queue, in the order of the queue
+	// (see list_queue)
 	Waiting []string `json:"waiting"`
 	// Version of the definition of the group; it changes whenever its file changes
 	Version *string `json:"version"`
@@ -1690,6 +1743,8 @@ type GetResultJobTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *GetResultQueueWaitTransport `json:"queue_wait,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait; for a
 	// within schedule, when the run is due (it is not skipped, but is overdue past
 	// it)
@@ -1828,6 +1883,11 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *value.CatchUp, []any{"once", "skip"}))
 		}
 	}
+	if value.QueueWait != nil {
+		if err2 := ValidateGetResultQueueWaitTransport(value.QueueWait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
@@ -1903,6 +1963,50 @@ func ValidateGetResultJobUsageTransport(value *GetResultJobUsageTransport) (err 
 	}
 	if value.CostUsd7d == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
+	}
+	return err
+}
+
+// GetResultQueueWaitTransport stores JSON fields until they have been validated.
+type GetResultQueueWaitTransport struct {
+	// Why the run waits: slots (a group has no free slots), min_gap or cooldown
+	// (of a group, until until), behind (an earlier run waits for a group and is
+	// not overtaken), too_heavy (the job takes more slots than a group has),
+	// undefined (a group is not defined), blackout (until until), retry (a run
+	// again of a failed run, not before until) or running (the job runs, started
+	// by hand with force)
+	Kind *string `json:"kind"`
+	// The group it waits for; absent for blackout, retry and running
+	Group *string `json:"group,omitempty"`
+	// slots: the slots in use in the group
+	Used *int `json:"used,omitempty"`
+	// slots, too_heavy: the slots of the group
+	Max *int `json:"max,omitempty"`
+	// too_heavy: the slots the job takes
+	Weight *int `json:"weight,omitempty"`
+	// retry: the attempt the run is
+	Attempt *int `json:"attempt,omitempty"`
+	// retry: the attempts the job makes at most
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// min_gap, cooldown, blackout, retry: when the wait is over
+	Until *string `json:"until,omitempty"`
+}
+
+// ValidateGetResultQueueWaitTransport checks decoded JSON before it becomes a service value.
+func ValidateGetResultQueueWaitTransport(value *GetResultQueueWaitTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "slots" || *value.Kind == "min_gap" || *value.Kind == "cooldown" || *value.Kind == "behind" || *value.Kind == "too_heavy" || *value.Kind == "undefined" || *value.Kind == "blackout" || *value.Kind == "retry" || *value.Kind == "running") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+		}
+	}
+	if value.Until != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.until", *value.Until, goa.FormatDateTime))
 	}
 	return err
 }
@@ -2368,7 +2472,8 @@ type ListGroupsResultGroupTransport struct {
 	NextStartAt *string `json:"next_start_at,omitempty"`
 	// Names of the jobs in the group
 	Jobs []string `json:"jobs"`
-	// Names of the jobs whose run waits in the queue, in the order they wait
+	// Names of the jobs whose run waits in the queue, in the order of the queue
+	// (see list_queue)
 	Waiting []string `json:"waiting"`
 	// Version of the definition of the group; it changes whenever its file changes
 	Version *string `json:"version"`
@@ -2637,6 +2742,321 @@ func ValidateListPayloadTransport(value *ListPayloadTransport) (err error) {
 	return err
 }
 
+// ListQueueResultGroupTransport stores JSON fields until they have been validated.
+type ListQueueResultGroupTransport struct {
+	// Group name
+	Name *string `json:"name"`
+	// What the jobs of the group share, such as a server
+	Description *string `json:"description,omitempty"`
+	// Number of slots of the group: the runs of its jobs that run at a time take
+	// at most this many
+	MaxConcurrent *int `json:"max_concurrent"`
+	// At least this long from a start of a run of the group to the next start,
+	// such as 30s or 2m; omit for none
+	MinGap *string `json:"min_gap,omitempty"`
+	// At least this long from the end of a run of the group to the next start,
+	// such as 1m; omit for none
+	Cooldown *string `json:"cooldown,omitempty"`
+	// strict: a run waiting for the group keeps the later runs of the group
+	// waiting; backfill: later runs take free slots meanwhile, until the waiting
+	// one waited starve_after (or half its max_wait)
+	Queue *string `json:"queue"`
+	// backfill: a run that waited this long is no longer overtaken, such as 30m
+	StarveAfter *string `json:"starve_after"`
+	// Windows in which no run starts, such as ["02:00-04:00", "mon-fri
+	// 12:00-13:00", "23:00-01:00"]: HH:MM-HH:MM after the days if any (a window
+	// whose end is not after its start goes on into the next day; 24:00 is the end
+	// of a day). A run due in one waits until it is over (and is skipped past
+	// max_wait); a running run goes on; run with force does not wait. The deadline
+	// of a within job in one comes forward to its start. Windows that cover all
+	// the time, or on a within job go on as long as within, are rejected. For all
+	// the jobs of the group
+	Blackout []string `json:"blackout,omitempty"`
+	// IANA time zone of the blackout of the group; absent for the time zone of
+	// acron
+	Timezone *string `json:"timezone,omitempty"`
+	// Slots taken by the runs running now
+	InUse *int `json:"in_use"`
+	// When a run of the group last started
+	LastStartAt *string `json:"last_start_at,omitempty"`
+	// When a run of the group last ended
+	LastEndAt *string `json:"last_end_at,omitempty"`
+	// When min_gap and cooldown let the next run start; absent when they do not
+	// hold one back
+	NextStartAt *string `json:"next_start_at,omitempty"`
+	// Names of the jobs in the group
+	Jobs []string `json:"jobs"`
+	// Names of the jobs whose run waits in the queue, in the order of the queue
+	// (see list_queue)
+	Waiting []string `json:"waiting"`
+	// Version of the definition of the group; it changes whenever its file changes
+	Version *string `json:"version"`
+}
+
+// ValidateListQueueResultGroupTransport checks decoded JSON before it becomes a service value.
+func ValidateListQueueResultGroupTransport(value *ListQueueResultGroupTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.MaxConcurrent == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("max_concurrent", "body"))
+	}
+	if value.Queue == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("queue", "body"))
+	}
+	if value.StarveAfter == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("starve_after", "body"))
+	}
+	if value.InUse == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("in_use", "body"))
+	}
+	if value.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	if value.Waiting == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("waiting", "body"))
+	}
+	if value.Version == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("version", "body"))
+	}
+	if value.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	if value.Queue != nil {
+		if !(*value.Queue == "strict" || *value.Queue == "backfill") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.queue", *value.Queue, []any{"strict", "backfill"}))
+		}
+	}
+	if value.LastStartAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.last_start_at", *value.LastStartAt, goa.FormatDateTime))
+	}
+	if value.LastEndAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.last_end_at", *value.LastEndAt, goa.FormatDateTime))
+	}
+	if value.NextStartAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_start_at", *value.NextStartAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// ListQueueResultQueueWaitTransport stores JSON fields until they have been validated.
+type ListQueueResultQueueWaitTransport struct {
+	// Why the run waits: slots (a group has no free slots), min_gap or cooldown
+	// (of a group, until until), behind (an earlier run waits for a group and is
+	// not overtaken), too_heavy (the job takes more slots than a group has),
+	// undefined (a group is not defined), blackout (until until), retry (a run
+	// again of a failed run, not before until) or running (the job runs, started
+	// by hand with force)
+	Kind *string `json:"kind"`
+	// The group it waits for; absent for blackout, retry and running
+	Group *string `json:"group,omitempty"`
+	// slots: the slots in use in the group
+	Used *int `json:"used,omitempty"`
+	// slots, too_heavy: the slots of the group
+	Max *int `json:"max,omitempty"`
+	// too_heavy: the slots the job takes
+	Weight *int `json:"weight,omitempty"`
+	// retry: the attempt the run is
+	Attempt *int `json:"attempt,omitempty"`
+	// retry: the attempts the job makes at most
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// min_gap, cooldown, blackout, retry: when the wait is over
+	Until *string `json:"until,omitempty"`
+}
+
+// ValidateListQueueResultQueueWaitTransport checks decoded JSON before it becomes a service value.
+func ValidateListQueueResultQueueWaitTransport(value *ListQueueResultQueueWaitTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "slots" || *value.Kind == "min_gap" || *value.Kind == "cooldown" || *value.Kind == "behind" || *value.Kind == "too_heavy" || *value.Kind == "undefined" || *value.Kind == "blackout" || *value.Kind == "retry" || *value.Kind == "running") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+		}
+	}
+	if value.Until != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.until", *value.Until, goa.FormatDateTime))
+	}
+	return err
+}
+
+// ListQueueResultQueuedRunTransport stores JSON fields until they have been validated.
+type ListQueueResultQueuedRunTransport struct {
+	// Its place in the queue, from 1: the order in which the scheduler looks at
+	// the runs, the nearest deadline first, then in the order they were queued
+	Position *int `json:"position"`
+	// Run ID
+	RunID *int64 `json:"run_id"`
+	// Job name
+	Job *string `json:"job"`
+	// What queued the run, as the trigger of a run tells
+	Trigger *string `json:"trigger"`
+	// When the run was queued
+	QueuedAt *string `json:"queued_at"`
+	// Groups of the job
+	Groups []string `json:"groups"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight *int `json:"weight"`
+	// Why it waits; absent for a run queued so recently that the scheduler has not
+	// looked at it yet
+	Wait *ListQueueResultQueueWaitTransport `json:"wait,omitempty"`
+	// Why it waits, in words
+	Reason *string `json:"reason,omitempty"`
+	// When the run is skipped for waiting longer than max_wait; for a within
+	// schedule, when the run is due (it is not skipped, but is overdue past it)
+	Deadline *string `json:"deadline,omitempty"`
+	// Whether it keeps the later runs of its group waiting: its group is strict,
+	// or it waited so long in a backfill group that it is no longer overtaken
+	HoldsBack *bool `json:"holds_back"`
+}
+
+// ValidateListQueueResultQueuedRunTransport checks decoded JSON before it becomes a service value.
+func ValidateListQueueResultQueuedRunTransport(value *ListQueueResultQueuedRunTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Position == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("position", "body"))
+	}
+	if value.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if value.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", "body"))
+	}
+	if value.Trigger == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
+	}
+	if value.QueuedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("queued_at", "body"))
+	}
+	if value.Groups == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("groups", "body"))
+	}
+	if value.Weight == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if value.HoldsBack == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("holds_back", "body"))
+	}
+	if value.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queued_at", *value.QueuedAt, goa.FormatDateTime))
+	}
+	if value.Wait != nil {
+		if err2 := ValidateListQueueResultQueueWaitTransport(value.Wait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if value.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
+	}
+	return err
+}
+
+// ListQueueResultSlotRunTransport stores JSON fields until they have been validated.
+type ListQueueResultSlotRunTransport struct {
+	// Job name
+	Job *string `json:"job"`
+	// Run ID; absent for a moment while the run is being recorded
+	RunID *int64 `json:"run_id,omitempty"`
+	// What started the run, as the trigger of a run tells
+	Trigger *string `json:"trigger,omitempty"`
+	// When it took its slots
+	StartedAt *string `json:"started_at"`
+	// When it times out, unless it ends before
+	TimeoutAt *string `json:"timeout_at,omitempty"`
+	// Groups of the job; empty for a job without groups, which takes no slots
+	Groups []string `json:"groups"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight *int `json:"weight"`
+}
+
+// ValidateListQueueResultSlotRunTransport checks decoded JSON before it becomes a service value.
+func ValidateListQueueResultSlotRunTransport(value *ListQueueResultSlotRunTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", "body"))
+	}
+	if value.StartedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("started_at", "body"))
+	}
+	if value.Groups == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("groups", "body"))
+	}
+	if value.Weight == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if value.StartedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *value.StartedAt, goa.FormatDateTime))
+	}
+	if value.TimeoutAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.timeout_at", *value.TimeoutAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// ListQueueResultTransport stores JSON fields until they have been validated.
+type ListQueueResultTransport struct {
+	// The runs that wait, in their order
+	Queued []*ListQueueResultQueuedRunTransport `json:"queued"`
+	// The runs running now, the earliest first
+	Running []*ListQueueResultSlotRunTransport `json:"running"`
+	// Groups, by name, with their slots
+	Groups []*ListQueueResultGroupTransport `json:"groups"`
+	// Groups that jobs are in but that are not defined: runs of those jobs wait
+	// until they are
+	Undefined []string `json:"undefined"`
+}
+
+// ValidateListQueueResultTransport checks decoded JSON before it becomes a service value.
+func ValidateListQueueResultTransport(value *ListQueueResultTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Queued == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("queued", "body"))
+	}
+	if value.Running == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("running", "body"))
+	}
+	if value.Groups == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("groups", "body"))
+	}
+	if value.Undefined == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("undefined", "body"))
+	}
+	for _, e := range value.Queued {
+		if e != nil {
+			if err2 := ValidateListQueueResultQueuedRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range value.Running {
+		if e != nil {
+			if err2 := ValidateListQueueResultSlotRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range value.Groups {
+		if e != nil {
+			if err2 := ValidateListQueueResultGroupTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
 // ListResultCheckTransport stores JSON fields until they have been validated.
 type ListResultCheckTransport struct {
 	// Shell command, run in the workdir before the job, that writes the items to
@@ -2835,6 +3255,8 @@ type ListResultJobTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *ListResultQueueWaitTransport `json:"queue_wait,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait; for a
 	// within schedule, when the run is due (it is not skipped, but is overdue past
 	// it)
@@ -2973,6 +3395,11 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *value.CatchUp, []any{"once", "skip"}))
 		}
 	}
+	if value.QueueWait != nil {
+		if err2 := ValidateListResultQueueWaitTransport(value.QueueWait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
@@ -3048,6 +3475,50 @@ func ValidateListResultJobUsageTransport(value *ListResultJobUsageTransport) (er
 	}
 	if value.CostUsd7d == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
+	}
+	return err
+}
+
+// ListResultQueueWaitTransport stores JSON fields until they have been validated.
+type ListResultQueueWaitTransport struct {
+	// Why the run waits: slots (a group has no free slots), min_gap or cooldown
+	// (of a group, until until), behind (an earlier run waits for a group and is
+	// not overtaken), too_heavy (the job takes more slots than a group has),
+	// undefined (a group is not defined), blackout (until until), retry (a run
+	// again of a failed run, not before until) or running (the job runs, started
+	// by hand with force)
+	Kind *string `json:"kind"`
+	// The group it waits for; absent for blackout, retry and running
+	Group *string `json:"group,omitempty"`
+	// slots: the slots in use in the group
+	Used *int `json:"used,omitempty"`
+	// slots, too_heavy: the slots of the group
+	Max *int `json:"max,omitempty"`
+	// too_heavy: the slots the job takes
+	Weight *int `json:"weight,omitempty"`
+	// retry: the attempt the run is
+	Attempt *int `json:"attempt,omitempty"`
+	// retry: the attempts the job makes at most
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// min_gap, cooldown, blackout, retry: when the wait is over
+	Until *string `json:"until,omitempty"`
+}
+
+// ValidateListResultQueueWaitTransport checks decoded JSON before it becomes a service value.
+func ValidateListResultQueueWaitTransport(value *ListResultQueueWaitTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "slots" || *value.Kind == "min_gap" || *value.Kind == "cooldown" || *value.Kind == "behind" || *value.Kind == "too_heavy" || *value.Kind == "undefined" || *value.Kind == "blackout" || *value.Kind == "retry" || *value.Kind == "running") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+		}
+	}
+	if value.Until != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.until", *value.Until, goa.FormatDateTime))
 	}
 	return err
 }
@@ -3957,6 +4428,8 @@ type PauseJobsResultJobTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *PauseJobsResultQueueWaitTransport `json:"queue_wait,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait; for a
 	// within schedule, when the run is due (it is not skipped, but is overdue past
 	// it)
@@ -4095,6 +4568,11 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *value.CatchUp, []any{"once", "skip"}))
 		}
 	}
+	if value.QueueWait != nil {
+		if err2 := ValidatePauseJobsResultQueueWaitTransport(value.QueueWait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
@@ -4170,6 +4648,50 @@ func ValidatePauseJobsResultJobUsageTransport(value *PauseJobsResultJobUsageTran
 	}
 	if value.CostUsd7d == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
+	}
+	return err
+}
+
+// PauseJobsResultQueueWaitTransport stores JSON fields until they have been validated.
+type PauseJobsResultQueueWaitTransport struct {
+	// Why the run waits: slots (a group has no free slots), min_gap or cooldown
+	// (of a group, until until), behind (an earlier run waits for a group and is
+	// not overtaken), too_heavy (the job takes more slots than a group has),
+	// undefined (a group is not defined), blackout (until until), retry (a run
+	// again of a failed run, not before until) or running (the job runs, started
+	// by hand with force)
+	Kind *string `json:"kind"`
+	// The group it waits for; absent for blackout, retry and running
+	Group *string `json:"group,omitempty"`
+	// slots: the slots in use in the group
+	Used *int `json:"used,omitempty"`
+	// slots, too_heavy: the slots of the group
+	Max *int `json:"max,omitempty"`
+	// too_heavy: the slots the job takes
+	Weight *int `json:"weight,omitempty"`
+	// retry: the attempt the run is
+	Attempt *int `json:"attempt,omitempty"`
+	// retry: the attempts the job makes at most
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// min_gap, cooldown, blackout, retry: when the wait is over
+	Until *string `json:"until,omitempty"`
+}
+
+// ValidatePauseJobsResultQueueWaitTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseJobsResultQueueWaitTransport(value *PauseJobsResultQueueWaitTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "slots" || *value.Kind == "min_gap" || *value.Kind == "cooldown" || *value.Kind == "behind" || *value.Kind == "too_heavy" || *value.Kind == "undefined" || *value.Kind == "blackout" || *value.Kind == "retry" || *value.Kind == "running") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+		}
+	}
+	if value.Until != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.until", *value.Until, goa.FormatDateTime))
 	}
 	return err
 }
@@ -4528,6 +5050,50 @@ func ValidatePauseResultJobUsageTransport(value *PauseResultJobUsageTransport) (
 	return err
 }
 
+// PauseResultQueueWaitTransport stores JSON fields until they have been validated.
+type PauseResultQueueWaitTransport struct {
+	// Why the run waits: slots (a group has no free slots), min_gap or cooldown
+	// (of a group, until until), behind (an earlier run waits for a group and is
+	// not overtaken), too_heavy (the job takes more slots than a group has),
+	// undefined (a group is not defined), blackout (until until), retry (a run
+	// again of a failed run, not before until) or running (the job runs, started
+	// by hand with force)
+	Kind *string `json:"kind"`
+	// The group it waits for; absent for blackout, retry and running
+	Group *string `json:"group,omitempty"`
+	// slots: the slots in use in the group
+	Used *int `json:"used,omitempty"`
+	// slots, too_heavy: the slots of the group
+	Max *int `json:"max,omitempty"`
+	// too_heavy: the slots the job takes
+	Weight *int `json:"weight,omitempty"`
+	// retry: the attempt the run is
+	Attempt *int `json:"attempt,omitempty"`
+	// retry: the attempts the job makes at most
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// min_gap, cooldown, blackout, retry: when the wait is over
+	Until *string `json:"until,omitempty"`
+}
+
+// ValidatePauseResultQueueWaitTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseResultQueueWaitTransport(value *PauseResultQueueWaitTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "slots" || *value.Kind == "min_gap" || *value.Kind == "cooldown" || *value.Kind == "behind" || *value.Kind == "too_heavy" || *value.Kind == "undefined" || *value.Kind == "blackout" || *value.Kind == "retry" || *value.Kind == "running") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+		}
+	}
+	if value.Until != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.until", *value.Until, goa.FormatDateTime))
+	}
+	return err
+}
+
 // PauseResultRetryTransport stores JSON fields until they have been validated.
 type PauseResultRetryTransport struct {
 	// Runs in all, the first one too, from 2 to 10; 3 by default
@@ -4866,6 +5432,8 @@ type PauseResultTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *PauseResultQueueWaitTransport `json:"queue_wait,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait; for a
 	// within schedule, when the run is due (it is not skipped, but is overdue past
 	// it)
@@ -5002,6 +5570,11 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 	if value.CatchUp != nil {
 		if !(*value.CatchUp == "once" || *value.CatchUp == "skip") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *value.CatchUp, []any{"once", "skip"}))
+		}
+	}
+	if value.QueueWait != nil {
+		if err2 := ValidatePauseResultQueueWaitTransport(value.QueueWait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	if value.QueueDeadline != nil {
@@ -5498,6 +6071,8 @@ type ResumeJobsResultJobTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *ResumeJobsResultQueueWaitTransport `json:"queue_wait,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait; for a
 	// within schedule, when the run is due (it is not skipped, but is overdue past
 	// it)
@@ -5636,6 +6211,11 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *value.CatchUp, []any{"once", "skip"}))
 		}
 	}
+	if value.QueueWait != nil {
+		if err2 := ValidateResumeJobsResultQueueWaitTransport(value.QueueWait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if value.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *value.QueueDeadline, goa.FormatDateTime))
 	}
@@ -5711,6 +6291,50 @@ func ValidateResumeJobsResultJobUsageTransport(value *ResumeJobsResultJobUsageTr
 	}
 	if value.CostUsd7d == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
+	}
+	return err
+}
+
+// ResumeJobsResultQueueWaitTransport stores JSON fields until they have been validated.
+type ResumeJobsResultQueueWaitTransport struct {
+	// Why the run waits: slots (a group has no free slots), min_gap or cooldown
+	// (of a group, until until), behind (an earlier run waits for a group and is
+	// not overtaken), too_heavy (the job takes more slots than a group has),
+	// undefined (a group is not defined), blackout (until until), retry (a run
+	// again of a failed run, not before until) or running (the job runs, started
+	// by hand with force)
+	Kind *string `json:"kind"`
+	// The group it waits for; absent for blackout, retry and running
+	Group *string `json:"group,omitempty"`
+	// slots: the slots in use in the group
+	Used *int `json:"used,omitempty"`
+	// slots, too_heavy: the slots of the group
+	Max *int `json:"max,omitempty"`
+	// too_heavy: the slots the job takes
+	Weight *int `json:"weight,omitempty"`
+	// retry: the attempt the run is
+	Attempt *int `json:"attempt,omitempty"`
+	// retry: the attempts the job makes at most
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// min_gap, cooldown, blackout, retry: when the wait is over
+	Until *string `json:"until,omitempty"`
+}
+
+// ValidateResumeJobsResultQueueWaitTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeJobsResultQueueWaitTransport(value *ResumeJobsResultQueueWaitTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "slots" || *value.Kind == "min_gap" || *value.Kind == "cooldown" || *value.Kind == "behind" || *value.Kind == "too_heavy" || *value.Kind == "undefined" || *value.Kind == "blackout" || *value.Kind == "retry" || *value.Kind == "running") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+		}
+	}
+	if value.Until != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.until", *value.Until, goa.FormatDateTime))
 	}
 	return err
 }
@@ -6066,6 +6690,50 @@ func ValidateResumeResultJobUsageTransport(value *ResumeResultJobUsageTransport)
 	return err
 }
 
+// ResumeResultQueueWaitTransport stores JSON fields until they have been validated.
+type ResumeResultQueueWaitTransport struct {
+	// Why the run waits: slots (a group has no free slots), min_gap or cooldown
+	// (of a group, until until), behind (an earlier run waits for a group and is
+	// not overtaken), too_heavy (the job takes more slots than a group has),
+	// undefined (a group is not defined), blackout (until until), retry (a run
+	// again of a failed run, not before until) or running (the job runs, started
+	// by hand with force)
+	Kind *string `json:"kind"`
+	// The group it waits for; absent for blackout, retry and running
+	Group *string `json:"group,omitempty"`
+	// slots: the slots in use in the group
+	Used *int `json:"used,omitempty"`
+	// slots, too_heavy: the slots of the group
+	Max *int `json:"max,omitempty"`
+	// too_heavy: the slots the job takes
+	Weight *int `json:"weight,omitempty"`
+	// retry: the attempt the run is
+	Attempt *int `json:"attempt,omitempty"`
+	// retry: the attempts the job makes at most
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// min_gap, cooldown, blackout, retry: when the wait is over
+	Until *string `json:"until,omitempty"`
+}
+
+// ValidateResumeResultQueueWaitTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeResultQueueWaitTransport(value *ResumeResultQueueWaitTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "slots" || *value.Kind == "min_gap" || *value.Kind == "cooldown" || *value.Kind == "behind" || *value.Kind == "too_heavy" || *value.Kind == "undefined" || *value.Kind == "blackout" || *value.Kind == "retry" || *value.Kind == "running") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+		}
+	}
+	if value.Until != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.until", *value.Until, goa.FormatDateTime))
+	}
+	return err
+}
+
 // ResumeResultRetryTransport stores JSON fields until they have been validated.
 type ResumeResultRetryTransport struct {
 	// Runs in all, the first one too, from 2 to 10; 3 by default
@@ -6404,6 +7072,8 @@ type ResumeResultTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *ResumeResultQueueWaitTransport `json:"queue_wait,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait; for a
 	// within schedule, when the run is due (it is not skipped, but is overdue past
 	// it)
@@ -6540,6 +7210,11 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 	if value.CatchUp != nil {
 		if !(*value.CatchUp == "once" || *value.CatchUp == "skip") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *value.CatchUp, []any{"once", "skip"}))
+		}
+	}
+	if value.QueueWait != nil {
+		if err2 := ValidateResumeResultQueueWaitTransport(value.QueueWait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	if value.QueueDeadline != nil {
@@ -6846,7 +7521,8 @@ type UpdateGroupResultTransport struct {
 	NextStartAt *string `json:"next_start_at,omitempty"`
 	// Names of the jobs in the group
 	Jobs []string `json:"jobs"`
-	// Names of the jobs whose run waits in the queue, in the order they wait
+	// Names of the jobs whose run waits in the queue, in the order of the queue
+	// (see list_queue)
 	Waiting []string `json:"waiting"`
 	// Version of the definition of the group; it changes whenever its file changes
 	Version *string `json:"version"`
@@ -7338,6 +8014,50 @@ func ValidateUpdateResultJobUsageTransport(value *UpdateResultJobUsageTransport)
 	return err
 }
 
+// UpdateResultQueueWaitTransport stores JSON fields until they have been validated.
+type UpdateResultQueueWaitTransport struct {
+	// Why the run waits: slots (a group has no free slots), min_gap or cooldown
+	// (of a group, until until), behind (an earlier run waits for a group and is
+	// not overtaken), too_heavy (the job takes more slots than a group has),
+	// undefined (a group is not defined), blackout (until until), retry (a run
+	// again of a failed run, not before until) or running (the job runs, started
+	// by hand with force)
+	Kind *string `json:"kind"`
+	// The group it waits for; absent for blackout, retry and running
+	Group *string `json:"group,omitempty"`
+	// slots: the slots in use in the group
+	Used *int `json:"used,omitempty"`
+	// slots, too_heavy: the slots of the group
+	Max *int `json:"max,omitempty"`
+	// too_heavy: the slots the job takes
+	Weight *int `json:"weight,omitempty"`
+	// retry: the attempt the run is
+	Attempt *int `json:"attempt,omitempty"`
+	// retry: the attempts the job makes at most
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+	// min_gap, cooldown, blackout, retry: when the wait is over
+	Until *string `json:"until,omitempty"`
+}
+
+// ValidateUpdateResultQueueWaitTransport checks decoded JSON before it becomes a service value.
+func ValidateUpdateResultQueueWaitTransport(value *UpdateResultQueueWaitTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if value.Kind != nil {
+		if !(*value.Kind == "slots" || *value.Kind == "min_gap" || *value.Kind == "cooldown" || *value.Kind == "behind" || *value.Kind == "too_heavy" || *value.Kind == "undefined" || *value.Kind == "blackout" || *value.Kind == "retry" || *value.Kind == "running") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+		}
+	}
+	if value.Until != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.until", *value.Until, goa.FormatDateTime))
+	}
+	return err
+}
+
 // UpdateResultRetryTransport stores JSON fields until they have been validated.
 type UpdateResultRetryTransport struct {
 	// Runs in all, the first one too, from 2 to 10; 3 by default
@@ -7676,6 +8396,8 @@ type UpdateResultTransport struct {
 	DefaultTools *bool `json:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `json:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *UpdateResultQueueWaitTransport `json:"queue_wait,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait; for a
 	// within schedule, when the run is due (it is not skipped, but is overdue past
 	// it)
@@ -7812,6 +8534,11 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 	if value.CatchUp != nil {
 		if !(*value.CatchUp == "once" || *value.CatchUp == "skip") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *value.CatchUp, []any{"once", "skip"}))
+		}
+	}
+	if value.QueueWait != nil {
+		if err2 := ValidateUpdateResultQueueWaitTransport(value.QueueWait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	if value.QueueDeadline != nil {
@@ -8169,6 +8896,9 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			for i, val := range in.NextRuns {
 				body.NextRuns[i] = val
 			}
+		}
+		if in.QueueWait != nil {
+			body.QueueWait = encodeQueueWaitToCreateResultQueueWaitTransport(in.QueueWait)
 		}
 		body.RecentRuns = make([]*CreateResultRunTransport, len(in.RecentRuns))
 		for i, val := range in.RecentRuns {
@@ -8636,6 +9366,50 @@ func DecodeListPayload(data []byte) (out *jobs.ListPayload, err error) {
 	return out, nil
 }
 
+// EncodeListQueueResult turns a service value into JSON using the field names in the Goa design.
+func EncodeListQueueResult(in *jobs.Queue) ([]byte, error) {
+	var body *ListQueueResultTransport
+	{
+		body = &ListQueueResultTransport{}
+		body.Queued = make([]*ListQueueResultQueuedRunTransport, len(in.Queued))
+		for i, val := range in.Queued {
+			if val == nil {
+				body.Queued[i] = nil
+				continue
+			}
+			body.Queued[i] = encodeQueuedRunToListQueueResultQueuedRunTransport(val)
+		}
+		body.Running = make([]*ListQueueResultSlotRunTransport, len(in.Running))
+		for i, val := range in.Running {
+			if val == nil {
+				body.Running[i] = nil
+				continue
+			}
+			body.Running[i] = encodeSlotRunToListQueueResultSlotRunTransport(val)
+		}
+		body.Groups = make([]*ListQueueResultGroupTransport, len(in.Groups))
+		for i, val := range in.Groups {
+			if val == nil {
+				body.Groups[i] = nil
+				continue
+			}
+			body.Groups[i] = encodeGroupToListQueueResultGroupTransport(val)
+		}
+		body.Undefined = make([]string, len(in.Undefined))
+		for i, val := range in.Undefined {
+			body.Undefined[i] = val
+		}
+	}
+	if err := ValidateListQueueResultTransport(body); err != nil {
+		return nil, fmt.Errorf("validate ListQueueResult JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode ListQueueResult JSON: %w", err)
+	}
+	return data, nil
+}
+
 // EncodeListResult turns a service value into JSON using the field names in the Goa design.
 func EncodeListResult(in *jobs.JobList) ([]byte, error) {
 	var body *ListResultTransport
@@ -8935,6 +9709,9 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 			for i, val := range in.NextRuns {
 				body.NextRuns[i] = val
 			}
+		}
+		if in.QueueWait != nil {
+			body.QueueWait = encodeQueueWaitToPauseResultQueueWaitTransport(in.QueueWait)
 		}
 		body.RecentRuns = make([]*PauseResultRunTransport, len(in.RecentRuns))
 		for i, val := range in.RecentRuns {
@@ -9276,6 +10053,9 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 			for i, val := range in.NextRuns {
 				body.NextRuns[i] = val
 			}
+		}
+		if in.QueueWait != nil {
+			body.QueueWait = encodeQueueWaitToResumeResultQueueWaitTransport(in.QueueWait)
 		}
 		body.RecentRuns = make([]*ResumeResultRunTransport, len(in.RecentRuns))
 		for i, val := range in.RecentRuns {
@@ -9652,6 +10432,9 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 			for i, val := range in.NextRuns {
 				body.NextRuns[i] = val
 			}
+		}
+		if in.QueueWait != nil {
+			body.QueueWait = encodeQueueWaitToUpdateResultQueueWaitTransport(in.QueueWait)
 		}
 		body.RecentRuns = make([]*UpdateResultRunTransport, len(in.RecentRuns))
 		for i, val := range in.RecentRuns {
@@ -10057,6 +10840,40 @@ func encodeGroupToListGroupsResultGroupTransport(v *jobs.Group) *ListGroupsResul
 	return res
 }
 
+func encodeGroupToListQueueResultGroupTransport(v *jobs.Group) *ListQueueResultGroupTransport {
+	res := &ListQueueResultGroupTransport{
+		Name:          &v.Name,
+		Description:   v.Description,
+		MaxConcurrent: &v.MaxConcurrent,
+		MinGap:        v.MinGap,
+		Cooldown:      v.Cooldown,
+		Queue:         &v.Queue,
+		StarveAfter:   &v.StarveAfter,
+		Timezone:      v.Timezone,
+		InUse:         &v.InUse,
+		LastStartAt:   v.LastStartAt,
+		LastEndAt:     v.LastEndAt,
+		NextStartAt:   v.NextStartAt,
+		Version:       &v.Version,
+	}
+	if v.Blackout != nil {
+		res.Blackout = make([]string, len(v.Blackout))
+		for i, val := range v.Blackout {
+			res.Blackout[i] = val
+		}
+	}
+	res.Jobs = make([]string, len(v.Jobs))
+	for i, val := range v.Jobs {
+		res.Jobs[i] = val
+	}
+	res.Waiting = make([]string, len(v.Waiting))
+	for i, val := range v.Waiting {
+		res.Waiting[i] = val
+	}
+
+	return res
+}
+
 func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 	res := &GetResultJobTransport{
 		Name:                &v.Name,
@@ -10139,6 +10956,9 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 		for i, val := range v.NextRuns {
 			res.NextRuns[i] = val
 		}
+	}
+	if v.QueueWait != nil {
+		res.QueueWait = encodeQueueWaitToGetResultQueueWaitTransport(v.QueueWait)
 	}
 	res.RecentRuns = make([]*GetResultRunTransport, len(v.RecentRuns))
 	for i, val := range v.RecentRuns {
@@ -10250,6 +11070,9 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 			res.NextRuns[i] = val
 		}
 	}
+	if v.QueueWait != nil {
+		res.QueueWait = encodeQueueWaitToListResultQueueWaitTransport(v.QueueWait)
+	}
 	res.RecentRuns = make([]*ListResultRunTransport, len(v.RecentRuns))
 	for i, val := range v.RecentRuns {
 		if val == nil {
@@ -10359,6 +11182,9 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 		for i, val := range v.NextRuns {
 			res.NextRuns[i] = val
 		}
+	}
+	if v.QueueWait != nil {
+		res.QueueWait = encodeQueueWaitToPauseJobsResultQueueWaitTransport(v.QueueWait)
 	}
 	res.RecentRuns = make([]*PauseJobsResultRunTransport, len(v.RecentRuns))
 	for i, val := range v.RecentRuns {
@@ -10470,6 +11296,9 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 			res.NextRuns[i] = val
 		}
 	}
+	if v.QueueWait != nil {
+		res.QueueWait = encodeQueueWaitToResumeJobsResultQueueWaitTransport(v.QueueWait)
+	}
 	res.RecentRuns = make([]*ResumeJobsResultRunTransport, len(v.RecentRuns))
 	for i, val := range v.RecentRuns {
 		if val == nil {
@@ -10580,6 +11409,164 @@ func encodeJobUsageToUpdateResultJobUsageTransport(v *jobs.JobUsage) *UpdateResu
 		Runs7d:     &v.Runs7d,
 		CostUsd24h: &v.CostUsd24h,
 		CostUsd7d:  &v.CostUsd7d,
+	}
+
+	return res
+}
+
+func encodeQueueWaitToCreateResultQueueWaitTransport(v *jobs.QueueWait) *CreateResultQueueWaitTransport {
+	res := &CreateResultQueueWaitTransport{
+		Kind:        &v.Kind,
+		Group:       v.Group,
+		Used:        v.Used,
+		Max:         v.Max,
+		Weight:      v.Weight,
+		Attempt:     v.Attempt,
+		MaxAttempts: v.MaxAttempts,
+		Until:       v.Until,
+	}
+
+	return res
+}
+
+func encodeQueueWaitToGetResultQueueWaitTransport(v *jobs.QueueWait) *GetResultQueueWaitTransport {
+	res := &GetResultQueueWaitTransport{
+		Kind:        &v.Kind,
+		Group:       v.Group,
+		Used:        v.Used,
+		Max:         v.Max,
+		Weight:      v.Weight,
+		Attempt:     v.Attempt,
+		MaxAttempts: v.MaxAttempts,
+		Until:       v.Until,
+	}
+
+	return res
+}
+
+func encodeQueueWaitToListQueueResultQueueWaitTransport(v *jobs.QueueWait) *ListQueueResultQueueWaitTransport {
+	res := &ListQueueResultQueueWaitTransport{
+		Kind:        &v.Kind,
+		Group:       v.Group,
+		Used:        v.Used,
+		Max:         v.Max,
+		Weight:      v.Weight,
+		Attempt:     v.Attempt,
+		MaxAttempts: v.MaxAttempts,
+		Until:       v.Until,
+	}
+
+	return res
+}
+
+func encodeQueueWaitToListResultQueueWaitTransport(v *jobs.QueueWait) *ListResultQueueWaitTransport {
+	res := &ListResultQueueWaitTransport{
+		Kind:        &v.Kind,
+		Group:       v.Group,
+		Used:        v.Used,
+		Max:         v.Max,
+		Weight:      v.Weight,
+		Attempt:     v.Attempt,
+		MaxAttempts: v.MaxAttempts,
+		Until:       v.Until,
+	}
+
+	return res
+}
+
+func encodeQueueWaitToPauseJobsResultQueueWaitTransport(v *jobs.QueueWait) *PauseJobsResultQueueWaitTransport {
+	res := &PauseJobsResultQueueWaitTransport{
+		Kind:        &v.Kind,
+		Group:       v.Group,
+		Used:        v.Used,
+		Max:         v.Max,
+		Weight:      v.Weight,
+		Attempt:     v.Attempt,
+		MaxAttempts: v.MaxAttempts,
+		Until:       v.Until,
+	}
+
+	return res
+}
+
+func encodeQueueWaitToPauseResultQueueWaitTransport(v *jobs.QueueWait) *PauseResultQueueWaitTransport {
+	res := &PauseResultQueueWaitTransport{
+		Kind:        &v.Kind,
+		Group:       v.Group,
+		Used:        v.Used,
+		Max:         v.Max,
+		Weight:      v.Weight,
+		Attempt:     v.Attempt,
+		MaxAttempts: v.MaxAttempts,
+		Until:       v.Until,
+	}
+
+	return res
+}
+
+func encodeQueueWaitToResumeJobsResultQueueWaitTransport(v *jobs.QueueWait) *ResumeJobsResultQueueWaitTransport {
+	res := &ResumeJobsResultQueueWaitTransport{
+		Kind:        &v.Kind,
+		Group:       v.Group,
+		Used:        v.Used,
+		Max:         v.Max,
+		Weight:      v.Weight,
+		Attempt:     v.Attempt,
+		MaxAttempts: v.MaxAttempts,
+		Until:       v.Until,
+	}
+
+	return res
+}
+
+func encodeQueueWaitToResumeResultQueueWaitTransport(v *jobs.QueueWait) *ResumeResultQueueWaitTransport {
+	res := &ResumeResultQueueWaitTransport{
+		Kind:        &v.Kind,
+		Group:       v.Group,
+		Used:        v.Used,
+		Max:         v.Max,
+		Weight:      v.Weight,
+		Attempt:     v.Attempt,
+		MaxAttempts: v.MaxAttempts,
+		Until:       v.Until,
+	}
+
+	return res
+}
+
+func encodeQueueWaitToUpdateResultQueueWaitTransport(v *jobs.QueueWait) *UpdateResultQueueWaitTransport {
+	res := &UpdateResultQueueWaitTransport{
+		Kind:        &v.Kind,
+		Group:       v.Group,
+		Used:        v.Used,
+		Max:         v.Max,
+		Weight:      v.Weight,
+		Attempt:     v.Attempt,
+		MaxAttempts: v.MaxAttempts,
+		Until:       v.Until,
+	}
+
+	return res
+}
+
+func encodeQueuedRunToListQueueResultQueuedRunTransport(v *jobs.QueuedRun) *ListQueueResultQueuedRunTransport {
+	res := &ListQueueResultQueuedRunTransport{
+		Position:  &v.Position,
+		RunID:     &v.RunID,
+		Job:       &v.Job,
+		Trigger:   &v.Trigger,
+		QueuedAt:  &v.QueuedAt,
+		Weight:    &v.Weight,
+		Reason:    v.Reason,
+		Deadline:  v.Deadline,
+		HoldsBack: &v.HoldsBack,
+	}
+	res.Groups = make([]string, len(v.Groups))
+	for i, val := range v.Groups {
+		res.Groups[i] = val
+	}
+	if v.Wait != nil {
+		res.Wait = encodeQueueWaitToListQueueResultQueueWaitTransport(v.Wait)
 	}
 
 	return res
@@ -11783,6 +12770,23 @@ func encodeSeenItemToListItemsResultSeenItemTransport(v *jobs.SeenItem) *ListIte
 		FirstSeen: &v.FirstSeen,
 		UpdatedAt: &v.UpdatedAt,
 		Run:       v.Run,
+	}
+
+	return res
+}
+
+func encodeSlotRunToListQueueResultSlotRunTransport(v *jobs.SlotRun) *ListQueueResultSlotRunTransport {
+	res := &ListQueueResultSlotRunTransport{
+		Job:       &v.Job,
+		RunID:     v.RunID,
+		Trigger:   v.Trigger,
+		StartedAt: &v.StartedAt,
+		TimeoutAt: v.TimeoutAt,
+		Weight:    &v.Weight,
+	}
+	res.Groups = make([]string, len(v.Groups))
+	for i, val := range v.Groups {
+		res.Groups[i] = val
 	}
 
 	return res

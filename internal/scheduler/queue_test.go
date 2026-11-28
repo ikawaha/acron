@@ -314,3 +314,39 @@ func TestQueueOnce(t *testing.T) {
 	s.step(ctx)
 	wait(t, "once ran", func() bool { return lastRun(t, st, once.ID).Status == store.StatusSuccess })
 }
+
+func TestSnapshot(t *testing.T) {
+	s, st, now := newQueueScheduler(t)
+	ctx := context.Background()
+	defineGroups(t, st, map[string]int{"api": 1})
+	a := queueJob(t, st, "a", now, 1, true, "api")
+	s.step(ctx) // a takes the slot
+	b := queueJob(t, st, "b", now, 1, false, "api")
+	s.step(ctx) // b is queued first, without a deadline
+	c := queueJob(t, st, "c", now, 1, false, "api")
+	c.MaxWait = 5 * time.Minute
+	if err := st.IndexJob(ctx, c.Job, store.File{Path: "c.yaml"}); err != nil {
+		t.Fatal(err)
+	}
+	s.step(ctx)
+
+	q := s.Snapshot()
+	// The run with a deadline comes first, and holds the strict group back.
+	if len(q.Order) != 2 || q.Order[0] != c.ID || q.Order[1] != b.ID {
+		t.Errorf("order = %v, want c %d then b %d", q.Order, c.ID, b.ID)
+	}
+	if w := q.Waits[c.ID]; w.Kind != WaitSlots || !w.HoldsBack || w.Deadline.IsZero() {
+		t.Errorf("wait of c = %+v", w)
+	}
+	if w := q.Waits[b.ID]; w.Kind != WaitBehind || w.HoldsBack {
+		t.Errorf("wait of b = %+v", w)
+	}
+	if r, ok := q.Running[a.ID]; !ok || r.Weight != 1 || len(r.Groups) != 1 || r.Groups[0] != "api" || !r.Since.Equal(now) {
+		t.Errorf("running = %+v", q.Running)
+	}
+	if q.Usage["api"] != 1 {
+		t.Errorf("usage = %v", q.Usage)
+	}
+	a.release()
+	waitIdle(t, s, a.ID)
+}

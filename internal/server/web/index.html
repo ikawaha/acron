@@ -55,9 +55,6 @@
   .s-queued .dot { background: var(--queue); }
   .s-overdue .dot { background: transparent; border: 2px solid var(--fail); }
   .col { display: grid; gap: 16px; align-content: start; min-width: 0; }
-  .groups h3 { margin: 0; padding: 12px 12px 0; }
-  .groups tbody tr { cursor: default; }
-  .groups tbody tr:hover { background: none; }
   .queue-reason { color: var(--queue); }
   .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
   .chip { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; }
@@ -68,8 +65,6 @@
   .tag { font-size: 11px; padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--muted); }
   tr.section td { background: color-mix(in srgb, var(--text) 4%, transparent); font-size: 12px; color: var(--muted); padding: 6px 12px; cursor: default; }
   tr.section b { color: var(--text); }
-  .groups tbody tr[data-group] { cursor: pointer; }
-  .groups tbody tr[data-group]:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
   .s-done .dot { background: transparent; border: 2px solid var(--ok); }
   .nowrap { white-space: nowrap; }
   tr.done-row { opacity: .7; }
@@ -132,7 +127,38 @@
   button.link { border: 0; background: none; padding: 0; color: var(--text); font-weight: 600; text-decoration: underline; cursor: pointer; }
   .ok-text { color: var(--ok); }
   .login { max-width: 520px; margin: 80px auto; padding: 0 24px; }
-  @media (max-width: 700px) { .events { margin-left: 16px; margin-right: 16px; } .recent { gap: 0; } .rd { width: 13px; font-size: 11px; } .rd i { width: 8px; height: 8px; } td.pick, th.pick { padding-left: 8px; } .hide-sm { display: none; } header, main { padding-left: 16px; padding-right: 16px; } .file-errors { margin-left: 16px; margin-right: 16px; } }
+  .tabs { display: flex; gap: 4px; }
+  .tabs a { padding: 3px 12px; border-radius: 999px; color: var(--muted); text-decoration: none; font-size: 13px; border: 1px solid transparent; }
+  .tabs a:hover { color: var(--text); border-color: var(--line); }
+  .tabs a.on { background: var(--accent); color: var(--bg); }
+  .tabs a b { margin-left: 3px; }
+  .count-link { color: var(--queue); text-decoration: none; }
+  .count-link b { color: var(--queue); }
+  .panel-title { margin: 0; padding: 12px 12px 8px; font-size: 13px; }
+  .lanes { display: grid; }
+  .lane { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); gap: 12px; padding: 12px; border-top: 1px solid var(--line); align-items: start; }
+  .lane-head { font-size: 14px; overflow-wrap: anywhere; }
+  .lane-head .desc { margin-top: 2px; }
+  .lane-body { display: grid; gap: 8px; min-width: 0; }
+  .slots { display: grid; gap: 4px; }
+  .slots.plain { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .slot { display: grid; gap: 2px; text-align: left; min-height: 46px; padding: 6px 8px; border-radius: 6px; font-size: 12px; min-width: 0; overflow: hidden; }
+  .slot.used { border: 1px solid color-mix(in srgb, var(--run) 50%, var(--line)); background: color-mix(in srgb, var(--run) 12%, var(--panel)); cursor: pointer; }
+  .slot.free { border: 1px dashed var(--line); color: var(--muted); place-content: center; text-align: center; }
+  .slot .qname { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot .bar { display: block; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+  .slot .bar i { display: block; height: 100%; width: 0; background: var(--run); }
+  .qchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .qchip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 8px 3px 3px; border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--queue) 45%, var(--line)); background: color-mix(in srgb, var(--queue) 8%, var(--panel)); }
+  .qchip.holds { border-width: 2px; }
+  .qchip .qname { font-weight: 600; }
+  .qpos { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--queue); color: var(--bg); font-weight: 700; font-size: 11px; padding: 0 5px; }
+  .wait-badge { font-size: 11px; padding: 0 6px; border-radius: 4px; background: color-mix(in srgb, var(--queue) 18%, transparent); color: var(--queue); white-space: nowrap; }
+  .wait-badge.bad { background: color-mix(in srgb, var(--fail) 15%, transparent); color: var(--fail); }
+  .qdeadline.soon { color: var(--fail); font-weight: 600; }
+  .queue-page tbody tr { cursor: pointer; }
+  @media (max-width: 700px) { .events { margin-left: 16px; margin-right: 16px; } .recent { gap: 0; } .rd { width: 13px; font-size: 11px; } .rd i { width: 8px; height: 8px; } td.pick, th.pick { padding-left: 8px; } .hide-sm { display: none; } header, main { padding-left: 16px; padding-right: 16px; } .file-errors { margin-left: 16px; margin-right: 16px; } .lane { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
 </style>
 </head>
 <body>

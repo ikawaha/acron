@@ -139,7 +139,7 @@ check:
 - **注意（`warnings`）**: 外部のデータである項目を受け取る prompt ジョブで、次のときは、作成や更新の結果の `warnings`（ダッシュボードの ⚠、`acron show`）で知らせます。保存はします
   - `allowed_tools` に制限のない `Bash` がある（`Bash`、`Bash(*)`、ワイルドカードで始まるもの。`Bash(gh pr view:*)` のように絞る）
   - `allowed_tools` に、ほかのコマンドを動かせるコマンドの `Bash` がある: シェル（`Bash(sh:*)` など）、インタープリター（`python3`、`node`、`osascript` など）、引数のコマンドを動かすもの（`env`、`xargs`、`sudo`、`npx` など）、`gh` だけや `gh api`
-  - `allowed_tools` に、acron のジョブやグループを変える MCP ツールがある（`mcp__acron__create_job`、`mcp__acron__run_job` など、`mcp__acron` や `mcp__acron__*`）。項目に紛れた指示で、あとで動き続けるジョブを作れるため。読むだけのもの（`list_jobs`、`get_job`、`get_log`、`list_events`、`list_items`、`list_groups`、`get_group`、`dry_run_job`）は対象外
+  - `allowed_tools` に、acron のジョブやグループを変える MCP ツールがある（`mcp__acron__create_job`、`mcp__acron__run_job` など、`mcp__acron` や `mcp__acron__*`）。項目に紛れた指示で、あとで動き続けるジョブを作れるため。読むだけのもの（`list_jobs`、`get_job`、`get_log`、`list_events`、`list_items`、`list_queue`、`list_groups`、`get_group`、`dry_run_job`）は対象外
   - `permission_mode` が `bypassPermissions`、`acceptEdits`、`auto`（`auto` は、許可していないツールも Claude Code の分類器が認めれば確認なしに動く。`dontAsk` は許可したもの以外を拒むので対象外）
   - `dedupe: false`（毎回同じ項目を処理し直す）
 - **起動回数と費用**: ジョブの結果の `usage` に、直近 24 時間と 7 日の起動回数と費用（prompt ジョブ）が付きます。ダッシュボードの一覧と詳細、`acron show` にも出ます
@@ -287,7 +287,7 @@ env:
 - 出来事は直近 1000 件を残します（`acron events`、`GET /api/events`、MCP の `list_events`）。`list_events` は、`since`（例: `24h`）か `after`（前回の結果の `last_id`）で新しいものだけを取れます
 - **acron は「どこまで見たか」を持ちません**。見る側が覚えます
 - **OS の通知**: macOS は通知センター、Linux は `notify-send` があれば。`config.yaml` の `notify.os: false` で止められます
-- **ダッシュボード**: ヘッダーの「未確認の知らせ」から一覧を開き、「確認済みにする」で消せます。確認済みの位置はブラウザに覚えます（初めて開いたブラウザでは、直近 24 時間の知らせを出します）。`/?job=<name>` で、そのジョブを開いた状態で表示します
+- **ダッシュボード**: ヘッダーの「未確認の知らせ」から一覧を開き、「確認済みにする」で消せます。確認済みの位置はブラウザに覚えます（初めて開いたブラウザでは、直近 24 時間の知らせを出します）。`/?job=<name>` か `/#jobs/<name>` で、そのジョブを開いた状態で表示します
 - **エージェント**: 今失敗しているジョブは、ジョブの状態（`list_jobs` の `state: failing`）で分かります。いつ確かめるかは、AGENTS.md や CLAUDE.md などで指示してください。例:
 
 ```markdown
@@ -350,7 +350,7 @@ tags: [example, 取り込み]
 - タグは 1〜64 文字。日本語も使えます。空白とカンマ（入力欄で区切りに使う）は使えません
 - 一覧（`list_jobs`、`GET /api/jobs?tag=...`、`acron ls -tag a,b`）は、指定したタグを**すべて**持つジョブに絞り込みます。グループでも絞り込めます（`group`、`acron ls -group example-api`）
 - 一覧の結果の `tags` は、全ジョブのタグとそれぞれの件数です
-- ダッシュボードでは、一覧の上のタグをクリックすると絞り込みます（複数選ぶと、すべてを持つジョブ）。グループの一覧の行をクリックすると、そのグループのジョブに絞り込みます
+- ダッシュボードでは、一覧の上のタグをクリックすると絞り込みます（複数選ぶと、すべてを持つジョブ）。「待ち行列」のページでグループの名前をクリックすると、そのグループのジョブに絞り込んだ一覧に移ります
 - 「グループごと」をオンにすると、ジョブをグループの見出しの下にまとめて表示します（複数のグループに入っているジョブは、それぞれの下に出ます。グループのないジョブは最後）。このときはページに分けず、500 件まで表示します。`acron ls -by group` も同じです
 
 ## グループと待ち行列
@@ -380,7 +380,9 @@ max_wait: 20m                 # 待つのはここまで。過ぎたら起動せ
 - `min_gap` と `cooldown` は、グループの中で最後に起動した時刻と終わった時刻から数えます。デーモンを再起動したときは、実行履歴から求めます。間隔が明ける時刻に、スケジューラは 30 秒の判定を待たずに起動します。`force` の実行も起動した時刻に数えます
 - `max_wait` を過ぎた実行は、起動せずに skip として記録します（「waited longer than max_wait」）
 - 待っている間に次の予定が来たら、2 つ目は積まずに skip として記録します（「previous run is still queued」）
-- 待っている理由は、ジョブの `queue_reason`、ダッシュボード、`acron show` に出ます。グループの使用中の枠と待っているジョブは、`list_groups`、ダッシュボード、`acron groups` で見られます
+- 待っている理由は、ジョブの `queue_reason`（文）と `queue_wait`（種類 `kind`、グループ、明ける時刻 `until` などの項目）、ダッシュボード、`acron show` に出ます。グループの使用中の枠と待っているジョブは、`list_groups`、ダッシュボード、`acron groups` で見られます
+- 待ち行列の全体は `list_queue`（`GET /api/queue`、`acron queue`、ダッシュボードの「待ち行列」）で見られます。待っている回を、スケジューラが判定する順（`max_wait` の期限が近いものが先、次に積まれた順）に、理由、待った時間、スキップされる時刻、後ろを止めているか（`holds_back`）とともに返し、枠を使っている実行（開始、タイムアウトの時刻、グループと重み）とグループごとの枠も返します。グループのないジョブの待ち（blackout、再試行）も入ります
+- ダッシュボードは、ヘッダーのタブで「ジョブ」（`#jobs`）と「待ち行列」（`#queue`）のページを切り替えます。待ち行列のページは、グループごとに枠を升目で描き（使っている実行が重みの幅で埋め、経過時間とタイムアウトまでの棒を出す）、その横に待っている回を順番の番号付きの札で並べ（理由、待った時間、`max_wait` の期限までの残り。後ろを止めている回は太い枠）、下に待ち行列の全体を表にします。グループのないジョブと、定義されていないグループの待ちも行として出ます。札や表の行をクリックすると、ジョブのページでその詳細を開きます
 - 定義されていないグループのジョブ、グループの枠より `weight` が大きいジョブは、起動せずに理由を出して待ちます（ほかのジョブは止めません）
 - グループのないジョブは、今までどおりすぐに起動します
 - 手動の実行（`run_job`、`acron run`、ダッシュボードの「今すぐ実行」）もグループの枠を待ちます。`force`（`acron run -force`、「制限を無視して実行」）なら、すぐに起動します
@@ -449,7 +451,7 @@ stop_grace: 30s
 
 ## MCP ツール
 
-`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `pause_jobs` / `resume_jobs` / `run_job` / `rerun_job` / `dry_run_job` / `cancel_job` / `get_log` / `list_events` / `list_items` / `reset_items`、グループの `list_groups` / `get_group` / `create_group` / `update_group` / `delete_group`
+`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `pause_jobs` / `resume_jobs` / `run_job` / `rerun_job` / `dry_run_job` / `cancel_job` / `get_log` / `list_events` / `list_items` / `reset_items` / `list_queue`、グループの `list_groups` / `get_group` / `create_group` / `update_group` / `delete_group`
 
 MCP サーバーの instructions で、定期タスクは `CronCreate` ではなく acron で作るよう Claude に伝えています。確実にするなら、Claude Code の `settings.json` で `CronCreate` を禁止します。
 
@@ -465,6 +467,7 @@ acron ls                ジョブの一覧（-sort state|name|next_run|last_run�
 acron show <name>       ジョブの定義と直近の実行
 acron logs <name>       直近の実行の出力（-run <id> で指定）
 acron groups            グループの一覧（枠、規則、次の起動、ジョブ、待機中）
+acron queue             待ち行列（待っている回の順番と理由、待った時間、期限）と、枠を使っている実行
 acron events            直近の知らせ（失敗、失敗が続いている、回復、ファイルを使えない）
 acron run|pause|resume|cancel|rm <name>
 acron ui [-logout]      ダッシュボードを開く（-logout ですべてのブラウザーのログインを終える）

@@ -31,6 +31,7 @@ type Endpoints struct {
 	ResetItems      goa.Endpoint
 	Cancel          goa.Endpoint
 	Log             goa.Endpoint
+	ListQueue       goa.Endpoint
 	ListGroups      goa.Endpoint
 	GetGroup        goa.Endpoint
 	CreateGroup     goa.Endpoint
@@ -60,6 +61,7 @@ func NewEndpoints(s Service) *Endpoints {
 		ResetItems:      NewResetItemsEndpoint(s),
 		Cancel:          NewCancelEndpoint(s),
 		Log:             NewLogEndpoint(s),
+		ListQueue:       NewListQueueEndpoint(s),
 		ListGroups:      NewListGroupsEndpoint(s),
 		GetGroup:        NewGetGroupEndpoint(s),
 		CreateGroup:     NewCreateGroupEndpoint(s),
@@ -89,6 +91,7 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.ResetItems = m(e.ResetItems)
 	e.Cancel = m(e.Cancel)
 	e.Log = m(e.Log)
+	e.ListQueue = m(e.ListQueue)
 	e.ListGroups = m(e.ListGroups)
 	e.GetGroup = m(e.GetGroup)
 	e.CreateGroup = m(e.CreateGroup)
@@ -240,6 +243,14 @@ func NewLogEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
 		p := req.(*LogPayload)
 		return s.Log(ctx, p)
+	}
+}
+
+// NewListQueueEndpoint returns an endpoint function that calls the method
+// "list_queue" of service "jobs".
+func NewListQueueEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		return s.ListQueue(ctx)
 	}
 }
 

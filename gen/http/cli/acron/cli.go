@@ -23,7 +23,7 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|rerun|dry-run|list-items|reset-items|cancel|log|list-groups|get-group|create-group|update-group|delete-group|list-events|preview-schedule|status)",
+		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|rerun|dry-run|list-items|reset-items|cancel|log|list-queue|list-groups|get-group|create-group|update-group|delete-group|list-events|preview-schedule|status)",
 	}
 }
 
@@ -128,6 +128,8 @@ func ParseEndpoint(
 		jobsLogRunFlag  = new(cliStringFlag)
 		jobsLogTailFlag = jobsLogFlags.String("tail", "16384", "")
 
+		jobsListQueueFlags = flag.NewFlagSet("list-queue", flag.ExitOnError)
+
 		jobsListGroupsFlags = flag.NewFlagSet("list-groups", flag.ExitOnError)
 
 		jobsGetGroupFlags    = flag.NewFlagSet("get-group", flag.ExitOnError)
@@ -204,6 +206,7 @@ func ParseEndpoint(
 	jobsResetItemsFlags.Usage = jobsResetItemsUsage
 	jobsCancelFlags.Usage = jobsCancelUsage
 	jobsLogFlags.Usage = jobsLogUsage
+	jobsListQueueFlags.Usage = jobsListQueueUsage
 	jobsListGroupsFlags.Usage = jobsListGroupsUsage
 	jobsGetGroupFlags.Usage = jobsGetGroupUsage
 	jobsCreateGroupFlags.Usage = jobsCreateGroupUsage
@@ -294,6 +297,9 @@ func ParseEndpoint(
 
 			case "log":
 				epf = jobsLogFlags
+
+			case "list-queue":
+				epf = jobsListQueueFlags
 
 			case "list-groups":
 				epf = jobsListGroupsFlags
@@ -392,6 +398,8 @@ func ParseEndpoint(
 			case "log":
 				endpoint = c.Log()
 				data, err = jobsc.BuildLogPayload(jobsLogNameFlag.value, jobsLogRunFlag.value, *jobsLogTailFlag)
+			case "list-queue":
+				endpoint = c.ListQueue()
 			case "list-groups":
 				endpoint = c.ListGroups()
 			case "get-group":
@@ -445,6 +453,7 @@ func jobsUsage() {
 	fmt.Fprintln(os.Stderr, `    reset-items: Forget items of a job, so that its check finds them new: those of the keys, or else those of the status, or else all.`)
 	fmt.Fprintln(os.Stderr, `    cancel: Stop the running run of a job, or take its run out of the queue.`)
 	fmt.Fprintln(os.Stderr, `    log: Get the output of a run of a job.`)
+	fmt.Fprintln(os.Stderr, `    list-queue: List the runs that wait in the queue, in their order, with why each waits, and the runs that take slots now.`)
 	fmt.Fprintln(os.Stderr, `    list-groups: List the groups of jobs with the slots in use and the jobs that wait.`)
 	fmt.Fprintln(os.Stderr, `    get-group: Get a group of jobs.`)
 	fmt.Fprintln(os.Stderr, `    create-group: Create a group of jobs.`)
@@ -775,6 +784,22 @@ func jobsLogUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs log --name \"daily-report\" --run 5356969229107920752 --tail 927784")
+}
+
+func jobsListQueueUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs list-queue", os.Args[0])
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `List the runs that wait in the queue, in their order, with why each waits, and the runs that take slots now.`)
+
+	// Flags list
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list-queue")
 }
 
 func jobsListGroupsUsage() {

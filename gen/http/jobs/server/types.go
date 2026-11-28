@@ -531,6 +531,8 @@ type CreateResponseBody struct {
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *QueueWaitResponseBody `form:"queue_wait,omitempty" json:"queue_wait,omitempty" xml:"queue_wait,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait; for a
 	// within schedule, when the run is due (it is not skipped, but is overdue past
 	// it)
@@ -692,6 +694,8 @@ type UpdateResponseBody struct {
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *QueueWaitResponseBody `form:"queue_wait,omitempty" json:"queue_wait,omitempty" xml:"queue_wait,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait; for a
 	// within schedule, when the run is due (it is not skipped, but is overdue past
 	// it)
@@ -853,6 +857,8 @@ type PauseResponseBody struct {
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *QueueWaitResponseBody `form:"queue_wait,omitempty" json:"queue_wait,omitempty" xml:"queue_wait,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait; for a
 	// within schedule, when the run is due (it is not skipped, but is overdue past
 	// it)
@@ -1014,6 +1020,8 @@ type ResumeResponseBody struct {
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *QueueWaitResponseBody `form:"queue_wait,omitempty" json:"queue_wait,omitempty" xml:"queue_wait,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait; for a
 	// within schedule, when the run is due (it is not skipped, but is overdue past
 	// it)
@@ -1250,6 +1258,20 @@ type LogResponseBody struct {
 	Truncated bool `form:"truncated" json:"truncated" xml:"truncated"`
 }
 
+// ListQueueResponseBody is the type of the "jobs" service "list_queue"
+// endpoint HTTP response body.
+type ListQueueResponseBody struct {
+	// The runs that wait, in their order
+	Queued []*QueuedRunResponseBody `form:"queued" json:"queued" xml:"queued"`
+	// The runs running now, the earliest first
+	Running []*SlotRunResponseBody `form:"running" json:"running" xml:"running"`
+	// Groups, by name, with their slots
+	Groups []*GroupResponseBody `form:"groups" json:"groups" xml:"groups"`
+	// Groups that jobs are in but that are not defined: runs of those jobs wait
+	// until they are
+	Undefined []string `form:"undefined" json:"undefined" xml:"undefined"`
+}
+
 // ListGroupsResponseBody is the type of the "jobs" service "list_groups"
 // endpoint HTTP response body.
 type ListGroupsResponseBody struct {
@@ -1305,7 +1327,8 @@ type GetGroupResponseBody struct {
 	NextStartAt *string `form:"next_start_at,omitempty" json:"next_start_at,omitempty" xml:"next_start_at,omitempty"`
 	// Names of the jobs in the group
 	Jobs []string `form:"jobs" json:"jobs" xml:"jobs"`
-	// Names of the jobs whose run waits in the queue, in the order they wait
+	// Names of the jobs whose run waits in the queue, in the order of the queue
+	// (see list_queue)
 	Waiting []string `form:"waiting" json:"waiting" xml:"waiting"`
 	// Version of the definition of the group; it changes whenever its file changes
 	Version string `form:"version" json:"version" xml:"version"`
@@ -1356,7 +1379,8 @@ type CreateGroupResponseBody struct {
 	NextStartAt *string `form:"next_start_at,omitempty" json:"next_start_at,omitempty" xml:"next_start_at,omitempty"`
 	// Names of the jobs in the group
 	Jobs []string `form:"jobs" json:"jobs" xml:"jobs"`
-	// Names of the jobs whose run waits in the queue, in the order they wait
+	// Names of the jobs whose run waits in the queue, in the order of the queue
+	// (see list_queue)
 	Waiting []string `form:"waiting" json:"waiting" xml:"waiting"`
 	// Version of the definition of the group; it changes whenever its file changes
 	Version string `form:"version" json:"version" xml:"version"`
@@ -1407,7 +1431,8 @@ type UpdateGroupResponseBody struct {
 	NextStartAt *string `form:"next_start_at,omitempty" json:"next_start_at,omitempty" xml:"next_start_at,omitempty"`
 	// Names of the jobs in the group
 	Jobs []string `form:"jobs" json:"jobs" xml:"jobs"`
-	// Names of the jobs whose run waits in the queue, in the order they wait
+	// Names of the jobs whose run waits in the queue, in the order of the queue
+	// (see list_queue)
 	Waiting []string `form:"waiting" json:"waiting" xml:"waiting"`
 	// Version of the definition of the group; it changes whenever its file changes
 	Version string `form:"version" json:"version" xml:"version"`
@@ -2171,6 +2196,8 @@ type JobResponseBody struct {
 	DefaultTools *bool `form:"default_tools,omitempty" json:"default_tools,omitempty" xml:"default_tools,omitempty"`
 	// Why its queued run waits, while one does
 	QueueReason *string `form:"queue_reason,omitempty" json:"queue_reason,omitempty" xml:"queue_reason,omitempty"`
+	// Why its queued run waits, in fields, while one does
+	QueueWait *QueueWaitResponseBody `form:"queue_wait,omitempty" json:"queue_wait,omitempty" xml:"queue_wait,omitempty"`
 	// When its queued run is skipped for waiting longer than max_wait; for a
 	// within schedule, when the run is due (it is not skipped, but is overdue past
 	// it)
@@ -2305,6 +2332,31 @@ type CheckResponseBody struct {
 	// with the others, is failed, and a run again or a rerun takes the failed ones
 	// only
 	Mode *string `form:"mode,omitempty" json:"mode,omitempty" xml:"mode,omitempty"`
+}
+
+// QueueWaitResponseBody is used to define fields on response body types.
+type QueueWaitResponseBody struct {
+	// Why the run waits: slots (a group has no free slots), min_gap or cooldown
+	// (of a group, until until), behind (an earlier run waits for a group and is
+	// not overtaken), too_heavy (the job takes more slots than a group has),
+	// undefined (a group is not defined), blackout (until until), retry (a run
+	// again of a failed run, not before until) or running (the job runs, started
+	// by hand with force)
+	Kind string `form:"kind" json:"kind" xml:"kind"`
+	// The group it waits for; absent for blackout, retry and running
+	Group *string `form:"group,omitempty" json:"group,omitempty" xml:"group,omitempty"`
+	// slots: the slots in use in the group
+	Used *int `form:"used,omitempty" json:"used,omitempty" xml:"used,omitempty"`
+	// slots, too_heavy: the slots of the group
+	Max *int `form:"max,omitempty" json:"max,omitempty" xml:"max,omitempty"`
+	// too_heavy: the slots the job takes
+	Weight *int `form:"weight,omitempty" json:"weight,omitempty" xml:"weight,omitempty"`
+	// retry: the attempt the run is
+	Attempt *int `form:"attempt,omitempty" json:"attempt,omitempty" xml:"attempt,omitempty"`
+	// retry: the attempts the job makes at most
+	MaxAttempts *int `form:"max_attempts,omitempty" json:"max_attempts,omitempty" xml:"max_attempts,omitempty"`
+	// min_gap, cooldown, blackout, retry: when the wait is over
+	Until *string `form:"until,omitempty" json:"until,omitempty" xml:"until,omitempty"`
 }
 
 // RunResponseBody is used to define fields on response body types.
@@ -2515,6 +2567,54 @@ type RunInputResponseBody struct {
 	Items []string `form:"items,omitempty" json:"items,omitempty" xml:"items,omitempty"`
 }
 
+// QueuedRunResponseBody is used to define fields on response body types.
+type QueuedRunResponseBody struct {
+	// Its place in the queue, from 1: the order in which the scheduler looks at
+	// the runs, the nearest deadline first, then in the order they were queued
+	Position int `form:"position" json:"position" xml:"position"`
+	// Run ID
+	RunID int64 `form:"run_id" json:"run_id" xml:"run_id"`
+	// Job name
+	Job string `form:"job" json:"job" xml:"job"`
+	// What queued the run, as the trigger of a run tells
+	Trigger string `form:"trigger" json:"trigger" xml:"trigger"`
+	// When the run was queued
+	QueuedAt string `form:"queued_at" json:"queued_at" xml:"queued_at"`
+	// Groups of the job
+	Groups []string `form:"groups" json:"groups" xml:"groups"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight int `form:"weight" json:"weight" xml:"weight"`
+	// Why it waits; absent for a run queued so recently that the scheduler has not
+	// looked at it yet
+	Wait *QueueWaitResponseBody `form:"wait,omitempty" json:"wait,omitempty" xml:"wait,omitempty"`
+	// Why it waits, in words
+	Reason *string `form:"reason,omitempty" json:"reason,omitempty" xml:"reason,omitempty"`
+	// When the run is skipped for waiting longer than max_wait; for a within
+	// schedule, when the run is due (it is not skipped, but is overdue past it)
+	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
+	// Whether it keeps the later runs of its group waiting: its group is strict,
+	// or it waited so long in a backfill group that it is no longer overtaken
+	HoldsBack bool `form:"holds_back" json:"holds_back" xml:"holds_back"`
+}
+
+// SlotRunResponseBody is used to define fields on response body types.
+type SlotRunResponseBody struct {
+	// Job name
+	Job string `form:"job" json:"job" xml:"job"`
+	// Run ID; absent for a moment while the run is being recorded
+	RunID *int64 `form:"run_id,omitempty" json:"run_id,omitempty" xml:"run_id,omitempty"`
+	// What started the run, as the trigger of a run tells
+	Trigger *string `form:"trigger,omitempty" json:"trigger,omitempty" xml:"trigger,omitempty"`
+	// When it took its slots
+	StartedAt string `form:"started_at" json:"started_at" xml:"started_at"`
+	// When it times out, unless it ends before
+	TimeoutAt *string `form:"timeout_at,omitempty" json:"timeout_at,omitempty" xml:"timeout_at,omitempty"`
+	// Groups of the job; empty for a job without groups, which takes no slots
+	Groups []string `form:"groups" json:"groups" xml:"groups"`
+	// Number of slots a run takes in each group of the job; give a heavy job more
+	Weight int `form:"weight" json:"weight" xml:"weight"`
+}
+
 // GroupResponseBody is used to define fields on response body types.
 type GroupResponseBody struct {
 	// Group name
@@ -2559,7 +2659,8 @@ type GroupResponseBody struct {
 	NextStartAt *string `form:"next_start_at,omitempty" json:"next_start_at,omitempty" xml:"next_start_at,omitempty"`
 	// Names of the jobs in the group
 	Jobs []string `form:"jobs" json:"jobs" xml:"jobs"`
-	// Names of the jobs whose run waits in the queue, in the order they wait
+	// Names of the jobs whose run waits in the queue, in the order of the queue
+	// (see list_queue)
 	Waiting []string `form:"waiting" json:"waiting" xml:"waiting"`
 	// Version of the definition of the group; it changes whenever its file changes
 	Version string `form:"version" json:"version" xml:"version"`
@@ -2849,6 +2950,9 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 			body.NextRuns[i] = val
 		}
 	}
+	if res.QueueWait != nil {
+		body.QueueWait = marshalJobsQueueWaitToQueueWaitResponseBody(res.QueueWait)
+	}
 	if res.RecentRuns != nil {
 		body.RecentRuns = make([]*RunResponseBody, len(res.RecentRuns))
 		for i, val := range res.RecentRuns {
@@ -2965,6 +3069,9 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 		for i, val := range res.NextRuns {
 			body.NextRuns[i] = val
 		}
+	}
+	if res.QueueWait != nil {
+		body.QueueWait = marshalJobsQueueWaitToQueueWaitResponseBody(res.QueueWait)
 	}
 	if res.RecentRuns != nil {
 		body.RecentRuns = make([]*RunResponseBody, len(res.RecentRuns))
@@ -3083,6 +3190,9 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 			body.NextRuns[i] = val
 		}
 	}
+	if res.QueueWait != nil {
+		body.QueueWait = marshalJobsQueueWaitToQueueWaitResponseBody(res.QueueWait)
+	}
 	if res.RecentRuns != nil {
 		body.RecentRuns = make([]*RunResponseBody, len(res.RecentRuns))
 		for i, val := range res.RecentRuns {
@@ -3199,6 +3309,9 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 		for i, val := range res.NextRuns {
 			body.NextRuns[i] = val
 		}
+	}
+	if res.QueueWait != nil {
+		body.QueueWait = marshalJobsQueueWaitToQueueWaitResponseBody(res.QueueWait)
 	}
 	if res.RecentRuns != nil {
 		body.RecentRuns = make([]*RunResponseBody, len(res.RecentRuns))
@@ -3403,6 +3516,57 @@ func NewLogResponseBody(res *jobs.RunLog) *LogResponseBody {
 	}
 	if res.Input != nil {
 		body.Input = marshalJobsRunInputToRunInputResponseBody(res.Input)
+	}
+	return body
+}
+
+// NewListQueueResponseBody builds the HTTP response body from the result of
+// the "list_queue" endpoint of the "jobs" service.
+func NewListQueueResponseBody(res *jobs.Queue) *ListQueueResponseBody {
+	body := &ListQueueResponseBody{}
+	if res.Queued != nil {
+		body.Queued = make([]*QueuedRunResponseBody, len(res.Queued))
+		for i, val := range res.Queued {
+			if val == nil {
+				body.Queued[i] = nil
+				continue
+			}
+			body.Queued[i] = marshalJobsQueuedRunToQueuedRunResponseBody(val)
+		}
+	} else {
+		body.Queued = []*QueuedRunResponseBody{}
+	}
+	if res.Running != nil {
+		body.Running = make([]*SlotRunResponseBody, len(res.Running))
+		for i, val := range res.Running {
+			if val == nil {
+				body.Running[i] = nil
+				continue
+			}
+			body.Running[i] = marshalJobsSlotRunToSlotRunResponseBody(val)
+		}
+	} else {
+		body.Running = []*SlotRunResponseBody{}
+	}
+	if res.Groups != nil {
+		body.Groups = make([]*GroupResponseBody, len(res.Groups))
+		for i, val := range res.Groups {
+			if val == nil {
+				body.Groups[i] = nil
+				continue
+			}
+			body.Groups[i] = marshalJobsGroupToGroupResponseBody(val)
+		}
+	} else {
+		body.Groups = []*GroupResponseBody{}
+	}
+	if res.Undefined != nil {
+		body.Undefined = make([]string, len(res.Undefined))
+		for i, val := range res.Undefined {
+			body.Undefined[i] = val
+		}
+	} else {
+		body.Undefined = []string{}
 	}
 	return body
 }

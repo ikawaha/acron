@@ -245,6 +245,11 @@ func ValidateCreateJobResultTransport(body *CreateJobResultTransport) (err error
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *body.CatchUp, []any{"once", "skip"}))
 		}
 	}
+	if body.QueueWait != nil {
+		if err2 := ValidateQueueWaitTransport(body.QueueWait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *body.QueueDeadline, goa.FormatDateTime))
 	}
@@ -654,6 +659,44 @@ func ValidateListJobsResultTransport(body *ListJobsResultTransport) (err error) 
 	return
 }
 
+// ValidateListQueueResultTransport runs the validations defined on ListQueueResultTransport.
+func ValidateListQueueResultTransport(body *ListQueueResultTransport) (err error) {
+	if body.Queued == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("queued", "body"))
+	}
+	if body.Running == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("running", "body"))
+	}
+	if body.Groups == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("groups", "body"))
+	}
+	if body.Undefined == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("undefined", "body"))
+	}
+	for _, e := range body.Queued {
+		if e != nil {
+			if err2 := ValidateQueuedRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range body.Running {
+		if e != nil {
+			if err2 := ValidateSlotRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range body.Groups {
+		if e != nil {
+			if err2 := ValidateGroupTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
 // ValidatePauseJobPayloadTransport runs the validations defined on PauseJobPayloadTransport.
 func ValidatePauseJobPayloadTransport(body *PauseJobPayloadTransport) (err error) {
 	if body.Name == nil {
@@ -752,6 +795,11 @@ func ValidatePauseJobResultTransport(body *PauseJobResultTransport) (err error) 
 	if body.CatchUp != nil {
 		if !(*body.CatchUp == "once" || *body.CatchUp == "skip") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *body.CatchUp, []any{"once", "skip"}))
+		}
+	}
+	if body.QueueWait != nil {
+		if err2 := ValidateQueueWaitTransport(body.QueueWait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	if body.QueueDeadline != nil {
@@ -1019,6 +1067,11 @@ func ValidateResumeJobResultTransport(body *ResumeJobResultTransport) (err error
 	if body.CatchUp != nil {
 		if !(*body.CatchUp == "once" || *body.CatchUp == "skip") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *body.CatchUp, []any{"once", "skip"}))
+		}
+	}
+	if body.QueueWait != nil {
+		if err2 := ValidateQueueWaitTransport(body.QueueWait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	if body.QueueDeadline != nil {
@@ -1372,6 +1425,11 @@ func ValidateUpdateJobResultTransport(body *UpdateJobResultTransport) (err error
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *body.CatchUp, []any{"once", "skip"}))
 		}
 	}
+	if body.QueueWait != nil {
+		if err2 := ValidateQueueWaitTransport(body.QueueWait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *body.QueueDeadline, goa.FormatDateTime))
 	}
@@ -1679,6 +1737,11 @@ func ValidateJobTransport(body *JobTransport) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.catch_up", *body.CatchUp, []any{"once", "skip"}))
 		}
 	}
+	if body.QueueWait != nil {
+		if err2 := ValidateQueueWaitTransport(body.QueueWait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	if body.QueueDeadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.queue_deadline", *body.QueueDeadline, goa.FormatDateTime))
 	}
@@ -1737,6 +1800,62 @@ func ValidateJobUsageTransport(body *JobUsageTransport) (err error) {
 	}
 	if body.CostUsd7d == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("cost_usd_7d", "body"))
+	}
+	return
+}
+
+// ValidateQueueWaitTransport runs the validations defined on QueueWaitTransport.
+func ValidateQueueWaitTransport(body *QueueWaitTransport) (err error) {
+	if body.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if body.Kind != nil {
+		if !(*body.Kind == "slots" || *body.Kind == "min_gap" || *body.Kind == "cooldown" || *body.Kind == "behind" || *body.Kind == "too_heavy" || *body.Kind == "undefined" || *body.Kind == "blackout" || *body.Kind == "retry" || *body.Kind == "running") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+		}
+	}
+	if body.Until != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.until", *body.Until, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateQueuedRunTransport runs the validations defined on QueuedRunTransport.
+func ValidateQueuedRunTransport(body *QueuedRunTransport) (err error) {
+	if body.Position == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("position", "body"))
+	}
+	if body.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if body.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", "body"))
+	}
+	if body.Trigger == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
+	}
+	if body.QueuedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("queued_at", "body"))
+	}
+	if body.Groups == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("groups", "body"))
+	}
+	if body.Weight == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if body.HoldsBack == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("holds_back", "body"))
+	}
+	if body.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queued_at", *body.QueuedAt, goa.FormatDateTime))
+	}
+	if body.Wait != nil {
+		if err2 := ValidateQueueWaitTransport(body.Wait); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
 	}
 	return
 }
@@ -1889,6 +2008,29 @@ func ValidateSeenItemTransport(body *SeenItemTransport) (err error) {
 	}
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateSlotRunTransport runs the validations defined on SlotRunTransport.
+func ValidateSlotRunTransport(body *SlotRunTransport) (err error) {
+	if body.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", "body"))
+	}
+	if body.StartedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("started_at", "body"))
+	}
+	if body.Groups == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("groups", "body"))
+	}
+	if body.Weight == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("weight", "body"))
+	}
+	if body.StartedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *body.StartedAt, goa.FormatDateTime))
+	}
+	if body.TimeoutAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.timeout_at", *body.TimeoutAt, goa.FormatDateTime))
 	}
 	return
 }

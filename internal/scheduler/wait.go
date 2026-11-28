@@ -29,6 +29,10 @@ type Wait struct {
 	Attempt  int       // retry: the attempt it is, of Max
 	Until    time.Time // min_gap, cooldown, retry, blackout: when it is over
 	Deadline time.Time // when the run is dropped for waiting longer than max_wait; zero for none
+	// HoldsBack tells that the run keeps the later runs of its group waiting
+	// (WaitBehind): its group is strict, or it waited so long in a backfill
+	// group that it is no longer overtaken.
+	HoldsBack bool
 }
 
 // Text tells the reason in words, in lang ("ja" or "en"; others are taken

@@ -1743,6 +1743,70 @@ func DecodeLogResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody
 	}
 }
 
+// BuildListQueueRequest instantiates a HTTP request object with method and
+// path set to call the "jobs" service "list_queue" endpoint
+func (c *Client) BuildListQueueRequest(ctx context.Context, v any) (*http.Request, error) {
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: ListQueueJobsPath()}
+	req, err := http.NewRequest("GET", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "list_queue", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// DecodeListQueueResponse returns a decoder for responses returned by the jobs
+// list_queue endpoint. restoreBody controls whether the response body should
+// be restored after having been read.
+func DecodeListQueueResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_queue", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "list_queue", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body ListQueueResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_queue", err)
+			}
+			err = ValidateListQueueResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_queue", err)
+			}
+			res := NewListQueueQueueOK(&body)
+			return res, nil
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_queue", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "list_queue", resp.StatusCode, string(body))
+		}
+	}
+}
+
 // BuildListGroupsRequest instantiates a HTTP request object with method and
 // path set to call the "jobs" service "list_groups" endpoint
 func (c *Client) BuildListGroupsRequest(ctx context.Context, v any) (*http.Request, error) {
@@ -2594,6 +2658,9 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 			res.NextRuns[i] = val
 		}
 	}
+	if v.QueueWait != nil {
+		res.QueueWait = unmarshalQueueWaitResponseBodyToJobsQueueWait(v.QueueWait)
+	}
 	res.RecentRuns = make([]*jobs.Run, len(v.RecentRuns))
 	for i, val := range v.RecentRuns {
 		if val == nil {
@@ -2679,6 +2746,23 @@ func unmarshalCheckResponseBodyToJobsCheck(v *CheckResponseBody) *jobs.Check {
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
 		Mode:            v.Mode,
+	}
+
+	return res
+}
+
+// unmarshalQueueWaitResponseBodyToJobsQueueWait builds a value of type
+// *jobs.QueueWait from a value of type *QueueWaitResponseBody.
+func unmarshalQueueWaitResponseBodyToJobsQueueWait(v *QueueWaitResponseBody) *jobs.QueueWait {
+	res := &jobs.QueueWait{
+		Kind:        *v.Kind,
+		Group:       v.Group,
+		Used:        v.Used,
+		Max:         v.Max,
+		Weight:      v.Weight,
+		Attempt:     v.Attempt,
+		MaxAttempts: v.MaxAttempts,
+		Until:       v.Until,
 	}
 
 	return res
@@ -2996,6 +3080,50 @@ func unmarshalRunInputResponseBodyToJobsRunInput(v *RunInputResponseBody) *jobs.
 		for i, val := range v.Items {
 			res.Items[i] = val
 		}
+	}
+
+	return res
+}
+
+// unmarshalQueuedRunResponseBodyToJobsQueuedRun builds a value of type
+// *jobs.QueuedRun from a value of type *QueuedRunResponseBody.
+func unmarshalQueuedRunResponseBodyToJobsQueuedRun(v *QueuedRunResponseBody) *jobs.QueuedRun {
+	res := &jobs.QueuedRun{
+		Position:  *v.Position,
+		RunID:     *v.RunID,
+		Job:       *v.Job,
+		Trigger:   *v.Trigger,
+		QueuedAt:  *v.QueuedAt,
+		Weight:    *v.Weight,
+		Reason:    v.Reason,
+		Deadline:  v.Deadline,
+		HoldsBack: *v.HoldsBack,
+	}
+	res.Groups = make([]string, len(v.Groups))
+	for i, val := range v.Groups {
+		res.Groups[i] = val
+	}
+	if v.Wait != nil {
+		res.Wait = unmarshalQueueWaitResponseBodyToJobsQueueWait(v.Wait)
+	}
+
+	return res
+}
+
+// unmarshalSlotRunResponseBodyToJobsSlotRun builds a value of type
+// *jobs.SlotRun from a value of type *SlotRunResponseBody.
+func unmarshalSlotRunResponseBodyToJobsSlotRun(v *SlotRunResponseBody) *jobs.SlotRun {
+	res := &jobs.SlotRun{
+		Job:       *v.Job,
+		RunID:     v.RunID,
+		Trigger:   v.Trigger,
+		StartedAt: *v.StartedAt,
+		TimeoutAt: v.TimeoutAt,
+		Weight:    *v.Weight,
+	}
+	res.Groups = make([]string, len(v.Groups))
+	for i, val := range v.Groups {
+		res.Groups[i] = val
 	}
 
 	return res

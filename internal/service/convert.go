@@ -84,6 +84,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 		if text := w.Text(s.lang); text != "" {
 			res.QueueReason = &text
 		}
+		res.QueueWait = toQueueWait(w)
 		if !w.Deadline.IsZero() {
 			t := formatTime(w.Deadline)
 			res.QueueDeadline = &t
