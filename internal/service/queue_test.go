@@ -262,6 +262,21 @@ func TestWaitingStates(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// Their runs wait in the queue before the past runs are written: a run
+	// written first would plan the next one an hour later.
+	deadline := time.Now().Add(5 * time.Second)
+	for _, name := range []string{"late", "fresh", "stuck"} {
+		for {
+			if _, ok := s.sched.Queued(mustJob(t, st, name).ID); ok {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("no run of %s is queued", name)
+			}
+			s.sched.Wake()
+			time.Sleep(20 * time.Millisecond)
+		}
+	}
 	succeeded := func(name string, at time.Time) {
 		if err := st.CreateRun(ctx, &store.Run{JobID: mustJob(t, st, name).ID, Trigger: store.TriggerSchedule,
 			Status: store.StatusSuccess, StartedAt: at, FinishedAt: &at}); err != nil {
@@ -272,7 +287,7 @@ func TestWaitingStates(t *testing.T) {
 	succeeded("fresh", now)
 	succeeded("stuck", now.Add(-2*time.Hour))
 	want := map[string]string{"hold": stateRunning, "late": stateOverdue, "fresh": stateQueued, "stuck": stateBlocked}
-	deadline := time.Now().Add(5 * time.Second)
+	deadline = time.Now().Add(5 * time.Second)
 	for {
 		got := map[string]string{}
 		for name := range want {
