@@ -521,7 +521,7 @@ var _ = Service("jobs", func() {
 	Method("list", func() {
 		Description("List jobs with their state, next run and latest run, sorted and in pages.")
 		Payload(func() {
-			Attribute("sort", String, "Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)", func() {
+			Attribute("sort", String, "Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)", func() {
 				Enum("state", "name", "next_run", "last_run")
 				Default("state")
 			})
