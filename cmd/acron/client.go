@@ -754,6 +754,9 @@ func cmdQueue(cfg *config.Config, _ []string) error {
 			deadline := "-"
 			if r.Deadline != nil {
 				deadline = shortTime(*r.Deadline)
+				if r.OnDeadline != nil {
+					deadline += " " + *r.OnDeadline // skip or overdue
+				}
 			}
 			rows = append(rows, []string{fmt.Sprint(r.Position), r.Job, fmt.Sprintf("#%d", r.RunID), r.Trigger,
 				since(r.QueuedAt, now), reason, deadline})
