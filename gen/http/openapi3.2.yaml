@@ -63,7 +63,7 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: still_failing
+                                      kind: blocked
                                       run_id: 3686773008567359368
                                       status: Vitae amet quas est omnis placeat.
                                       text: Dolorem a itaque.
@@ -73,7 +73,7 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: still_failing
+                                      kind: blocked
                                       run_id: 3686773008567359368
                                       status: Vitae amet quas est omnis placeat.
                                       text: Dolorem a itaque.
@@ -83,7 +83,7 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: still_failing
+                                      kind: blocked
                                       run_id: 3686773008567359368
                                       status: Vitae amet quas est omnis placeat.
                                       text: Dolorem a itaque.
@@ -93,7 +93,7 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: still_failing
+                                      kind: blocked
                                       run_id: 3686773008567359368
                                       status: Vitae amet quas est omnis placeat.
                                       text: Dolorem a itaque.
@@ -527,9 +527,10 @@ paths:
                     type: array
                     items:
                         type: string
-                        example: overdue
+                        example: queued
                         enum:
                             - failing
+                            - blocked
                             - overdue
                             - stopped
                             - running
@@ -540,11 +541,11 @@ paths:
                             - done
                     description: List only the jobs in these states, e.g. ["failing"]
                     example:
-                        - overdue
-                        - failing
+                        - queued
+                        - paused
                   example:
-                    - overdue
-                    - failing
+                    - queued
+                    - paused
                 - name: tag
                   in: query
                   description: List only the jobs that have all these tags
@@ -608,6 +609,7 @@ paths:
                                 $ref: '#/components/schemas/JobList'
                             example:
                                 counts:
+                                    blocked: 4843275048491077473
                                     done: 6812787858477731199
                                     failing: 2196071349674700215
                                     idle: 2260028297259717441
@@ -817,7 +819,7 @@ paths:
                                         within: 1h
                                       schedule_source: 0 9 * * 1-5
                                       schedule_text: weekdays at 9:00
-                                      state: running
+                                      state: overdue
                                       stop_grace: 30s
                                       tags:
                                         - backup
@@ -1029,7 +1031,7 @@ paths:
                                         within: 1h
                                       schedule_source: 0 9 * * 1-5
                                       schedule_text: weekdays at 9:00
-                                      state: running
+                                      state: overdue
                                       stop_grace: 30s
                                       tags:
                                         - backup
@@ -1674,7 +1676,7 @@ paths:
                                         within: 1h
                                     schedule_source: 0 9 * * 1-5
                                     schedule_text: weekdays at 9:00
-                                    state: running
+                                    state: overdue
                                     stop_grace: 30s
                                     tags:
                                         - backup
@@ -2070,7 +2072,7 @@ paths:
                                     within: 1h
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
-                                state: running
+                                state: failing
                                 stop_grace: 30s
                                 tags:
                                     - backup
@@ -2686,7 +2688,7 @@ paths:
                                     within: 1h
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
-                                state: running
+                                state: done
                                 stop_grace: 30s
                                 tags:
                                     - backup
@@ -2920,7 +2922,7 @@ paths:
                                     within: 1h
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
-                                state: paused
+                                state: running
                                 stop_grace: 30s
                                 tags:
                                     - backup
@@ -3181,8 +3183,8 @@ paths:
                                 - daily-report
                                 - daily-report
                             state:
+                                - queued
                                 - overdue
-                                - stopped
                             stop_running: true
                             tag:
                                 - Enim laborum.
@@ -3389,7 +3391,7 @@ paths:
                                             within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
-                                        state: running
+                                        state: overdue
                                         stop_grace: 30s
                                         tags:
                                             - backup
@@ -3606,7 +3608,7 @@ paths:
                                             within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
-                                        state: running
+                                        state: overdue
                                         stop_grace: 30s
                                         tags:
                                             - backup
@@ -3823,7 +3825,7 @@ paths:
                                             within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
-                                        state: running
+                                        state: overdue
                                         stop_grace: 30s
                                         tags:
                                             - backup
@@ -4040,7 +4042,7 @@ paths:
                                             within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
-                                        state: running
+                                        state: overdue
                                         stop_grace: 30s
                                         tags:
                                             - backup
@@ -4101,10 +4103,10 @@ paths:
                                 - daily-report
                                 - daily-report
                             state:
-                                - overdue
-                                - paused
-                                - failing
-                                - failing
+                                - idle
+                                - idle
+                                - idle
+                                - done
                             tag:
                                 - Perspiciatis perspiciatis rerum itaque et sunt eos.
                                 - Rerum ab esse a ea maiores.
@@ -4311,7 +4313,7 @@ paths:
                                             within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
-                                        state: running
+                                        state: overdue
                                         stop_grace: 30s
                                         tags:
                                             - backup
@@ -4528,7 +4530,7 @@ paths:
                                             within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
-                                        state: running
+                                        state: overdue
                                         stop_grace: 30s
                                         tags:
                                             - backup
@@ -4745,7 +4747,7 @@ paths:
                                             within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
-                                        state: running
+                                        state: overdue
                                         stop_grace: 30s
                                         tags:
                                             - backup
@@ -4798,6 +4800,73 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Queue'
                             example:
+                                blocked:
+                                    - deadline: "2026-11-26T09:00:00+09:00"
+                                      groups:
+                                        - Quis non.
+                                        - Eligendi autem qui ea aut aut.
+                                      holds_back: false
+                                      job: Delectus incidunt aliquid consequatur ut.
+                                      on_deadline: overdue
+                                      position: 7151760397803559318
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      reason: Minima adipisci saepe.
+                                      run_id: 7169956368906164465
+                                      trigger: Totam ut inventore ipsam maiores.
+                                      wait:
+                                        attempt: 3220250869104360717
+                                        group: Voluptate et nulla.
+                                        kind: blackout
+                                        max: 621829675523503342
+                                        max_attempts: 4378896804993650084
+                                        until: "2026-11-26T09:00:00+09:00"
+                                        used: 4781002369471907746
+                                        weight: 1612488848775515649
+                                      weight: 1155237845001684193
+                                    - deadline: "2026-11-26T09:00:00+09:00"
+                                      groups:
+                                        - Quis non.
+                                        - Eligendi autem qui ea aut aut.
+                                      holds_back: false
+                                      job: Delectus incidunt aliquid consequatur ut.
+                                      on_deadline: overdue
+                                      position: 7151760397803559318
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      reason: Minima adipisci saepe.
+                                      run_id: 7169956368906164465
+                                      trigger: Totam ut inventore ipsam maiores.
+                                      wait:
+                                        attempt: 3220250869104360717
+                                        group: Voluptate et nulla.
+                                        kind: blackout
+                                        max: 621829675523503342
+                                        max_attempts: 4378896804993650084
+                                        until: "2026-11-26T09:00:00+09:00"
+                                        used: 4781002369471907746
+                                        weight: 1612488848775515649
+                                      weight: 1155237845001684193
+                                    - deadline: "2026-11-26T09:00:00+09:00"
+                                      groups:
+                                        - Quis non.
+                                        - Eligendi autem qui ea aut aut.
+                                      holds_back: false
+                                      job: Delectus incidunt aliquid consequatur ut.
+                                      on_deadline: overdue
+                                      position: 7151760397803559318
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      reason: Minima adipisci saepe.
+                                      run_id: 7169956368906164465
+                                      trigger: Totam ut inventore ipsam maiores.
+                                      wait:
+                                        attempt: 3220250869104360717
+                                        group: Voluptate et nulla.
+                                        kind: blackout
+                                        max: 621829675523503342
+                                        max_attempts: 4378896804993650084
+                                        until: "2026-11-26T09:00:00+09:00"
+                                        used: 4781002369471907746
+                                        weight: 1612488848775515649
+                                      weight: 1155237845001684193
                                 groups:
                                     - blackout:
                                         - Est eos et.
@@ -5044,11 +5113,39 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Status'
                             example:
+                                blocked:
+                                    - job: Et voluptatem libero quia.
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      reason: Dolores sunt ipsam et maxime.
+                                      run_id: 1006698233276614963
+                                      wait:
+                                        attempt: 3220250869104360717
+                                        group: Voluptate et nulla.
+                                        kind: blackout
+                                        max: 621829675523503342
+                                        max_attempts: 4378896804993650084
+                                        until: "2026-11-26T09:00:00+09:00"
+                                        used: 4781002369471907746
+                                        weight: 1612488848775515649
+                                    - job: Et voluptatem libero quia.
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      reason: Dolores sunt ipsam et maxime.
+                                      run_id: 1006698233276614963
+                                      wait:
+                                        attempt: 3220250869104360717
+                                        group: Voluptate et nulla.
+                                        kind: blackout
+                                        max: 621829675523503342
+                                        max_attempts: 4378896804993650084
+                                        until: "2026-11-26T09:00:00+09:00"
+                                        used: 4781002369471907746
+                                        weight: 1612488848775515649
                                 failing: 5457362736801973833
                                 history: 6118144168147245225
                                 home: Est eum vero eos modi ut amet.
                                 jobs: 5276908187646557299
                                 paused: 3013107395039820300
+                                queued_runs: 2835620444354225942
                                 running: 5386543721827349469
                                 started_at: "2026-11-26T09:00:00+09:00"
                                 timezone: Asia/Tokyo
@@ -5062,6 +5159,49 @@ paths:
                                       message: Distinctio nihil.
 components:
     schemas:
+        BlockedRun:
+            type: object
+            properties:
+                job:
+                    type: string
+                    description: Job name
+                    example: Et voluptatem libero quia.
+                queued_at:
+                    type: string
+                    description: When the run was queued
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                reason:
+                    type: string
+                    description: Why it cannot start, in words
+                    example: Dolores sunt ipsam et maxime.
+                run_id:
+                    type: integer
+                    description: Run ID
+                    example: 1006698233276614963
+                    format: int64
+                wait:
+                    $ref: '#/components/schemas/QueueWait'
+            example:
+                job: Et voluptatem libero quia.
+                queued_at: "2026-11-26T09:00:00+09:00"
+                reason: Dolores sunt ipsam et maxime.
+                run_id: 1006698233276614963
+                wait:
+                    attempt: 3220250869104360717
+                    group: Voluptate et nulla.
+                    kind: blackout
+                    max: 621829675523503342
+                    max_attempts: 4378896804993650084
+                    until: "2026-11-26T09:00:00+09:00"
+                    used: 4781002369471907746
+                    weight: 1612488848775515649
+            required:
+                - job
+                - run_id
+                - queued_at
+                - wait
+                - reason
         BulkItem:
             type: object
             properties:
@@ -5284,7 +5424,7 @@ components:
                         within: 1h
                     schedule_source: 0 9 * * 1-5
                     schedule_text: weekdays at 9:00
-                    state: running
+                    state: overdue
                     stop_grace: 30s
                     tags:
                         - backup
@@ -5514,7 +5654,7 @@ components:
                                 within: 1h
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
-                            state: running
+                            state: overdue
                             stop_grace: 30s
                             tags:
                                 - backup
@@ -5731,7 +5871,7 @@ components:
                                 within: 1h
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
-                            state: running
+                            state: overdue
                             stop_grace: 30s
                             tags:
                                 - backup
@@ -5948,7 +6088,7 @@ components:
                                 within: 1h
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
-                            state: running
+                            state: overdue
                             stop_grace: 30s
                             tags:
                                 - backup
@@ -6165,7 +6305,7 @@ components:
                                 within: 1h
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
-                            state: running
+                            state: overdue
                             stop_grace: 30s
                             tags:
                                 - backup
@@ -6384,7 +6524,7 @@ components:
                             within: 1h
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
-                        state: running
+                        state: overdue
                         stop_grace: 30s
                         tags:
                             - backup
@@ -6601,7 +6741,7 @@ components:
                             within: 1h
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
-                        state: running
+                        state: overdue
                         stop_grace: 30s
                         tags:
                             - backup
@@ -6818,7 +6958,7 @@ components:
                             within: 1h
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
-                        state: running
+                        state: overdue
                         stop_grace: 30s
                         tags:
                             - backup
@@ -7035,7 +7175,7 @@ components:
                             within: 1h
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
-                        state: running
+                        state: overdue
                         stop_grace: 30s
                         tags:
                             - backup
@@ -7434,12 +7574,13 @@ components:
                     example: Consequatur veritatis rerum ut.
                 kind:
                     type: string
-                    description: failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of) or file_error (a job or group file cannot be used)
-                    example: still_failing
+                    description: failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why) or file_error (a job or group file cannot be used)
+                    example: blocked
                     enum:
                         - failed
                         - still_failing
                         - recovered
+                        - blocked
                         - file_error
                 run_id:
                     type: integer
@@ -7461,7 +7602,7 @@ components:
                 failures: 5939422771159331332
                 id: 7010400740248904771
                 job: Consequatur veritatis rerum ut.
-                kind: still_failing
+                kind: blocked
                 run_id: 3686773008567359368
                 status: Vitae amet quas est omnis placeat.
                 text: Dolorem a itaque.
@@ -7486,7 +7627,7 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: still_failing
+                          kind: blocked
                           run_id: 3686773008567359368
                           status: Vitae amet quas est omnis placeat.
                           text: Dolorem a itaque.
@@ -7496,7 +7637,7 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: still_failing
+                          kind: blocked
                           run_id: 3686773008567359368
                           status: Vitae amet quas est omnis placeat.
                           text: Dolorem a itaque.
@@ -7506,7 +7647,7 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: still_failing
+                          kind: blocked
                           run_id: 3686773008567359368
                           status: Vitae amet quas est omnis placeat.
                           text: Dolorem a itaque.
@@ -7516,7 +7657,7 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: still_failing
+                          kind: blocked
                           run_id: 3686773008567359368
                           status: Vitae amet quas est omnis placeat.
                           text: Dolorem a itaque.
@@ -7533,7 +7674,7 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: still_failing
+                      kind: blocked
                       run_id: 3686773008567359368
                       status: Vitae amet quas est omnis placeat.
                       text: Dolorem a itaque.
@@ -7543,7 +7684,7 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: still_failing
+                      kind: blocked
                       run_id: 3686773008567359368
                       status: Vitae amet quas est omnis placeat.
                       text: Dolorem a itaque.
@@ -7553,7 +7694,7 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: still_failing
+                      kind: blocked
                       run_id: 3686773008567359368
                       status: Vitae amet quas est omnis placeat.
                       text: Dolorem a itaque.
@@ -7563,7 +7704,7 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: still_failing
+                      kind: blocked
                       run_id: 3686773008567359368
                       status: Vitae amet quas est omnis placeat.
                       text: Dolorem a itaque.
@@ -8098,10 +8239,11 @@ components:
                     example: weekdays at 9:00
                 state:
                     type: string
-                    description: 'Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before'
-                    example: running
+                    description: 'Summary for the dashboard: running (now), blocked (a run waits but cannot start until the job or its group is changed: a group is not defined, or the job takes more slots than a group has), overdue (a job with a within schedule past its deadline that has not succeeded, also while its run waits in the queue), queued (a run waits, such as for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before'
+                    example: overdue
                     enum:
                         - failing
+                        - blocked
                         - overdue
                         - stopped
                         - running
@@ -8358,7 +8500,7 @@ components:
                     within: 1h
                 schedule_source: 0 9 * * 1-5
                 schedule_text: weekdays at 9:00
-                state: running
+                state: overdue
                 stop_grace: 30s
                 tags:
                     - backup
@@ -8683,7 +8825,7 @@ components:
                         within: 1h
                     schedule_source: 0 9 * * 1-5
                     schedule_text: weekdays at 9:00
-                    state: running
+                    state: overdue
                     stop_grace: 30s
                     tags:
                         - backup
@@ -9008,7 +9150,7 @@ components:
                             within: 1h
                           schedule_source: 0 9 * * 1-5
                           schedule_text: weekdays at 9:00
-                          state: running
+                          state: overdue
                           stop_grace: 30s
                           tags:
                             - backup
@@ -9220,7 +9362,7 @@ components:
                             within: 1h
                           schedule_source: 0 9 * * 1-5
                           schedule_text: weekdays at 9:00
-                          state: running
+                          state: overdue
                           stop_grace: 30s
                           tags:
                             - backup
@@ -9259,6 +9401,7 @@ components:
                     format: int64
             example:
                 counts:
+                    blocked: 4843275048491077473
                     done: 6812787858477731199
                     failing: 2196071349674700215
                     idle: 2260028297259717441
@@ -9468,7 +9611,7 @@ components:
                         within: 1h
                       schedule_source: 0 9 * * 1-5
                       schedule_text: weekdays at 9:00
-                      state: running
+                      state: overdue
                       stop_grace: 30s
                       tags:
                         - backup
@@ -9680,7 +9823,7 @@ components:
                         within: 1h
                       schedule_source: 0 9 * * 1-5
                       schedule_text: weekdays at 9:00
-                      state: running
+                      state: overdue
                       stop_grace: 30s
                       tags:
                         - backup
@@ -9742,9 +9885,10 @@ components:
                     type: array
                     items:
                         type: string
-                        example: overdue
+                        example: idle
                         enum:
                             - failing
+                            - blocked
                             - overdue
                             - stopped
                             - running
@@ -9755,10 +9899,10 @@ components:
                             - done
                     description: Only the jobs in these states
                     example:
-                        - overdue
-                        - paused
-                        - failing
-                        - failing
+                        - idle
+                        - idle
+                        - idle
+                        - done
                 tag:
                     type: array
                     items:
@@ -9780,10 +9924,10 @@ components:
                     - daily-report
                     - daily-report
                 state:
-                    - overdue
-                    - paused
-                    - failing
-                    - failing
+                    - idle
+                    - idle
+                    - idle
+                    - done
                 tag:
                     - Perspiciatis perspiciatis rerum itaque et sunt eos.
                     - Rerum ab esse a ea maiores.
@@ -10122,9 +10266,10 @@ components:
                     type: array
                     items:
                         type: string
-                        example: overdue
+                        example: queued
                         enum:
                             - failing
+                            - blocked
                             - overdue
                             - stopped
                             - running
@@ -10135,8 +10280,8 @@ components:
                             - done
                     description: Only the jobs in these states
                     example:
+                        - queued
                         - overdue
-                        - stopped
                 stop_running:
                     type: boolean
                     description: Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on
@@ -10160,8 +10305,8 @@ components:
                     - daily-report
                     - daily-report
                 state:
+                    - queued
                     - overdue
-                    - stopped
                 stop_running: true
                 tag:
                     - Enim laborum.
@@ -10170,6 +10315,78 @@ components:
         Queue:
             type: object
             properties:
+                blocked:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/QueuedRun'
+                    description: The runs that wait but cannot start until their job or group is changed (a group is not defined, or the job takes more slots than a group has), the oldest first
+                    example:
+                        - deadline: "2026-11-26T09:00:00+09:00"
+                          groups:
+                            - Quis non.
+                            - Eligendi autem qui ea aut aut.
+                          holds_back: false
+                          job: Delectus incidunt aliquid consequatur ut.
+                          on_deadline: overdue
+                          position: 7151760397803559318
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          reason: Minima adipisci saepe.
+                          run_id: 7169956368906164465
+                          trigger: Totam ut inventore ipsam maiores.
+                          wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
+                          weight: 1155237845001684193
+                        - deadline: "2026-11-26T09:00:00+09:00"
+                          groups:
+                            - Quis non.
+                            - Eligendi autem qui ea aut aut.
+                          holds_back: false
+                          job: Delectus incidunt aliquid consequatur ut.
+                          on_deadline: overdue
+                          position: 7151760397803559318
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          reason: Minima adipisci saepe.
+                          run_id: 7169956368906164465
+                          trigger: Totam ut inventore ipsam maiores.
+                          wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
+                          weight: 1155237845001684193
+                        - deadline: "2026-11-26T09:00:00+09:00"
+                          groups:
+                            - Quis non.
+                            - Eligendi autem qui ea aut aut.
+                          holds_back: false
+                          job: Delectus incidunt aliquid consequatur ut.
+                          on_deadline: overdue
+                          position: 7151760397803559318
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          reason: Minima adipisci saepe.
+                          run_id: 7169956368906164465
+                          trigger: Totam ut inventore ipsam maiores.
+                          wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
+                          weight: 1155237845001684193
                 groups:
                     type: array
                     items:
@@ -10228,7 +10445,7 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/QueuedRun'
-                    description: The runs that wait, in their order
+                    description: The runs that wait and can start, in their order
                     example:
                         - deadline: "2026-11-26T09:00:00+09:00"
                           groups:
@@ -10352,6 +10569,73 @@ components:
                         - Enim fugit nihil id nisi soluta.
                         - Adipisci cumque aut in unde.
             example:
+                blocked:
+                    - deadline: "2026-11-26T09:00:00+09:00"
+                      groups:
+                        - Quis non.
+                        - Eligendi autem qui ea aut aut.
+                      holds_back: false
+                      job: Delectus incidunt aliquid consequatur ut.
+                      on_deadline: overdue
+                      position: 7151760397803559318
+                      queued_at: "2026-11-26T09:00:00+09:00"
+                      reason: Minima adipisci saepe.
+                      run_id: 7169956368906164465
+                      trigger: Totam ut inventore ipsam maiores.
+                      wait:
+                        attempt: 3220250869104360717
+                        group: Voluptate et nulla.
+                        kind: blackout
+                        max: 621829675523503342
+                        max_attempts: 4378896804993650084
+                        until: "2026-11-26T09:00:00+09:00"
+                        used: 4781002369471907746
+                        weight: 1612488848775515649
+                      weight: 1155237845001684193
+                    - deadline: "2026-11-26T09:00:00+09:00"
+                      groups:
+                        - Quis non.
+                        - Eligendi autem qui ea aut aut.
+                      holds_back: false
+                      job: Delectus incidunt aliquid consequatur ut.
+                      on_deadline: overdue
+                      position: 7151760397803559318
+                      queued_at: "2026-11-26T09:00:00+09:00"
+                      reason: Minima adipisci saepe.
+                      run_id: 7169956368906164465
+                      trigger: Totam ut inventore ipsam maiores.
+                      wait:
+                        attempt: 3220250869104360717
+                        group: Voluptate et nulla.
+                        kind: blackout
+                        max: 621829675523503342
+                        max_attempts: 4378896804993650084
+                        until: "2026-11-26T09:00:00+09:00"
+                        used: 4781002369471907746
+                        weight: 1612488848775515649
+                      weight: 1155237845001684193
+                    - deadline: "2026-11-26T09:00:00+09:00"
+                      groups:
+                        - Quis non.
+                        - Eligendi autem qui ea aut aut.
+                      holds_back: false
+                      job: Delectus incidunt aliquid consequatur ut.
+                      on_deadline: overdue
+                      position: 7151760397803559318
+                      queued_at: "2026-11-26T09:00:00+09:00"
+                      reason: Minima adipisci saepe.
+                      run_id: 7169956368906164465
+                      trigger: Totam ut inventore ipsam maiores.
+                      wait:
+                        attempt: 3220250869104360717
+                        group: Voluptate et nulla.
+                        kind: blackout
+                        max: 621829675523503342
+                        max_attempts: 4378896804993650084
+                        until: "2026-11-26T09:00:00+09:00"
+                        used: 4781002369471907746
+                        weight: 1612488848775515649
+                      weight: 1155237845001684193
                 groups:
                     - blackout:
                         - Est eos et.
@@ -10514,6 +10798,7 @@ components:
                     - Adipisci cumque aut in unde.
             required:
                 - queued
+                - blocked
                 - running
                 - groups
                 - undefined
@@ -10613,7 +10898,7 @@ components:
                         - overdue
                 position:
                     type: integer
-                    description: 'Its place in the queue, from 1: the order in which the scheduler looks at the runs, the nearest deadline first, then in the order they were queued'
+                    description: 'Its place in the queue, from 1: the order in which the scheduler looks at the runs, the nearest deadline first, then in the order they were queued. 0 for the runs in blocked, which take no place'
                     example: 7151760397803559318
                     format: int64
                 queued_at:
@@ -11340,6 +11625,11 @@ components:
         StateCounts:
             type: object
             properties:
+                blocked:
+                    type: integer
+                    description: Jobs whose run waits but cannot start until the job or its group is changed
+                    example: 4843275048491077473
+                    format: int64
                 done:
                     type: integer
                     description: Jobs with a once schedule whose last run succeeded
@@ -11372,7 +11662,7 @@ components:
                     format: int64
                 queued:
                     type: integer
-                    description: Jobs whose run waits for slots of its groups
+                    description: Jobs whose run waits, such as for slots of its groups, and is neither blocked nor overdue
                     example: 3245073191276597361
                     format: int64
                 running:
@@ -11386,6 +11676,7 @@ components:
                     example: 1098453978006795474
                     format: int64
             example:
+                blocked: 4843275048491077473
                 done: 6812787858477731199
                 failing: 2196071349674700215
                 idle: 2260028297259717441
@@ -11397,6 +11688,7 @@ components:
                 stopped: 1098453978006795474
             required:
                 - failing
+                - blocked
                 - overdue
                 - stopped
                 - running
@@ -11408,6 +11700,38 @@ components:
         Status:
             type: object
             properties:
+                blocked:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/BlockedRun'
+                    description: The runs that wait but cannot start until their job or group is changed, the oldest first
+                    example:
+                        - job: Et voluptatem libero quia.
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          reason: Dolores sunt ipsam et maxime.
+                          run_id: 1006698233276614963
+                          wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
+                        - job: Et voluptatem libero quia.
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          reason: Dolores sunt ipsam et maxime.
+                          run_id: 1006698233276614963
+                          wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
                 failing:
                     type: integer
                     description: Number of jobs whose last run did not succeed
@@ -11431,6 +11755,11 @@ components:
                     type: integer
                     description: Number of paused jobs
                     example: 3013107395039820300
+                    format: int64
+                queued_runs:
+                    type: integer
+                    description: Number of runs that wait in the queue, those that cannot start too (see list_queue)
+                    example: 2835620444354225942
                     format: int64
                 running:
                     type: integer
@@ -11463,11 +11792,39 @@ components:
                         - kind: mcp_over_tcp
                           message: Distinctio nihil.
             example:
+                blocked:
+                    - job: Et voluptatem libero quia.
+                      queued_at: "2026-11-26T09:00:00+09:00"
+                      reason: Dolores sunt ipsam et maxime.
+                      run_id: 1006698233276614963
+                      wait:
+                        attempt: 3220250869104360717
+                        group: Voluptate et nulla.
+                        kind: blackout
+                        max: 621829675523503342
+                        max_attempts: 4378896804993650084
+                        until: "2026-11-26T09:00:00+09:00"
+                        used: 4781002369471907746
+                        weight: 1612488848775515649
+                    - job: Et voluptatem libero quia.
+                      queued_at: "2026-11-26T09:00:00+09:00"
+                      reason: Dolores sunt ipsam et maxime.
+                      run_id: 1006698233276614963
+                      wait:
+                        attempt: 3220250869104360717
+                        group: Voluptate et nulla.
+                        kind: blackout
+                        max: 621829675523503342
+                        max_attempts: 4378896804993650084
+                        until: "2026-11-26T09:00:00+09:00"
+                        used: 4781002369471907746
+                        weight: 1612488848775515649
                 failing: 5457362736801973833
                 history: 6118144168147245225
                 home: Est eum vero eos modi ut amet.
                 jobs: 5276908187646557299
                 paused: 3013107395039820300
+                queued_runs: 2835620444354225942
                 running: 5386543721827349469
                 started_at: "2026-11-26T09:00:00+09:00"
                 timezone: Asia/Tokyo
@@ -11489,6 +11846,8 @@ components:
                 - running
                 - failing
                 - paused
+                - queued_runs
+                - blocked
         TagCount:
             type: object
             properties:

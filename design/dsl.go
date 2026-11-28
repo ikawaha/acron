@@ -61,7 +61,7 @@ var kindDSL = func() { Enum("prompt", "command") }
 
 // stateDSL lists the job states, from the ones that need attention: the
 // order of sort=state.
-var stateDSL = func() { Enum("failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done") }
+var stateDSL = func() { Enum("failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done") }
 
 // groupNameDSL is the pattern and an example of a group name.
 var groupNameDSL = func() {

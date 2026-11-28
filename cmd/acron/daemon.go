@@ -220,7 +220,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		logger.Info("jobs do not get these variables of the environment; add them to env.pass of config.yaml to pass them", "names", strings.Join(dropped, ","))
 	}
 	runner := &scheduler.Runner{LogDir: cfg.LogDir(), StateDir: filepath.Join(cfg.Home, "state"), ClaudeBin: os.Getenv("ACRON_CLAUDE"), Env: env, Log: logger}
-	sched := scheduler.New(st, runner, logger, scheduler.WithHistory(history),
+	sched := scheduler.New(st, runner, logger, scheduler.WithHistory(history), scheduler.WithLang(config.Lang()),
 		scheduler.WithFinished(func(j *store.Job, run *store.Run, before store.FailureState) {
 			notifier.RunFinished(context.Background(), j, run, before)
 		}))

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
+	"github.com/ikawaha/acron/internal/store"
 )
 
 func TestListQueue(t *testing.T) {
@@ -60,11 +62,11 @@ func TestListQueue(t *testing.T) {
 		if q, err = s.ListQueue(ctx); err != nil {
 			t.Fatal(err)
 		}
-		if len(q.Queued) == 3 && q.Queued[2].Wait != nil && q.Queued[1].Wait != nil {
+		if len(q.Queued) == 2 && len(q.Blocked) == 1 && q.Queued[1].Wait != nil && q.Blocked[0].Wait != nil {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("queue = %+v", q.Queued)
+			t.Fatalf("queue = %+v, blocked %+v", q.Queued, q.Blocked)
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
@@ -77,7 +79,8 @@ func TestListQueue(t *testing.T) {
 	for _, r := range q.Queued {
 		got = append(got, entry{r.Position, r.Job, r.Wait.Kind, r.HoldsBack})
 	}
-	want := []entry{{1, "b", "slots", true}, {2, "c", "undefined", false}, {3, "d", "behind", false}}
+	// c waits for a group that is not defined: it is apart, with no place.
+	want := []entry{{1, "b", "slots", true}, {2, "d", "behind", false}}
 	if !slices.Equal(got, want) {
 		t.Errorf("queued = %+v, want %+v", got, want)
 	}
@@ -92,11 +95,44 @@ func TestListQueue(t *testing.T) {
 	if b.Deadline == nil || b.OnDeadline == nil || *b.OnDeadline != "skip" {
 		t.Errorf("deadline of b = %v, %v", b.Deadline, b.OnDeadline)
 	}
-	if c := q.Queued[1]; c.Deadline != nil || c.OnDeadline != nil {
-		t.Errorf("deadline of c = %v, %v", c.Deadline, c.OnDeadline)
+	if d := q.Queued[1]; d.Deadline != nil || d.OnDeadline != nil {
+		t.Errorf("deadline of d = %v, %v", d.Deadline, d.OnDeadline)
 	}
-	if c := q.Queued[1]; c.Wait.Group == nil || *c.Wait.Group != "nope" {
-		t.Errorf("wait of c = %+v", c.Wait)
+	if c := q.Blocked[0]; c.Job != "c" || c.Position != 0 || c.Wait.Kind != "undefined" || c.Wait.Group == nil || *c.Wait.Group != "nope" {
+		t.Errorf("blocked = %+v, wait %+v", c, c.Wait)
+	}
+
+	// The status tells of the run that cannot start, and counts every run
+	// that waits.
+	st, err := s.Status(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.QueuedRuns != 3 || len(st.Blocked) != 1 || st.Blocked[0].Job != "c" || st.Blocked[0].Wait.Kind != "undefined" || st.Blocked[0].Reason != "group nope is not defined" {
+		t.Errorf("status = queued_runs %d, blocked %+v", st.QueuedRuns, st.Blocked)
+	}
+	// The job is blocked, and warned of; it is told of once, as an event.
+	cj, err := s.Get(ctx, &genjobs.GetPayload{Name: "c", Runs: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cj.Job.State != stateBlocked || len(cj.Job.Warnings) != 1 {
+		t.Errorf("c = state %s, warnings %v", cj.Job.State, cj.Job.Warnings)
+	}
+	s.sched.Wake()
+	time.Sleep(100 * time.Millisecond) // another look at the queue tells nothing new
+	evs, err := s.ListEvents(ctx, &genjobs.ListEventsPayload{Limit: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var told int
+	for _, e := range evs.Events {
+		if e.Kind == "blocked" && e.Job == "c" {
+			told++
+		}
+	}
+	if told != 1 {
+		t.Errorf("blocked events of c = %d, want 1 (%+v)", told, evs.Events)
 	}
 
 	if len(q.Running) != 1 {
@@ -133,4 +169,91 @@ func TestListQueue(t *testing.T) {
 func withMaxWait(sp *genjobs.JobSpec, d string) *genjobs.JobSpec {
 	sp.MaxWait = &d
 	return sp
+}
+
+// TestWaitingStates checks the state of jobs whose run waits: queued,
+// overdue for a within job past its deadline, and blocked for one that
+// cannot start, before overdue.
+func TestWaitingStates(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses /bin/sh")
+	}
+	ctx := context.Background()
+	now := time.Now().Round(0)
+	s, st := newTestService(t, now)
+	s.catalog.OnChange(s.sched.Wake)
+	runCtx, stop := context.WithCancel(ctx)
+	done := make(chan error)
+	go func() { done <- s.sched.Run(runCtx) }()
+	t.Cleanup(func() { stop(); <-done })
+	if _, err := s.CreateGroup(ctx, &genjobs.CreateGroupPayload{Name: "api", MaxConcurrent: 1}); err != nil {
+		t.Fatal(err)
+	}
+	gate := t.TempDir()
+	t.Cleanup(func() { os.WriteFile(filepath.Join(gate, "go"), nil, 0o600) })
+	spec := func(name, sched, cmd string, groups ...string) *genjobs.JobSpec {
+		sp := onceSpec(t, sched)
+		sp.Name, sp.Command, sp.Groups, sp.Workdir = name, ptr(cmd), groups, gate
+		return sp
+	}
+	// hold takes the slot of api first: a within job runs at once when it is
+	// made, and then waits behind it.
+	if _, err := s.Create(ctx, spec("hold", "daily 09:00", "while [ ! -f go ]; do sleep 0.02; done", "api")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Run(ctx, &genjobs.RunPayload{Name: "hold"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, sp := range []*genjobs.JobSpec{
+		spec("late", "within 1h", "true", "api"),   // last succeeded 2 hours ago
+		spec("fresh", "within 1h", "true", "api"),  // succeeded just now
+		spec("stuck", "within 1h", "true", "nope"), // past its deadline too, in a group not defined
+	} {
+		if _, err := s.Create(ctx, sp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	succeeded := func(name string, at time.Time) {
+		if err := st.CreateRun(ctx, &store.Run{JobID: mustJob(t, st, name).ID, Trigger: store.TriggerSchedule,
+			Status: store.StatusSuccess, StartedAt: at, FinishedAt: &at}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	succeeded("late", now.Add(-2*time.Hour))
+	succeeded("fresh", now)
+	succeeded("stuck", now.Add(-2*time.Hour))
+	want := map[string]string{"hold": stateRunning, "late": stateOverdue, "fresh": stateQueued, "stuck": stateBlocked}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		got := map[string]string{}
+		for name := range want {
+			g, err := s.Get(ctx, &genjobs.GetPayload{Name: name, Runs: 1})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got[name] = g.Job.State
+		}
+		if maps.Equal(got, want) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("states = %v, want %v", got, want)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	list, err := s.List(ctx, &genjobs.ListPayload{Sort: "state"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := list.Counts; c.Blocked != 1 || c.Overdue != 1 || c.Queued != 1 || c.Running != 1 {
+		t.Errorf("counts = %+v", c)
+	}
+	// The ones to see to come first: blocked, then overdue.
+	if len(list.Jobs) < 2 || list.Jobs[0].Name != "stuck" || list.Jobs[1].Name != "late" {
+		var names []string
+		for _, j := range list.Jobs {
+			names = append(names, j.Name+":"+j.State)
+		}
+		t.Errorf("order = %v", names)
+	}
 }

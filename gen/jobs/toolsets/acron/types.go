@@ -327,12 +327,15 @@ type (
 		Deadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
-		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), overdue (a job
-		// with a within schedule past its deadline), stopped (the last run was stopped
-		// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-		// (never ran) or done (a job with a once schedule whose last run succeeded);
-		// see recent_runs and last_success for the runs before
+		// Summary for the dashboard: running (now), blocked (a run waits but cannot
+		// start until the job or its group is changed: a group is not defined, or the
+		// job takes more slots than a group has), overdue (a job with a within
+		// schedule past its deadline that has not succeeded, also while its run waits
+		// in the queue), queued (a run waits, such as for slots of its groups),
+		// paused, failing (the last run did not succeed), stopped (the last run was
+		// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+		// idle (never ran) or done (a job with a once schedule whose last run
+		// succeeded); see recent_runs and last_success for the runs before
 		State string
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*Run
@@ -580,8 +583,12 @@ type (
 	}
 	// ListQueueResult defines the JSON result for the acron.list_queue tool.
 	ListQueueResult = struct {
-		// The runs that wait, in their order
+		// The runs that wait and can start, in their order
 		Queued []*QueuedRun
+		// The runs that wait but cannot start until their job or group is changed (a
+		// group is not defined, or the job takes more slots than a group has), the
+		// oldest first
+		Blocked []*QueuedRun
 		// The runs running now, the earliest first
 		Running []*SlotRun
 		// Groups, by name, with their slots
@@ -723,12 +730,15 @@ type (
 		Deadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
-		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), overdue (a job
-		// with a within schedule past its deadline), stopped (the last run was stopped
-		// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-		// (never ran) or done (a job with a once schedule whose last run succeeded);
-		// see recent_runs and last_success for the runs before
+		// Summary for the dashboard: running (now), blocked (a run waits but cannot
+		// start until the job or its group is changed: a group is not defined, or the
+		// job takes more slots than a group has), overdue (a job with a within
+		// schedule past its deadline that has not succeeded, also while its run waits
+		// in the queue), queued (a run waits, such as for slots of its groups),
+		// paused, failing (the last run did not succeed), stopped (the last run was
+		// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+		// idle (never ran) or done (a job with a once schedule whose last run
+		// succeeded); see recent_runs and last_success for the runs before
 		State string
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*Run
@@ -989,12 +999,15 @@ type (
 		Deadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
-		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), overdue (a job
-		// with a within schedule past its deadline), stopped (the last run was stopped
-		// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-		// (never ran) or done (a job with a once schedule whose last run succeeded);
-		// see recent_runs and last_success for the runs before
+		// Summary for the dashboard: running (now), blocked (a run waits but cannot
+		// start until the job or its group is changed: a group is not defined, or the
+		// job takes more slots than a group has), overdue (a job with a within
+		// schedule past its deadline that has not succeeded, also while its run waits
+		// in the queue), queued (a run waits, such as for slots of its groups),
+		// paused, failing (the last run did not succeed), stopped (the last run was
+		// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+		// idle (never ran) or done (a job with a once schedule whose last run
+		// succeeded); see recent_runs and last_success for the runs before
 		State string
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*Run
@@ -1431,12 +1444,15 @@ type (
 		Deadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
-		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), overdue (a job
-		// with a within schedule past its deadline), stopped (the last run was stopped
-		// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-		// (never ran) or done (a job with a once schedule whose last run succeeded);
-		// see recent_runs and last_success for the runs before
+		// Summary for the dashboard: running (now), blocked (a run waits but cannot
+		// start until the job or its group is changed: a group is not defined, or the
+		// job takes more slots than a group has), overdue (a job with a within
+		// schedule past its deadline that has not succeeded, also while its run waits
+		// in the queue), queued (a run waits, such as for slots of its groups),
+		// paused, failing (the last run did not succeed), stopped (the last run was
+		// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+		// idle (never ran) or done (a job with a once schedule whose last run
+		// succeeded); see recent_runs and last_success for the runs before
 		State string
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*Run
@@ -1539,8 +1555,9 @@ type (
 		// Event ID, in order
 		ID int64
 		// failed (a job began to fail), still_failing (it keeps failing), recovered
-		// (it succeeded after failures that were told of) or file_error (a job or
-		// group file cannot be used)
+		// (it succeeded after failures that were told of), blocked (a run of the job
+		// waits but cannot start until the job or its group is changed; error tells
+		// why) or file_error (a job or group file cannot be used)
 		Kind string
 		// The job, or the file for a file_error
 		Job string
@@ -1746,12 +1763,15 @@ type (
 		Deadline *string
 		// Whether the job runs on schedule; false while paused
 		Enabled bool
-		// Summary for the dashboard: running (now), queued (a run waits for slots of
-		// its groups), paused, failing (the last run did not succeed), overdue (a job
-		// with a within schedule past its deadline), stopped (the last run was stopped
-		// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-		// (never ran) or done (a job with a once schedule whose last run succeeded);
-		// see recent_runs and last_success for the runs before
+		// Summary for the dashboard: running (now), blocked (a run waits but cannot
+		// start until the job or its group is changed: a group is not defined, or the
+		// job takes more slots than a group has), overdue (a job with a within
+		// schedule past its deadline that has not succeeded, also while its run waits
+		// in the queue), queued (a run waits, such as for slots of its groups),
+		// paused, failing (the last run did not succeed), stopped (the last run was
+		// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+		// idle (never ran) or done (a job with a once schedule whose last run
+		// succeeded); see recent_runs and last_success for the runs before
 		State string
 		// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 		RecentRuns []*Run
@@ -1822,7 +1842,8 @@ type (
 	// QueuedRun is a nested type used by the generated JSON contract.
 	QueuedRun = struct {
 		// Its place in the queue, from 1: the order in which the scheduler looks at
-		// the runs, the nearest deadline first, then in the order they were queued
+		// the runs, the nearest deadline first, then in the order they were queued. 0
+		// for the runs in blocked, which take no place
 		Position int
 		// Run ID
 		RunID int64
@@ -2039,13 +2060,16 @@ type (
 	StateCounts = struct {
 		// Jobs whose last run did not succeed
 		Failing int
+		// Jobs whose run waits but cannot start until the job or its group is changed
+		Blocked int
 		// Jobs with a within schedule past their deadline
 		Overdue int
 		// Jobs whose last run was stopped on purpose
 		Stopped int
 		// Jobs running now
 		Running int
-		// Jobs whose run waits for slots of its groups
+		// Jobs whose run waits, such as for slots of its groups, and is neither
+		// blocked nor overdue
 		Queued int
 		// Jobs whose last run succeeded
 		OK int

@@ -79,7 +79,8 @@ func TestGroups(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if list.Counts.Queued != 2 || list.Counts.Running != 1 {
+	// c waits for a group that is not defined: it is blocked, not queued.
+	if list.Counts.Queued != 1 || list.Counts.Blocked != 1 || list.Counts.Running != 1 {
 		t.Errorf("counts = %+v", list.Counts)
 	}
 

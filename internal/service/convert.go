@@ -16,6 +16,7 @@ import (
 const (
 	stateRunning = "running"
 	stateQueued  = "queued"
+	stateBlocked = "blocked"
 	statePaused  = "paused"
 	stateFailing = "failing"
 	stateOverdue = "overdue"
@@ -29,7 +30,10 @@ const (
 // ferrs (by job name) has one.
 // toJob shows a job with its latest run (not skipped or queued), last, from
 // which its state comes, and what its runs tell of it, sum.
-func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, ferrs map[string]store.FileError) *genjobs.Job {
+//
+// groups is the defined groups, by name, to tell of a group in which the job
+// never starts; nil reads them.
+func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, ferrs map[string]store.FileError, groups map[string]*store.Group) *genjobs.Job {
 	if sum == nil {
 		sum = &store.RunSummary{}
 	}
@@ -115,7 +119,10 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 	res.Retry = toRetry(j.Retry)
 	res.Blackout = j.Blackout
 	res.Check = toCheck(j.Check)
-	res.Warnings = warningsOf(j, s.lang)
+	if groups == nil && len(j.Groups) > 0 {
+		groups = s.groupsByName(context.Background())
+	}
+	res.Warnings = append(warningsOf(j, s.lang), groupWarnings(j, groups, s.lang)...)
 	res.Interruptible = &j.Interruptible
 	grace := catalog.FormatDuration(j.Grace())
 	res.StopGrace = &grace
@@ -131,13 +138,24 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 // state sums up a job from its latest run, last: the runs before show in its
 // recent runs and last success.
 // The state of a job with a within schedule is overdue past its deadline,
-// whatever its latest run, unless it runs, waits or is paused.
+// whatever its latest run, unless it runs or is paused: a run that waits
+// past the deadline is overdue too, as the job does not keep its deadline.
+// A job whose run cannot start (its group is not defined, or it takes more
+// slots than the group has) is blocked, before all but running.
 func (s *Service) state(j *store.Job, last *store.Run, overdue bool) string {
-	switch {
-	case s.sched.IsRunning(j.ID):
+	if s.sched.IsRunning(j.ID) {
 		return stateRunning
-	case s.isQueued(j.ID):
+	}
+	if w, ok := s.sched.Queued(j.ID); ok {
+		switch {
+		case w.Blocked():
+			return stateBlocked
+		case overdue && j.Enabled:
+			return stateOverdue
+		}
 		return stateQueued
+	}
+	switch {
 	case !j.Enabled && last != nil && s.oncePassed(j):
 		// A once job after its time: done when the latest run (on schedule,
 		// or a manual run again) succeeded.
@@ -321,4 +339,17 @@ func toInput(in *store.Input) *genjobs.RunInput {
 		res.DefaultTools = &def
 	}
 	return res
+}
+
+// groupsByName returns the defined groups, by name; none when they cannot be read.
+func (s *Service) groupsByName(ctx context.Context) map[string]*store.Group {
+	m := map[string]*store.Group{}
+	gs, err := s.store.ListGroups(ctx)
+	if err != nil {
+		return m
+	}
+	for _, g := range gs {
+		m[g.Name] = g
+	}
+	return m
 }

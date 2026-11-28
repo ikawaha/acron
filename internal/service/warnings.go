@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"path"
 	"strings"
 
@@ -142,4 +143,30 @@ func toUsage(u store.Usage) *genjobs.JobUsage {
 		return nil
 	}
 	return &genjobs.JobUsage{Runs24h: u.Runs24h, Runs7d: u.Runs7d, CostUsd24h: u.Cost24h, CostUsd7d: u.Cost7d}
+}
+
+// groupWarnings tells of the groups of a job in which its runs never start:
+// a group that is not defined, or one with fewer slots than the job takes.
+// groups is the defined groups, by name.
+func groupWarnings(j *store.Job, groups map[string]*store.Group, lang string) []string {
+	ja := lang == "ja"
+	var w []string
+	for _, name := range j.Groups {
+		g, ok := groups[name]
+		switch {
+		case !ok:
+			if ja {
+				w = append(w, fmt.Sprintf("グループ %s が定義されていません。~/.acron/groups/%s.yaml で定義するまで、このジョブは起動しません", name, name))
+			} else {
+				w = append(w, fmt.Sprintf("group %s is not defined: the job does not start until ~/.acron/groups/%s.yaml defines it", name, name))
+			}
+		case max(j.Weight, 1) > g.MaxConcurrent:
+			if ja {
+				w = append(w, fmt.Sprintf("ジョブは slot を %d 使いますが、グループ %s の slot は %d です。weight を減らすか max_concurrent を増やすまで、このジョブは起動しません", max(j.Weight, 1), name, g.MaxConcurrent))
+			} else {
+				w = append(w, fmt.Sprintf("the job takes %d slots, but group %s has %d: the job does not start until its weight or max_concurrent of the group changes", max(j.Weight, 1), name, g.MaxConcurrent))
+			}
+		}
+	}
+	return w
 }

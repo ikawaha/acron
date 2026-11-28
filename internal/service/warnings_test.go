@@ -1,6 +1,7 @@
 package service
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -50,5 +51,30 @@ func TestWarningsOf(t *testing.T) {
 	// Without a check, the job takes no data from outside.
 	if w := warningsOf(&store.Job{Kind: store.KindPrompt, AllowedTools: []string{"Bash(sh:*)"}}, "en"); w != nil {
 		t.Errorf("no check: %q", w)
+	}
+}
+
+func TestGroupWarnings(t *testing.T) {
+	groups := map[string]*store.Group{"api": {Name: "api", MaxConcurrent: 2}}
+	for _, tc := range []struct {
+		name   string
+		groups []string
+		weight int
+		want   []string
+	}{
+		{"fits", []string{"api"}, 2, nil},
+		{"no groups", nil, 5, nil},
+		{"not defined", []string{"api", "nope"}, 1, []string{"group nope is not defined: the job does not start until ~/.acron/groups/nope.yaml defines it"}},
+		{"too heavy", []string{"api"}, 3, []string{"the job takes 3 slots, but group api has 2: the job does not start until its weight or max_concurrent of the group changes"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			j := &store.Job{Groups: tc.groups, Weight: tc.weight}
+			if got := groupWarnings(j, groups, "en"); !slices.Equal(got, tc.want) {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+			if ja := groupWarnings(j, groups, "ja"); len(ja) != len(tc.want) {
+				t.Errorf("ja = %q", ja)
+			}
+		})
 	}
 }

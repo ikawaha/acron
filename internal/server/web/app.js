@@ -39,6 +39,13 @@ try {
   groupFilter = localStorage.getItem("acron.group") || null;
   byGroup = localStorage.getItem("acron.byGroup") === "1";
 } catch {}
+// The sections of the grouped view that are folded, by group ("" for the
+// jobs without groups), kept in the browser.
+let folded = new Set();
+try { folded = new Set(JSON.parse(localStorage.getItem("acron.folded") || "[]")); } catch {}
+function saveFolded() {
+  try { localStorage.setItem("acron.folded", JSON.stringify([...folded])); } catch {}
+}
 function saveFilters() {
   try {
     localStorage.setItem("acron.tags", JSON.stringify(tagFilter));
@@ -53,6 +60,9 @@ const pageSize = 50;
 let sort = { key: "state", desc: null }, page = 0, total = 0, counts = {}, fileErrors = [];
 // The things about the daemon to see to, from /api/status.
 let daemonWarnings = [];
+// The runs that wait in the queue, those that cannot start too, and the
+// ones that cannot start until their job or group is changed, from /api/status.
+let queuedRuns = 0, blockedRuns = [];
 try {
   showDone = localStorage.getItem("acron.showDone") === "1";
   sort = { ...sort, ...JSON.parse(localStorage.getItem("acron.sort") || "{}") };
@@ -84,7 +94,7 @@ const rel = s => {
 const dur = s => s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor(s % 3600 / 60)}m`;
 const firstLine = s => String(s ?? "").trim().split("\n")[0];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const stateLabel = { running: "実行中", queued: "待機中", paused: "停止中", failing: "失敗", overdue: "遅延", stopped: "中止", ok: "正常", idle: "未実行", done: "完了" };
+const stateLabel = { running: "実行中", queued: "待機中", paused: "停止中", failing: "失敗", blocked: "起動不可", overdue: "遅延", stopped: "中止", ok: "正常", idle: "未実行", done: "完了" };
 // A job with a once schedule whose time has passed cannot be resumed until it gets a new time.
 const isOnce = j => j.schedule.type === "once";
 const oncePassed = j => isOnce(j) && j.schedule.at[0] <= wall(new Date(), j.schedule.timezone || tz);
@@ -123,7 +133,7 @@ function listQuery(limit, offset) {
   tagFilter.forEach(t => q.append("tag", t));
   if (groupFilter) q.set("group", groupFilter);
   if (sort.desc !== null) q.set("order", sort.desc ? "desc" : "asc");
-  if (!showDone) ["failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused"].forEach(st => q.append("state", st));
+  if (!showDone) ["failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused"].forEach(st => q.append("state", st));
   return q;
 }
 
@@ -179,6 +189,7 @@ async function refresh() {
       counts = res.counts; fileErrors = res.file_errors || [];
       unread = ev.events; unreadLast = ev.last_id;
       tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history;
+      queuedRuns = st.queued_runs; blockedRuns = st.blocked || [];
       lastError = null;
       return render();
     }
@@ -188,6 +199,7 @@ async function refresh() {
     unread = ev.events; unreadLast = ev.last_id;
     tz = st.timezone || undefined;
     daemonWarnings = st.warnings || [];
+    queuedRuns = st.queued_runs; blockedRuns = st.blocked || [];
     defaultHistory = st.history;
     if (page > 0 && res.jobs.length === 0 && res.total > 0) { page = Math.floor((res.total - 1) / pageSize); return refresh(); }
     jobs = res.jobs; total = res.total; counts = res.counts; fileErrors = res.file_errors || [];
@@ -283,12 +295,17 @@ function renderFilters() {
 function groupedRows(list, row) {
   const sections = [];
   const defined = groups.groups || [];
-  for (const g of defined) sections.push({ title: `<b>${esc(g.name)}</b> · 使用中の slot ${g.in_use} / ${g.max_concurrent}${g.waiting.length ? ` · <span class="queue-reason">待機中 ${g.waiting.length}</span>` : ""}`, has: j => (j.groups || []).includes(g.name) });
-  for (const name of groups.undefined || []) sections.push({ title: `<b>${esc(name)}</b> · <span class="error">定義されていません</span>`, has: j => (j.groups || []).includes(name) });
-  sections.push({ title: "<b>グループなし</b>", has: j => !(j.groups || []).length });
+  for (const g of defined) sections.push({ key: g.name, title: `<b>${esc(g.name)}</b> · 使用中の slot ${g.in_use} / ${g.max_concurrent}${g.waiting.length ? ` · <span class="queue-reason">待機中 ${g.waiting.length}</span>` : ""}`, has: j => (j.groups || []).includes(g.name) });
+  for (const name of groups.undefined || []) sections.push({ key: name, title: `<b>${esc(name)}</b> · <span class="error">定義されていません</span>`, has: j => (j.groups || []).includes(name) });
+  sections.push({ key: "", title: "<b>グループなし</b>", has: j => !(j.groups || []).length });
+  // A folded section shows only its head, with how many jobs it has and
+  // how many of them to see to.
   return sections.map(s => {
     const js = list.filter(s.has);
-    return js.length ? `<tr class="section"><td colspan="7">${s.title}</td></tr>${js.map(row).join("")}` : "";
+    if (!js.length) return "";
+    const open = !folded.has(s.key);
+    const bad = js.filter(j => j.state === "failing" || j.state === "blocked").length;
+    return `<tr class="section"><td colspan="7"><button class="fold" data-fold="${esc(s.key)}" aria-expanded="${open}" title="${open ? "折りたたむ" : "開く"}"><span class="caret">${open ? "▾" : "▸"}</span>${s.title} · ${js.length} 件${!open && bad ? ` · <span class="error">要対応 ${bad}</span>` : ""}</button></td></tr>${open ? js.map(row).join("") : ""}`;
   }).join("");
 }
 
@@ -378,11 +395,44 @@ function slotCell(r) {
     <span class="qname">${esc(r.job)}</span><span class="muted" data-since="${esc(r.started_at)}">${elapsed(r.started_at)}</span>${prog}</button>`;
 }
 
+// blockedFix tells what to change so that a run that cannot start does.
+function blockedFix(w) {
+  const g = w?.group || "";
+  if (w?.kind === "undefined") return `~/.acron/groups/${g}.yaml でグループ ${g} を定義するか、ジョブの groups を直してください`;
+  if (w?.kind === "too_heavy") return `ジョブの weight を ${w.max ?? ""} 以下にするか、グループ ${g} の max_concurrent を増やしてください`;
+  return "";
+}
+
+// renderBlockedAlert tells, on the jobs page, of the runs that cannot start
+// until their job or group is changed: they never start as they are.
+function renderBlockedAlert() {
+  if (!blockedRuns.length) return "";
+  return `<section class="file-errors" role="alert">
+    <b>起動できないジョブが ${blockedRuns.length} 件あります。</b>ジョブかグループを直すまで、待ち続けます。
+    <ul>${blockedRuns.map(b => `<li><button class="link" data-qjob="${esc(b.job)}">${esc(b.job)}</button>: ${esc(b.reason)}。${esc(blockedFix(b.wait))}</li>`).join("")}</ul>
+  </section>`;
+}
+
+// renderBlockedPanel shows the runs that cannot start apart from the queue,
+// with no place in it, and what to change.
+function renderBlockedPanel() {
+  const bs = queue?.blocked || [];
+  if (!bs.length) return "";
+  return `<section class="panel">
+    <h3 class="panel-title error">起動できない回 <span class="muted">${bs.length} 件 · ジョブかグループを直すまで起動しません</span></h3>
+    <div class="lanes">${bs.map(r => `<div class="lane">
+      <div class="lane-head"><button class="qchip blocked" data-qjob="${esc(r.job)}" title="${esc([r.reason, blockedFix(r.wait)].filter(Boolean).join("\n"))}">
+        <span class="qname">${esc(r.job)}</span>${waitBadge(r)}</button></div>
+      <div class="lane-body">${esc(r.reason || "")} <span class="muted">（<span data-since="${esc(r.queued_at)}">${elapsed(r.queued_at)}</span> 待っています）</span><div class="desc">${esc(blockedFix(r.wait))}</div></div>
+    </div>`).join("")}</div>
+  </section>`;
+}
+
 // renderQueuePage shows the slots of each group with the runs in them and
 // the runs that wait for them, then the whole queue in its order.
 function renderQueuePage() {
   if (!queue) return '<main><section class="panel"><div class="empty">読み込み中…</div></section></main>';
-  const gs = queue.groups || [], undef = queue.undefined || [];
+  const gs = queue.groups || [];
   const lane = (title, sub, cells, waiting, attrs = "") => `<div class="lane" ${attrs}>
       <div class="lane-head">${title}${sub ? `<div class="desc">${sub}</div>` : ""}</div>
       <div class="lane-body">${cells}<div class="qchips">${waiting.length ? waiting.map(queueChip).join("") : '<span class="muted">waiting なし</span>'}</div></div>
@@ -398,9 +448,6 @@ function renderQueuePage() {
       g.next_start_at ? `次の起動 ${fmtTime(g.next_start_at)} 以降` : ""].filter(Boolean).join(" · ");
     return lane(`<button class="link" data-qgroup="${esc(g.name)}" title="このグループのジョブを一覧で見る">${esc(g.name)}</button>`, sub, cells, inGroup(queue.queued, g.name));
   });
-  for (const name of undef) {
-    lanes.push(lane(`<span class="error">${esc(name)}</span>`, `<span class="error">定義されていません</span>（~/.acron/groups/${esc(name)}.yaml）`, "", inGroup(queue.queued, name)));
-  }
   const plainRunning = queue.running.filter(r => !(r.groups || []).length);
   const plainQueued = queue.queued.filter(r => !(r.groups || []).length);
   if (plainRunning.length || plainQueued.length || !lanes.length) {
@@ -416,6 +463,7 @@ function renderQueuePage() {
       <td class="hide-sm">${(r.groups || []).length ? r.groups.map(esc).join(", ") : '<span class="muted">—</span>'}</td>
     </tr>`).join("");
   return `<main class="queue-page">
+    ${renderBlockedPanel()}
     <section class="panel">
       <h3 class="panel-title">slot と waiting</h3>
       <div class="lanes">${lanes.join("")}</div>
@@ -488,11 +536,11 @@ function render() {
       <h1>acron</h1>
       <nav class="tabs" aria-label="ページ">
         <a href="#jobs" class="${view === "jobs" ? "on" : ""}" ${view === "jobs" ? 'aria-current="page"' : ""}>ジョブ</a>
-        <a href="#queue" class="${view === "queue" ? "on" : ""}" ${view === "queue" ? 'aria-current="page"' : ""}>待ち行列${count("queued") ? ` <b>${count("queued")}</b>` : ""}</a>
+        <a href="#queue" class="${view === "queue" ? "on" : ""}" ${view === "queue" ? 'aria-current="page"' : ""}>待ち行列${queuedRuns ? ` <b>${queuedRuns}</b>` : ""}</a>
       </nav>
       <div class="counts">
         <span>ジョブ <b>${all}</b></span><span>実行中 <b>${count("running")}</b></span>
-        <span>失敗 <b>${count("failing")}</b></span>${count("overdue") ? `<span>遅延 <b>${count("overdue")}</b></span>` : ""}${count("stopped") ? `<span>中止 <b>${count("stopped")}</b></span>` : ""}<span>停止中 <b>${count("paused")}</b></span>${count("queued") ? `<a class="count-link" href="#queue">待機中 <b>${count("queued")}</b></a>` : ""}
+        <span>失敗 <b>${count("failing")}</b></span>${count("blocked") ? `<span class="error">起動不可 <b>${count("blocked")}</b></span>` : ""}${count("overdue") ? `<span>遅延 <b>${count("overdue")}</b></span>` : ""}${count("stopped") ? `<span>中止 <b>${count("stopped")}</b></span>` : ""}<span>停止中 <b>${count("paused")}</b></span>${count("queued") ? `<a class="count-link" href="#queue">待機中 <b>${count("queued")}</b></a>` : ""}
         ${count("done") ? `<label class="toggle"><input type="checkbox" id="show-done" ${showDone ? "checked" : ""}>完了 <b>${count("done")}</b> を表示</label>` : ""}
       </div>
       ${unread.length ? `<button id="events-btn" class="events-btn" aria-expanded="${showEvents}">未確認の知らせ <b>${unread.length}</b></button>` : ""}
@@ -503,13 +551,14 @@ function render() {
       <table><tbody>${unread.slice().reverse().map(e => `<tr>
         <td class="nowrap muted">${fmtTime(e.at)}</td>
         <td><button class="link" data-open="${esc(e.job)}">${esc(e.job)}</button></td>
-        <td class="${["failed", "still_failing", "file_error"].includes(e.kind) ? "error" : "ok-text"}">${esc(e.text)}${e.error ? `<div class="desc">${esc(firstLine(e.error))}</div>` : ""}</td>
+        <td class="${["failed", "still_failing", "blocked", "file_error"].includes(e.kind) ? "error" : "ok-text"}">${esc(e.text)}${e.error && e.kind !== "blocked" ? `<div class="desc">${esc(firstLine(e.error))}</div>` : ""}</td>
       </tr>`).join("")}</tbody></table>
       <div class="actions" style="padding:0 12px 10px"><button id="events-ack" class="primary">確認済みにする</button><button id="events-close">閉じる</button></div>
     </section>` : ""}
     ${daemonWarnings.some(w => w.kind === "mcp_over_tcp") ? `<section class="file-errors" role="alert">
       <b>古い版の MCP の登録が使われています。</b>Claude Code がトークンを TCP のアドレスに送っています。<code>acron mcp -add</code> をもう一度実行し、ソケットを使う登録に置き換えてください。既定の設定（<code>CLAUDE_CONFIG_DIR</code> なし、<code>~/.claude.json</code>）と、使っている <code>CLAUDE_CONFIG_DIR</code> ごとに 1 回ずつです（<code>CLAUDE_CONFIG_DIR=~/.claude</code> は既定とは別の設定になります）。
     </section>` : ""}
+    ${view === "queue" ? "" : renderBlockedAlert()}
     ${fileErrors.length ? `<section class="file-errors" role="alert">
       <b>使えないジョブファイルが ${fileErrors.length} 件あります。</b>以前に読めたジョブは、最後に読めた定義のまま動きます。
       <ul>${fileErrors.map(e => `<li><code>${esc(e.file)}</code>: ${esc(e.error)}</li>`).join("")}</ul>
@@ -570,6 +619,11 @@ function render() {
   tick();
   const cg = document.getElementById("clear-group");
   if (cg) cg.onclick = () => { groupFilter = null; page = 0; saveFilters(); refresh(); };
+  $app.querySelectorAll("button[data-fold]").forEach(b => b.onclick = () => {
+    const k = b.dataset.fold;
+    folded.has(k) ? folded.delete(k) : folded.add(k);
+    saveFolded(); render();
+  });
   const bg = document.getElementById("by-group");
   if (bg) bg.onchange = () => { byGroup = bg.checked; page = 0; saveFilters(); refresh(); };
   $app.querySelectorAll("tr[data-run]").forEach(tr => tr.onclick = e => { e.stopPropagation(); showLog(Number(tr.dataset.run)); });
@@ -636,7 +690,7 @@ function renderDetail() {
         <div><span class="muted">組み込みツール（tools）:</span> <span class="mono">${j.default_tools ? "既定" : esc((j.tools || []).join(", ") || "なし（MCP だけ）")}</span></div></dd>
       <dt>モデル</dt><dd>${j.model ? `<span class="mono">${esc(j.model)}</span>` : "既定"}${j.permission_mode ? `<div class="desc">permission mode: <span class="mono">${esc(j.permission_mode)}</span></div>` : ""}</dd>` : ""}
       ${j.deadline ? `<dt>期限</dt><dd>${fmtTime(j.deadline)}（${rel(j.deadline)}）${j.state === "overdue" ? '<div class="desc error">期限を過ぎています。起動できしだい、ほかのジョブより先に起動します</div>' : '<div class="desc">この時刻までに次の実行を起動します</div>'}</dd>` : ""}
-      ${j.queue_reason ? `<dt>待機中</dt><dd class="queue-reason">${esc(j.queue_reason)}${j.queue_deadline && j.schedule.type !== "within" ? `<div class="desc">${fmtTime(j.queue_deadline)} までに起動しなければスキップ（max_wait）</div>` : ""}</dd>` : ""}
+      ${j.queue_reason ? `<dt>待機中</dt><dd class="${j.state === "blocked" ? "error" : "queue-reason"}">${esc(j.queue_reason)}${j.state === "blocked" ? `<div class="desc">${esc(blockedFix(j.queue_wait))}</div>` : ""}${j.queue_deadline && j.schedule.type !== "within" ? `<div class="desc">${fmtTime(j.queue_deadline)} までに起動しなければスキップ（max_wait）</div>` : ""}</dd>` : ""}
       ${j.max_wait ? `<dt>待ちの上限</dt><dd>${esc(j.max_wait)}</dd>` : ""}
       ${j.tags?.length ? `<dt>タグ</dt><dd>${tagsOf(j)}</dd>` : ""}
       ${j.check ? `<dt>事前チェック</dt><dd class="mono">${esc(j.check.command)}<div class="desc">新しい項目があるときだけ、1 回に ${j.check.max_items} 件まで${j.check.mode === "per_item" ? "、項目ごとに 1 回ずつ" : "まとめて"}実行${j.check.dedupe ? `。済みの項目は ${j.check.dedupe_ttl_days} 日覚え、${j.check.max_item_attempts} 回失敗した項目は止める` : ""}</div></dd>` : ""}

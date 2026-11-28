@@ -1052,12 +1052,15 @@ type CreateResultTransport struct {
 	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*CreateResultRunTransport `json:"recent_runs"`
@@ -1193,8 +1196,8 @@ func ValidateCreateResultTransport(value *CreateResultTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "blocked" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -1754,12 +1757,15 @@ type GetResultJobTransport struct {
 	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*GetResultRunTransport `json:"recent_runs"`
@@ -1895,8 +1901,8 @@ func ValidateGetResultJobTransport(value *GetResultJobTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "blocked" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -2345,8 +2351,9 @@ type ListEventsResultEventTransport struct {
 	// Event ID, in order
 	ID *int64 `json:"id"`
 	// failed (a job began to fail), still_failing (it keeps failing), recovered
-	// (it succeeded after failures that were told of) or file_error (a job or
-	// group file cannot be used)
+	// (it succeeded after failures that were told of), blocked (a run of the job
+	// waits but cannot start until the job or its group is changed; error tells
+	// why) or file_error (a job or group file cannot be used)
 	Kind *string `json:"kind"`
 	// The job, or the file for a file_error
 	Job *string `json:"job"`
@@ -2388,8 +2395,8 @@ func ValidateListEventsResultEventTransport(value *ListEventsResultEventTranspor
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
 	}
 	if value.Kind != nil {
-		if !(*value.Kind == "failed" || *value.Kind == "still_failing" || *value.Kind == "recovered" || *value.Kind == "file_error") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"failed", "still_failing", "recovered", "file_error"}))
+		if !(*value.Kind == "failed" || *value.Kind == "still_failing" || *value.Kind == "recovered" || *value.Kind == "blocked" || *value.Kind == "file_error") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "file_error"}))
 		}
 	}
 	if value.At != nil {
@@ -2719,8 +2726,8 @@ func ValidateListPayloadTransport(value *ListPayloadTransport) (err error) {
 		}
 	}
 	for _, e := range value.State {
-		if !(e == "failing" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(e == "failing" || e == "blocked" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	if value.Group != nil {
@@ -2889,7 +2896,8 @@ func ValidateListQueueResultQueueWaitTransport(value *ListQueueResultQueueWaitTr
 // ListQueueResultQueuedRunTransport stores JSON fields until they have been validated.
 type ListQueueResultQueuedRunTransport struct {
 	// Its place in the queue, from 1: the order in which the scheduler looks at
-	// the runs, the nearest deadline first, then in the order they were queued
+	// the runs, the nearest deadline first, then in the order they were queued. 0
+	// for the runs in blocked, which take no place
 	Position *int `json:"position"`
 	// Run ID
 	RunID *int64 `json:"run_id"`
@@ -3014,8 +3022,12 @@ func ValidateListQueueResultSlotRunTransport(value *ListQueueResultSlotRunTransp
 
 // ListQueueResultTransport stores JSON fields until they have been validated.
 type ListQueueResultTransport struct {
-	// The runs that wait, in their order
+	// The runs that wait and can start, in their order
 	Queued []*ListQueueResultQueuedRunTransport `json:"queued"`
+	// The runs that wait but cannot start until their job or group is changed (a
+	// group is not defined, or the job takes more slots than a group has), the
+	// oldest first
+	Blocked []*ListQueueResultQueuedRunTransport `json:"blocked"`
 	// The runs running now, the earliest first
 	Running []*ListQueueResultSlotRunTransport `json:"running"`
 	// Groups, by name, with their slots
@@ -3033,6 +3045,9 @@ func ValidateListQueueResultTransport(value *ListQueueResultTransport) (err erro
 	if value.Queued == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("queued", "body"))
 	}
+	if value.Blocked == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("blocked", "body"))
+	}
 	if value.Running == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("running", "body"))
 	}
@@ -3043,6 +3058,13 @@ func ValidateListQueueResultTransport(value *ListQueueResultTransport) (err erro
 		err = goa.MergeErrors(err, goa.MissingFieldError("undefined", "body"))
 	}
 	for _, e := range value.Queued {
+		if e != nil {
+			if err2 := ValidateListQueueResultQueuedRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range value.Blocked {
 		if e != nil {
 			if err2 := ValidateListQueueResultQueuedRunTransport(e); err2 != nil {
 				err = goa.MergeErrors(err, err2)
@@ -3275,12 +3297,15 @@ type ListResultJobTransport struct {
 	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*ListResultRunTransport `json:"recent_runs"`
@@ -3416,8 +3441,8 @@ func ValidateListResultJobTransport(value *ListResultJobTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "blocked" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -3760,13 +3785,16 @@ func ValidateListResultScheduleTransport(value *ListResultScheduleTransport) (er
 type ListResultStateCountsTransport struct {
 	// Jobs whose last run did not succeed
 	Failing *int `json:"failing"`
+	// Jobs whose run waits but cannot start until the job or its group is changed
+	Blocked *int `json:"blocked"`
 	// Jobs with a within schedule past their deadline
 	Overdue *int `json:"overdue"`
 	// Jobs whose last run was stopped on purpose
 	Stopped *int `json:"stopped"`
 	// Jobs running now
 	Running *int `json:"running"`
-	// Jobs whose run waits for slots of its groups
+	// Jobs whose run waits, such as for slots of its groups, and is neither
+	// blocked nor overdue
 	Queued *int `json:"queued"`
 	// Jobs whose last run succeeded
 	OK *int `json:"ok"`
@@ -3785,6 +3813,9 @@ func ValidateListResultStateCountsTransport(value *ListResultStateCountsTranspor
 	}
 	if value.Failing == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("failing", "body"))
+	}
+	if value.Blocked == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("blocked", "body"))
 	}
 	if value.Overdue == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("overdue", "body"))
@@ -4220,8 +4251,8 @@ func ValidatePauseJobsPayloadTransport(value *PauseJobsPayloadTransport) (err er
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *value.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
 	for _, e := range value.State {
-		if !(e == "failing" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(e == "failing" || e == "blocked" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	return err
@@ -4448,12 +4479,15 @@ type PauseJobsResultJobTransport struct {
 	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*PauseJobsResultRunTransport `json:"recent_runs"`
@@ -4589,8 +4623,8 @@ func ValidatePauseJobsResultJobTransport(value *PauseJobsResultJobTransport) (er
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "blocked" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -5452,12 +5486,15 @@ type PauseResultTransport struct {
 	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*PauseResultRunTransport `json:"recent_runs"`
@@ -5593,8 +5630,8 @@ func ValidatePauseResultTransport(value *PauseResultTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "blocked" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -5863,8 +5900,8 @@ func ValidateResumeJobsPayloadTransport(value *ResumeJobsPayloadTransport) (err 
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *value.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
 	for _, e := range value.State {
-		if !(e == "failing" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(e == "failing" || e == "blocked" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	return err
@@ -6091,12 +6128,15 @@ type ResumeJobsResultJobTransport struct {
 	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*ResumeJobsResultRunTransport `json:"recent_runs"`
@@ -6232,8 +6272,8 @@ func ValidateResumeJobsResultJobTransport(value *ResumeJobsResultJobTransport) (
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "blocked" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -7092,12 +7132,15 @@ type ResumeResultTransport struct {
 	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*ResumeResultRunTransport `json:"recent_runs"`
@@ -7233,8 +7276,8 @@ func ValidateResumeResultTransport(value *ResumeResultTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "blocked" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -8416,12 +8459,15 @@ type UpdateResultTransport struct {
 	Deadline *string `json:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `json:"enabled"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State *string `json:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*UpdateResultRunTransport `json:"recent_runs"`
@@ -8557,8 +8603,8 @@ func ValidateUpdateResultTransport(value *UpdateResultTransport) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
 	}
 	if value.State != nil {
-		if !(*value.State == "failing" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*value.State == "failing" || *value.State == "blocked" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range value.RecentRuns {
@@ -9387,6 +9433,14 @@ func EncodeListQueueResult(in *jobs.Queue) ([]byte, error) {
 				continue
 			}
 			body.Queued[i] = encodeQueuedRunToListQueueResultQueuedRunTransport(val)
+		}
+		body.Blocked = make([]*ListQueueResultQueuedRunTransport, len(in.Blocked))
+		for i, val := range in.Blocked {
+			if val == nil {
+				body.Blocked[i] = nil
+				continue
+			}
+			body.Blocked[i] = encodeQueuedRunToListQueueResultQueuedRunTransport2(val)
 		}
 		body.Running = make([]*ListQueueResultSlotRunTransport, len(in.Running))
 		for i, val := range in.Running {
@@ -11468,6 +11522,21 @@ func encodeQueueWaitToListQueueResultQueueWaitTransport(v *jobs.QueueWait) *List
 	return res
 }
 
+func encodeQueueWaitToListQueueResultQueueWaitTransport2(v *jobs.QueueWait) *ListQueueResultQueueWaitTransport {
+	res := &ListQueueResultQueueWaitTransport{
+		Kind:        &v.Kind,
+		Group:       v.Group,
+		Used:        v.Used,
+		Max:         v.Max,
+		Weight:      v.Weight,
+		Attempt:     v.Attempt,
+		MaxAttempts: v.MaxAttempts,
+		Until:       v.Until,
+	}
+
+	return res
+}
+
 func encodeQueueWaitToListResultQueueWaitTransport(v *jobs.QueueWait) *ListResultQueueWaitTransport {
 	res := &ListResultQueueWaitTransport{
 		Kind:        &v.Kind,
@@ -11577,6 +11646,30 @@ func encodeQueuedRunToListQueueResultQueuedRunTransport(v *jobs.QueuedRun) *List
 	}
 	if v.Wait != nil {
 		res.Wait = encodeQueueWaitToListQueueResultQueueWaitTransport(v.Wait)
+	}
+
+	return res
+}
+
+func encodeQueuedRunToListQueueResultQueuedRunTransport2(v *jobs.QueuedRun) *ListQueueResultQueuedRunTransport {
+	res := &ListQueueResultQueuedRunTransport{
+		Position:   &v.Position,
+		RunID:      &v.RunID,
+		Job:        &v.Job,
+		Trigger:    &v.Trigger,
+		QueuedAt:   &v.QueuedAt,
+		Weight:     &v.Weight,
+		Reason:     v.Reason,
+		Deadline:   v.Deadline,
+		OnDeadline: v.OnDeadline,
+		HoldsBack:  &v.HoldsBack,
+	}
+	res.Groups = make([]string, len(v.Groups))
+	for i, val := range v.Groups {
+		res.Groups[i] = val
+	}
+	if v.Wait != nil {
+		res.Wait = encodeQueueWaitToListQueueResultQueueWaitTransport2(v.Wait)
 	}
 
 	return res
@@ -12805,6 +12898,7 @@ func encodeSlotRunToListQueueResultSlotRunTransport(v *jobs.SlotRun) *ListQueueR
 func encodeStateCountsToListResultStateCountsTransport(v *jobs.StateCounts) *ListResultStateCountsTransport {
 	res := &ListResultStateCountsTransport{
 		Failing: &v.Failing,
+		Blocked: &v.Blocked,
 		Overdue: &v.Overdue,
 		Stopped: &v.Stopped,
 		Running: &v.Running,

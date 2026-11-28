@@ -35,7 +35,8 @@ func (s *Service) ListQueue(ctx context.Context) (*genjobs.Queue, error) {
 	if err != nil {
 		return nil, err
 	}
-	res := &genjobs.Queue{Queued: []*genjobs.QueuedRun{}, Running: []*genjobs.SlotRun{}, Groups: groups.Groups, Undefined: groups.Undefined}
+	res := &genjobs.Queue{Queued: []*genjobs.QueuedRun{}, Blocked: []*genjobs.QueuedRun{}, Running: []*genjobs.SlotRun{},
+		Groups: groups.Groups, Undefined: groups.Undefined}
 	for _, r := range queued {
 		j, ok := byID[r.JobID]
 		if !ok {
@@ -64,8 +65,17 @@ func (s *Service) ListQueue(ctx context.Context) (*genjobs.Queue, error) {
 			q.Deadline, q.OnDeadline = &t, &on
 		}
 		q.HoldsBack = w.HoldsBack
+		if w.Blocked() {
+			// It cannot start until its job or group is changed: it takes no
+			// place in the queue.
+			q.Position = 0
+			res.Blocked = append(res.Blocked, q)
+			continue
+		}
 		res.Queued = append(res.Queued, q)
 	}
+
+	slices.SortFunc(res.Blocked, func(a, b *genjobs.QueuedRun) int { return int(a.RunID - b.RunID) })
 
 	type running struct {
 		since time.Time

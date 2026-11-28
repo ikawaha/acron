@@ -542,12 +542,15 @@ type CreateResponseBody struct {
 	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
@@ -705,12 +708,15 @@ type UpdateResponseBody struct {
 	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
@@ -868,12 +874,15 @@ type PauseResponseBody struct {
 	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
@@ -1031,12 +1040,15 @@ type ResumeResponseBody struct {
 	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
@@ -1261,8 +1273,12 @@ type LogResponseBody struct {
 // ListQueueResponseBody is the type of the "jobs" service "list_queue"
 // endpoint HTTP response body.
 type ListQueueResponseBody struct {
-	// The runs that wait, in their order
+	// The runs that wait and can start, in their order
 	Queued []*QueuedRunResponseBody `form:"queued,omitempty" json:"queued,omitempty" xml:"queued,omitempty"`
+	// The runs that wait but cannot start until their job or group is changed (a
+	// group is not defined, or the job takes more slots than a group has), the
+	// oldest first
+	Blocked []*QueuedRunResponseBody `form:"blocked,omitempty" json:"blocked,omitempty" xml:"blocked,omitempty"`
 	// The runs running now, the earliest first
 	Running []*SlotRunResponseBody `form:"running,omitempty" json:"running,omitempty" xml:"running,omitempty"`
 	// Groups, by name, with their slots
@@ -1484,6 +1500,12 @@ type StatusResponseBody struct {
 	Failing *int `form:"failing,omitempty" json:"failing,omitempty" xml:"failing,omitempty"`
 	// Number of paused jobs
 	Paused *int `form:"paused,omitempty" json:"paused,omitempty" xml:"paused,omitempty"`
+	// Number of runs that wait in the queue, those that cannot start too (see
+	// list_queue)
+	QueuedRuns *int `form:"queued_runs,omitempty" json:"queued_runs,omitempty" xml:"queued_runs,omitempty"`
+	// The runs that wait but cannot start until their job or group is changed, the
+	// oldest first
+	Blocked []*BlockedRunResponseBody `form:"blocked,omitempty" json:"blocked,omitempty" xml:"blocked,omitempty"`
 	// Things about the daemon to see to
 	Warnings []*DaemonWarningResponseBody `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 }
@@ -2207,12 +2229,15 @@ type JobResponseBody struct {
 	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled *bool `form:"enabled,omitempty" json:"enabled,omitempty" xml:"enabled,omitempty"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs,omitempty" json:"recent_runs,omitempty" xml:"recent_runs,omitempty"`
@@ -2433,13 +2458,16 @@ type JobUsageResponseBody struct {
 type StateCountsResponseBody struct {
 	// Jobs whose last run did not succeed
 	Failing *int `form:"failing,omitempty" json:"failing,omitempty" xml:"failing,omitempty"`
+	// Jobs whose run waits but cannot start until the job or its group is changed
+	Blocked *int `form:"blocked,omitempty" json:"blocked,omitempty" xml:"blocked,omitempty"`
 	// Jobs with a within schedule past their deadline
 	Overdue *int `form:"overdue,omitempty" json:"overdue,omitempty" xml:"overdue,omitempty"`
 	// Jobs whose last run was stopped on purpose
 	Stopped *int `form:"stopped,omitempty" json:"stopped,omitempty" xml:"stopped,omitempty"`
 	// Jobs running now
 	Running *int `form:"running,omitempty" json:"running,omitempty" xml:"running,omitempty"`
-	// Jobs whose run waits for slots of its groups
+	// Jobs whose run waits, such as for slots of its groups, and is neither
+	// blocked nor overdue
 	Queued *int `form:"queued,omitempty" json:"queued,omitempty" xml:"queued,omitempty"`
 	// Jobs whose last run succeeded
 	OK *int `form:"ok,omitempty" json:"ok,omitempty" xml:"ok,omitempty"`
@@ -2570,7 +2598,8 @@ type RunInputResponseBody struct {
 // QueuedRunResponseBody is used to define fields on response body types.
 type QueuedRunResponseBody struct {
 	// Its place in the queue, from 1: the order in which the scheduler looks at
-	// the runs, the nearest deadline first, then in the order they were queued
+	// the runs, the nearest deadline first, then in the order they were queued. 0
+	// for the runs in blocked, which take no place
 	Position *int `form:"position,omitempty" json:"position,omitempty" xml:"position,omitempty"`
 	// Run ID
 	RunID *int64 `form:"run_id,omitempty" json:"run_id,omitempty" xml:"run_id,omitempty"`
@@ -2675,8 +2704,9 @@ type EventResponseBody struct {
 	// Event ID, in order
 	ID *int64 `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
 	// failed (a job began to fail), still_failing (it keeps failing), recovered
-	// (it succeeded after failures that were told of) or file_error (a job or
-	// group file cannot be used)
+	// (it succeeded after failures that were told of), blocked (a run of the job
+	// waits but cannot start until the job or its group is changed; error tells
+	// why) or file_error (a job or group file cannot be used)
 	Kind *string `form:"kind,omitempty" json:"kind,omitempty" xml:"kind,omitempty"`
 	// The job, or the file for a file_error
 	Job *string `form:"job,omitempty" json:"job,omitempty" xml:"job,omitempty"`
@@ -2695,6 +2725,22 @@ type EventResponseBody struct {
 	At *string `form:"at,omitempty" json:"at,omitempty" xml:"at,omitempty"`
 	// The event in a line, in the language of the daemon, without the error
 	Text *string `form:"text,omitempty" json:"text,omitempty" xml:"text,omitempty"`
+}
+
+// BlockedRunResponseBody is used to define fields on response body types.
+type BlockedRunResponseBody struct {
+	// Job name
+	Job *string `form:"job,omitempty" json:"job,omitempty" xml:"job,omitempty"`
+	// Run ID
+	RunID *int64 `form:"run_id,omitempty" json:"run_id,omitempty" xml:"run_id,omitempty"`
+	// When the run was queued
+	QueuedAt *string `form:"queued_at,omitempty" json:"queued_at,omitempty" xml:"queued_at,omitempty"`
+	// Why it cannot start: undefined (define the group, or fix the groups of the
+	// job) or too_heavy (lower the weight of the job, or raise max_concurrent of
+	// the group)
+	Wait *QueueWaitResponseBody `form:"wait,omitempty" json:"wait,omitempty" xml:"wait,omitempty"`
+	// Why it cannot start, in words
+	Reason *string `form:"reason,omitempty" json:"reason,omitempty" xml:"reason,omitempty"`
 }
 
 // DaemonWarningResponseBody is used to define fields on response body types.
@@ -4164,6 +4210,14 @@ func NewListQueueQueueOK(body *ListQueueResponseBody) *jobs.Queue {
 		}
 		v.Queued[i] = unmarshalQueuedRunResponseBodyToJobsQueuedRun(val)
 	}
+	v.Blocked = make([]*jobs.QueuedRun, len(body.Blocked))
+	for i, val := range body.Blocked {
+		if val == nil {
+			v.Blocked[i] = nil
+			continue
+		}
+		v.Blocked[i] = unmarshalQueuedRunResponseBodyToJobsQueuedRun(val)
+	}
 	v.Running = make([]*jobs.SlotRun, len(body.Running))
 	for i, val := range body.Running {
 		if val == nil {
@@ -4502,15 +4556,24 @@ func NewPreviewScheduleBadRequest(body *PreviewScheduleBadRequestResponseBody) *
 // HTTP "OK" response.
 func NewStatusStatusOK(body *StatusResponseBody) *jobs.Status {
 	v := &jobs.Status{
-		Version:   *body.Version,
-		StartedAt: *body.StartedAt,
-		Home:      *body.Home,
-		History:   *body.History,
-		Timezone:  *body.Timezone,
-		Jobs:      *body.Jobs,
-		Running:   *body.Running,
-		Failing:   *body.Failing,
-		Paused:    *body.Paused,
+		Version:    *body.Version,
+		StartedAt:  *body.StartedAt,
+		Home:       *body.Home,
+		History:    *body.History,
+		Timezone:   *body.Timezone,
+		Jobs:       *body.Jobs,
+		Running:    *body.Running,
+		Failing:    *body.Failing,
+		Paused:     *body.Paused,
+		QueuedRuns: *body.QueuedRuns,
+	}
+	v.Blocked = make([]*jobs.BlockedRun, len(body.Blocked))
+	for i, val := range body.Blocked {
+		if val == nil {
+			v.Blocked[i] = nil
+			continue
+		}
+		v.Blocked[i] = unmarshalBlockedRunResponseBodyToJobsBlockedRun(val)
 	}
 	if body.Warnings != nil {
 		v.Warnings = make([]*jobs.DaemonWarning, len(body.Warnings))
@@ -4693,8 +4756,8 @@ func ValidateCreateResponseBody(body *CreateResponseBody) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
 	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "blocked" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range body.RecentRuns {
@@ -4832,8 +4895,8 @@ func ValidateUpdateResponseBody(body *UpdateResponseBody) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
 	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "blocked" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range body.RecentRuns {
@@ -4971,8 +5034,8 @@ func ValidatePauseResponseBody(body *PauseResponseBody) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
 	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "blocked" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range body.RecentRuns {
@@ -5110,8 +5173,8 @@ func ValidateResumeResponseBody(body *ResumeResponseBody) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
 	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "blocked" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range body.RecentRuns {
@@ -5366,6 +5429,9 @@ func ValidateListQueueResponseBody(body *ListQueueResponseBody) (err error) {
 	if body.Queued == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("queued", "body"))
 	}
+	if body.Blocked == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("blocked", "body"))
+	}
 	if body.Running == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("running", "body"))
 	}
@@ -5378,6 +5444,13 @@ func ValidateListQueueResponseBody(body *ListQueueResponseBody) (err error) {
 	for _, e := range body.Queued {
 		if e != nil {
 			if err2 := validateQueuedRunResponseBody(e, "body.queued[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range body.Blocked {
+		if e != nil {
+			if err2 := validateQueuedRunResponseBody(e, "body.blocked[*]"); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
@@ -5630,8 +5703,21 @@ func ValidateStatusResponseBody(body *StatusResponseBody) (err error) {
 	if body.Paused == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("paused", "body"))
 	}
+	if body.QueuedRuns == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("queued_runs", "body"))
+	}
+	if body.Blocked == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("blocked", "body"))
+	}
 	if body.StartedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *body.StartedAt, goa.FormatDateTime))
+	}
+	for _, e := range body.Blocked {
+		if e != nil {
+			if err2 := validateBlockedRunResponseBody(e, "body.blocked[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
 	}
 	for _, e := range body.Warnings {
 		if e != nil {
@@ -6536,8 +6622,8 @@ func ValidateJobResponseBody(body *JobResponseBody) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
 	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "blocked" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range body.RecentRuns {
@@ -6676,8 +6762,8 @@ func validateJobResponseBody(body *JobResponseBody, path string) (err error) {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".deadline", *body.Deadline, goa.FormatDateTime))
 	}
 	if body.State != nil {
-		if !(*body.State == "failing" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".state", *body.State, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(*body.State == "failing" || *body.State == "blocked" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".state", *body.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	for _, e := range body.RecentRuns {
@@ -7021,6 +7107,9 @@ func ValidateStateCountsResponseBody(body *StateCountsResponseBody) (err error) 
 	if body.Failing == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("failing", "body"))
 	}
+	if body.Blocked == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("blocked", "body"))
+	}
 	if body.Overdue == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("overdue", "body"))
 	}
@@ -7053,6 +7142,9 @@ func ValidateStateCountsResponseBody(body *StateCountsResponseBody) (err error) 
 func validateStateCountsResponseBody(body *StateCountsResponseBody, path string) (err error) {
 	if body.Failing == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("failing", path))
+	}
+	if body.Blocked == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("blocked", path))
 	}
 	if body.Overdue == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("overdue", path))
@@ -7631,8 +7723,8 @@ func ValidateEventResponseBody(body *EventResponseBody) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
 	}
 	if body.Kind != nil {
-		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "file_error") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"failed", "still_failing", "recovered", "file_error"}))
+		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "file_error") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "file_error"}))
 		}
 	}
 	if body.At != nil {
@@ -7660,12 +7752,69 @@ func validateEventResponseBody(body *EventResponseBody, path string) (err error)
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", path))
 	}
 	if body.Kind != nil {
-		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "file_error") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".kind", *body.Kind, []any{"failed", "still_failing", "recovered", "file_error"}))
+		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "file_error") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "file_error"}))
 		}
 	}
 	if body.At != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".at", *body.At, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateBlockedRunResponseBody runs the validations defined on BlockedRun
+func ValidateBlockedRunResponseBody(body *BlockedRunResponseBody) (err error) {
+	if body.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", "body"))
+	}
+	if body.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", "body"))
+	}
+	if body.QueuedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("queued_at", "body"))
+	}
+	if body.Wait == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("wait", "body"))
+	}
+	if body.Reason == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("reason", "body"))
+	}
+	if body.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queued_at", *body.QueuedAt, goa.FormatDateTime))
+	}
+	if body.Wait != nil {
+		if err2 := validateQueueWaitResponseBody(body.Wait, "body.wait"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return
+}
+
+// validateBlockedRunResponseBody checks BlockedRun and reports errors using
+// the path supplied by its caller
+func validateBlockedRunResponseBody(body *BlockedRunResponseBody, path string) (err error) {
+	if body.Job == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("job", path))
+	}
+	if body.RunID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("run_id", path))
+	}
+	if body.QueuedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("queued_at", path))
+	}
+	if body.Wait == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("wait", path))
+	}
+	if body.Reason == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("reason", path))
+	}
+	if body.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".queued_at", *body.QueuedAt, goa.FormatDateTime))
+	}
+	if body.Wait != nil {
+		if err2 := validateQueueWaitResponseBody(body.Wait, path+".wait"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return
 }

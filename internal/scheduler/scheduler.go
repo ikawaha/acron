@@ -58,6 +58,7 @@ type Scheduler struct {
 	wake    chan struct{}
 	onWake  func() // called by Wake too; see WithWake
 	history int    // runs each job keeps unless it says otherwise; see WithHistory
+	lang    string // of the texts of the events it records; see WithLang
 	// finished is called after a run is recorded, with the failures of its
 	// job before it; see WithFinished.
 	finished func(j *store.Job, run *store.Run, before store.FailureState)
@@ -67,6 +68,7 @@ type Scheduler struct {
 	running map[int64]*slot                 // job ID -> its current run
 	waiting map[int64]Wait                  // job ID -> why its queued run waits; Kind "" until admit has looked at it
 	order   []int64                         // job IDs of the queued runs in the order admit last looked at them
+	told    map[int64]bool                  // queued runs that cannot start whose event was recorded; guarded by admitMu
 	act     map[string]*store.GroupActivity // group -> its last start and end
 	wakeAt  time.Time                       // when a wait ends (a gap, a deadline); zero for none
 	wg      sync.WaitGroup
@@ -123,6 +125,12 @@ func WithHistory(n int) Option {
 	}
 }
 
+// WithLang sets the language ("ja" or "en") of the texts of the events the
+// scheduler records.
+func WithLang(lang string) Option {
+	return func(s *Scheduler) { s.lang = lang }
+}
+
 // WithFinished makes the scheduler call f after each run it executed is
 // recorded, with the failures of the job before the run, such as to tell of
 // failures. f runs in the goroutine of the run.
@@ -148,6 +156,7 @@ func New(st *store.Store, runner Executor, log *slog.Logger, opts ...Option) *Sc
 		admitMu: &sync.Mutex{},
 		running: map[int64]*slot{},
 		waiting: map[int64]Wait{},
+		told:    map[int64]bool{},
 		act:     map[string]*store.GroupActivity{},
 		history: store.DefaultHistory,
 	}
@@ -623,10 +632,16 @@ func (s *Scheduler) admit(ctx context.Context) {
 		run    *store.Run
 		reason string
 	}
+	type blockedRun struct {
+		job  *store.Job
+		run  *store.Run
+		wait Wait
+	}
 	var (
-		drops  []drop
-		starts []admission
-		wakeAt time.Time
+		drops     []drop
+		starts    []admission
+		cannotRun []blockedRun
+		wakeAt    time.Time
 	)
 	soonest := func(t time.Time) {
 		if !t.IsZero() && (wakeAt.IsZero() || t.Before(wakeAt)) {
@@ -707,6 +722,9 @@ func (s *Scheduler) admit(ctx context.Context) {
 			}
 			waiting[j.ID] = w
 			order = append(order, j.ID)
+			if w.Blocked() {
+				cannotRun = append(cannotRun, blockedRun{j, r, w})
+			}
 			continue
 		}
 		for _, g := range j.Groups {
@@ -726,6 +744,34 @@ func (s *Scheduler) admit(ctx context.Context) {
 		s.Wake() // so that the loop waits for the new, sooner end of a wait
 	}
 
+	// A run that cannot start is told of once, as an event; it waits until
+	// its job or group is changed.
+	queuedIDs := make(map[int64]bool, len(runs))
+	for _, r := range runs {
+		queuedIDs[r.ID] = true
+	}
+	for id := range s.told {
+		if !queuedIDs[id] {
+			delete(s.told, id)
+		}
+	}
+	for _, b := range cannotRun {
+		if s.told[b.run.ID] {
+			continue
+		}
+		s.told[b.run.ID] = true
+		if b.job.Quiet {
+			continue
+		}
+		if done, err := s.store.HasRunEvent(ctx, b.run.ID, store.EventBlocked); err != nil || done {
+			continue // told of before the daemon restarted
+		}
+		e := &store.Event{Kind: store.EventBlocked, JobID: b.job.ID, JobName: b.job.Name, RunID: b.run.ID,
+			Status: store.StatusQueued, Error: b.wait.Text(s.lang)}
+		if err := s.store.AddEvent(ctx, e); err != nil {
+			s.log.Error("record event", "job", b.job.Name, "err", err)
+		}
+	}
 	for _, d := range drops {
 		if err := s.store.DropQueuedRun(ctx, d.run.ID, store.StatusSkipped, d.reason); err != nil && !errors.Is(err, store.ErrNotQueued) {
 			s.log.Error("drop queued run", "run", d.run.ID, "err", err)

@@ -88,7 +88,7 @@ func cmdList(cfg *config.Config, args []string) error {
 	fs := flag.NewFlagSet("ls", flag.ContinueOnError)
 	sort := fs.String("sort", "state", "order: state, name, next_run or last_run")
 	desc := fs.Bool("r", false, "reverse the order")
-	state := fs.String("state", "", "list only these states, comma separated (failing,overdue,running,queued,ok,idle,paused,done)")
+	state := fs.String("state", "", "list only these states, comma separated (failing,blocked,overdue,running,queued,ok,idle,paused,done)")
 	tag := fs.String("tag", "", "list only the jobs with all these tags, comma separated")
 	group := fs.String("group", "", "list only the jobs in this group")
 	by := fs.String("by", "", "group: list the jobs under each of their groups")
@@ -221,7 +221,10 @@ func cmdStatus(cfg *config.Config, _ []string) error {
 	for _, w := range st.Warnings {
 		fmt.Fprintf(stderr, "warning: %s\n", w.Message)
 	}
-	if len(st.Warnings) > 0 {
+	for _, b := range st.Blocked {
+		fmt.Fprintf(stderr, "warning: run #%d of %s cannot start: %s; %s\n", b.RunID, b.Job, b.Reason, blockedFix(b.Wait))
+	}
+	if len(st.Warnings) > 0 || len(st.Blocked) > 0 {
 		fmt.Fprintln(stderr)
 	}
 	jobs, ferrs, err := listAll(c, &genjobs.ListPayload{Sort: "state"})
@@ -739,6 +742,16 @@ func cmdQueue(cfg *config.Config, _ []string) error {
 		return explain(err)
 	}
 	now := time.Now()
+	if len(q.Blocked) > 0 {
+		// They never start as they are: first, with what to change.
+		fmt.Fprintln(stderr, "cannot start until the job or its group is changed:")
+		rows := [][]string{{"JOB", "RUN", "WAITED", "REASON", "FIX"}}
+		for _, r := range q.Blocked {
+			rows = append(rows, []string{r.Job, fmt.Sprintf("#%d", r.RunID), since(r.QueuedAt, now), deref(r.Reason), blockedFix(r.Wait)})
+		}
+		printTable(rows)
+		fmt.Fprintln(stdout)
+	}
 	if len(q.Queued) == 0 {
 		fmt.Fprintln(stdout, "no runs wait")
 	} else {
@@ -793,10 +806,22 @@ func cmdQueue(cfg *config.Config, _ []string) error {
 		}
 		printTable(rows)
 	}
-	if len(q.Undefined) > 0 {
-		fmt.Fprintf(stderr, "\nnot defined (runs of their jobs wait until they are): %s\n", strings.Join(q.Undefined, ", "))
-	}
 	return nil
+}
+
+// blockedFix tells what to change so that a run that cannot start does.
+func blockedFix(w *genjobs.QueueWait) string {
+	if w == nil {
+		return "-"
+	}
+	g := deref(w.Group)
+	switch w.Kind {
+	case "undefined":
+		return fmt.Sprintf("define the group in ~/.acron/groups/%s.yaml, or fix the groups of the job", g)
+	case "too_heavy":
+		return fmt.Sprintf("lower the weight of the job, or raise max_concurrent of group %s", g)
+	}
+	return "-"
 }
 
 // since tells how long ago the time s was, such as 12m or 1h5m.
@@ -941,7 +966,7 @@ func cmdPauseResume(action string) func(*config.Config, []string) error {
 		fs := flag.NewFlagSet(action, flag.ContinueOnError)
 		tag := fs.String("tag", "", "the jobs with all these tags, comma separated")
 		group := fs.String("group", "", "the jobs in this group")
-		state := fs.String("state", "", "the jobs in these states, comma separated (failing,overdue,running,queued,ok,idle,paused,done)")
+		state := fs.String("state", "", "the jobs in these states, comma separated (failing,blocked,overdue,running,queued,ok,idle,paused,done)")
 		all := fs.Bool("all", false, "all jobs")
 		yes := fs.Bool("y", false, "do not ask for a confirmation")
 		var stop *bool
@@ -1078,4 +1103,11 @@ func recentMarks(runs []*genjobs.Run) string {
 		}
 	}
 	return b.String()
+}
+
+func deref(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
 }

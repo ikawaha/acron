@@ -67,8 +67,8 @@ func DecodeListRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.De
 		}
 		state = qp["state"]
 		for _, e := range state {
-			if !(e == "failing" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-				err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+			if !(e == "failing" || e == "blocked" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 			}
 		}
 		tag = qp["tag"]
@@ -2115,6 +2115,7 @@ func marshalJobsJobUsageToJobUsageResponseBody(v *jobs.JobUsage) *JobUsageRespon
 func marshalJobsStateCountsToStateCountsResponseBody(v *jobs.StateCounts) *StateCountsResponseBody {
 	res := &StateCountsResponseBody{
 		Failing: v.Failing,
+		Blocked: v.Blocked,
 		Overdue: v.Overdue,
 		Stopped: v.Stopped,
 		Running: v.Running,
@@ -2435,6 +2436,22 @@ func marshalJobsEventToEventResponseBody(v *jobs.Event) *EventResponseBody {
 		Error:     v.Error,
 		At:        v.At,
 		Text:      v.Text,
+	}
+
+	return res
+}
+
+// marshalJobsBlockedRunToBlockedRunResponseBody builds a value of type
+// *BlockedRunResponseBody from a value of type *jobs.BlockedRun.
+func marshalJobsBlockedRunToBlockedRunResponseBody(v *jobs.BlockedRun) *BlockedRunResponseBody {
+	res := &BlockedRunResponseBody{
+		Job:      v.Job,
+		RunID:    v.RunID,
+		QueuedAt: v.QueuedAt,
+		Reason:   v.Reason,
+	}
+	if v.Wait != nil {
+		res.Wait = marshalJobsQueueWaitToQueueWaitResponseBody(v.Wait)
 	}
 
 	return res
