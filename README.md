@@ -550,3 +550,7 @@ cd dst && go test -tags detest -p 1 ./...
 - 探索で順番を入れ替えるのは、スケジューラのロック（`scheduler.WithLocks` で差し替える）を取るところだけです。SQLite は detest が扱えないので、文はそのまま 1 つずつ動きます。SQLite の文と文の間の割り込み、メモリの data race（`go test -race` の担当）は対象外です
 - 違反が見つかると、`DETEST_REPLAY=...` で同じ順番を再現できます
 - detest のエージェント用スキルは `.claude/skills/detest/` にあります（`gh skill update` で更新）
+
+## ライセンス
+
+[GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0）
