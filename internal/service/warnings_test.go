@@ -1,0 +1,54 @@
+package service
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/ikawaha/acron/internal/store"
+)
+
+func TestWarningsOf(t *testing.T) {
+	tests := []struct {
+		name  string
+		tools []string
+		mode  string
+		want  []string // a part of each warning, in order
+	}{
+		{"narrow", []string{"Read", "Bash(gh pr view:*)", "Bash(git log:*)", "mcp__acron__list_jobs", "mcp__acron__get_log", "mcp__ebira__create_ai_note"}, "", nil},
+		{"unrestricted Bash", []string{"Bash"}, "", []string{"unrestricted Bash"}},
+		{"Bash with a wildcard first", []string{"Bash(* --help)"}, "", []string{"unrestricted Bash"}},
+		{"shell", []string{"Bash(sh:*)"}, "", []string{"Bash(sh:*) in allowed_tools allows a shell"}},
+		{"interpreter by path", []string{"Bash(/usr/bin/python3 -c:*)"}, "", []string{"Bash(/usr/bin/python3 -c:*) in"}},
+		{"several wide ones", []string{"Bash(xargs:*)", "Bash(env *)", "Bash(gh api:*)", "Bash(gh:*)"}, "", []string{"Bash(xargs:*), Bash(env *), Bash(gh api:*), Bash(gh:*) in"}},
+		{"gh pr is not wide", []string{"Bash(gh pr list:*)", "Bash(shellcheck:*)"}, "", nil},
+		{"acron tools that write", []string{"mcp__acron__create_job", "mcp__acron__run_job", "mcp__acron__list_jobs"}, "", []string{"mcp__acron__create_job, mcp__acron__run_job in allowed_tools can change"}},
+		{"the whole acron server", []string{"mcp__acron"}, "", []string{"mcp__acron in allowed_tools"}},
+		{"acron wildcard", []string{"mcp__acron__*"}, "", []string{"mcp__acron__* in allowed_tools"}},
+		{"auto", nil, "auto", []string{"permission_mode is auto"}},
+		{"dontAsk denies what is not allowed", nil, "dontAsk", nil},
+		{"acceptEdits", nil, "acceptEdits", []string{"permission_mode is acceptEdits"}},
+		{"all", []string{"Bash", "Bash(bash:*)", "mcp__acron__update_job"}, "bypassPermissions",
+			[]string{"unrestricted Bash", "Bash(bash:*)", "mcp__acron__update_job", "bypassPermissions"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			j := &store.Job{Kind: store.KindPrompt, AllowedTools: tt.tools, PermissionMode: tt.mode, Check: &store.Check{Dedupe: true}}
+			got := warningsOf(j, "en")
+			if len(got) != len(tt.want) {
+				t.Fatalf("warnings %q, want %d", got, len(tt.want))
+			}
+			for i, w := range tt.want {
+				if !strings.Contains(got[i], w) {
+					t.Errorf("warning %d = %q, want %q in it", i, got[i], w)
+				}
+			}
+			if ja := warningsOf(j, "ja"); len(ja) != len(got) {
+				t.Errorf("ja: %q", ja)
+			}
+		})
+	}
+	// Without a check, the job takes no data from outside.
+	if w := warningsOf(&store.Job{Kind: store.KindPrompt, AllowedTools: []string{"Bash(sh:*)"}}, "en"); w != nil {
+		t.Errorf("no check: %q", w)
+	}
+}

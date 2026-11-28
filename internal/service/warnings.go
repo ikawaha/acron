@@ -1,6 +1,7 @@
 package service
 
 import (
+	"path"
 	"strings"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
@@ -23,23 +24,116 @@ func warningsOf(j *store.Job, lang string) []string {
 	}
 	// The items come from outside: what the prompt job may do with them is
 	// what a prompt injection in them may do.
+	var unrestricted bool
+	var wide, acron []string
 	for _, t := range j.AllowedTools {
-		if t := strings.ReplaceAll(t, " ", ""); t == "Bash" || t == "Bash(*)" || t == "Bash(*:*)" {
-			w = append(w, pick("事前チェックの項目は外部のデータです。allowed_tools に制限のない Bash があると、項目に紛れた指示でどんなコマンドでも動きます。Bash(gh pr view:*) のように絞ってください",
-				"the items of the check are data from outside, and allowed_tools has unrestricted Bash: an instruction slipped into an item could run any command. Narrow it, such as Bash(gh pr view:*)"))
-			break
+		switch {
+		case unrestrictedBash(t):
+			unrestricted = true
+		case wideBash(t):
+			wide = append(wide, t)
+		case acronWriteTool(t):
+			acron = append(acron, t)
 		}
+	}
+	if unrestricted {
+		w = append(w, pick("事前チェックの項目は外部のデータです。allowed_tools に制限のない Bash があると、項目に紛れた指示でどんなコマンドでも動きます。Bash(gh pr view:*) のように絞ってください",
+			"the items of the check are data from outside, and allowed_tools has unrestricted Bash: an instruction slipped into an item could run any command. Narrow it, such as Bash(gh pr view:*)"))
+	}
+	if len(wide) > 0 {
+		list := strings.Join(wide, ", ")
+		w = append(w, pick("事前チェックの項目は外部のデータです。allowed_tools の "+list+" は、シェルやインタープリター、ほかのコマンドを動かすコマンドを許すので、項目に紛れた指示でどんなコマンドでも動きます。動かすコマンドまで絞ってください",
+			"the items of the check are data from outside, and "+list+" in allowed_tools allows a shell, an interpreter or a command that runs other commands: an instruction slipped into an item could run any command. Narrow it to the commands the job runs"))
+	}
+	if len(acron) > 0 {
+		list := strings.Join(acron, ", ")
+		w = append(w, pick("事前チェックの項目は外部のデータです。allowed_tools の "+list+" は acron のジョブやグループを変えられるので、項目に紛れた指示で、あとで動き続けるジョブを作れます。読むだけのツール（mcp__acron__list_jobs など）にしてください",
+			"the items of the check are data from outside, and "+list+" in allowed_tools can change the jobs or groups of acron: an instruction slipped into an item could make a job that goes on running. Allow the tools that only read, such as mcp__acron__list_jobs"))
 	}
 	switch j.PermissionMode {
 	case "bypassPermissions", "acceptEdits":
 		w = append(w, pick("事前チェックの項目は外部のデータです。permission_mode が "+j.PermissionMode+" だと、項目に紛れた指示で確認なしにツールが動きます",
 			"the items of the check are data from outside, and permission_mode is "+j.PermissionMode+": an instruction slipped into an item could use tools without asking"))
+	case "auto":
+		w = append(w, pick("事前チェックの項目は外部のデータです。permission_mode が auto だと、許可していないツールも分類器が認めれば確認なしに動きます。項目に紛れた指示が、分類器にジョブの依頼に沿うと見なされるかもしれません",
+			"the items of the check are data from outside, and permission_mode is auto: tools that are not allowed run without asking when the classifier lets them, and an instruction slipped into an item may look to it like part of the request of the job"))
 	}
 	if !j.Check.Dedupe {
 		w = append(w, pick("dedupe: false なので、毎回の実行で同じ項目をまた処理します（claude の費用がかかります）",
 			"dedupe is false: each run takes the same items again (and claude costs again)"))
 	}
 	return w
+}
+
+// unrestrictedBash tells whether the rule t of allowed_tools allows any
+// command of Bash: Bash, Bash(*), Bash(*:*), or a rule that begins with a
+// wildcard.
+func unrestrictedBash(t string) bool {
+	cmd, ok := bashRule(t)
+	return ok && (cmd == "" || strings.HasPrefix(cmd, "*"))
+}
+
+// wideBash tells whether the rule t of allowed_tools allows a command that
+// runs any other command: a shell, an interpreter, or a command such as env
+// or xargs that runs the command in its arguments.
+func wideBash(t string) bool {
+	cmd, ok := bashRule(t)
+	if !ok {
+		return false
+	}
+	cmd = strings.TrimSuffix(strings.TrimSuffix(cmd, "*"), ":")
+	f := strings.Fields(cmd)
+	if len(f) == 0 {
+		return false
+	}
+	name := path.Base(f[0])
+	if wideCommands[name] {
+		return true
+	}
+	// gh api sends any request with the credentials of gh, and gh alone
+	// allows it too.
+	return name == "gh" && (len(f) == 1 || f[1] == "api")
+}
+
+// wideCommands are the commands that run any other command or code given
+// in their arguments or on stdin.
+var wideCommands = map[string]bool{
+	"sh": true, "bash": true, "zsh": true, "dash": true, "ksh": true, "fish": true, "csh": true, "tcsh": true,
+	"python": true, "python3": true, "node": true, "deno": true, "bun": true, "ruby": true, "perl": true, "php": true, "lua": true, "osascript": true,
+	"env": true, "xargs": true, "eval": true, "exec": true, "command": true, "nohup": true, "timeout": true, "nice": true, "time": true, "sudo": true, "su": true,
+	"npx": true, "uvx": true, "awk": true,
+}
+
+// bashRule is the command of the rule t of allowed_tools when it is a rule
+// of Bash: "" for Bash alone, "x:*" for Bash(x:*).
+func bashRule(t string) (string, bool) {
+	t = strings.TrimSpace(t)
+	if t == "Bash" {
+		return "", true
+	}
+	if !strings.HasPrefix(t, "Bash(") || !strings.HasSuffix(t, ")") {
+		return "", false
+	}
+	return strings.TrimSpace(t[len("Bash(") : len(t)-1]), true
+}
+
+// acronWriteTool tells whether the rule t of allowed_tools allows a tool of
+// the MCP server of acron that changes jobs, groups or items, or runs a job:
+// one of those tools, or the whole server.
+func acronWriteTool(t string) bool {
+	t = strings.TrimSpace(t)
+	if t == "mcp__acron" || t == "mcp__acron__*" {
+		return true
+	}
+	name, ok := strings.CutPrefix(t, "mcp__acron__")
+	return ok && !acronReadTools[name]
+}
+
+// acronReadTools are the tools of the MCP server of acron that change
+// nothing.
+var acronReadTools = map[string]bool{
+	"list_jobs": true, "get_job": true, "get_log": true, "list_events": true, "list_items": true,
+	"list_groups": true, "get_group": true, "dry_run_job": true,
 }
 
 // toUsage describes the usage of a job; nil when it did not run.
