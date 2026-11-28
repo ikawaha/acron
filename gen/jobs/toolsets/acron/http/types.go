@@ -952,6 +952,10 @@ type (
 		ExitCode *int `json:"exit_code,omitempty"`
 		// Why the run failed or was skipped
 		Error *string `json:"error,omitempty"`
+		// Whether the output was larger than the limit of the log (log.max_size in
+		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+		// with a line that tells how much was left out between; absent when it was not
+		OutputTruncated *bool `json:"output_truncated,omitempty"`
 	}
 	// ResetItemsPayloadTransport is the internal JSON transport type for ResetItemsPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1240,6 +1244,10 @@ type (
 		ExitCode *int `json:"exit_code,omitempty"`
 		// Why the run failed or was skipped
 		Error *string `json:"error,omitempty"`
+		// Whether the output was larger than the limit of the log (log.max_size in
+		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+		// with a line that tells how much was left out between; absent when it was not
+		OutputTruncated *bool `json:"output_truncated,omitempty"`
 	}
 	// UpdateGroupPayloadTransport is the internal JSON transport type for UpdateGroupPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -2157,6 +2165,10 @@ type (
 		ExitCode *int `json:"exit_code,omitempty"`
 		// Why the run failed or was skipped
 		Error *string `json:"error,omitempty"`
+		// Whether the output was larger than the limit of the log (log.max_size in
+		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+		// with a line that tells how much was left out between; absent when it was not
+		OutputTruncated *bool `json:"output_truncated,omitempty"`
 	}
 	// ScheduleTransport is the internal JSON transport type for ScheduleTransport.
 	// It lives in the toolset-local http package and is used only for JSON

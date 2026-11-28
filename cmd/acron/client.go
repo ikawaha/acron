@@ -508,6 +508,9 @@ func cmdLogs(cfg *config.Config, args []string) error {
 		return explain(err)
 	}
 	fmt.Fprintf(stderr, "# %s run #%d %s %s\n", l.Job, l.Run.ID, l.Run.Status, shortTime(l.Run.StartedAt))
+	if l.Run.OutputTruncated != nil && *l.Run.OutputTruncated {
+		fmt.Fprintln(stderr, "# the output was larger than log.max_size: the log keeps its beginning and its end")
+	}
 	fmt.Fprint(stdout, l.Output)
 	return nil
 }

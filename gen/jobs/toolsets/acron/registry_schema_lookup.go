@@ -24,45 +24,45 @@ func ToolSchema(name tools.Ident) (*genregistry.ToolSchema, bool) {
 	case "acron.create_job":
 		return declarations.schema54(), true
 	case "acron.delete_group":
-		return declarations.schema327(), true
+		return declarations.schema330(), true
 	case "acron.delete_job":
-		return declarations.schema334(), true
+		return declarations.schema337(), true
 	case "acron.dry_run_job":
-		return declarations.schema341(), true
+		return declarations.schema344(), true
 	case "acron.get_group":
-		return declarations.schema370(), true
+		return declarations.schema373(), true
 	case "acron.get_job":
-		return declarations.schema398(), true
+		return declarations.schema401(), true
 	case "acron.get_log":
-		return declarations.schema584(), true
+		return declarations.schema591(), true
 	case "acron.list_events":
-		return declarations.schema639(), true
+		return declarations.schema647(), true
 	case "acron.list_groups":
-		return declarations.schema665(), true
+		return declarations.schema673(), true
 	case "acron.list_items":
-		return declarations.schema695(), true
+		return declarations.schema703(), true
 	case "acron.list_jobs":
-		return declarations.schema714(), true
+		return declarations.schema722(), true
 	case "acron.list_queue":
-		return declarations.schema915(), true
+		return declarations.schema926(), true
 	case "acron.pause_job":
-		return declarations.schema1007(), true
+		return declarations.schema1018(), true
 	case "acron.pause_jobs":
-		return declarations.schema1170(), true
+		return declarations.schema1184(), true
 	case "acron.rerun_job":
-		return declarations.schema1354(), true
+		return declarations.schema1371(), true
 	case "acron.reset_items":
-		return declarations.schema1387(), true
+		return declarations.schema1405(), true
 	case "acron.resume_job":
-		return declarations.schema1403(), true
+		return declarations.schema1421(), true
 	case "acron.resume_jobs":
-		return declarations.schema1564(), true
+		return declarations.schema1585(), true
 	case "acron.run_job":
-		return declarations.schema1746(), true
+		return declarations.schema1770(), true
 	case "acron.update_group":
-		return declarations.schema1777(), true
+		return declarations.schema1802(), true
 	case "acron.update_job":
-		return declarations.schema1825(), true
+		return declarations.schema1850(), true
 	default:
 		return nil, false
 	}

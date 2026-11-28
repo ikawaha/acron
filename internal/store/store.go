@@ -103,6 +103,9 @@ type Run struct {
 	// succeeded. A run again or a rerun takes the failed ones only.
 	FailedItems []string
 	DoneItems   []string
+	// OutputTruncated tells that the output was larger than the limit of
+	// the log, which kept its beginning and its end.
+	OutputTruncated bool
 }
 
 // Kinds of failures of a run, for a retry to tell which are worth it.
@@ -147,7 +150,7 @@ func (s *Store) Close() error { return s.db.Close() }
 type scanner interface{ Scan(dest ...any) error }
 
 const runColumns = `id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path, queued_at,
-	cost_usd, num_turns, denied_tools, error_kind, attempt, retry_of, not_before, input, rerun_of, failed_items`
+	cost_usd, num_turns, denied_tools, error_kind, attempt, retry_of, not_before, input, rerun_of, failed_items, output_truncated`
 
 func scanRun(row scanner) (*Run, error) {
 	var (
@@ -165,7 +168,7 @@ func scanRun(row scanner) (*Run, error) {
 		failed   string
 	)
 	err := row.Scan(&r.ID, &r.JobID, &r.Trigger, &r.Status, &started, &finished, &code, &r.Error, &r.LogPath, &queued,
-		&cost, &r.Turns, &denied, &r.ErrorKind, &r.Attempt, &retryOf, &notBef, &input, &rerunOf, &failed)
+		&cost, &r.Turns, &denied, &r.ErrorKind, &r.Attempt, &retryOf, &notBef, &input, &rerunOf, &failed, &r.OutputTruncated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -303,8 +306,8 @@ func (s *Store) FinishRun(ctx context.Context, r *Run) error {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE runs SET status=?, finished_at=?, exit_code=?, error=?, log_path=?,
-		cost_usd=?, num_turns=?, denied_tools=?, error_kind=?, failed_items=? WHERE id=?`, r.Status, toNull(r.FinishedAt), code, r.Error, r.LogPath,
-		cost, r.Turns, string(denied), r.ErrorKind, string(failed), r.ID); err != nil {
+		cost_usd=?, num_turns=?, denied_tools=?, error_kind=?, failed_items=?, output_truncated=? WHERE id=?`, r.Status, toNull(r.FinishedAt), code, r.Error, r.LogPath,
+		cost, r.Turns, string(denied), r.ErrorKind, string(failed), r.OutputTruncated, r.ID); err != nil {
 		return err
 	}
 	if err := countResult(ctx, tx, r); err != nil {

@@ -801,6 +801,7 @@ function renderLog() {
   const body = logInput && (logInput.kind === "prompt" ? logInput.prompt : logInput.command);
   const changed = logInput && body !== (detail.job.kind === "prompt" ? detail.job.prompt : detail.job.command);
   return `<h3>出力 #${logRun}${done && r.input_saved ? ` <button data-rerun="${logRun}" title="この回のプロンプト（コマンド）、作業ディレクトリ、ツール、モデルで、もう一度実行します">この回の入力でやり直す</button>` : ""}</h3>
+    ${r?.output_truncated ? '<div class="desc queue-reason">出力が上限（config.yaml の log.max_size、既定 10MiB）を超えたので、始めと終わりだけを残し、間を省きました。</div>' : ""}
     ${logInput ? `<details><summary class="desc">この回の入力${changed ? "（今の定義と違います）" : ""}</summary><pre>${esc(body)}</pre><div class="desc mono">workdir: ${esc(logInput.workdir)}${logInput.model ? ` · model: ${esc(logInput.model)}` : ""} · timeout: ${logInput.timeout_minutes}m</div></details>` : ""}
     <pre>${esc(logText)}</pre>`;
 }

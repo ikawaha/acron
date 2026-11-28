@@ -37,7 +37,8 @@ import (
 //	16: runs.failed_items.
 //	17: usage_hours (how often jobs started, by the hour).
 //	18: sessions (the logins of the dashboard).
-const schemaVersion = 18
+//	19: runs.output_truncated (part of the output was left out of the log).
+const schemaVersion = 19
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -69,7 +70,8 @@ CREATE TABLE IF NOT EXISTS runs (
 	not_before   INTEGER,
 	input        TEXT,
 	rerun_of     INTEGER,
-	failed_items TEXT NOT NULL DEFAULT 'null'
+	failed_items TEXT NOT NULL DEFAULT 'null',
+	output_truncated INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS runs_job_id ON runs(job_id, id DESC);
 CREATE TABLE IF NOT EXISTS events (
@@ -279,6 +281,7 @@ var upgrades = map[int]string{
 			created_at INTEGER NOT NULL,
 			expires_at INTEGER NOT NULL
 		);`,
+	18: `ALTER TABLE runs ADD COLUMN output_truncated INTEGER NOT NULL DEFAULT 0;`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {

@@ -83,12 +83,14 @@ func (r *Runner) Check(ctx context.Context, j *store.Job, run *store.Run, c *sto
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, err
 	}
-	log, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
 		return nil, err
 	}
-	defer log.Close()
+	defer f.Close()
 	run.LogPath = path
+	log, flush := r.limitLog(f, run)
+	defer flush()
 	var lastErr error
 	for try := 1; try <= checkTries; try++ {
 		if try > 1 {

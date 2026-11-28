@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -23,6 +24,59 @@ type file struct {
 	History  int        `yaml:"history"`
 	Notify   notifyFile `yaml:"notify"`
 	Env      envFile    `yaml:"env"`
+	Log      logFile    `yaml:"log"`
+}
+
+type logFile struct {
+	MaxSize string `yaml:"max_size"`
+}
+
+// DefaultMaxOutput is the most bytes the log of a run holds, unless
+// config.yaml says otherwise.
+const DefaultMaxOutput = 10 << 20
+
+// MaxOutput reads from config.yaml the most bytes the log of a run holds
+// (log.max_size, such as 50MiB): past it, the log keeps the beginning and
+// the end of the output. 0 is no limit; DefaultMaxOutput when the file does
+// not say.
+func (c *Config) MaxOutput() (int64, error) {
+	f, err := c.read()
+	if err != nil {
+		return DefaultMaxOutput, err
+	}
+	v := strings.TrimSpace(f.Log.MaxSize)
+	if v == "" {
+		return DefaultMaxOutput, nil
+	}
+	n, err := parseSize(v)
+	if err != nil {
+		return DefaultMaxOutput, fmt.Errorf("%s: log.max_size %q: give a size such as 10MiB, 500KB or 0 for no limit", c.FilePath(), v)
+	}
+	if n != 0 && n < 64<<10 {
+		return DefaultMaxOutput, fmt.Errorf("%s: log.max_size %q: give at least 64KiB, or 0 for no limit", c.FilePath(), v)
+	}
+	return n, nil
+}
+
+// parseSize reads a size in bytes: a number, with a unit of KiB, MiB, GiB
+// (powers of 1024), KB, MB, GB (powers of 1000) or B, in any case.
+func parseSize(s string) (int64, error) {
+	s = strings.TrimSpace(s)
+	i := 0
+	for i < len(s) && (s[i] >= '0' && s[i] <= '9' || s[i] == '.') {
+		i++
+	}
+	num, unit := s[:i], strings.ToLower(strings.TrimSpace(s[i:]))
+	units := map[string]float64{"": 1, "b": 1, "kib": 1 << 10, "mib": 1 << 20, "gib": 1 << 30, "kb": 1e3, "mb": 1e6, "gb": 1e9}
+	m, ok := units[unit]
+	if num == "" || !ok {
+		return 0, fmt.Errorf("bad size %q", s)
+	}
+	f, err := strconv.ParseFloat(num, 64)
+	if err != nil || f < 0 || f*m > 1<<50 {
+		return 0, fmt.Errorf("bad size %q", s)
+	}
+	return int64(f * m), nil
 }
 
 type envFile struct {
