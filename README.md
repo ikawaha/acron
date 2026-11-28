@@ -137,8 +137,10 @@ check:
 - **再試行と rerun**: 同じ項目で、チェックし直さずに動きます
 - 項目の一覧は `list_items`（`acron items <name>`、ダッシュボードの詳細）、その回の項目は `get_log` の `input.items` で見られます
 - **注意（`warnings`）**: 外部のデータである項目を受け取る prompt ジョブで、次のときは、作成や更新の結果の `warnings`（ダッシュボードの ⚠、`acron show`）で知らせます。保存はします
-  - `allowed_tools` に制限のない `Bash` がある（`Bash(gh pr view:*)` のように絞る）
-  - `permission_mode` が `bypassPermissions` か `acceptEdits`
+  - `allowed_tools` に制限のない `Bash` がある（`Bash`、`Bash(*)`、ワイルドカードで始まるもの。`Bash(gh pr view:*)` のように絞る）
+  - `allowed_tools` に、ほかのコマンドを動かせるコマンドの `Bash` がある: シェル（`Bash(sh:*)` など）、インタープリター（`python3`、`node`、`osascript` など）、引数のコマンドを動かすもの（`env`、`xargs`、`sudo`、`npx` など）、`gh` だけや `gh api`
+  - `allowed_tools` に、acron のジョブやグループを変える MCP ツールがある（`mcp__acron__create_job`、`mcp__acron__run_job` など、`mcp__acron` や `mcp__acron__*`）。項目に紛れた指示で、あとで動き続けるジョブを作れるため。読むだけのもの（`list_jobs`、`get_job`、`get_log`、`list_events`、`list_items`、`list_groups`、`get_group`、`dry_run_job`）は対象外
+  - `permission_mode` が `bypassPermissions`、`acceptEdits`、`auto`（`auto` は、許可していないツールも Claude Code の分類器が認めれば確認なしに動く。`dontAsk` は許可したもの以外を拒むので対象外）
   - `dedupe: false`（毎回同じ項目を処理し直す）
 - **起動回数と費用**: ジョブの結果の `usage` に、直近 24 時間と 7 日の起動回数と費用（prompt ジョブ）が付きます。ダッシュボードの一覧と詳細、`acron show` にも出ます
   - 項目ごとに動かす実行は、項目の数だけ数えます。対象のなかった回とチェックが失敗した回は数えません
