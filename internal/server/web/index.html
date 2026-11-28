@@ -136,6 +136,11 @@
   .tabs a:hover { color: var(--text); border-color: var(--line); }
   .tabs a.on { background: var(--accent); color: var(--bg); }
   .tabs a b { margin-left: 3px; }
+  .count-btn { all: unset; cursor: pointer; border-radius: 4px; padding: 0 2px; }
+  .count-btn.error, .count-btn.error b { color: var(--fail); }
+  .count-btn:hover, .count-link:hover { text-decoration: underline; }
+  .count-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .count-btn.on { background: color-mix(in srgb, var(--text) 10%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 10%, transparent); }
   .count-link { color: var(--queue); text-decoration: none; }
   .count-link b { color: var(--queue); }
   .panel-title { margin: 0; padding: 12px 12px 8px; font-size: 13px; }

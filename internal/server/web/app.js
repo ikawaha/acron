@@ -33,10 +33,11 @@ try { const v = localStorage.getItem("acron.eventsSeen"); if (v !== null && v !=
 // ?job=<name> opens the dashboard with that job selected.
 try { const q = new URLSearchParams(location.search).get("job"); if (q) selected = q; } catch {}
 // Filters of the list and the grouped view, kept in the browser.
-let tagFilter = [], groupFilter = null, byGroup = false, tagCounts = [];
+let tagFilter = [], groupFilter = null, stateFilter = null, byGroup = false, tagCounts = [];
 try {
   tagFilter = JSON.parse(localStorage.getItem("acron.tags") || "[]");
   groupFilter = localStorage.getItem("acron.group") || null;
+  stateFilter = localStorage.getItem("acron.state") || null;
   byGroup = localStorage.getItem("acron.byGroup") === "1";
 } catch {}
 // The sections of the grouped view that are folded, by group ("" for the
@@ -50,6 +51,7 @@ function saveFilters() {
   try {
     localStorage.setItem("acron.tags", JSON.stringify(tagFilter));
     groupFilter ? localStorage.setItem("acron.group", groupFilter) : localStorage.removeItem("acron.group");
+    stateFilter ? localStorage.setItem("acron.state", stateFilter) : localStorage.removeItem("acron.state");
     localStorage.setItem("acron.byGroup", byGroup ? "1" : "0");
   } catch {}
 }
@@ -133,7 +135,8 @@ function listQuery(limit, offset) {
   tagFilter.forEach(t => q.append("tag", t));
   if (groupFilter) q.set("group", groupFilter);
   if (sort.desc !== null) q.set("order", sort.desc ? "desc" : "asc");
-  if (!showDone) ["failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused"].forEach(st => q.append("state", st));
+  if (stateFilter) q.set("state", stateFilter);
+  else if (!showDone) ["failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused"].forEach(st => q.append("state", st));
   return q;
 }
 
@@ -278,12 +281,13 @@ function tagsOf(j) {
   return j.tags?.length ? `<div class="tags">${j.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : "";
 }
 
-// renderFilters shows the tags to filter by, the group filtered by, and the
-// switch of the grouped view.
+// renderFilters shows the tags to filter by, the state and the group
+// filtered by, and the switch of the grouped view.
 function renderFilters() {
   const hasGroups = (groups.groups || []).length || (groups.undefined || []).length;
-  if (!tagCounts.length && !groupFilter && !hasGroups) return "";
+  if (!tagCounts.length && !groupFilter && !stateFilter && !hasGroups) return "";
   return `<div class="filters">
+    ${stateFilter ? `<button class="chip on" id="clear-state" title="状態の絞り込みを外す">状態: ${esc(stateLabel[stateFilter] || stateFilter)} ×</button>` : ""}
     ${tagCounts.map(t => `<button class="chip ${tagFilter.includes(t.name) ? "on" : ""}" data-tag="${esc(t.name)}" aria-pressed="${tagFilter.includes(t.name)}">${esc(t.name)}<b>${t.jobs}</b></button>`).join("")}
     ${groupFilter ? `<button class="chip on" id="clear-group" title="グループの絞り込みを外す">グループ: ${esc(groupFilter)} ×</button>` : ""}
     ${hasGroups ? `<label class="toggle"><input type="checkbox" id="by-group" ${byGroup ? "checked" : ""}>グループごと</label>` : ""}
@@ -491,6 +495,13 @@ function recentRuns(j) {
     title="#${r.id} ${fmtTime(r.started_at)} ${statusLabel[r.status]}${r.error ? `: ${esc(r.error)}` : ""}" aria-label="#${r.id} ${statusLabel[r.status]}">${mark(r)}</button>`).join("")}</span>`;
 }
 
+// stateCount is a count of the header that filters the list by its state;
+// clicking it again takes the filter off.
+function stateCount(st, cls = "") {
+  const on = stateFilter === st;
+  return `<button class="count-btn ${cls} ${on ? "on" : ""}" data-state="${st}" aria-pressed="${on}" title="${on ? "状態の絞り込みを外す" : `${stateLabel[st]}のジョブだけを一覧に出す`}">${stateLabel[st]} <b>${counts[st] || 0}</b></button>`;
+}
+
 function render() {
   const count = st => counts[st] || 0;
   const all = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -539,8 +550,8 @@ function render() {
         <a href="#queue" class="${view === "queue" ? "on" : ""}" ${view === "queue" ? 'aria-current="page"' : ""}>待ち行列${queuedRuns ? ` <b>${queuedRuns}</b>` : ""}</a>
       </nav>
       <div class="counts">
-        <span>ジョブ <b>${all}</b></span><span>実行中 <b>${count("running")}</b></span>
-        <span>失敗 <b>${count("failing")}</b></span>${count("blocked") ? `<span class="error">起動不可 <b>${count("blocked")}</b></span>` : ""}${count("overdue") ? `<span>遅延 <b>${count("overdue")}</b></span>` : ""}${count("stopped") ? `<span>中止 <b>${count("stopped")}</b></span>` : ""}<span>停止中 <b>${count("paused")}</b></span>${count("queued") ? `<a class="count-link" href="#queue">待機中 <b>${count("queued")}</b></a>` : ""}
+        <button class="count-btn" data-state="" title="状態の絞り込みを外す">ジョブ <b>${all}</b></button>${stateCount("running")}
+        ${stateCount("failing")}${count("blocked") ? stateCount("blocked", "error") : ""}${count("overdue") ? stateCount("overdue") : ""}${count("stopped") ? stateCount("stopped") : ""}${stateCount("paused")}${count("queued") ? `<a class="count-link" href="#queue" title="待ち行列のページで、待っている理由を見る">待機中 <b>${count("queued")}</b></a>` : ""}
         ${count("done") ? `<label class="toggle"><input type="checkbox" id="show-done" ${showDone ? "checked" : ""}>完了 <b>${count("done")}</b> を表示</label>` : ""}
       </div>
       ${unread.length ? `<button id="events-btn" class="events-btn" aria-expanded="${showEvents}">未確認の知らせ <b>${unread.length}</b></button>` : ""}
@@ -617,6 +628,13 @@ function render() {
     location.hash = "#jobs";
   });
   tick();
+  $app.querySelectorAll("button[data-state]").forEach(b => b.onclick = () => {
+    const st = b.dataset.state || null;
+    stateFilter = stateFilter === st ? null : st; page = 0; saveFilters();
+    if (view !== "jobs") location.hash = "#jobs"; else refresh();
+  });
+  const cs = document.getElementById("clear-state");
+  if (cs) cs.onclick = () => { stateFilter = null; page = 0; saveFilters(); refresh(); };
   const cg = document.getElementById("clear-group");
   if (cg) cg.onclick = () => { groupFilter = null; page = 0; saveFilters(); refresh(); };
   $app.querySelectorAll("button[data-fold]").forEach(b => b.onclick = () => {
