@@ -1872,6 +1872,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -1975,6 +1980,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("usage")},
@@ -2125,6 +2135,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("created_at")},
@@ -2902,6 +2917,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -3005,6 +3025,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("usage")},
@@ -3157,6 +3182,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("created_at")},
 		JSONType:    "string",
 		Description: "When the job was created",
@@ -3285,6 +3315,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 }
 var getLogPayloadFields = []tools.FieldMetadata{
@@ -3420,6 +3455,11 @@ var getLogResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("input")},
@@ -4347,6 +4387,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -4450,6 +4495,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("usage")},
@@ -4600,6 +4650,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("created_at")},
@@ -5657,6 +5712,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -5760,6 +5820,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("usage")},
@@ -5910,6 +5975,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("created_at")},
@@ -6507,6 +6577,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -6610,6 +6685,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage")},
@@ -6762,6 +6842,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("created_at")},
 		JSONType:    "string",
 		Description: "When the job was created",
@@ -6905,6 +6990,11 @@ var rerunJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 }
 var resetItemsPayloadFields = []tools.FieldMetadata{
@@ -7442,6 +7532,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -7545,6 +7640,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("usage")},
@@ -7695,6 +7795,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("created_at")},
@@ -8287,6 +8392,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -8390,6 +8500,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage")},
@@ -8542,6 +8657,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("created_at")},
 		JSONType:    "string",
 		Description: "When the job was created",
@@ -8680,6 +8800,11 @@ var runJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 }
 var updateGroupPayloadFields = []tools.FieldMetadata{
@@ -9632,6 +9757,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -9735,6 +9865,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("usage")},
@@ -9885,6 +10020,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("created_at")},
@@ -14285,24 +14425,25 @@ func MarshalRerunJobResult(v *RerunJobResult) ([]byte, error) {
 	_ = in
 	var out *toolhttp.RerunJobResultTransport
 	out = &toolhttp.RerunJobResultTransport{
-		ID:          &in.ID,
-		Trigger:     &in.Trigger,
-		RerunOf:     in.RerunOf,
-		InputSaved:  &in.InputSaved,
-		Attempt:     &in.Attempt,
-		RetryOf:     in.RetryOf,
-		NotBefore:   in.NotBefore,
-		Status:      &in.Status,
-		Items:       in.Items,
-		ErrorKind:   in.ErrorKind,
-		CostUsd:     in.CostUsd,
-		NumTurns:    in.NumTurns,
-		QueuedAt:    in.QueuedAt,
-		StartedAt:   &in.StartedAt,
-		FinishedAt:  in.FinishedAt,
-		DurationSec: &in.DurationSec,
-		ExitCode:    in.ExitCode,
-		Error:       in.Error,
+		ID:              &in.ID,
+		Trigger:         &in.Trigger,
+		RerunOf:         in.RerunOf,
+		InputSaved:      &in.InputSaved,
+		Attempt:         &in.Attempt,
+		RetryOf:         in.RetryOf,
+		NotBefore:       in.NotBefore,
+		Status:          &in.Status,
+		Items:           in.Items,
+		ErrorKind:       in.ErrorKind,
+		CostUsd:         in.CostUsd,
+		NumTurns:        in.NumTurns,
+		QueuedAt:        in.QueuedAt,
+		StartedAt:       &in.StartedAt,
+		FinishedAt:      in.FinishedAt,
+		DurationSec:     &in.DurationSec,
+		ExitCode:        in.ExitCode,
+		Error:           in.Error,
+		OutputTruncated: in.OutputTruncated,
 	}
 	if in.DeniedTools != nil {
 		out.DeniedTools = make([]string, len(in.DeniedTools))
@@ -14334,24 +14475,25 @@ func UnmarshalRerunJobResult(data []byte) (*RerunJobResult, error) {
 	_ = in
 	var out *RerunJobResult
 	out = &RerunJobResult{
-		ID:          *in.ID,
-		Trigger:     *in.Trigger,
-		RerunOf:     in.RerunOf,
-		InputSaved:  *in.InputSaved,
-		Attempt:     *in.Attempt,
-		RetryOf:     in.RetryOf,
-		NotBefore:   in.NotBefore,
-		Status:      *in.Status,
-		Items:       in.Items,
-		ErrorKind:   in.ErrorKind,
-		CostUsd:     in.CostUsd,
-		NumTurns:    in.NumTurns,
-		QueuedAt:    in.QueuedAt,
-		StartedAt:   *in.StartedAt,
-		FinishedAt:  in.FinishedAt,
-		DurationSec: *in.DurationSec,
-		ExitCode:    in.ExitCode,
-		Error:       in.Error,
+		ID:              *in.ID,
+		Trigger:         *in.Trigger,
+		RerunOf:         in.RerunOf,
+		InputSaved:      *in.InputSaved,
+		Attempt:         *in.Attempt,
+		RetryOf:         in.RetryOf,
+		NotBefore:       in.NotBefore,
+		Status:          *in.Status,
+		Items:           in.Items,
+		ErrorKind:       in.ErrorKind,
+		CostUsd:         in.CostUsd,
+		NumTurns:        in.NumTurns,
+		QueuedAt:        in.QueuedAt,
+		StartedAt:       *in.StartedAt,
+		FinishedAt:      in.FinishedAt,
+		DurationSec:     *in.DurationSec,
+		ExitCode:        in.ExitCode,
+		Error:           in.Error,
+		OutputTruncated: in.OutputTruncated,
 	}
 	if in.DeniedTools != nil {
 		out.DeniedTools = make([]string, len(in.DeniedTools))
@@ -14937,24 +15079,25 @@ func MarshalRunJobResult(v *RunJobResult) ([]byte, error) {
 	_ = in
 	var out *toolhttp.RunJobResultTransport
 	out = &toolhttp.RunJobResultTransport{
-		ID:          &in.ID,
-		Trigger:     &in.Trigger,
-		RerunOf:     in.RerunOf,
-		InputSaved:  &in.InputSaved,
-		Attempt:     &in.Attempt,
-		RetryOf:     in.RetryOf,
-		NotBefore:   in.NotBefore,
-		Status:      &in.Status,
-		Items:       in.Items,
-		ErrorKind:   in.ErrorKind,
-		CostUsd:     in.CostUsd,
-		NumTurns:    in.NumTurns,
-		QueuedAt:    in.QueuedAt,
-		StartedAt:   &in.StartedAt,
-		FinishedAt:  in.FinishedAt,
-		DurationSec: &in.DurationSec,
-		ExitCode:    in.ExitCode,
-		Error:       in.Error,
+		ID:              &in.ID,
+		Trigger:         &in.Trigger,
+		RerunOf:         in.RerunOf,
+		InputSaved:      &in.InputSaved,
+		Attempt:         &in.Attempt,
+		RetryOf:         in.RetryOf,
+		NotBefore:       in.NotBefore,
+		Status:          &in.Status,
+		Items:           in.Items,
+		ErrorKind:       in.ErrorKind,
+		CostUsd:         in.CostUsd,
+		NumTurns:        in.NumTurns,
+		QueuedAt:        in.QueuedAt,
+		StartedAt:       &in.StartedAt,
+		FinishedAt:      in.FinishedAt,
+		DurationSec:     &in.DurationSec,
+		ExitCode:        in.ExitCode,
+		Error:           in.Error,
+		OutputTruncated: in.OutputTruncated,
 	}
 	if in.DeniedTools != nil {
 		out.DeniedTools = make([]string, len(in.DeniedTools))
@@ -14986,24 +15129,25 @@ func UnmarshalRunJobResult(data []byte) (*RunJobResult, error) {
 	_ = in
 	var out *RunJobResult
 	out = &RunJobResult{
-		ID:          *in.ID,
-		Trigger:     *in.Trigger,
-		RerunOf:     in.RerunOf,
-		InputSaved:  *in.InputSaved,
-		Attempt:     *in.Attempt,
-		RetryOf:     in.RetryOf,
-		NotBefore:   in.NotBefore,
-		Status:      *in.Status,
-		Items:       in.Items,
-		ErrorKind:   in.ErrorKind,
-		CostUsd:     in.CostUsd,
-		NumTurns:    in.NumTurns,
-		QueuedAt:    in.QueuedAt,
-		StartedAt:   *in.StartedAt,
-		FinishedAt:  in.FinishedAt,
-		DurationSec: *in.DurationSec,
-		ExitCode:    in.ExitCode,
-		Error:       in.Error,
+		ID:              *in.ID,
+		Trigger:         *in.Trigger,
+		RerunOf:         in.RerunOf,
+		InputSaved:      *in.InputSaved,
+		Attempt:         *in.Attempt,
+		RetryOf:         in.RetryOf,
+		NotBefore:       in.NotBefore,
+		Status:          *in.Status,
+		Items:           in.Items,
+		ErrorKind:       in.ErrorKind,
+		CostUsd:         in.CostUsd,
+		NumTurns:        in.NumTurns,
+		QueuedAt:        in.QueuedAt,
+		StartedAt:       *in.StartedAt,
+		FinishedAt:      in.FinishedAt,
+		DurationSec:     *in.DurationSec,
+		ExitCode:        in.ExitCode,
+		Error:           in.Error,
+		OutputTruncated: in.OutputTruncated,
 	}
 	if in.DeniedTools != nil {
 		out.DeniedTools = make([]string, len(in.DeniedTools))
@@ -17076,6 +17220,13 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "output_truncated":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+			); err != nil {
+				return err
+			}
 		case "queued_at":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -17133,6 +17284,7 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 				"items",
 				"not_before",
 				"num_turns",
+				"output_truncated",
 				"queued_at",
 				"rerun_of",
 				"retry_of",
@@ -20714,24 +20866,25 @@ func decodeQueueWaitTransportToQueueWait(v *toolhttp.QueueWaitTransport) *QueueW
 }
 func decodeRunTransportToRun(v *toolhttp.RunTransport) *Run {
 	res := &Run{
-		ID:          *v.ID,
-		Trigger:     *v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  *v.InputSaved,
-		Attempt:     *v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      *v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   *v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: *v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              *v.ID,
+		Trigger:         *v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      *v.InputSaved,
+		Attempt:         *v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          *v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       *v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     *v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -20768,24 +20921,25 @@ func encodeQueueWaitToQueueWaitTransport(v *QueueWait) *toolhttp.QueueWaitTransp
 }
 func encodeRunToRunTransport(v *Run) *toolhttp.RunTransport {
 	res := &toolhttp.RunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))

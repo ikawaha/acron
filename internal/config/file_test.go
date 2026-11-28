@@ -175,3 +175,32 @@ func TestLang(t *testing.T) {
 		})
 	}
 }
+
+func TestMaxOutput(t *testing.T) {
+	for _, tc := range []struct {
+		file string
+		want int64
+		bad  bool
+	}{
+		{"", DefaultMaxOutput, false},
+		{"log:\n  max_size: 50MiB\n", 50 << 20, false},
+		{"log:\n  max_size: 500kb\n", 500_000, false},
+		{"log:\n  max_size: 1.5GiB\n", 3 << 29, false},
+		{"log:\n  max_size: 1048576\n", 1 << 20, false},
+		{"log:\n  max_size: 0\n", 0, false},
+		{"log:\n  max_size: 1KiB\n", DefaultMaxOutput, true}, // too small to keep anything useful
+		{"log:\n  max_size: ten megabytes\n", DefaultMaxOutput, true},
+		{"log:\n  max_size: -5MiB\n", DefaultMaxOutput, true},
+	} {
+		c := &Config{Home: t.TempDir()}
+		if tc.file != "" {
+			if err := os.WriteFile(c.FilePath(), []byte(tc.file), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		got, err := c.MaxOutput()
+		if got != tc.want || (err != nil) != tc.bad {
+			t.Errorf("%q: MaxOutput() = %d, %v; want %d, error %v", tc.file, got, err, tc.want, tc.bad)
+		}
+	}
+}

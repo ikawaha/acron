@@ -1149,6 +1149,10 @@ type RunResponseBody2 struct {
 	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `form:"output_truncated,omitempty" json:"output_truncated,omitempty" xml:"output_truncated,omitempty"`
 }
 
 // RerunResponseBody is the type of the "jobs" service "rerun" endpoint HTTP
@@ -1206,6 +1210,10 @@ type RerunResponseBody struct {
 	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `form:"output_truncated,omitempty" json:"output_truncated,omitempty" xml:"output_truncated,omitempty"`
 }
 
 // DryRunResponseBody is the type of the "jobs" service "dry_run" endpoint HTTP
@@ -2439,6 +2447,10 @@ type RunResponseBody struct {
 	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `form:"output_truncated,omitempty" json:"output_truncated,omitempty" xml:"output_truncated,omitempty"`
 }
 
 // JobUsageResponseBody is used to define fields on response body types.
@@ -3436,24 +3448,25 @@ func NewResumeJobsResponseBody(res *jobs.BulkResult) *ResumeJobsResponseBody {
 // "run" endpoint of the "jobs" service.
 func NewRunResponseBody2(res *jobs.Run) *RunResponseBody2 {
 	body := &RunResponseBody2{
-		ID:          res.ID,
-		Trigger:     res.Trigger,
-		RerunOf:     res.RerunOf,
-		InputSaved:  res.InputSaved,
-		Attempt:     res.Attempt,
-		RetryOf:     res.RetryOf,
-		NotBefore:   res.NotBefore,
-		Status:      res.Status,
-		Items:       res.Items,
-		ErrorKind:   res.ErrorKind,
-		CostUsd:     res.CostUsd,
-		NumTurns:    res.NumTurns,
-		QueuedAt:    res.QueuedAt,
-		StartedAt:   res.StartedAt,
-		FinishedAt:  res.FinishedAt,
-		DurationSec: res.DurationSec,
-		ExitCode:    res.ExitCode,
-		Error:       res.Error,
+		ID:              res.ID,
+		Trigger:         res.Trigger,
+		RerunOf:         res.RerunOf,
+		InputSaved:      res.InputSaved,
+		Attempt:         res.Attempt,
+		RetryOf:         res.RetryOf,
+		NotBefore:       res.NotBefore,
+		Status:          res.Status,
+		Items:           res.Items,
+		ErrorKind:       res.ErrorKind,
+		CostUsd:         res.CostUsd,
+		NumTurns:        res.NumTurns,
+		QueuedAt:        res.QueuedAt,
+		StartedAt:       res.StartedAt,
+		FinishedAt:      res.FinishedAt,
+		DurationSec:     res.DurationSec,
+		ExitCode:        res.ExitCode,
+		Error:           res.Error,
+		OutputTruncated: res.OutputTruncated,
 	}
 	if res.DeniedTools != nil {
 		body.DeniedTools = make([]string, len(res.DeniedTools))
@@ -3468,24 +3481,25 @@ func NewRunResponseBody2(res *jobs.Run) *RunResponseBody2 {
 // "rerun" endpoint of the "jobs" service.
 func NewRerunResponseBody(res *jobs.Run) *RerunResponseBody {
 	body := &RerunResponseBody{
-		ID:          res.ID,
-		Trigger:     res.Trigger,
-		RerunOf:     res.RerunOf,
-		InputSaved:  res.InputSaved,
-		Attempt:     res.Attempt,
-		RetryOf:     res.RetryOf,
-		NotBefore:   res.NotBefore,
-		Status:      res.Status,
-		Items:       res.Items,
-		ErrorKind:   res.ErrorKind,
-		CostUsd:     res.CostUsd,
-		NumTurns:    res.NumTurns,
-		QueuedAt:    res.QueuedAt,
-		StartedAt:   res.StartedAt,
-		FinishedAt:  res.FinishedAt,
-		DurationSec: res.DurationSec,
-		ExitCode:    res.ExitCode,
-		Error:       res.Error,
+		ID:              res.ID,
+		Trigger:         res.Trigger,
+		RerunOf:         res.RerunOf,
+		InputSaved:      res.InputSaved,
+		Attempt:         res.Attempt,
+		RetryOf:         res.RetryOf,
+		NotBefore:       res.NotBefore,
+		Status:          res.Status,
+		Items:           res.Items,
+		ErrorKind:       res.ErrorKind,
+		CostUsd:         res.CostUsd,
+		NumTurns:        res.NumTurns,
+		QueuedAt:        res.QueuedAt,
+		StartedAt:       res.StartedAt,
+		FinishedAt:      res.FinishedAt,
+		DurationSec:     res.DurationSec,
+		ExitCode:        res.ExitCode,
+		Error:           res.Error,
+		OutputTruncated: res.OutputTruncated,
 	}
 	if res.DeniedTools != nil {
 		body.DeniedTools = make([]string, len(res.DeniedTools))

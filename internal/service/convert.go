@@ -202,6 +202,9 @@ func (s *Service) toRun(r *store.Run) *genjobs.Run {
 	}
 	res.Attempt = max(r.Attempt, 1)
 	res.InputSaved = r.Input != nil
+	if r.OutputTruncated {
+		res.OutputTruncated = &r.OutputTruncated
+	}
 	if r.Input != nil && r.Input.CheckCommand != "" && r.Status != store.StatusQueued {
 		n := len(r.Input.Items)
 		res.Items = &n

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -25,6 +26,27 @@ type Runner struct {
 	// variables of acron; nil for the whole environment of the daemon.
 	Env []string
 	Log *slog.Logger
+	// MaxOutput is the most bytes the log of a run holds: past it, the log
+	// keeps the beginning and the end of the output. 0 for no limit.
+	MaxOutput int64
+}
+
+// limitLog is where the output of a run goes in its log f: f itself when
+// there is no limit, or a capWriter, which close must flush, and which
+// tells run whether output was left out.
+func (r *Runner) limitLog(f *os.File, run *store.Run) (io.Writer, func()) {
+	if r.MaxOutput <= 0 {
+		return f, func() {}
+	}
+	w := newCapWriter(f, r.MaxOutput)
+	return w, func() {
+		if err := w.Close(); err != nil && r.Log != nil {
+			r.Log.Error("write the end of the output", "run", run.ID, "err", err)
+		}
+		if w.Truncated() {
+			run.OutputTruncated = true
+		}
+	}
 }
 
 // Run executes the job and fills in the result fields of run. started, if not
@@ -50,20 +72,22 @@ func (r *Runner) Run(ctx context.Context, j *store.Job, run *store.Run, started 
 	}
 	defer f.Close()
 	run.LogPath = logPath
+	log, flush := r.limitLog(f, run)
+	defer flush()
 
 	items := run.Input.ItemList()
 	if run.Input == nil || !run.Input.PerItem || len(items) == 0 {
-		r.process(ctx, j, run, run, f, items, "", started)
+		r.process(ctx, j, run, run, log, items, "", started)
 		return
 	}
-	r.perItem(ctx, j, run, f, items, started)
+	r.perItem(ctx, j, run, log, items, started)
 }
 
 // perItem runs a process for each item and sums up their results in run:
 // a success when all succeeded; otherwise failed, with the items that did
 // in FailedItems. A run that is stopped (canceled, paused, the daemon
 // stops) ends there, and the items not run yet are neither.
-func (r *Runner) perItem(ctx context.Context, j *store.Job, run *store.Run, f *os.File, items []store.Item, started func() error) {
+func (r *Runner) perItem(ctx context.Context, j *store.Job, run *store.Run, f io.Writer, items []store.Item, started func() error) {
 	var (
 		failures []string
 		kinds    = map[string]bool{}
@@ -140,7 +164,7 @@ func uniq(s []string) []string {
 // for a run of a process for each item, whose key is item), and fills in
 // out: its status, its error, and what the result of claude tells. run is
 // the run, for the environment.
-func (r *Runner) process(ctx context.Context, j *store.Job, run, out *store.Run, f *os.File, items []store.Item, item string, started func() error) {
+func (r *Runner) process(ctx context.Context, j *store.Job, run, out *store.Run, f io.Writer, items []store.Item, item string, started func() error) {
 	timeout := time.Duration(j.TimeoutSec) * time.Second
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -200,6 +224,12 @@ func (r *Runner) process(ctx context.Context, j *store.Job, run, out *store.Run,
 	}
 	if err = cmd.Start(); err == nil {
 		err = cmd.Wait()
+	}
+	if errors.Is(err, exec.ErrWaitDelay) {
+		// The process succeeded, but something it started in the background
+		// kept its output open: what that writes later is not in the log.
+		fmt.Fprintln(f, "== the process ended, but a process it started kept its output open; later output is not in the log")
+		err = nil
 	}
 	code := cmd.ProcessState.ExitCode()
 	codePtr := &code

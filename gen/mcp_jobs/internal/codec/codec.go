@@ -793,6 +793,10 @@ type CreateResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `json:"output_truncated,omitempty"`
 }
 
 // ValidateCreateResultRunTransport checks decoded JSON before it becomes a service value.
@@ -2107,6 +2111,10 @@ type GetResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `json:"output_truncated,omitempty"`
 }
 
 // ValidateGetResultRunTransport checks decoded JSON before it becomes a service value.
@@ -3667,6 +3675,10 @@ type ListResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `json:"output_truncated,omitempty"`
 }
 
 // ValidateListResultRunTransport checks decoded JSON before it becomes a service value.
@@ -4135,6 +4147,10 @@ type LogResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `json:"output_truncated,omitempty"`
 }
 
 // ValidateLogResultRunTransport checks decoded JSON before it becomes a service value.
@@ -4849,6 +4865,10 @@ type PauseJobsResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `json:"output_truncated,omitempty"`
 }
 
 // ValidatePauseJobsResultRunTransport checks decoded JSON before it becomes a service value.
@@ -5247,6 +5267,10 @@ type PauseResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `json:"output_truncated,omitempty"`
 }
 
 // ValidatePauseResultRunTransport checks decoded JSON before it becomes a service value.
@@ -5789,6 +5813,10 @@ type RerunResultTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `json:"output_truncated,omitempty"`
 }
 
 // ValidateRerunResultTransport checks decoded JSON before it becomes a service value.
@@ -6498,6 +6526,10 @@ type ResumeJobsResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `json:"output_truncated,omitempty"`
 }
 
 // ValidateResumeJobsResultRunTransport checks decoded JSON before it becomes a service value.
@@ -6893,6 +6925,10 @@ type ResumeResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `json:"output_truncated,omitempty"`
 }
 
 // ValidateResumeResultRunTransport checks decoded JSON before it becomes a service value.
@@ -7410,6 +7446,10 @@ type RunResultTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `json:"output_truncated,omitempty"`
 }
 
 // ValidateRunResultTransport checks decoded JSON before it becomes a service value.
@@ -8220,6 +8260,10 @@ type UpdateResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `json:"output_truncated,omitempty"`
 }
 
 // ValidateUpdateResultRunTransport checks decoded JSON before it becomes a service value.
@@ -9898,24 +9942,25 @@ func EncodeRerunResult(in *jobs.Run) ([]byte, error) {
 	var body *RerunResultTransport
 	{
 		body = &RerunResultTransport{
-			ID:          &in.ID,
-			Trigger:     &in.Trigger,
-			RerunOf:     in.RerunOf,
-			InputSaved:  &in.InputSaved,
-			Attempt:     &in.Attempt,
-			RetryOf:     in.RetryOf,
-			NotBefore:   in.NotBefore,
-			Status:      &in.Status,
-			Items:       in.Items,
-			ErrorKind:   in.ErrorKind,
-			CostUsd:     in.CostUsd,
-			NumTurns:    in.NumTurns,
-			QueuedAt:    in.QueuedAt,
-			StartedAt:   &in.StartedAt,
-			FinishedAt:  in.FinishedAt,
-			DurationSec: &in.DurationSec,
-			ExitCode:    in.ExitCode,
-			Error:       in.Error,
+			ID:              &in.ID,
+			Trigger:         &in.Trigger,
+			RerunOf:         in.RerunOf,
+			InputSaved:      &in.InputSaved,
+			Attempt:         &in.Attempt,
+			RetryOf:         in.RetryOf,
+			NotBefore:       in.NotBefore,
+			Status:          &in.Status,
+			Items:           in.Items,
+			ErrorKind:       in.ErrorKind,
+			CostUsd:         in.CostUsd,
+			NumTurns:        in.NumTurns,
+			QueuedAt:        in.QueuedAt,
+			StartedAt:       &in.StartedAt,
+			FinishedAt:      in.FinishedAt,
+			DurationSec:     &in.DurationSec,
+			ExitCode:        in.ExitCode,
+			Error:           in.Error,
+			OutputTruncated: in.OutputTruncated,
 		}
 		if in.DeniedTools != nil {
 			body.DeniedTools = make([]string, len(in.DeniedTools))
@@ -10241,24 +10286,25 @@ func EncodeRunResult(in *jobs.Run) ([]byte, error) {
 	var body *RunResultTransport
 	{
 		body = &RunResultTransport{
-			ID:          &in.ID,
-			Trigger:     &in.Trigger,
-			RerunOf:     in.RerunOf,
-			InputSaved:  &in.InputSaved,
-			Attempt:     &in.Attempt,
-			RetryOf:     in.RetryOf,
-			NotBefore:   in.NotBefore,
-			Status:      &in.Status,
-			Items:       in.Items,
-			ErrorKind:   in.ErrorKind,
-			CostUsd:     in.CostUsd,
-			NumTurns:    in.NumTurns,
-			QueuedAt:    in.QueuedAt,
-			StartedAt:   &in.StartedAt,
-			FinishedAt:  in.FinishedAt,
-			DurationSec: &in.DurationSec,
-			ExitCode:    in.ExitCode,
-			Error:       in.Error,
+			ID:              &in.ID,
+			Trigger:         &in.Trigger,
+			RerunOf:         in.RerunOf,
+			InputSaved:      &in.InputSaved,
+			Attempt:         &in.Attempt,
+			RetryOf:         in.RetryOf,
+			NotBefore:       in.NotBefore,
+			Status:          &in.Status,
+			Items:           in.Items,
+			ErrorKind:       in.ErrorKind,
+			CostUsd:         in.CostUsd,
+			NumTurns:        in.NumTurns,
+			QueuedAt:        in.QueuedAt,
+			StartedAt:       &in.StartedAt,
+			FinishedAt:      in.FinishedAt,
+			DurationSec:     &in.DurationSec,
+			ExitCode:        in.ExitCode,
+			Error:           in.Error,
+			OutputTruncated: in.OutputTruncated,
 		}
 		if in.DeniedTools != nil {
 			body.DeniedTools = make([]string, len(in.DeniedTools))
@@ -11888,24 +11934,25 @@ func encodeRunInputToLogResultRunInputTransport(v *jobs.RunInput) *LogResultRunI
 
 func encodeRunToCreateResultRunTransport(v *jobs.Run) *CreateResultRunTransport {
 	res := &CreateResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -11919,24 +11966,25 @@ func encodeRunToCreateResultRunTransport(v *jobs.Run) *CreateResultRunTransport 
 
 func encodeRunToCreateResultRunTransport2(v *jobs.Run) *CreateResultRunTransport {
 	res := &CreateResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -11950,24 +11998,25 @@ func encodeRunToCreateResultRunTransport2(v *jobs.Run) *CreateResultRunTransport
 
 func encodeRunToCreateResultRunTransport3(v *jobs.Run) *CreateResultRunTransport {
 	res := &CreateResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -11981,24 +12030,25 @@ func encodeRunToCreateResultRunTransport3(v *jobs.Run) *CreateResultRunTransport
 
 func encodeRunToGetResultRunTransport(v *jobs.Run) *GetResultRunTransport {
 	res := &GetResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12012,24 +12062,25 @@ func encodeRunToGetResultRunTransport(v *jobs.Run) *GetResultRunTransport {
 
 func encodeRunToGetResultRunTransport2(v *jobs.Run) *GetResultRunTransport {
 	res := &GetResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12043,24 +12094,25 @@ func encodeRunToGetResultRunTransport2(v *jobs.Run) *GetResultRunTransport {
 
 func encodeRunToGetResultRunTransport3(v *jobs.Run) *GetResultRunTransport {
 	res := &GetResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12074,24 +12126,25 @@ func encodeRunToGetResultRunTransport3(v *jobs.Run) *GetResultRunTransport {
 
 func encodeRunToGetResultRunTransport4(v *jobs.Run) *GetResultRunTransport {
 	res := &GetResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12105,24 +12158,25 @@ func encodeRunToGetResultRunTransport4(v *jobs.Run) *GetResultRunTransport {
 
 func encodeRunToListResultRunTransport(v *jobs.Run) *ListResultRunTransport {
 	res := &ListResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12136,24 +12190,25 @@ func encodeRunToListResultRunTransport(v *jobs.Run) *ListResultRunTransport {
 
 func encodeRunToListResultRunTransport2(v *jobs.Run) *ListResultRunTransport {
 	res := &ListResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12167,24 +12222,25 @@ func encodeRunToListResultRunTransport2(v *jobs.Run) *ListResultRunTransport {
 
 func encodeRunToListResultRunTransport3(v *jobs.Run) *ListResultRunTransport {
 	res := &ListResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12198,24 +12254,25 @@ func encodeRunToListResultRunTransport3(v *jobs.Run) *ListResultRunTransport {
 
 func encodeRunToLogResultRunTransport(v *jobs.Run) *LogResultRunTransport {
 	res := &LogResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12229,24 +12286,25 @@ func encodeRunToLogResultRunTransport(v *jobs.Run) *LogResultRunTransport {
 
 func encodeRunToPauseJobsResultRunTransport(v *jobs.Run) *PauseJobsResultRunTransport {
 	res := &PauseJobsResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12260,24 +12318,25 @@ func encodeRunToPauseJobsResultRunTransport(v *jobs.Run) *PauseJobsResultRunTran
 
 func encodeRunToPauseJobsResultRunTransport2(v *jobs.Run) *PauseJobsResultRunTransport {
 	res := &PauseJobsResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12291,24 +12350,25 @@ func encodeRunToPauseJobsResultRunTransport2(v *jobs.Run) *PauseJobsResultRunTra
 
 func encodeRunToPauseJobsResultRunTransport3(v *jobs.Run) *PauseJobsResultRunTransport {
 	res := &PauseJobsResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12322,24 +12382,25 @@ func encodeRunToPauseJobsResultRunTransport3(v *jobs.Run) *PauseJobsResultRunTra
 
 func encodeRunToPauseResultRunTransport(v *jobs.Run) *PauseResultRunTransport {
 	res := &PauseResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12353,24 +12414,25 @@ func encodeRunToPauseResultRunTransport(v *jobs.Run) *PauseResultRunTransport {
 
 func encodeRunToPauseResultRunTransport2(v *jobs.Run) *PauseResultRunTransport {
 	res := &PauseResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12384,24 +12446,25 @@ func encodeRunToPauseResultRunTransport2(v *jobs.Run) *PauseResultRunTransport {
 
 func encodeRunToPauseResultRunTransport3(v *jobs.Run) *PauseResultRunTransport {
 	res := &PauseResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12415,24 +12478,25 @@ func encodeRunToPauseResultRunTransport3(v *jobs.Run) *PauseResultRunTransport {
 
 func encodeRunToResumeJobsResultRunTransport(v *jobs.Run) *ResumeJobsResultRunTransport {
 	res := &ResumeJobsResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12446,24 +12510,25 @@ func encodeRunToResumeJobsResultRunTransport(v *jobs.Run) *ResumeJobsResultRunTr
 
 func encodeRunToResumeJobsResultRunTransport2(v *jobs.Run) *ResumeJobsResultRunTransport {
 	res := &ResumeJobsResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12477,24 +12542,25 @@ func encodeRunToResumeJobsResultRunTransport2(v *jobs.Run) *ResumeJobsResultRunT
 
 func encodeRunToResumeJobsResultRunTransport3(v *jobs.Run) *ResumeJobsResultRunTransport {
 	res := &ResumeJobsResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12508,24 +12574,25 @@ func encodeRunToResumeJobsResultRunTransport3(v *jobs.Run) *ResumeJobsResultRunT
 
 func encodeRunToResumeResultRunTransport(v *jobs.Run) *ResumeResultRunTransport {
 	res := &ResumeResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12539,24 +12606,25 @@ func encodeRunToResumeResultRunTransport(v *jobs.Run) *ResumeResultRunTransport 
 
 func encodeRunToResumeResultRunTransport2(v *jobs.Run) *ResumeResultRunTransport {
 	res := &ResumeResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12570,24 +12638,25 @@ func encodeRunToResumeResultRunTransport2(v *jobs.Run) *ResumeResultRunTransport
 
 func encodeRunToResumeResultRunTransport3(v *jobs.Run) *ResumeResultRunTransport {
 	res := &ResumeResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12601,24 +12670,25 @@ func encodeRunToResumeResultRunTransport3(v *jobs.Run) *ResumeResultRunTransport
 
 func encodeRunToUpdateResultRunTransport(v *jobs.Run) *UpdateResultRunTransport {
 	res := &UpdateResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12632,24 +12702,25 @@ func encodeRunToUpdateResultRunTransport(v *jobs.Run) *UpdateResultRunTransport 
 
 func encodeRunToUpdateResultRunTransport2(v *jobs.Run) *UpdateResultRunTransport {
 	res := &UpdateResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12663,24 +12734,25 @@ func encodeRunToUpdateResultRunTransport2(v *jobs.Run) *UpdateResultRunTransport
 
 func encodeRunToUpdateResultRunTransport3(v *jobs.Run) *UpdateResultRunTransport {
 	res := &UpdateResultRunTransport{
-		ID:          &v.ID,
-		Trigger:     &v.Trigger,
-		RerunOf:     v.RerunOf,
-		InputSaved:  &v.InputSaved,
-		Attempt:     &v.Attempt,
-		RetryOf:     v.RetryOf,
-		NotBefore:   v.NotBefore,
-		Status:      &v.Status,
-		Items:       v.Items,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		NumTurns:    v.NumTurns,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   &v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: &v.DurationSec,
-		ExitCode:    v.ExitCode,
-		Error:       v.Error,
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))

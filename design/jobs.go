@@ -34,6 +34,7 @@ var Run = Type("Run", func() {
 	RequiredAttribute("duration_sec", Int64, "How long the run took, or has taken so far, in seconds")
 	Attribute("exit_code", Int, "Exit code of the process; absent when it did not run")
 	Attribute("error", String, "Why the run failed or was skipped")
+	Attribute("output_truncated", Boolean, "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not")
 })
 
 // CheckSpec is how a job finds what to do before it runs.

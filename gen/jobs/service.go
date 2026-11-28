@@ -1011,6 +1011,10 @@ type Run struct {
 	ExitCode *int
 	// Why the run failed or was skipped
 	Error *string
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool
 }
 
 type RunInput struct {
@@ -3229,6 +3233,10 @@ type jsonRunTransport struct {
 	ExitCode *bulkItemIntTransport `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `json:"output_truncated,omitempty"`
 }
 
 // validatejsonRunTransport checks decoded JSON before it becomes a service value.
@@ -7685,16 +7693,17 @@ func EncodeRun(in *Run) ([]byte, error) {
 	var body *jsonRunTransport
 	{
 		body = &jsonRunTransport{
-			Trigger:    &in.Trigger,
-			InputSaved: &in.InputSaved,
-			NotBefore:  in.NotBefore,
-			Status:     &in.Status,
-			ErrorKind:  in.ErrorKind,
-			CostUsd:    in.CostUsd,
-			QueuedAt:   in.QueuedAt,
-			StartedAt:  &in.StartedAt,
-			FinishedAt: in.FinishedAt,
-			Error:      in.Error,
+			Trigger:         &in.Trigger,
+			InputSaved:      &in.InputSaved,
+			NotBefore:       in.NotBefore,
+			Status:          &in.Status,
+			ErrorKind:       in.ErrorKind,
+			CostUsd:         in.CostUsd,
+			QueuedAt:        in.QueuedAt,
+			StartedAt:       &in.StartedAt,
+			FinishedAt:      in.FinishedAt,
+			Error:           in.Error,
+			OutputTruncated: in.OutputTruncated,
 		}
 		id := bulkItemInt64Transport(in.ID)
 		body.ID = &id
@@ -7757,16 +7766,17 @@ func ValidateRunValue(in *Run) error {
 	var body *jsonRunTransport
 	{
 		body = &jsonRunTransport{
-			Trigger:    &in.Trigger,
-			InputSaved: &in.InputSaved,
-			NotBefore:  in.NotBefore,
-			Status:     &in.Status,
-			ErrorKind:  in.ErrorKind,
-			CostUsd:    in.CostUsd,
-			QueuedAt:   in.QueuedAt,
-			StartedAt:  &in.StartedAt,
-			FinishedAt: in.FinishedAt,
-			Error:      in.Error,
+			Trigger:         &in.Trigger,
+			InputSaved:      &in.InputSaved,
+			NotBefore:       in.NotBefore,
+			Status:          &in.Status,
+			ErrorKind:       in.ErrorKind,
+			CostUsd:         in.CostUsd,
+			QueuedAt:        in.QueuedAt,
+			StartedAt:       &in.StartedAt,
+			FinishedAt:      in.FinishedAt,
+			Error:           in.Error,
+			OutputTruncated: in.OutputTruncated,
 		}
 		id := bulkItemInt64Transport(in.ID)
 		body.ID = &id
@@ -7833,19 +7843,20 @@ func DecodeRun(data []byte) (out *Run, err error) {
 	}
 	{
 		out = &Run{
-			ID:          int64(*body.ID),
-			Trigger:     *body.Trigger,
-			InputSaved:  *body.InputSaved,
-			Attempt:     int(*body.Attempt),
-			NotBefore:   body.NotBefore,
-			Status:      *body.Status,
-			ErrorKind:   body.ErrorKind,
-			CostUsd:     body.CostUsd,
-			QueuedAt:    body.QueuedAt,
-			StartedAt:   *body.StartedAt,
-			FinishedAt:  body.FinishedAt,
-			DurationSec: int64(*body.DurationSec),
-			Error:       body.Error,
+			ID:              int64(*body.ID),
+			Trigger:         *body.Trigger,
+			InputSaved:      *body.InputSaved,
+			Attempt:         int(*body.Attempt),
+			NotBefore:       body.NotBefore,
+			Status:          *body.Status,
+			ErrorKind:       body.ErrorKind,
+			CostUsd:         body.CostUsd,
+			QueuedAt:        body.QueuedAt,
+			StartedAt:       *body.StartedAt,
+			FinishedAt:      body.FinishedAt,
+			DurationSec:     int64(*body.DurationSec),
+			Error:           body.Error,
+			OutputTruncated: body.OutputTruncated,
 		}
 		if body.RerunOf != nil {
 			rerunOf := int64(*body.RerunOf)
@@ -9412,19 +9423,20 @@ func decodeRunInputTransportToRunInput(v *jsonRunInputTransport) *RunInput {
 
 func decodeRunTransportToRun(v *jsonRunTransport) *Run {
 	res := &Run{
-		ID:          int64(*v.ID),
-		Trigger:     *v.Trigger,
-		InputSaved:  *v.InputSaved,
-		Attempt:     int(*v.Attempt),
-		NotBefore:   v.NotBefore,
-		Status:      *v.Status,
-		ErrorKind:   v.ErrorKind,
-		CostUsd:     v.CostUsd,
-		QueuedAt:    v.QueuedAt,
-		StartedAt:   *v.StartedAt,
-		FinishedAt:  v.FinishedAt,
-		DurationSec: int64(*v.DurationSec),
-		Error:       v.Error,
+		ID:              int64(*v.ID),
+		Trigger:         *v.Trigger,
+		InputSaved:      *v.InputSaved,
+		Attempt:         int(*v.Attempt),
+		NotBefore:       v.NotBefore,
+		Status:          *v.Status,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       *v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     int64(*v.DurationSec),
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	if v.RerunOf != nil {
 		rerunOf := int64(*v.RerunOf)
@@ -10237,16 +10249,17 @@ func encodeRunInputToRunInputTransport(v *RunInput) *jsonRunInputTransport {
 
 func encodeRunToRunTransport(v *Run) *jsonRunTransport {
 	res := &jsonRunTransport{
-		Trigger:    &v.Trigger,
-		InputSaved: &v.InputSaved,
-		NotBefore:  v.NotBefore,
-		Status:     &v.Status,
-		ErrorKind:  v.ErrorKind,
-		CostUsd:    v.CostUsd,
-		QueuedAt:   v.QueuedAt,
-		StartedAt:  &v.StartedAt,
-		FinishedAt: v.FinishedAt,
-		Error:      v.Error,
+		Trigger:         &v.Trigger,
+		InputSaved:      &v.InputSaved,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
@@ -10286,16 +10299,17 @@ func encodeRunToRunTransport(v *Run) *jsonRunTransport {
 
 func encodeRunToRunTransport2(v *Run) *jsonRunTransport {
 	res := &jsonRunTransport{
-		Trigger:    &v.Trigger,
-		InputSaved: &v.InputSaved,
-		NotBefore:  v.NotBefore,
-		Status:     &v.Status,
-		ErrorKind:  v.ErrorKind,
-		CostUsd:    v.CostUsd,
-		QueuedAt:   v.QueuedAt,
-		StartedAt:  &v.StartedAt,
-		FinishedAt: v.FinishedAt,
-		Error:      v.Error,
+		Trigger:         &v.Trigger,
+		InputSaved:      &v.InputSaved,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
@@ -10335,16 +10349,17 @@ func encodeRunToRunTransport2(v *Run) *jsonRunTransport {
 
 func encodeRunToRunTransport3(v *Run) *jsonRunTransport {
 	res := &jsonRunTransport{
-		Trigger:    &v.Trigger,
-		InputSaved: &v.InputSaved,
-		NotBefore:  v.NotBefore,
-		Status:     &v.Status,
-		ErrorKind:  v.ErrorKind,
-		CostUsd:    v.CostUsd,
-		QueuedAt:   v.QueuedAt,
-		StartedAt:  &v.StartedAt,
-		FinishedAt: v.FinishedAt,
-		Error:      v.Error,
+		Trigger:         &v.Trigger,
+		InputSaved:      &v.InputSaved,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
@@ -10384,16 +10399,17 @@ func encodeRunToRunTransport3(v *Run) *jsonRunTransport {
 
 func encodeRunToRunTransport4(v *Run) *jsonRunTransport {
 	res := &jsonRunTransport{
-		Trigger:    &v.Trigger,
-		InputSaved: &v.InputSaved,
-		NotBefore:  v.NotBefore,
-		Status:     &v.Status,
-		ErrorKind:  v.ErrorKind,
-		CostUsd:    v.CostUsd,
-		QueuedAt:   v.QueuedAt,
-		StartedAt:  &v.StartedAt,
-		FinishedAt: v.FinishedAt,
-		Error:      v.Error,
+		Trigger:         &v.Trigger,
+		InputSaved:      &v.InputSaved,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
 	}
 	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
@@ -11537,6 +11553,13 @@ func validateBulkItemJSONValue21(path string, value any, description string) err
 			); err != nil {
 				return err
 			}
+		case "output_truncated":
+			if err := validateBulkItemJSONValue18(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+			); err != nil {
+				return err
+			}
 		case "queued_at":
 			if err := validateBlockedRunJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -11594,6 +11617,7 @@ func validateBulkItemJSONValue21(path string, value any, description string) err
 				"items",
 				"not_before",
 				"num_turns",
+				"output_truncated",
 				"queued_at",
 				"rerun_of",
 				"retry_of",

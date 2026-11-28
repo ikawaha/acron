@@ -859,6 +859,10 @@ type (
 		ExitCode *int
 		// Why the run failed or was skipped
 		Error *string
+		// Whether the output was larger than the limit of the log (log.max_size in
+		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+		// with a line that tells how much was left out between; absent when it was not
+		OutputTruncated *bool
 	}
 	// ResetItemsPayload defines the JSON payload for the acron.reset_items tool.
 	ResetItemsPayload = struct {
@@ -1123,6 +1127,10 @@ type (
 		ExitCode *int
 		// Why the run failed or was skipped
 		Error *string
+		// Whether the output was larger than the limit of the log (log.max_size in
+		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+		// with a line that tells how much was left out between; absent when it was not
+		OutputTruncated *bool
 	}
 	// UpdateGroupPayload defines the JSON payload for the acron.update_group tool.
 	UpdateGroupPayload = struct {
@@ -1946,6 +1954,10 @@ type (
 		ExitCode *int
 		// Why the run failed or was skipped
 		Error *string
+		// Whether the output was larger than the limit of the log (log.max_size in
+		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+		// with a line that tells how much was left out between; absent when it was not
+		OutputTruncated *bool
 	}
 	// RunInput is a nested type used by the generated JSON contract.
 	RunInput = struct {
