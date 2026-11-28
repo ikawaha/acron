@@ -155,3 +155,27 @@ func TestRunPrompt(t *testing.T) {
 		}
 	})
 }
+
+// A result larger than maxResultBytes is not read: the run fails, and what
+// claude wrote goes to the log as it is.
+func TestResultTooLarge(t *testing.T) {
+	dir := t.TempDir()
+	result, err := os.Create(filepath.Join(dir, "result"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer result.Close()
+	big := `{"is_error":false,"result":"` + strings.Repeat("x", maxResultBytes) + `"}`
+	if _, err := result.WriteString(big); err != nil {
+		t.Fatal(err)
+	}
+	var log strings.Builder
+	run := &store.Run{}
+	readResult(result, &log, run, nil)
+	if run.Status != store.StatusFailed || !strings.Contains(run.Error, "larger than 16 MiB") {
+		t.Errorf("run: %s %q", run.Status, run.Error)
+	}
+	if log.Len() != len(big) {
+		t.Errorf("log has %d bytes, want %d", log.Len(), len(big))
+	}
+}

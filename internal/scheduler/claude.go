@@ -2,6 +2,7 @@ package scheduler
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -120,6 +121,11 @@ func firstLine(s string) string {
 // decides, and what claude wrote goes to the log as it is.
 func readResult(result *os.File, log io.Writer, run *store.Run, waitErr error) {
 	b, err := readAll(result)
+	if errors.Is(err, errResultTooLarge) {
+		copyRaw(result, log)
+		run.Status, run.Error = store.StatusFailed, err.Error()
+		return
+	}
 	var c claudeResult
 	if err != nil || json.Unmarshal(b, &c) != nil {
 		log.Write(b)
@@ -144,14 +150,24 @@ func readResult(result *os.File, log io.Writer, run *store.Run, waitErr error) {
 
 // copyRaw writes to the log what a prompt run wrote on stdout, as it is.
 func copyRaw(result *os.File, log io.Writer) {
-	if b, err := readAll(result); err == nil {
-		log.Write(b)
+	if _, err := result.Seek(0, io.SeekStart); err == nil {
+		io.Copy(log, result)
 	}
 }
 
+// maxResultBytes is the largest result of claude -p that acron reads.
+const maxResultBytes = 16 << 20
+
+var errResultTooLarge = fmt.Errorf("the result of claude is larger than %d MiB; it is in the log as it is", maxResultBytes>>20)
+
+// readAll reads the result, up to maxResultBytes.
 func readAll(f *os.File) ([]byte, error) {
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return nil, err
 	}
-	return io.ReadAll(f)
+	b, err := io.ReadAll(io.LimitReader(f, maxResultBytes+1))
+	if err == nil && len(b) > maxResultBytes {
+		return nil, errResultTooLarge
+	}
+	return b, err
 }

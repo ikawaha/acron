@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/kardianos/service"
+	"golang.org/x/net/netutil"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
 	"github.com/ikawaha/acron/internal/catalog"
@@ -77,6 +78,41 @@ func cmdDaemon(cfg *config.Config, _ []string) error {
 // address that another process uses.
 var tcpRetryInterval = 30 * time.Second
 
+// maxConns is how many connections each listener of the daemon serves at a
+// time; the others wait to be accepted.
+const maxConns = 64
+
+// newHTTPServer is a server of the daemon, with limits on slow clients:
+// the time to send the headers and the body, the size of the headers, and
+// how long an idle connection stays. There is no limit on the time to write
+// the response, since a dry run waits for its check (up to an hour).
+func newHTTPServer(h http.Handler) *http.Server {
+	return &http.Server{
+		Handler:           h,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       time.Minute,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    64 << 10,
+	}
+}
+
+// loopbackAddr refuses an address of the daemon that is not on the loopback
+// interface: the dashboard and the API speak plain HTTP, so the token would
+// cross the network as it is.
+func loopbackAddr(addr string) error {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return fmt.Errorf("ACRON_ADDR %q: give host:port, such as 127.0.0.1:7319: %w", addr, err)
+	}
+	if host == "localhost" {
+		return nil
+	}
+	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+		return nil
+	}
+	return fmt.Errorf("ACRON_ADDR %q: acron listens only on the loopback interface (127.0.0.1, ::1 or localhost); its API and dashboard speak plain HTTP with the token", addr)
+}
+
 // runDaemon runs the scheduler and the HTTP server until ctx is canceled.
 // It sends nil to ready once it listens, or the error that kept it from starting.
 func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err error) {
@@ -90,6 +126,9 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 			}
 		}
 	}()
+	if err := loopbackAddr(cfg.Addr); err != nil {
+		return err
+	}
 	if err := cfg.EnsureDirs(); err != nil {
 		return err
 	}
@@ -204,7 +243,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		Lang: config.Lang(), Timezone: tz, History: history, Warnings: warnings})
 
 	srv = server.New(svc, token, cfg.Addr, st)
-	httpSrv := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	httpSrv := newHTTPServer(srv.Handler())
 	servers := []*http.Server{httpSrv}
 	srvDone := make(chan error, 2)
 
@@ -215,11 +254,11 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		if localLn, err = localsock.Listen(cfg.SocketPath(), logger); err != nil {
 			return fmt.Errorf("listen on %s: %w", cfg.SocketPath(), err)
 		}
-		servers = append(servers, &http.Server{Handler: srv.LocalHandler(), ReadHeaderTimeout: 10 * time.Second})
+		servers = append(servers, newHTTPServer(srv.LocalHandler()))
 	}
 	serveTCP := func(ln net.Listener) {
 		tcpUp.Store(true)
-		go func() { srvDone <- httpSrv.Serve(ln) }()
+		go func() { srvDone <- httpSrv.Serve(netutil.LimitListener(ln, maxConns)) }()
 	}
 	retryDone := make(chan struct{})
 	if ln, err := net.Listen("tcp", cfg.Addr); err == nil {
@@ -254,7 +293,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		}()
 	}
 	if localLn != nil {
-		go func() { srvDone <- servers[1].Serve(localLn) }()
+		go func() { srvDone <- servers[1].Serve(netutil.LimitListener(localLn, maxConns)) }()
 	}
 	logger.Info("acron started", "version", version(), "addr", cfg.BaseURL(), "home", cfg.Home, "timezone", time.Local.String(), "pid", os.Getpid())
 	ready <- nil
