@@ -553,4 +553,4 @@ cd dst && go test -tags detest -p 1 ./...
 
 ## ライセンス
 
-[GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0）
+[GNU Affero General Public License v3.0](LICENSE) のみ（`AGPL-3.0-only`）。それ以降の版は含みません。
