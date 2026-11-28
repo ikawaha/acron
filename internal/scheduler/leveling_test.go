@@ -188,7 +188,7 @@ func TestWaitText(t *testing.T) {
 		w      Wait
 		ja, en string
 	}{
-		{Wait{Kind: WaitSlots, Group: "api", Used: 1, Max: 1}, "グループ api: 枠 1 / 1 使用中", "group api: 1 of 1 slots in use"},
+		{Wait{Kind: WaitSlots, Group: "api", Used: 1, Max: 1}, "グループ api: slot 1 / 1 使用中", "group api: 1 of 1 slots in use"},
 		{Wait{Kind: WaitMinGap, Group: "api", Until: until}, "グループ api: 起動の間隔（min_gap）が 10:05:30 まで空いていません", "group api: min_gap until 10:05:30"},
 		{Wait{}, "", ""},
 	} {
