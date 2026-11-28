@@ -420,9 +420,27 @@ func (a *MCPAdapter) invokeMCPMethod15(ctx context.Context, payload *jobs.LogPay
 	return result, nil
 }
 
-// invokeMCPMethod16 sends validated input to the configured ListQueue endpoint
+// invokeMCPMethod16 sends validated input to the configured ListRuns endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod16(ctx context.Context, payload *jobs.ListQueuePayload) (*jobs.Queue, error) {
+func (a *MCPAdapter) invokeMCPMethod16(ctx context.Context, payload *jobs.ListRunsPayload) (*jobs.RunList, error) {
+	// The original endpoint middleware observes its authored service and method.
+	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+	ctx = context.WithValue(ctx, goa.MethodKey, "list_runs")
+	raw, err := a.endpoints.ListRuns(ctx, payload)
+	var zero *jobs.RunList
+	if err != nil {
+		return zero, err
+	}
+	result, ok := raw.(*jobs.RunList)
+	if !ok {
+		return zero, &endpointResultError{method: "ListRuns"}
+	}
+	return result, nil
+}
+
+// invokeMCPMethod17 sends validated input to the configured ListQueue endpoint
+// and returns its declared result. An unexpected Go type is an internal error.
+func (a *MCPAdapter) invokeMCPMethod17(ctx context.Context, payload *jobs.ListQueuePayload) (*jobs.Queue, error) {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "list_queue")
@@ -438,9 +456,9 @@ func (a *MCPAdapter) invokeMCPMethod16(ctx context.Context, payload *jobs.ListQu
 	return result, nil
 }
 
-// invokeMCPMethod17 sends validated input to the configured ListGroups endpoint
+// invokeMCPMethod18 sends validated input to the configured ListGroups endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod17(ctx context.Context) (*jobs.GroupList, error) {
+func (a *MCPAdapter) invokeMCPMethod18(ctx context.Context) (*jobs.GroupList, error) {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "list_groups")
@@ -456,9 +474,9 @@ func (a *MCPAdapter) invokeMCPMethod17(ctx context.Context) (*jobs.GroupList, er
 	return result, nil
 }
 
-// invokeMCPMethod18 sends validated input to the configured GetGroup endpoint
+// invokeMCPMethod19 sends validated input to the configured GetGroup endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod18(ctx context.Context, payload *jobs.GetGroupPayload) (*jobs.Group, error) {
+func (a *MCPAdapter) invokeMCPMethod19(ctx context.Context, payload *jobs.GetGroupPayload) (*jobs.Group, error) {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "get_group")
@@ -474,9 +492,9 @@ func (a *MCPAdapter) invokeMCPMethod18(ctx context.Context, payload *jobs.GetGro
 	return result, nil
 }
 
-// invokeMCPMethod19 sends validated input to the configured CreateGroup endpoint
+// invokeMCPMethod20 sends validated input to the configured CreateGroup endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod19(ctx context.Context, payload *jobs.CreateGroupPayload) (*jobs.Group, error) {
+func (a *MCPAdapter) invokeMCPMethod20(ctx context.Context, payload *jobs.CreateGroupPayload) (*jobs.Group, error) {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "create_group")
@@ -492,9 +510,9 @@ func (a *MCPAdapter) invokeMCPMethod19(ctx context.Context, payload *jobs.Create
 	return result, nil
 }
 
-// invokeMCPMethod20 sends validated input to the configured UpdateGroup endpoint
+// invokeMCPMethod21 sends validated input to the configured UpdateGroup endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod20(ctx context.Context, payload *jobs.UpdateGroupPayload) (*jobs.Group, error) {
+func (a *MCPAdapter) invokeMCPMethod21(ctx context.Context, payload *jobs.UpdateGroupPayload) (*jobs.Group, error) {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "update_group")
@@ -510,9 +528,9 @@ func (a *MCPAdapter) invokeMCPMethod20(ctx context.Context, payload *jobs.Update
 	return result, nil
 }
 
-// invokeMCPMethod21 sends validated input to the configured DeleteGroup endpoint
+// invokeMCPMethod22 sends validated input to the configured DeleteGroup endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod21(ctx context.Context, payload *jobs.DeleteGroupPayload) error {
+func (a *MCPAdapter) invokeMCPMethod22(ctx context.Context, payload *jobs.DeleteGroupPayload) error {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "delete_group")
@@ -520,9 +538,9 @@ func (a *MCPAdapter) invokeMCPMethod21(ctx context.Context, payload *jobs.Delete
 	return err
 }
 
-// invokeMCPMethod22 sends validated input to the configured ListEvents endpoint
+// invokeMCPMethod23 sends validated input to the configured ListEvents endpoint
 // and returns its declared result. An unexpected Go type is an internal error.
-func (a *MCPAdapter) invokeMCPMethod22(ctx context.Context, payload *jobs.ListEventsPayload) (*jobs.EventList, error) {
+func (a *MCPAdapter) invokeMCPMethod23(ctx context.Context, payload *jobs.ListEventsPayload) (*jobs.EventList, error) {
 	// The original endpoint middleware observes its authored service and method.
 	ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 	ctx = context.WithValue(ctx, goa.MethodKey, "list_events")
@@ -657,6 +675,13 @@ func (a *MCPAdapter) ToolsList(ctx context.Context, p *ToolsListPayload) (*Tools
 			OutputSchema: json.RawMessage("{\"$defs\":{\"Group\":{\"additionalProperties\":false,\"properties\":{\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"cooldown\":{\"description\":\"At least this long from the end of a run of the group to the next start, such as 1m; omit for none\",\"type\":\"string\"},\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"in_use\":{\"description\":\"Slots taken by the runs running now\",\"format\":\"int64\",\"type\":\"integer\"},\"jobs\":{\"description\":\"Names of the jobs in the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"last_end_at\":{\"description\":\"When a run of the group last ended\",\"format\":\"date-time\",\"type\":\"string\"},\"last_start_at\":{\"description\":\"When a run of the group last started\",\"format\":\"date-time\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"type\":\"integer\"},\"min_gap\":{\"description\":\"At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none\",\"type\":\"string\"},\"name\":{\"description\":\"Group name\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_start_at\":{\"description\":\"When min_gap and cooldown let the next run start; absent when they do not hold one back\",\"format\":\"date-time\",\"type\":\"string\"},\"queue\":{\"description\":\"strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)\",\"enum\":[\"strict\",\"backfill\"],\"type\":\"string\"},\"starve_after\":{\"description\":\"backfill: a run that waited this long is no longer overtaken, such as 30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the blackout of the group; absent for the time zone of acron\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the group; it changes whenever its file changes\",\"type\":\"string\"},\"waiting\":{\"description\":\"Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\",\"max_concurrent\",\"queue\",\"starve_after\",\"in_use\",\"jobs\",\"waiting\",\"version\"],\"title\":\"Group\",\"type\":\"object\"},\"Queue\":{\"properties\":{\"blocked\":{\"description\":\"The runs that wait but cannot start until their job or group is changed (a group is not defined, or the job takes more slots than a group has), the oldest first\",\"items\":{\"$ref\":\"#/$defs/QueuedRun\"},\"type\":\"array\"},\"groups\":{\"description\":\"Groups, by name, with their slots; with tag or group, only the groups of the jobs that match, whose slots in use and waiting count the runs of all jobs\",\"items\":{\"$ref\":\"#/$defs/Group\"},\"type\":\"array\"},\"queued\":{\"description\":\"The runs that wait and can start, in their order\",\"items\":{\"$ref\":\"#/$defs/QueuedRun\"},\"type\":\"array\"},\"running\":{\"description\":\"The runs running now, the earliest first\",\"items\":{\"$ref\":\"#/$defs/SlotRun\"},\"type\":\"array\"},\"undefined\":{\"description\":\"Groups that jobs are in but that are not defined: runs of those jobs wait until they are; with tag or group, only those of the jobs that match\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"queued\",\"blocked\",\"running\",\"groups\",\"undefined\"],\"title\":\"Queue\",\"type\":\"object\"},\"QueueWait\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"retry: the attempt the run is\",\"format\":\"int64\",\"type\":\"integer\"},\"group\":{\"description\":\"The group it waits for; absent for blackout, retry and running\",\"type\":\"string\"},\"kind\":{\"description\":\"Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)\",\"enum\":[\"slots\",\"min_gap\",\"cooldown\",\"behind\",\"too_heavy\",\"undefined\",\"blackout\",\"retry\",\"running\"],\"type\":\"string\"},\"max\":{\"description\":\"slots, too_heavy: the slots of the group\",\"format\":\"int64\",\"type\":\"integer\"},\"max_attempts\":{\"description\":\"retry: the attempts the job makes at most\",\"format\":\"int64\",\"type\":\"integer\"},\"until\":{\"description\":\"min_gap, cooldown, blackout, retry: when the wait is over\",\"format\":\"date-time\",\"type\":\"string\"},\"used\":{\"description\":\"slots: the slots in use in the group\",\"format\":\"int64\",\"type\":\"integer\"},\"weight\":{\"description\":\"too_heavy: the slots the job takes\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"kind\"],\"title\":\"QueueWait\",\"type\":\"object\"},\"QueuedRun\":{\"additionalProperties\":false,\"properties\":{\"deadline\":{\"description\":\"When the run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)\",\"format\":\"date-time\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups of the job\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"holds_back\":{\"description\":\"Whether it keeps the later runs of its group waiting: its group is strict, or it waited so long in a backfill group that it is no longer overtaken\",\"type\":\"boolean\"},\"job\":{\"description\":\"Job name\",\"type\":\"string\"},\"on_deadline\":{\"description\":\"What happens when the deadline passes: skip (the run is dropped; max_wait) or overdue (the run goes on waiting and the job is overdue; a within schedule); absent without a deadline\",\"enum\":[\"skip\",\"overdue\"],\"type\":\"string\"},\"position\":{\"description\":\"Its place in the queue, from 1: the order in which the scheduler looks at the runs, the nearest deadline first, then in the order they were queued. 0 for the runs in blocked, which take no place\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued\",\"format\":\"date-time\",\"type\":\"string\"},\"reason\":{\"description\":\"Why it waits, in words\",\"type\":\"string\"},\"run_id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"trigger\":{\"description\":\"What queued the run, as the trigger of a run tells\",\"type\":\"string\"},\"wait\":{\"$ref\":\"#/$defs/QueueWait\",\"description\":\"Why it waits; absent for a run queued so recently that the scheduler has not looked at it yet\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"position\",\"run_id\",\"job\",\"trigger\",\"queued_at\",\"groups\",\"weight\",\"holds_back\"],\"title\":\"QueuedRun\",\"type\":\"object\"},\"SlotRun\":{\"additionalProperties\":false,\"properties\":{\"groups\":{\"description\":\"Groups of the job; empty for a job without groups, which takes no slots\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"job\":{\"description\":\"Job name\",\"type\":\"string\"},\"run_id\":{\"description\":\"Run ID; absent for a moment while the run is being recorded\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When it took its slots\",\"format\":\"date-time\",\"type\":\"string\"},\"timeout_at\":{\"description\":\"When it times out, unless it ends before\",\"format\":\"date-time\",\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run, as the trigger of a run tells\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"job\",\"started_at\",\"groups\",\"weight\"],\"title\":\"SlotRun\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"blocked\":{\"description\":\"The runs that wait but cannot start until their job or group is changed (a group is not defined, or the job takes more slots than a group has), the oldest first\",\"items\":{\"$ref\":\"#/$defs/QueuedRun\"},\"type\":\"array\"},\"groups\":{\"description\":\"Groups, by name, with their slots; with tag or group, only the groups of the jobs that match, whose slots in use and waiting count the runs of all jobs\",\"items\":{\"$ref\":\"#/$defs/Group\"},\"type\":\"array\"},\"queued\":{\"description\":\"The runs that wait and can start, in their order\",\"items\":{\"$ref\":\"#/$defs/QueuedRun\"},\"type\":\"array\"},\"running\":{\"description\":\"The runs running now, the earliest first\",\"items\":{\"$ref\":\"#/$defs/SlotRun\"},\"type\":\"array\"},\"undefined\":{\"description\":\"Groups that jobs are in but that are not defined: runs of those jobs wait until they are; with tag or group, only those of the jobs that match\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"queued\",\"blocked\",\"running\",\"groups\",\"undefined\"],\"title\":\"Queue\",\"type\":\"object\"}"),
 		},
 		{
+			Name:         "list_runs",
+			Description:  stringPtr("List the past runs of a job that are kept, newest first, such as the ones that failed (status), and page back with before. A job keeps its latest runs (history), its last success and the first of the failures after it; older runs are gone"),
+			Annotations:  &ToolAnnotations{ReadOnlyHint: boolPtr(true), OpenWorldHint: boolPtr(false)},
+			InputSchema:  json.RawMessage("{\"$defs\":{\"ListRunsPayload\":{\"properties\":{\"before\":{\"description\":\"List only the runs older than this run ID: next_before of the previous page\",\"format\":\"int64\",\"type\":\"integer\"},\"limit\":{\"default\":30,\"description\":\"Number of runs to return\",\"format\":\"int64\",\"maximum\":100,\"minimum\":1,\"type\":\"integer\"},\"name\":{\"description\":\"Job name\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"status\":{\"description\":\"List only the runs in these statuses, e.g. [\\\"failed\\\", \\\"timeout\\\"]\",\"items\":{\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\",\"stopped\",\"denied\",\"no_items\"],\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\"],\"title\":\"ListRunsPayload\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"before\":{\"description\":\"List only the runs older than this run ID: next_before of the previous page\",\"format\":\"int64\",\"type\":\"integer\"},\"limit\":{\"default\":30,\"description\":\"Number of runs to return\",\"format\":\"int64\",\"maximum\":100,\"minimum\":1,\"type\":\"integer\"},\"name\":{\"description\":\"Job name\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"status\":{\"description\":\"List only the runs in these statuses, e.g. [\\\"failed\\\", \\\"timeout\\\"]\",\"items\":{\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\",\"stopped\",\"denied\",\"no_items\"],\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\"],\"title\":\"ListRunsPayload\",\"type\":\"object\"}"),
+			OutputSchema: json.RawMessage("{\"$defs\":{\"Run\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"1 for a run; 2 and on for its runs again (trigger retry)\",\"format\":\"int64\",\"type\":\"integer\"},\"cost_usd\":{\"description\":\"kind=prompt: what the run cost, as claude reports it\",\"format\":\"double\",\"type\":\"number\"},\"denied_tools\":{\"description\":\"kind=prompt: the tools that asked for permission and were denied\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"error_kind\":{\"description\":\"Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)\",\"enum\":[\"transient\",\"permanent\",\"config\"],\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"input_saved\":{\"description\":\"Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot\",\"type\":\"boolean\"},\"items\":{\"description\":\"How many items of the check the run took; absent for a job without a check\",\"format\":\"int64\",\"type\":\"integer\"},\"not_before\":{\"description\":\"A queued run again does not start before this time\",\"format\":\"date-time\",\"type\":\"string\"},\"num_turns\":{\"description\":\"kind=prompt: the turns the run took\",\"format\":\"int64\",\"type\":\"integer\"},\"output_truncated\":{\"description\":\"Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not\",\"type\":\"boolean\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"format\":\"date-time\",\"type\":\"string\"},\"rerun_of\":{\"description\":\"The past run a rerun repeats\",\"format\":\"int64\",\"type\":\"integer\"},\"retry_of\":{\"description\":\"The first run of the attempts of a run again; absent for a first run\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\",\"stopped\",\"denied\",\"no_items\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)\",\"enum\":[\"schedule\",\"catchup\",\"manual\",\"retry\",\"rerun\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"input_saved\",\"attempt\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"RunList\":{\"properties\":{\"next_before\":{\"description\":\"Give it as before for the next, older page; absent on the last page\",\"format\":\"int64\",\"type\":\"integer\"},\"runs\":{\"description\":\"Runs, newest first\",\"items\":{\"$ref\":\"#/$defs/Run\"},\"type\":\"array\"},\"total\":{\"description\":\"Number of the runs kept that match status, on all pages\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"runs\",\"total\"],\"title\":\"RunList\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"next_before\":{\"description\":\"Give it as before for the next, older page; absent on the last page\",\"format\":\"int64\",\"type\":\"integer\"},\"runs\":{\"description\":\"Runs, newest first\",\"items\":{\"$ref\":\"#/$defs/Run\"},\"type\":\"array\"},\"total\":{\"description\":\"Number of the runs kept that match status, on all pages\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"runs\",\"total\"],\"title\":\"RunList\",\"type\":\"object\"}"),
+		},
+		{
 			Name:         "pause_job",
 			Description:  stringPtr("Stop running a job on schedule, keeping its definition and history; resume_job starts it again. A running run goes on, unless stop_running is given and the job is interruptible"),
 			Annotations:  &ToolAnnotations{DestructiveHint: boolPtr(false), IdempotentHint: boolPtr(true), OpenWorldHint: boolPtr(false)},
@@ -772,7 +797,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		result, err := a.invokeMCPMethod19(ctx, payload)
+		result, err := a.invokeMCPMethod20(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -832,7 +857,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		err = a.invokeMCPMethod21(ctx, payload)
+		err = a.invokeMCPMethod22(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -902,7 +927,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		result, err := a.invokeMCPMethod18(ctx, payload)
+		result, err := a.invokeMCPMethod19(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -992,7 +1017,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		result, err := a.invokeMCPMethod22(ctx, payload)
+		result, err := a.invokeMCPMethod23(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -1017,7 +1042,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err := validateNoArguments(p.Arguments); err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		result, err := a.invokeMCPMethod17(ctx)
+		result, err := a.invokeMCPMethod18(ctx)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -1107,7 +1132,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		result, err := a.invokeMCPMethod16(ctx, payload)
+		result, err := a.invokeMCPMethod17(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)
@@ -1118,6 +1143,36 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 			return toolCallError(failure.err.Error()), nil
 		}
 		encoded, err := mcpcodec.EncodeListQueueResult(result)
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, err.Error())
+			return nil, goa.PermanentError("internal_error", "%s", err.Error())
+		}
+		return &ToolsCallResult{Outcome: NewToolsCallOutcomeComplete(&ToolsCallCompleteResult{
+			Meta:              resultMeta(),
+			Content:           []*ContentItem{},
+			StructuredContent: json.RawMessage(encoded),
+		})}, nil
+	case "list_runs":
+		arguments := p.Arguments
+		if len(arguments) == 0 {
+			arguments = json.RawMessage("{}")
+		}
+		payload, err := mcpcodec.DecodeListRunsPayload(arguments)
+		if err != nil {
+			return toolCallError("invalid arguments: " + err.Error()), nil
+		}
+		result, err := a.invokeMCPMethod16(ctx, payload)
+		if err != nil {
+			failure := a.mapError(err, isEndpointFault(err))
+			span.RecordError(failure.err)
+			span.SetStatus(codes.Error, failure.err.Error())
+			if failure.internal {
+				return nil, failure.err
+			}
+			return toolCallError(failure.err.Error()), nil
+		}
+		encoded, err := mcpcodec.EncodeListRunsResult(result)
 		if err != nil {
 			span.RecordError(err)
 			span.SetStatus(codes.Error, err.Error())
@@ -1347,7 +1402,7 @@ func (a *MCPAdapter) ToolsCall(ctx context.Context, p *ToolsCallPayload) (*Tools
 		if err != nil {
 			return toolCallError("invalid arguments: " + err.Error()), nil
 		}
-		result, err := a.invokeMCPMethod20(ctx, payload)
+		result, err := a.invokeMCPMethod21(ctx, payload)
 		if err != nil {
 			failure := a.mapError(err, isEndpointFault(err))
 			span.RecordError(failure.err)

@@ -677,6 +677,32 @@ type (
 		// until they are; with tag or group, only those of the jobs that match
 		Undefined []string `json:"undefined"`
 	}
+	// ListRunsPayloadTransport is the internal JSON transport type for ListRunsPayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ListRunsPayloadTransport struct {
+		// Job name
+		Name *string `json:"name"`
+		// List only the runs in these statuses, e.g. ["failed", "timeout"]
+		Status []string `json:"status,omitempty"`
+		// List only the runs older than this run ID: next_before of the previous page
+		Before *int64 `json:"before,omitempty"`
+		// Number of runs to return
+		Limit *int `json:"limit,omitempty"`
+	}
+	// ListRunsResultTransport is the internal JSON transport type for ListRunsResult.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ListRunsResultTransport struct {
+		// Runs, newest first
+		Runs []*RunTransport `json:"runs"`
+		// Number of the runs kept that match status, on all pages
+		Total *int `json:"total"`
+		// Give it as before for the next, older page; absent on the last page
+		NextBefore *int64 `json:"next_before,omitempty"`
+	}
 	// PauseJobPayloadTransport is the internal JSON transport type for PauseJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
 	// decode + validation (missing-field detection) before transforming into

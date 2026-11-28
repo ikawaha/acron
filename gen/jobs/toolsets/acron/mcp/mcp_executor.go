@@ -51,6 +51,8 @@ func NewMCPExecutor(caller mcpruntime.Caller) runtime.ToolCallExecutor {
 			return runtime.ExecuteMCPTool(ctx, caller, call, "list_jobs", genacron.SpecListJobs())
 		case genacron.ListQueue:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "list_queue", genacron.SpecListQueue())
+		case genacron.ListRuns:
+			return runtime.ExecuteMCPTool(ctx, caller, call, "list_runs", genacron.SpecListRuns())
 		case genacron.PauseJob:
 			return runtime.ExecuteMCPTool(ctx, caller, call, "pause_job", genacron.SpecPauseJob())
 		case genacron.PauseJobs:

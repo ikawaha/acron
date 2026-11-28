@@ -139,7 +139,7 @@ check:
 - **注意（`warnings`）**: 外部のデータである項目を受け取る prompt ジョブで、次のときは、作成や更新の結果の `warnings`（ダッシュボードの ⚠、`acron show`）で知らせます。保存はします
   - `allowed_tools` に制限のない `Bash` がある（`Bash`、`Bash(*)`、ワイルドカードで始まるもの。`Bash(gh pr view:*)` のように絞る）
   - `allowed_tools` に、ほかのコマンドを動かせるコマンドの `Bash` がある: シェル（`Bash(sh:*)` など）、インタープリター（`python3`、`node`、`osascript` など）、引数のコマンドを動かすもの（`env`、`xargs`、`sudo`、`npx` など）、`gh` だけや `gh api`
-  - `allowed_tools` に、acron のジョブやグループを変える MCP ツールがある（`mcp__acron__create_job`、`mcp__acron__run_job` など、`mcp__acron` や `mcp__acron__*`）。項目に紛れた指示で、あとで動き続けるジョブを作れるため。読むだけのもの（`list_jobs`、`get_job`、`get_log`、`list_events`、`list_items`、`list_queue`、`list_groups`、`get_group`、`dry_run_job`）は対象外
+  - `allowed_tools` に、acron のジョブやグループを変える MCP ツールがある（`mcp__acron__create_job`、`mcp__acron__run_job` など、`mcp__acron` や `mcp__acron__*`）。項目に紛れた指示で、あとで動き続けるジョブを作れるため。読むだけのもの（`list_jobs`、`get_job`、`get_log`、`list_runs`、`list_events`、`list_items`、`list_queue`、`list_groups`、`get_group`、`dry_run_job`）は対象外
   - `permission_mode` が `bypassPermissions`、`acceptEdits`、`auto`（`auto` は、許可していないツールも Claude Code の分類器が認めれば確認なしに動く。`dontAsk` は許可したもの以外を拒むので対象外）
   - `dedupe: false`（毎回同じ項目を処理し直す）
 - **起動回数と費用**: ジョブの結果の `usage` に、直近 24 時間と 7 日の起動回数と費用（prompt ジョブ）が付きます。ダッシュボードの一覧と詳細、`acron show` にも出ます
@@ -276,6 +276,7 @@ env:
   - `recent_runs`: 直近 5 回（スキップと待機を除く）。ダッシュボードの「直近」の印（緑の丸が成功、赤い ✕ が失敗、四角が中止）、`acron ls` の `RECENT`（`o` 成功、`x` 失敗、`-` 中止、`>` 実行中）。印をクリックすると、その回の出力を開きます
   - `last_success`: 最後に成功した回
   - `consecutive_failures`: 最後の成功のあと失敗（タイムアウトを含む）した回数。中止、中断、スキップは数えず、連続も切りません
+- 残っている回は、`list_runs`（`GET /api/jobs/{name}/runs`、`acron runs <name>`）で新しい順にさかのぼれます。`status`（`failed,timeout` など）で絞り込め、`limit`（既定 30、最大 100）件ずつ返します。続きは結果の `next_before` を `before` に渡して取ります（`acron runs -before <id> <name>`）。`total` は絞り込みに合う、残っている回の数です。ダッシュボードの詳細の実行履歴にも、状態の絞り込み（すべて、失敗、成功、中止、スキップ、対象なし）と「もっと見る」があります
 
 ## 失敗の知らせ
 
@@ -461,7 +462,7 @@ stop_grace: 30s
 
 ## MCP ツール
 
-`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `pause_jobs` / `resume_jobs` / `run_job` / `rerun_job` / `dry_run_job` / `cancel_job` / `get_log` / `list_events` / `list_items` / `reset_items` / `list_queue`、グループの `list_groups` / `get_group` / `create_group` / `update_group` / `delete_group`
+`list_jobs` / `get_job` / `create_job` / `update_job` / `delete_job` / `pause_job` / `resume_job` / `pause_jobs` / `resume_jobs` / `run_job` / `rerun_job` / `dry_run_job` / `cancel_job` / `get_log` / `list_runs` / `list_events` / `list_items` / `reset_items` / `list_queue`、グループの `list_groups` / `get_group` / `create_group` / `update_group` / `delete_group`
 
 MCP サーバーの instructions で、定期タスクは `CronCreate` ではなく acron で作るよう Claude に伝えています。確実にするなら、Claude Code の `settings.json` で `CronCreate` を禁止します。
 
@@ -476,6 +477,7 @@ acron status            デーモンの状態とジョブの一覧（終了コ�
 acron ls                ジョブの一覧（-sort state|name|next_run|last_run、-r で逆順、-state failing,done・-tag a,b・-group g で絞り込み、-by group でグループごと）
 acron show <name>       ジョブの定義と直近の実行
 acron logs <name>       直近の実行の出力（-run <id> で指定）
+acron runs <name>       残っている実行を新しい順に（-status failed,timeout で絞り込み、-limit n、-before <id> で続き）
 acron groups            グループの一覧（slot、規則、次の起動、ジョブ、待機中）
 acron queue             待ち行列（待っている回の順番と理由、待った時間、期限）と、slot を使っている実行（-tag a,b・-group g で絞り込み）
 acron events            直近の知らせ（失敗、失敗が続いている、回復、起動できない、ファイルを使えない）

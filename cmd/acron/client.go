@@ -71,7 +71,7 @@ func newClient(cfg *config.Config) (*genjobs.Client, error) {
 	}
 	c := genjobsclient.NewClient("http", host, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
 	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.PauseJobs(), c.ResumeJobs(), c.Run(),
-		c.Rerun(), c.DryRun(), c.ListItems(), c.ResetItems(), c.Cancel(), c.Log(), c.ListQueue(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(),
+		c.Rerun(), c.DryRun(), c.ListItems(), c.ResetItems(), c.Cancel(), c.Log(), c.ListRuns(), c.ListQueue(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(),
 		c.PreviewSchedule(), c.Status()), nil
 }
 
@@ -484,26 +484,70 @@ func cmdShow(cfg *config.Config, args []string) error {
 	}
 	if len(d.Runs) > 0 {
 		fmt.Fprintln(stdout, "\nruns:")
-		w = tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
-		for _, r := range d.Runs {
-			code := ""
-			if r.ExitCode != nil {
-				code = fmt.Sprintf("exit %d", *r.ExitCode)
-			}
-			msg := ""
-			if r.Error != nil {
-				msg = *r.Error
-			}
-			if r.CostUsd != nil {
-				msg = strings.TrimSpace(fmt.Sprintf("$%.3f %s", *r.CostUsd, msg))
-			}
-			trigger := r.Trigger
-			if r.Attempt > 1 {
-				trigger = fmt.Sprintf("%s %d", trigger, r.Attempt)
-			}
-			fmt.Fprintf(w, "  #%d\t%s\t%s\t%ds\t%s\t%s\t%s\n", r.ID, shortTime(r.StartedAt), r.Status, r.DurationSec, trigger, code, msg)
+		printRunRows(d.Runs)
+	}
+	return nil
+}
+
+// printRunRows prints runs a line each: ID, start, status, duration,
+// trigger, exit code, and the cost and error.
+func printRunRows(runs []*genjobs.Run) {
+	w := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
+	for _, r := range runs {
+		code := ""
+		if r.ExitCode != nil {
+			code = fmt.Sprintf("exit %d", *r.ExitCode)
 		}
-		w.Flush()
+		msg := ""
+		if r.Error != nil {
+			msg = *r.Error
+		}
+		if r.CostUsd != nil {
+			msg = strings.TrimSpace(fmt.Sprintf("$%.3f %s", *r.CostUsd, msg))
+		}
+		trigger := r.Trigger
+		if r.Attempt > 1 {
+			trigger = fmt.Sprintf("%s %d", trigger, r.Attempt)
+		}
+		fmt.Fprintf(w, "  #%d\t%s\t%s\t%ds\t%s\t%s\t%s\n", r.ID, shortTime(r.StartedAt), r.Status, r.DurationSec, trigger, code, msg)
+	}
+	w.Flush()
+}
+
+func cmdRuns(cfg *config.Config, args []string) error {
+	fs := flag.NewFlagSet("runs", flag.ContinueOnError)
+	status := fs.String("status", "", "list only the runs in these statuses, comma separated (failed,timeout,success,skipped,...)")
+	limit := fs.Int("limit", 30, "how many runs, from 1 to 100")
+	before := fs.Int64("before", 0, "list only the runs older than this run ID")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	name, err := oneName(fs.Args())
+	if err != nil {
+		return err
+	}
+	c, err := newClient(cfg)
+	if err != nil {
+		return err
+	}
+	p := &genjobs.ListRunsPayload{Name: name, Limit: *limit}
+	if *status != "" {
+		p.Status = strings.Split(*status, ",")
+	}
+	if *before > 0 {
+		p.Before = before
+	}
+	res, err := c.ListRuns(context.Background(), p)
+	if err != nil {
+		return explain(err)
+	}
+	if len(res.Runs) == 0 {
+		fmt.Fprintln(stdout, "no runs")
+		return nil
+	}
+	printRunRows(res.Runs)
+	if res.NextBefore != nil {
+		fmt.Fprintf(stderr, "\n%d of %d runs; older ones: acron runs -before %d %s\n", len(res.Runs), res.Total, *res.NextBefore, name)
 	}
 	return nil
 }

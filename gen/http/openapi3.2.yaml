@@ -3094,6 +3094,145 @@ paths:
                                 name: conflict
                                 temporary: false
                                 timeout: false
+    /api/jobs/{name}/runs:
+        get:
+            tags:
+                - jobs
+            summary: list_runs jobs
+            description: List the runs of a job that are kept, newest first, in pages.
+            operationId: jobs#list_runs
+            parameters:
+                - name: status
+                  in: query
+                  description: List only the runs in these statuses, e.g. ["failed", "timeout"]
+                  allowEmptyValue: true
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                        example: success
+                        enum:
+                            - queued
+                            - pending
+                            - running
+                            - success
+                            - failed
+                            - timeout
+                            - skipped
+                            - aborted
+                            - stopped
+                            - denied
+                            - no_items
+                    description: List only the runs in these statuses, e.g. ["failed", "timeout"]
+                    example:
+                        - success
+                        - aborted
+                        - pending
+                  example:
+                    - success
+                    - aborted
+                    - pending
+                - name: before
+                  in: query
+                  description: 'List only the runs older than this run ID: next_before of the previous page'
+                  allowEmptyValue: true
+                  schema:
+                    type: integer
+                    description: 'List only the runs older than this run ID: next_before of the previous page'
+                    example: 7311216655582773050
+                    format: int64
+                  example: 7311216655582773050
+                - name: limit
+                  in: query
+                  description: Number of runs to return
+                  allowEmptyValue: true
+                  schema:
+                    type: integer
+                    description: Number of runs to return
+                    default: 30
+                    example: 74
+                    format: int64
+                    minimum: 1
+                    maximum: 100
+                  example: 74
+                - name: name
+                  in: path
+                  description: Job name
+                  required: true
+                  schema:
+                    type: string
+                    description: Job name
+                    example: daily-report
+                    pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+                  example: daily-report
+            responses:
+                "200":
+                    description: OK response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RunList'
+                            example:
+                                next_before: 6872787172757939521
+                                runs:
+                                    - attempt: 442729074156447483
+                                      cost_usd: 0.8912258327441396
+                                      denied_tools:
+                                        - Omnis atque molestiae est molestiae.
+                                        - Temporibus similique quisquam quos suscipit.
+                                      duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      error_kind: permanent
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      input_saved: true
+                                      items: 2015936006229911591
+                                      not_before: "2026-11-26T09:00:00+09:00"
+                                      num_turns: 6992777022483913561
+                                      output_truncated: true
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
+                                      retry_of: 5449080332021717677
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                    - attempt: 442729074156447483
+                                      cost_usd: 0.8912258327441396
+                                      denied_tools:
+                                        - Omnis atque molestiae est molestiae.
+                                        - Temporibus similique quisquam quos suscipit.
+                                      duration_sec: 4982586781940124647
+                                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                                      error_kind: permanent
+                                      exit_code: 4506721918775667816
+                                      finished_at: "2026-11-26T09:00:00+09:00"
+                                      id: 59604969906299401
+                                      input_saved: true
+                                      items: 2015936006229911591
+                                      not_before: "2026-11-26T09:00:00+09:00"
+                                      num_turns: 6992777022483913561
+                                      output_truncated: true
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      rerun_of: 1898841862539605792
+                                      retry_of: 5449080332021717677
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      status: aborted
+                                      trigger: schedule
+                                total: 161457285928999155
+                "404":
+                    description: 'not_found: No job has the name'
+                    content:
+                        application/vnd.goa.error:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                fault: false
+                                id: 123abc
+                                message: parameter 'p' must be an integer
+                                name: not_found
+                                temporary: false
+                                timeout: false
     /api/jobs/{name}/runs/{run}/rerun:
         post:
             tags:
@@ -11498,6 +11637,120 @@ components:
                 - kind
                 - workdir
                 - timeout_minutes
+        RunList:
+            type: object
+            properties:
+                next_before:
+                    type: integer
+                    description: Give it as before for the next, older page; absent on the last page
+                    example: 6872787172757939521
+                    format: int64
+                runs:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Run'
+                    description: Runs, newest first
+                    example:
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          input_saved: true
+                          items: 2015936006229911591
+                          not_before: "2026-11-26T09:00:00+09:00"
+                          num_turns: 6992777022483913561
+                          output_truncated: true
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
+                          retry_of: 5449080332021717677
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
+                        - attempt: 442729074156447483
+                          cost_usd: 0.8912258327441396
+                          denied_tools:
+                            - Omnis atque molestiae est molestiae.
+                            - Temporibus similique quisquam quos suscipit.
+                          duration_sec: 4982586781940124647
+                          error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                          error_kind: permanent
+                          exit_code: 4506721918775667816
+                          finished_at: "2026-11-26T09:00:00+09:00"
+                          id: 59604969906299401
+                          input_saved: true
+                          items: 2015936006229911591
+                          not_before: "2026-11-26T09:00:00+09:00"
+                          num_turns: 6992777022483913561
+                          output_truncated: true
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          rerun_of: 1898841862539605792
+                          retry_of: 5449080332021717677
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          status: aborted
+                          trigger: schedule
+                total:
+                    type: integer
+                    description: Number of the runs kept that match status, on all pages
+                    example: 161457285928999155
+                    format: int64
+            example:
+                next_before: 6872787172757939521
+                runs:
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
+                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
+                      exit_code: 4506721918775667816
+                      finished_at: "2026-11-26T09:00:00+09:00"
+                      id: 59604969906299401
+                      input_saved: true
+                      items: 2015936006229911591
+                      not_before: "2026-11-26T09:00:00+09:00"
+                      num_turns: 6992777022483913561
+                      output_truncated: true
+                      queued_at: "2026-11-26T09:00:00+09:00"
+                      rerun_of: 1898841862539605792
+                      retry_of: 5449080332021717677
+                      started_at: "2026-11-26T09:00:00+09:00"
+                      status: aborted
+                      trigger: schedule
+                    - attempt: 442729074156447483
+                      cost_usd: 0.8912258327441396
+                      denied_tools:
+                        - Omnis atque molestiae est molestiae.
+                        - Temporibus similique quisquam quos suscipit.
+                      duration_sec: 4982586781940124647
+                      error: Distinctio veniam qui voluptatibus omnis temporibus amet.
+                      error_kind: permanent
+                      exit_code: 4506721918775667816
+                      finished_at: "2026-11-26T09:00:00+09:00"
+                      id: 59604969906299401
+                      input_saved: true
+                      items: 2015936006229911591
+                      not_before: "2026-11-26T09:00:00+09:00"
+                      num_turns: 6992777022483913561
+                      output_truncated: true
+                      queued_at: "2026-11-26T09:00:00+09:00"
+                      rerun_of: 1898841862539605792
+                      retry_of: 5449080332021717677
+                      started_at: "2026-11-26T09:00:00+09:00"
+                      status: aborted
+                      trigger: schedule
+                total: 161457285928999155
+            required:
+                - runs
+                - total
         RunLog:
             type: object
             properties:

@@ -1278,6 +1278,17 @@ type LogResponseBody struct {
 	Truncated bool `form:"truncated" json:"truncated" xml:"truncated"`
 }
 
+// ListRunsResponseBody is the type of the "jobs" service "list_runs" endpoint
+// HTTP response body.
+type ListRunsResponseBody struct {
+	// Runs, newest first
+	Runs []*RunResponseBody `form:"runs" json:"runs" xml:"runs"`
+	// Number of the runs kept that match status, on all pages
+	Total int `form:"total" json:"total" xml:"total"`
+	// Give it as before for the next, older page; absent on the last page
+	NextBefore *int64 `form:"next_before,omitempty" json:"next_before,omitempty" xml:"next_before,omitempty"`
+}
+
 // ListQueueResponseBody is the type of the "jobs" service "list_queue"
 // endpoint HTTP response body.
 type ListQueueResponseBody struct {
@@ -1922,6 +1933,24 @@ type CancelConflictResponseBody struct {
 // LogNotFoundResponseBody is the type of the "jobs" service "log" endpoint
 // HTTP response body for the "not_found" error.
 type LogNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name string `form:"name" json:"name" xml:"name"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID string `form:"id" json:"id" xml:"id"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message string `form:"message" json:"message" xml:"message"`
+	// Is the error temporary?
+	Temporary bool `form:"temporary" json:"temporary" xml:"temporary"`
+	// Is the error a timeout?
+	Timeout bool `form:"timeout" json:"timeout" xml:"timeout"`
+	// Is the error a server-side fault?
+	Fault bool `form:"fault" json:"fault" xml:"fault"`
+}
+
+// ListRunsNotFoundResponseBody is the type of the "jobs" service "list_runs"
+// endpoint HTTP response body for the "not_found" error.
+type ListRunsNotFoundResponseBody struct {
 	// Name is the name of this class of errors.
 	Name string `form:"name" json:"name" xml:"name"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -3590,6 +3619,28 @@ func NewLogResponseBody(res *jobs.RunLog) *LogResponseBody {
 	return body
 }
 
+// NewListRunsResponseBody builds the HTTP response body from the result of the
+// "list_runs" endpoint of the "jobs" service.
+func NewListRunsResponseBody(res *jobs.RunList) *ListRunsResponseBody {
+	body := &ListRunsResponseBody{
+		Total:      res.Total,
+		NextBefore: res.NextBefore,
+	}
+	if res.Runs != nil {
+		body.Runs = make([]*RunResponseBody, len(res.Runs))
+		for i, val := range res.Runs {
+			if val == nil {
+				body.Runs[i] = nil
+				continue
+			}
+			body.Runs[i] = marshalJobsRunToRunResponseBody(val)
+		}
+	} else {
+		body.Runs = []*RunResponseBody{}
+	}
+	return body
+}
+
 // NewListQueueResponseBody builds the HTTP response body from the result of
 // the "list_queue" endpoint of the "jobs" service.
 func NewListQueueResponseBody(res *jobs.Queue) *ListQueueResponseBody {
@@ -4213,6 +4264,20 @@ func NewLogNotFoundResponseBody(res *goa.ServiceError) *LogNotFoundResponseBody 
 	return body
 }
 
+// NewListRunsNotFoundResponseBody builds the HTTP response body from the
+// result of the "list_runs" endpoint of the "jobs" service.
+func NewListRunsNotFoundResponseBody(res *goa.ServiceError) *ListRunsNotFoundResponseBody {
+	body := &ListRunsNotFoundResponseBody{
+		Name:      res.Name,
+		ID:        res.ID,
+		Message:   res.Message,
+		Temporary: res.Temporary,
+		Timeout:   res.Timeout,
+		Fault:     res.Fault,
+	}
+	return body
+}
+
 // NewGetGroupNotFoundResponseBody builds the HTTP response body from the
 // result of the "get_group" endpoint of the "jobs" service.
 func NewGetGroupNotFoundResponseBody(res *goa.ServiceError) *GetGroupNotFoundResponseBody {
@@ -4701,6 +4766,17 @@ func NewLogPayload(name string, run *int64, tail int) *jobs.LogPayload {
 	v.Name = name
 	v.Run = run
 	v.Tail = tail
+
+	return v
+}
+
+// NewListRunsPayload builds a jobs service list_runs endpoint payload.
+func NewListRunsPayload(name string, status []string, before *int64, limit int) *jobs.ListRunsPayload {
+	v := &jobs.ListRunsPayload{}
+	v.Name = name
+	v.Status = status
+	v.Before = before
+	v.Limit = limit
 
 	return v
 }

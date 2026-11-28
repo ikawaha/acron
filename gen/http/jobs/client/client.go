@@ -69,6 +69,10 @@ type Client struct {
 	// Log Doer is the HTTP client used to make requests to the log endpoint.
 	LogDoer goahttp.Doer
 
+	// ListRuns Doer is the HTTP client used to make requests to the list_runs
+	// endpoint.
+	ListRunsDoer goahttp.Doer
+
 	// ListQueue Doer is the HTTP client used to make requests to the list_queue
 	// endpoint.
 	ListQueueDoer goahttp.Doer
@@ -140,6 +144,7 @@ func NewClient(
 		ResetItemsDoer:      doer,
 		CancelDoer:          doer,
 		LogDoer:             doer,
+		ListRunsDoer:        doer,
 		ListQueueDoer:       doer,
 		ListGroupsDoer:      doer,
 		GetGroupDoer:        doer,
@@ -516,6 +521,30 @@ func (c *Client) Log() goa.Endpoint {
 		resp, err := c.LogDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("jobs", "log", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// ListRuns returns an endpoint that makes HTTP requests to the jobs service
+// list_runs server.
+func (c *Client) ListRuns() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeListRunsRequest(c.encoder)
+		decodeResponse = DecodeListRunsResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildListRunsRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.ListRunsDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "list_runs", err)
 		}
 		return decodeResponse(resp)
 	}
