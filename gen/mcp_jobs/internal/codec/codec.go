@@ -3958,6 +3958,232 @@ func ValidateListResultTransport(value *ListResultTransport) (err error) {
 	return err
 }
 
+// ListRunsPayloadInt64Transport stores JSON fields until they have been validated.
+type ListRunsPayloadInt64Transport int64
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *ListRunsPayloadInt64Transport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int64](data)
+	if err != nil {
+		return fmt.Errorf("decode ListRunsPayloadInt64Transport integer: %w", err)
+	}
+	*value = ListRunsPayloadInt64Transport(number)
+	return nil
+}
+
+// ValidateListRunsPayloadInt64Transport checks decoded JSON before it becomes a service value.
+func ValidateListRunsPayloadInt64Transport(value ListRunsPayloadInt64Transport) (err error) {
+
+	return err
+}
+
+// ListRunsPayloadIntTransport stores JSON fields until they have been validated.
+type ListRunsPayloadIntTransport int
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *ListRunsPayloadIntTransport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int](data)
+	if err != nil {
+		return fmt.Errorf("decode ListRunsPayloadIntTransport integer: %w", err)
+	}
+	*value = ListRunsPayloadIntTransport(number)
+	return nil
+}
+
+// ValidateListRunsPayloadIntTransport checks decoded JSON before it becomes a service value.
+func ValidateListRunsPayloadIntTransport(value ListRunsPayloadIntTransport) (err error) {
+
+	return err
+}
+
+// ListRunsPayloadTransport stores JSON fields until they have been validated.
+type ListRunsPayloadTransport struct {
+	// Job name
+	Name *string `json:"name"`
+	// List only the runs in these statuses, e.g. ["failed", "timeout"]
+	Status []string `json:"status,omitempty"`
+	// List only the runs older than this run ID: next_before of the previous page
+	Before *ListRunsPayloadInt64Transport `json:"before,omitempty"`
+	// Number of runs to return
+	Limit *ListRunsPayloadIntTransport `json:"limit,omitempty"`
+}
+
+// ValidateListRunsPayloadTransport checks decoded JSON before it becomes a service value.
+func ValidateListRunsPayloadTransport(value *ListRunsPayloadTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *value.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	for _, e := range value.Status {
+		if !(e == "queued" || e == "pending" || e == "running" || e == "success" || e == "failed" || e == "timeout" || e == "skipped" || e == "aborted" || e == "stopped" || e == "denied" || e == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status[*]", e, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
+		}
+	}
+	if value.Limit != nil {
+		if int(*value.Limit) < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", int(*value.Limit), 1, true))
+		}
+		if int(*value.Limit) > 100 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", int(*value.Limit), 100, false))
+		}
+	}
+	return err
+}
+
+// ListRunsResultRunTransport stores JSON fields until they have been validated.
+type ListRunsResultRunTransport struct {
+	// Run ID
+	ID *int64 `json:"id"`
+	// What started the run: schedule, catchup (a run missed while the machine
+	// slept or the daemon was down), manual, retry (a run again of a failed run,
+	// by the retry of the job) or rerun (a past run run again by hand, with its
+	// input)
+	Trigger *string `json:"trigger"`
+	// The past run a rerun repeats
+	RerunOf *int64 `json:"rerun_of,omitempty"`
+	// Whether the input of the run (its prompt or command, workdir, tools, model,
+	// timeout) was saved: a run with it can be rerun; one that ran before acron
+	// saved inputs cannot
+	InputSaved *bool `json:"input_saved"`
+	// 1 for a run; 2 and on for its runs again (trigger retry)
+	Attempt *int `json:"attempt"`
+	// The first run of the attempts of a run again; absent for a first run
+	RetryOf *int64 `json:"retry_of,omitempty"`
+	// A queued run again does not start before this time
+	NotBefore *string `json:"not_before,omitempty"`
+	// queued (waiting for slots of its groups); pending (recorded, process not
+	// started yet); running; success; failed (non-zero exit or could not start);
+	// timeout; skipped (not started: the previous run was still running, or it was
+	// missed with catch_up=skip); aborted (the daemon stopped before or while it
+	// ran); stopped (stopped on purpose, by cancel_job or a pause with
+	// stop_running); denied (a prompt run finished, but a tool it asked for was
+	// denied: see denied_tools and allowed_tools); no_items (the check of the job
+	// found nothing new to do, so the job did not run)
+	Status *string `json:"status"`
+	// How many items of the check the run took; absent for a job without a check
+	Items *int `json:"items,omitempty"`
+	// Why a run failed, when it is known: transient (may go away by itself, such
+	// as a busy API), permanent (will not, such as a wrong model or not logged in)
+	// or config (the job needs a change, such as a denied tool)
+	ErrorKind *string `json:"error_kind,omitempty"`
+	// kind=prompt: what the run cost, as claude reports it
+	CostUsd *float64 `json:"cost_usd,omitempty"`
+	// kind=prompt: the turns the run took
+	NumTurns *int `json:"num_turns,omitempty"`
+	// kind=prompt: the tools that asked for permission and were denied
+	DeniedTools []string `json:"denied_tools,omitempty"`
+	// When the run was queued; absent for a run that started at once
+	QueuedAt *string `json:"queued_at,omitempty"`
+	// When the run started, or for a queued run when it was queued
+	StartedAt *string `json:"started_at"`
+	// When the run finished; absent while it is running
+	FinishedAt *string `json:"finished_at,omitempty"`
+	// How long the run took, or has taken so far, in seconds
+	DurationSec *int64 `json:"duration_sec"`
+	// Exit code of the process; absent when it did not run
+	ExitCode *int `json:"exit_code,omitempty"`
+	// Why the run failed or was skipped
+	Error *string `json:"error,omitempty"`
+	// Whether the output was larger than the limit of the log (log.max_size in
+	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
+	// with a line that tells how much was left out between; absent when it was not
+	OutputTruncated *bool `json:"output_truncated,omitempty"`
+}
+
+// ValidateListRunsResultRunTransport checks decoded JSON before it becomes a service value.
+func ValidateListRunsResultRunTransport(value *ListRunsResultRunTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if value.Trigger == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
+	}
+	if value.InputSaved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("input_saved", "body"))
+	}
+	if value.Attempt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("attempt", "body"))
+	}
+	if value.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if value.StartedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("started_at", "body"))
+	}
+	if value.DurationSec == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("duration_sec", "body"))
+	}
+	if value.Trigger != nil {
+		if !(*value.Trigger == "schedule" || *value.Trigger == "catchup" || *value.Trigger == "manual" || *value.Trigger == "retry" || *value.Trigger == "rerun") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.trigger", *value.Trigger, []any{"schedule", "catchup", "manual", "retry", "rerun"}))
+		}
+	}
+	if value.NotBefore != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.not_before", *value.NotBefore, goa.FormatDateTime))
+	}
+	if value.Status != nil {
+		if !(*value.Status == "queued" || *value.Status == "pending" || *value.Status == "running" || *value.Status == "success" || *value.Status == "failed" || *value.Status == "timeout" || *value.Status == "skipped" || *value.Status == "aborted" || *value.Status == "stopped" || *value.Status == "denied" || *value.Status == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *value.Status, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
+		}
+	}
+	if value.ErrorKind != nil {
+		if !(*value.ErrorKind == "transient" || *value.ErrorKind == "permanent" || *value.ErrorKind == "config") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.error_kind", *value.ErrorKind, []any{"transient", "permanent", "config"}))
+		}
+	}
+	if value.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queued_at", *value.QueuedAt, goa.FormatDateTime))
+	}
+	if value.StartedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *value.StartedAt, goa.FormatDateTime))
+	}
+	if value.FinishedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	return err
+}
+
+// ListRunsResultTransport stores JSON fields until they have been validated.
+type ListRunsResultTransport struct {
+	// Runs, newest first
+	Runs []*ListRunsResultRunTransport `json:"runs"`
+	// Number of the runs kept that match status, on all pages
+	Total *int `json:"total"`
+	// Give it as before for the next, older page; absent on the last page
+	NextBefore *int64 `json:"next_before,omitempty"`
+}
+
+// ValidateListRunsResultTransport checks decoded JSON before it becomes a service value.
+func ValidateListRunsResultTransport(value *ListRunsResultTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if value.Total == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("total", "body"))
+	}
+	for _, e := range value.Runs {
+		if e != nil {
+			if err2 := ValidateListRunsResultRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
 // LogPayloadInt64Transport stores JSON fields until they have been validated.
 type LogPayloadInt64Transport int64
 
@@ -9613,6 +9839,74 @@ func EncodeListResult(in *jobs.JobList) ([]byte, error) {
 	return data, nil
 }
 
+// DecodeListRunsPayload checks JSON field names from the Goa design and returns a service value.
+func DecodeListRunsPayload(data []byte) (out *jobs.ListRunsPayload, err error) {
+	var body *ListRunsPayloadTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode ListRunsPayload JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode ListRunsPayload JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode ListRunsPayload JSON after first value: %w", err)
+	}
+	if err := ValidateListRunsPayloadTransport(body); err != nil {
+		return out, fmt.Errorf("validate ListRunsPayload JSON: %w", err)
+	}
+	{
+		out = &jobs.ListRunsPayload{
+			Name: *body.Name,
+		}
+		if body.Before != nil {
+			before := int64(*body.Before)
+			out.Before = &before
+		}
+		if body.Limit != nil {
+			out.Limit = int(*body.Limit)
+		}
+		if body.Status != nil {
+			out.Status = make([]string, len(body.Status))
+			for i, val := range body.Status {
+				out.Status[i] = val
+			}
+		}
+		if body.Limit == nil {
+			out.Limit = 30
+		}
+	}
+	return out, nil
+}
+
+// EncodeListRunsResult turns a service value into JSON using the field names in the Goa design.
+func EncodeListRunsResult(in *jobs.RunList) ([]byte, error) {
+	var body *ListRunsResultTransport
+	{
+		body = &ListRunsResultTransport{
+			Total:      &in.Total,
+			NextBefore: in.NextBefore,
+		}
+		body.Runs = make([]*ListRunsResultRunTransport, len(in.Runs))
+		for i, val := range in.Runs {
+			if val == nil {
+				body.Runs[i] = nil
+				continue
+			}
+			body.Runs[i] = encodeRunToListRunsResultRunTransport(val)
+		}
+	}
+	if err := ValidateListRunsResultTransport(body); err != nil {
+		return nil, fmt.Errorf("validate ListRunsResult JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode ListRunsResult JSON: %w", err)
+	}
+	return data, nil
+}
+
 // DecodeLogPayload checks JSON field names from the Goa design and returns a service value.
 func DecodeLogPayload(data []byte) (out *jobs.LogPayload, err error) {
 	var body *LogPayloadTransport
@@ -12222,6 +12516,38 @@ func encodeRunToListResultRunTransport2(v *jobs.Run) *ListResultRunTransport {
 
 func encodeRunToListResultRunTransport3(v *jobs.Run) *ListResultRunTransport {
 	res := &ListResultRunTransport{
+		ID:              &v.ID,
+		Trigger:         &v.Trigger,
+		RerunOf:         v.RerunOf,
+		InputSaved:      &v.InputSaved,
+		Attempt:         &v.Attempt,
+		RetryOf:         v.RetryOf,
+		NotBefore:       v.NotBefore,
+		Status:          &v.Status,
+		Items:           v.Items,
+		ErrorKind:       v.ErrorKind,
+		CostUsd:         v.CostUsd,
+		NumTurns:        v.NumTurns,
+		QueuedAt:        v.QueuedAt,
+		StartedAt:       &v.StartedAt,
+		FinishedAt:      v.FinishedAt,
+		DurationSec:     &v.DurationSec,
+		ExitCode:        v.ExitCode,
+		Error:           v.Error,
+		OutputTruncated: v.OutputTruncated,
+	}
+	if v.DeniedTools != nil {
+		res.DeniedTools = make([]string, len(v.DeniedTools))
+		for i, val := range v.DeniedTools {
+			res.DeniedTools[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeRunToListRunsResultRunTransport(v *jobs.Run) *ListRunsResultRunTransport {
+	res := &ListRunsResultRunTransport{
 		ID:              &v.ID,
 		Trigger:         &v.Trigger,
 		RerunOf:         v.RerunOf,

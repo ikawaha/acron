@@ -31,6 +31,7 @@ type Client struct {
 	ResetItemsEndpoint      goa.Endpoint
 	CancelEndpoint          goa.Endpoint
 	LogEndpoint             goa.Endpoint
+	ListRunsEndpoint        goa.Endpoint
 	ListQueueEndpoint       goa.Endpoint
 	ListGroupsEndpoint      goa.Endpoint
 	GetGroupEndpoint        goa.Endpoint
@@ -43,7 +44,7 @@ type Client struct {
 }
 
 // NewClient initializes a "jobs" service client given the endpoints.
-func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, resumeJobs, run, rerun, dryRun, listItems, resetItems, cancel, log, listQueue, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, previewSchedule, status goa.Endpoint) *Client {
+func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, resumeJobs, run, rerun, dryRun, listItems, resetItems, cancel, log, listRuns, listQueue, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, previewSchedule, status goa.Endpoint) *Client {
 	return &Client{
 		ListEndpoint:            list,
 		GetEndpoint:             get,
@@ -61,6 +62,7 @@ func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, res
 		ResetItemsEndpoint:      resetItems,
 		CancelEndpoint:          cancel,
 		LogEndpoint:             log,
+		ListRunsEndpoint:        listRuns,
 		ListQueueEndpoint:       listQueue,
 		ListGroupsEndpoint:      listGroups,
 		GetGroupEndpoint:        getGroup,
@@ -276,6 +278,19 @@ func (c *Client) Log(ctx context.Context, p *LogPayload) (res *RunLog, err error
 		return
 	}
 	return ires.(*RunLog), nil
+}
+
+// ListRuns calls the "list_runs" endpoint of the "jobs" service.
+// ListRuns may return the following errors:
+//   - "not_found" (type *goa.ServiceError): No job has the name
+//   - error: internal error
+func (c *Client) ListRuns(ctx context.Context, p *ListRunsPayload) (res *RunList, err error) {
+	var ires any
+	ires, err = c.ListRunsEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*RunList), nil
 }
 
 // ListQueue calls the "list_queue" endpoint of the "jobs" service.

@@ -1329,6 +1329,107 @@ func EncodeLogError(encoder func(context.Context, http.ResponseWriter) goahttp.E
 	}
 }
 
+// EncodeListRunsResponse returns an encoder for responses returned by the jobs
+// list_runs endpoint.
+func EncodeListRunsResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.RunList)
+		enc := encoder(ctx, w)
+		body := NewListRunsResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeListRunsRequest returns a decoder for requests sent to the jobs
+// list_runs endpoint.
+func DecodeListRunsRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.ListRunsPayload, error) {
+	return func(r *http.Request) (*jobs.ListRunsPayload, error) {
+		var payload *jobs.ListRunsPayload
+		var (
+			name   string
+			status []string
+			before *int64
+			limit  int
+			err    error
+
+			params = mux.Vars(r)
+		)
+		name = params["name"]
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		qp := r.URL.Query()
+		status = qp["status"]
+		for _, e := range status {
+			if !(e == "queued" || e == "pending" || e == "running" || e == "success" || e == "failed" || e == "timeout" || e == "skipped" || e == "aborted" || e == "stopped" || e == "denied" || e == "no_items") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("status[*]", e, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
+			}
+		}
+		{
+			beforeRaw := qp.Get("before")
+			if beforeRaw != "" {
+				v, err2 := strconv.ParseInt(beforeRaw, 10, 64)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("before", beforeRaw, "integer"))
+				}
+				before = &v
+			}
+		}
+		{
+			limitRaw := qp.Get("limit")
+			if limitRaw == "" {
+				limit = 30
+			} else {
+				v, err2 := strconv.ParseInt(limitRaw, 10, strconv.IntSize)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("limit", limitRaw, "integer"))
+				}
+				limit = int(v)
+			}
+		}
+		if limit < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("limit", limit, 1, true))
+		}
+		if limit > 100 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("limit", limit, 100, false))
+		}
+		if err != nil {
+			return payload, err
+		}
+		payload = NewListRunsPayload(name, status, before, limit)
+
+		return payload, nil
+	}
+}
+
+// EncodeListRunsError returns an encoder for errors returned by the list_runs
+// jobs endpoint.
+func EncodeListRunsError(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder, formatter func(ctx context.Context, err error) goahttp.Statuser) func(context.Context, http.ResponseWriter, error) error {
+	encodeError := goahttp.ErrorEncoder(encoder, formatter)
+	return func(ctx context.Context, w http.ResponseWriter, v error) error {
+		var en goa.GoaErrorNamer
+		if !errors.As(v, &en) {
+			return encodeError(ctx, w, v)
+		}
+		switch en.GoaErrorName() {
+		case "not_found":
+			var res *goa.ServiceError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewListRunsNotFoundResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		default:
+			return encodeError(ctx, w, v)
+		}
+	}
+}
+
 // EncodeListQueueResponse returns an encoder for responses returned by the
 // jobs list_queue endpoint.
 func EncodeListQueueResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {

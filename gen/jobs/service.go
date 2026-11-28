@@ -70,6 +70,8 @@ type Service interface {
 	Cancel(context.Context, *CancelPayload) (err error)
 	// Get the output of a run of a job.
 	Log(context.Context, *LogPayload) (res *RunLog, err error)
+	// List the runs of a job that are kept, newest first, in pages.
+	ListRuns(context.Context, *ListRunsPayload) (res *RunList, err error)
 	// List the runs that wait in the queue, in their order, with why each waits,
 	// and the runs that take slots now.
 	ListQueue(context.Context, *ListQueuePayload) (res *Queue, err error)
@@ -108,7 +110,7 @@ const ServiceName = "jobs"
 // MethodNames lists the service method names as defined in the design. These
 // are the same values that are set in the endpoint request contexts under the
 // MethodKey key.
-var MethodNames = [25]string{"list", "get", "create", "update", "delete", "pause", "resume", "pause_jobs", "resume_jobs", "run", "rerun", "dry_run", "list_items", "reset_items", "cancel", "log", "list_queue", "list_groups", "get_group", "create_group", "update_group", "delete_group", "list_events", "preview_schedule", "status"}
+var MethodNames = [26]string{"list", "get", "create", "update", "delete", "pause", "resume", "pause_jobs", "resume_jobs", "run", "rerun", "dry_run", "list_items", "reset_items", "cancel", "log", "list_runs", "list_queue", "list_groups", "get_group", "create_group", "update_group", "delete_group", "list_events", "preview_schedule", "status"}
 
 type BlockedRun struct {
 	// Job name
@@ -799,6 +801,18 @@ type ListQueuePayload struct {
 	Group *string
 }
 
+// ListRunsPayload is the payload type of the jobs service list_runs method.
+type ListRunsPayload struct {
+	// Job name
+	Name string
+	// List only the runs in these statuses, e.g. ["failed", "timeout"]
+	Status []string
+	// List only the runs older than this run ID: next_before of the previous page
+	Before *int64
+	// Number of runs to return
+	Limit int
+}
+
 // LogPayload is the payload type of the jobs service log method.
 type LogPayload struct {
 	// Job name
@@ -1056,6 +1070,16 @@ type RunInput struct {
 	// prompt job after its prompt, marked as data from outside; a command job on
 	// stdin; both in the file ACRON_ITEMS_FILE)
 	Items []string
+}
+
+// RunList is the result type of the jobs service list_runs method.
+type RunList struct {
+	// Runs, newest first
+	Runs []*Run
+	// Number of the runs kept that match status, on all pages
+	Total int
+	// Give it as before for the next, older page; absent on the last page
+	NextBefore *int64
 }
 
 // RunLog is the result type of the jobs service log method.
@@ -3137,6 +3161,37 @@ func validatejsonRunInputTransport(value *jsonRunInputTransport) (err error) {
 	return err
 }
 
+// jsonRunListTransport stores JSON fields until they have been validated.
+type jsonRunListTransport struct {
+	// Runs, newest first
+	Runs []*jsonRunTransport `json:"runs"`
+	// Number of the runs kept that match status, on all pages
+	Total *runListIntTransport `json:"total"`
+	// Give it as before for the next, older page; absent on the last page
+	NextBefore *runListInt64Transport `json:"next_before,omitempty"`
+}
+
+// validatejsonRunListTransport checks decoded JSON before it becomes a service value.
+func validatejsonRunListTransport(value *jsonRunListTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if value.Total == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("total", "body"))
+	}
+	for _, e := range value.Runs {
+		if e != nil {
+			if err2 := validatejsonRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
 // jsonRunLogTransport stores JSON fields until they have been validated.
 type jsonRunLogTransport struct {
 	// Job name
@@ -3751,6 +3806,46 @@ func ValidaterunInputIntTransport(value runInputIntTransport) (err error) {
 	return err
 }
 
+// runListInt64Transport stores JSON fields until they have been validated.
+type runListInt64Transport int64
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *runListInt64Transport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int64](data)
+	if err != nil {
+		return fmt.Errorf("decode runListInt64Transport integer: %w", err)
+	}
+	*value = runListInt64Transport(number)
+	return nil
+}
+
+// ValidaterunListInt64Transport checks decoded JSON before it becomes a service value.
+func ValidaterunListInt64Transport(value runListInt64Transport) (err error) {
+
+	return err
+}
+
+// runListIntTransport stores JSON fields until they have been validated.
+type runListIntTransport int
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *runListIntTransport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int](data)
+	if err != nil {
+		return fmt.Errorf("decode runListIntTransport integer: %w", err)
+	}
+	*value = runListIntTransport(number)
+	return nil
+}
+
+// ValidaterunListIntTransport checks decoded JSON before it becomes a service value.
+func ValidaterunListIntTransport(value runListIntTransport) (err error) {
+
+	return err
+}
+
 // seenItemInt64Transport stores JSON fields until they have been validated.
 type seenItemInt64Transport int64
 
@@ -4351,6 +4446,21 @@ func validateSlotRunOriginal(value *SlotRun) (err error) {
 func validateRunInputOriginal(value *RunInput) (err error) {
 	if !(value.Kind == "prompt" || value.Kind == "command") {
 		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.kind", value.Kind, []any{"prompt", "command"}))
+	}
+	return err
+}
+
+// validateRunListOriginal checks the original typed value before JSON conversion.
+func validateRunListOriginal(value *RunList) (err error) {
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "value"))
+	}
+	for _, e := range value.Runs {
+		if e != nil {
+			if err2 := validateRunOriginal(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
 	}
 	return err
 }
@@ -8080,6 +8190,125 @@ func DecodeRunInput(data []byte) (out *RunInput, err error) {
 			for i, val := range body.Items {
 				out.Items[i] = val
 			}
+		}
+	}
+	return out, nil
+}
+
+// EncodeRunList turns a service value into JSON using the field names in the Goa design.
+func EncodeRunList(in *RunList) ([]byte, error) {
+	if err := checkRunListValue(in); err != nil {
+		return nil, fmt.Errorf("encode RunList JSON: %w", err)
+	}
+	if err := validateRunListOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate RunList value: %w", err)
+	}
+	var body *jsonRunListTransport
+	{
+		body = &jsonRunListTransport{}
+		total := runListIntTransport(in.Total)
+		body.Total = &total
+		if in.NextBefore != nil {
+			nextBefore := runListInt64Transport(*in.NextBefore)
+			body.NextBefore = &nextBefore
+		}
+		body.Runs = make([]*jsonRunTransport, len(in.Runs))
+		for i, val := range in.Runs {
+			if val == nil {
+				body.Runs[i] = nil
+				continue
+			}
+			body.Runs[i] = encodeRunToRunTransport3(val)
+		}
+	}
+	if err := validatejsonRunListTransport(body); err != nil {
+		return nil, fmt.Errorf("validate RunList JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode RunList JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateRunListValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateRunListValue(in *RunList) error {
+	if err := checkRunListValue(in); err != nil {
+		return fmt.Errorf("validate RunList value: %w", err)
+	}
+	if err := validateRunListOriginal(in); err != nil {
+		return fmt.Errorf("validate RunList value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "RunList")
+	}
+
+	var body *jsonRunListTransport
+	{
+		body = &jsonRunListTransport{}
+		total := runListIntTransport(in.Total)
+		body.Total = &total
+		if in.NextBefore != nil {
+			nextBefore := runListInt64Transport(*in.NextBefore)
+			body.NextBefore = &nextBefore
+		}
+		body.Runs = make([]*jsonRunTransport, len(in.Runs))
+		for i, val := range in.Runs {
+			if val == nil {
+				body.Runs[i] = nil
+				continue
+			}
+			body.Runs[i] = encodeRunToRunTransport3(val)
+		}
+	}
+	if err := validatejsonRunListTransport(body); err != nil {
+		return fmt.Errorf("validate RunList value: %w", err)
+	}
+	return nil
+}
+
+// DecodeRunList checks JSON field names from the Goa design and returns a service value.
+func DecodeRunList(data []byte) (out *RunList, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode RunList JSON: %w", err)
+	}
+	if err := validateRunListJSONValue("", root, ""); err != nil {
+		return out, fmt.Errorf("decode RunList JSON: %w", err)
+	}
+	var body *jsonRunListTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode RunList JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode RunList JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode RunList JSON after first value: %w", err)
+	}
+	if err := validatejsonRunListTransport(body); err != nil {
+		return out, fmt.Errorf("validate RunList JSON: %w", err)
+	}
+	{
+		out = &RunList{
+			Total: int(*body.Total),
+		}
+		if body.NextBefore != nil {
+			nextBefore := int64(*body.NextBefore)
+			out.NextBefore = &nextBefore
+		}
+		out.Runs = make([]*Run, len(body.Runs))
+		for i, val := range body.Runs {
+			if val == nil {
+				out.Runs[i] = nil
+				continue
+			}
+			out.Runs[i] = decodeRunTransportToRun(val)
 		}
 	}
 	return out, nil
@@ -14660,6 +14889,85 @@ func validateRunInputJSONValue5(path string, value any, description string) erro
 	return nil
 }
 
+// validateRunListJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateRunListJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "next_before":
+			if err := validateBlockedRunJSONValue3(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Give it as before for the next, older page; absent on the last page",
+			); err != nil {
+				return err
+			}
+		case "runs":
+			if err := validateRunListJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Runs, newest first",
+			); err != nil {
+				return err
+			}
+		case "total":
+			if err := validateBlockedRunJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of the runs kept that match status, on all pages",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"next_before",
+				"runs",
+				"total",
+			})
+		}
+	}
+	return nil
+}
+
+// validateRunListJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateRunListJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if item == nil {
+			continue
+		}
+		if err := validateBulkItemJSONValue21(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // validateRunLogJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
 func validateRunLogJSONValue(path string, value any, description string) error {
 	field := path
@@ -16817,6 +17125,40 @@ func checkRunInputRunInputValue(in *RunInput, field string, active map[any]bool)
 			_ = item1
 			if !utf8.ValidString(string(item1)) {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "items", false), strconv.Itoa(index1), true))
+			}
+		}
+	}
+	return nil
+}
+
+// checkRunListValue checks text and cycles before conversion.
+func checkRunListValue(in *RunList) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkRunListRunListValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkRunListRunListValue checks one generated value on the active path.
+func checkRunListRunListValue(in *RunList, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		for index1, item1 := range in.Runs {
+			_ = index1
+			_ = item1
+			if err := checkBulkItemRunValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "runs", false), strconv.Itoa(index1), true), active); err != nil {
+				return err
 			}
 		}
 	}

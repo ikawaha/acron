@@ -1278,6 +1278,17 @@ type LogResponseBody struct {
 	Truncated *bool `form:"truncated,omitempty" json:"truncated,omitempty" xml:"truncated,omitempty"`
 }
 
+// ListRunsResponseBody is the type of the "jobs" service "list_runs" endpoint
+// HTTP response body.
+type ListRunsResponseBody struct {
+	// Runs, newest first
+	Runs []*RunResponseBody `form:"runs,omitempty" json:"runs,omitempty" xml:"runs,omitempty"`
+	// Number of the runs kept that match status, on all pages
+	Total *int `form:"total,omitempty" json:"total,omitempty" xml:"total,omitempty"`
+	// Give it as before for the next, older page; absent on the last page
+	NextBefore *int64 `form:"next_before,omitempty" json:"next_before,omitempty" xml:"next_before,omitempty"`
+}
+
 // ListQueueResponseBody is the type of the "jobs" service "list_queue"
 // endpoint HTTP response body.
 type ListQueueResponseBody struct {
@@ -1922,6 +1933,24 @@ type CancelConflictResponseBody struct {
 // LogNotFoundResponseBody is the type of the "jobs" service "log" endpoint
 // HTTP response body for the "not_found" error.
 type LogNotFoundResponseBody struct {
+	// Name is the name of this class of errors.
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// ID is a unique identifier for this particular occurrence of the problem.
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Message is a human-readable explanation specific to this occurrence of the
+	// problem.
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Is the error temporary?
+	Temporary *bool `form:"temporary,omitempty" json:"temporary,omitempty" xml:"temporary,omitempty"`
+	// Is the error a timeout?
+	Timeout *bool `form:"timeout,omitempty" json:"timeout,omitempty" xml:"timeout,omitempty"`
+	// Is the error a server-side fault?
+	Fault *bool `form:"fault,omitempty" json:"fault,omitempty" xml:"fault,omitempty"`
+}
+
+// ListRunsNotFoundResponseBody is the type of the "jobs" service "list_runs"
+// endpoint HTTP response body for the "not_found" error.
+type ListRunsNotFoundResponseBody struct {
 	// Name is the name of this class of errors.
 	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
 	// ID is a unique identifier for this particular occurrence of the problem.
@@ -4218,6 +4247,39 @@ func NewLogNotFound(body *LogNotFoundResponseBody) *goa.ServiceError {
 	return v
 }
 
+// NewListRunsRunListOK builds a "jobs" service "list_runs" endpoint result
+// from a HTTP "OK" response.
+func NewListRunsRunListOK(body *ListRunsResponseBody) *jobs.RunList {
+	v := &jobs.RunList{
+		Total:      *body.Total,
+		NextBefore: body.NextBefore,
+	}
+	v.Runs = make([]*jobs.Run, len(body.Runs))
+	for i, val := range body.Runs {
+		if val == nil {
+			v.Runs[i] = nil
+			continue
+		}
+		v.Runs[i] = unmarshalRunResponseBodyToJobsRun(val)
+	}
+
+	return v
+}
+
+// NewListRunsNotFound builds a jobs service list_runs endpoint not_found error.
+func NewListRunsNotFound(body *ListRunsNotFoundResponseBody) *goa.ServiceError {
+	v := &goa.ServiceError{
+		Name:      *body.Name,
+		ID:        *body.ID,
+		Message:   *body.Message,
+		Temporary: *body.Temporary,
+		Timeout:   *body.Timeout,
+		Fault:     *body.Fault,
+	}
+
+	return v
+}
+
 // NewListQueueQueueOK builds a "jobs" service "list_queue" endpoint result
 // from a HTTP "OK" response.
 func NewListQueueQueueOK(body *ListQueueResponseBody) *jobs.Queue {
@@ -5444,6 +5506,25 @@ func ValidateLogResponseBody(body *LogResponseBody) (err error) {
 	return
 }
 
+// ValidateListRunsResponseBody runs the validations defined on
+// ListRunsResponseBody
+func ValidateListRunsResponseBody(body *ListRunsResponseBody) (err error) {
+	if body.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if body.Total == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("total", "body"))
+	}
+	for _, e := range body.Runs {
+		if e != nil {
+			if err2 := validateRunResponseBody(e, "body.runs[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
 // ValidateListQueueResponseBody runs the validations defined on
 // ListQueueResponseBody
 func ValidateListQueueResponseBody(body *ListQueueResponseBody) (err error) {
@@ -6284,6 +6365,30 @@ func ValidateCancelConflictResponseBody(body *CancelConflictResponseBody) (err e
 // ValidateLogNotFoundResponseBody runs the validations defined on
 // LogNotFoundResponseBody
 func ValidateLogNotFoundResponseBody(body *LogNotFoundResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Temporary == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("temporary", "body"))
+	}
+	if body.Timeout == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("timeout", "body"))
+	}
+	if body.Fault == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("fault", "body"))
+	}
+	return
+}
+
+// ValidateListRunsNotFoundResponseBody runs the validations defined on
+// ListRunsNotFoundResponseBody
+func ValidateListRunsNotFoundResponseBody(body *ListRunsNotFoundResponseBody) (err error) {
 	if body.Name == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
 	}

@@ -222,6 +222,22 @@ func ListQueueResultCodec() tools.JSONCodec[*ListQueueResult] {
 	}
 }
 
+// ListRunsPayloadCodec returns a fresh codec for *ListRunsPayload.
+func ListRunsPayloadCodec() tools.JSONCodec[*ListRunsPayload] {
+	return tools.JSONCodec[*ListRunsPayload]{
+		ToJSON:   MarshalListRunsPayload,
+		FromJSON: UnmarshalListRunsPayload,
+	}
+}
+
+// ListRunsResultCodec returns a fresh codec for *ListRunsResult.
+func ListRunsResultCodec() tools.JSONCodec[*ListRunsResult] {
+	return tools.JSONCodec[*ListRunsResult]{
+		ToJSON:   MarshalListRunsResult,
+		FromJSON: UnmarshalListRunsResult,
+	}
+}
+
 // PauseJobPayloadCodec returns a fresh codec for *PauseJobPayload.
 func PauseJobPayloadCodec() tools.JSONCodec[*PauseJobPayload] {
 	return tools.JSONCodec[*PauseJobPayload]{
@@ -690,6 +706,32 @@ var (
 		},
 		FromJSON: func(data []byte) (any, error) {
 			return UnmarshalListQueueResult(data)
+		},
+	}
+	// listRunsPayloadCodec provides an untyped codec for *ListRunsPayload.
+	listRunsPayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ListRunsPayload); ok {
+				return MarshalListRunsPayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ListRunsPayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalListRunsPayload(data)
+		},
+	}
+	// listRunsResultCodec provides an untyped codec for *ListRunsResult.
+	listRunsResultCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ListRunsResult); ok {
+				return MarshalListRunsResult(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ListRunsResult: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalListRunsResult(data)
 		},
 	}
 	// pauseJobPayloadCodec provides an untyped codec for *PauseJobPayload.
@@ -5205,6 +5247,166 @@ var listQueueResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("undefined"), tools.DynamicField{}},
 		JSONType:    "string",
 		Description: "Groups that jobs are in but that are not defined: runs of those jobs wait until they are; with tag or group, only those of the jobs that match",
+	},
+}
+var listRunsPayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Job name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("status")},
+		JSONType:    "array",
+		Description: "List only the runs in these statuses, e.g. [\"failed\", \"timeout\"]",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("status"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "List only the runs in these statuses, e.g. [\"failed\", \"timeout\"]",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("before")},
+		JSONType:    "integer",
+		Description: "List only the runs older than this run ID: next_before of the previous page",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("limit")},
+		JSONType:    "integer",
+		Description: "Number of runs to return",
+	},
+}
+var listRunsResultFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs")},
+		JSONType:    "array",
+		Description: "Runs, newest first",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "Runs, newest first",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("rerun_of")},
+		JSONType:    "integer",
+		Description: "The past run a rerun repeats",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("input_saved")},
+		JSONType:    "boolean",
+		Description: "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "1 for a run; 2 and on for its runs again (trigger retry)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("retry_of")},
+		JSONType:    "integer",
+		Description: "The first run of the attempts of a run again; absent for a first run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("not_before")},
+		JSONType:    "string",
+		Description: "A queued run again does not start before this time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("status")},
+		JSONType:    "string",
+		Description: "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("items")},
+		JSONType:    "integer",
+		Description: "How many items of the check the run took; absent for a job without a check",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("error_kind")},
+		JSONType:    "string",
+		Description: "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("cost_usd")},
+		JSONType:    "number",
+		Description: "kind=prompt: what the run cost, as claude reports it",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("num_turns")},
+		JSONType:    "integer",
+		Description: "kind=prompt: the turns the run took",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("denied_tools")},
+		JSONType:    "array",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("denied_tools"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "kind=prompt: the tools that asked for permission and were denied",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued; absent for a run that started at once",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When the run started, or for a queued run when it was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("finished_at")},
+		JSONType:    "string",
+		Description: "When the run finished; absent while it is running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("duration_sec")},
+		JSONType:    "integer",
+		Description: "How long the run took, or has taken so far, in seconds",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("exit_code")},
+		JSONType:    "integer",
+		Description: "Exit code of the process; absent when it did not run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("error")},
+		JSONType:    "string",
+		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
+		JSONType:    "boolean",
+		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("total")},
+		JSONType:    "integer",
+		Description: "Number of the runs kept that match status, on all pages",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("next_before")},
+		JSONType:    "integer",
+		Description: "Give it as before for the next, older page; absent on the last page",
 	},
 }
 var pauseJobPayloadFields = []tools.FieldMetadata{
@@ -10487,6 +10689,40 @@ func enrichListQueueResultValidationError(err error) error {
 	}
 	return tools.NewValidationError(ve.Error(), issues, m)
 }
+func enrichListRunsPayloadValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(listRunsPayloadFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichListRunsResultValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(listRunsResultFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
 func enrichPauseJobPayloadValidationError(err error) error {
 	var ve *tools.ValidationError
 	if !errors.As(err, &ve) {
@@ -11548,6 +11784,68 @@ func invalidListQueueResultFieldTypeError(err error) error {
 		field = "$payload"
 	}
 	metadata, ok := tools.LookupFieldMetadata(listQueueResultFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidListRunsPayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ListRunsPayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(listRunsPayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidListRunsResultFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ListRunsResultTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(listRunsResultFields, field)
 	if !ok || metadata.JSONType == "" {
 		return err
 	}
@@ -13928,6 +14226,125 @@ func UnmarshalListQueueResult(data []byte) (*ListQueueResult, error) {
 	return out, nil
 }
 
+// MarshalListRunsPayload serializes *ListRunsPayload into JSON.
+func MarshalListRunsPayload(v *ListRunsPayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("listRunsPayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ListRunsPayloadTransport
+	out = &toolhttp.ListRunsPayloadTransport{
+		Name:   &in.Name,
+		Before: in.Before,
+		Limit:  &in.Limit,
+	}
+	if in.Status != nil {
+		out.Status = make([]string, len(in.Status))
+		for i, val := range in.Status {
+			out.Status[i] = val
+		}
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalListRunsPayload deserializes JSON into *ListRunsPayload.
+func UnmarshalListRunsPayload(data []byte) (*ListRunsPayload, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("listRunsPayload JSON is empty")
+	}
+	var tv toolhttp.ListRunsPayloadTransport
+	if err := validateListRunsPayloadJSON(data); err != nil {
+		return nil, invalidListRunsPayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidListRunsPayloadFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateListRunsPayloadTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichListRunsPayloadValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *ListRunsPayload
+	out = &ListRunsPayload{
+		Name:   *in.Name,
+		Before: in.Before,
+	}
+	if in.Limit != nil {
+		out.Limit = *in.Limit
+	}
+	if in.Status != nil {
+		out.Status = make([]string, len(in.Status))
+		for i, val := range in.Status {
+			out.Status[i] = val
+		}
+	}
+	if in.Limit == nil {
+		out.Limit = 30
+	}
+	return out, nil
+}
+
+// MarshalListRunsResult serializes *ListRunsResult into JSON.
+func MarshalListRunsResult(v *ListRunsResult) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("listRunsResult is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ListRunsResultTransport
+	out = &toolhttp.ListRunsResultTransport{
+		Total:      &in.Total,
+		NextBefore: in.NextBefore,
+	}
+	out.Runs = make([]*toolhttp.RunTransport, len(in.Runs))
+	for i, val := range in.Runs {
+		if val == nil {
+			out.Runs[i] = nil
+			continue
+		}
+		out.Runs[i] = encodeRunToRunTransport(val)
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalListRunsResult deserializes JSON into *ListRunsResult.
+func UnmarshalListRunsResult(data []byte) (*ListRunsResult, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("listRunsResult JSON is empty")
+	}
+	var tv toolhttp.ListRunsResultTransport
+	if err := validateListRunsResultJSON(data); err != nil {
+		return nil, invalidListRunsResultFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidListRunsResultFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateListRunsResultTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichListRunsResultValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *ListRunsResult
+	out = &ListRunsResult{
+		Total:      *in.Total,
+		NextBefore: in.NextBefore,
+	}
+	out.Runs = make([]*Run, len(in.Runs))
+	for i, val := range in.Runs {
+		if val == nil {
+			out.Runs[i] = nil
+			continue
+		}
+		out.Runs[i] = decodeRunTransportToRun(val)
+	}
+	return out, nil
+}
+
 // MarshalPauseJobPayload serializes *PauseJobPayload into JSON.
 func MarshalPauseJobPayload(v *PauseJobPayload) ([]byte, error) {
 	if v == nil {
@@ -15954,6 +16371,26 @@ func validateGetLogResultJSON(data []byte) error {
 		return err
 	}
 	return validateGetLogResultJSONValue("", root, "")
+}
+
+// validateListRunsPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateListRunsPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateListRunsPayloadJSONValue("", root, "")
+}
+
+// validateListRunsResultJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateListRunsResultJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateListRunsResultJSONValue("", root, "")
 }
 
 // validateListQueuePayloadJSON parses one JSON document and checks the exact value
@@ -19542,6 +19979,118 @@ func validateGetLogResultRunInputTransportJSONValue(path string, value any, desc
 				"timeout_minutes",
 				"tools",
 				"workdir",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListRunsPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListRunsPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "before":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "List only the runs older than this run ID: next_before of the previous page",
+			); err != nil {
+				return err
+			}
+		case "limit":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of runs to return",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Job name",
+			); err != nil {
+				return err
+			}
+		case "status":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "List only the runs in these statuses, e.g. [\"failed\", \"timeout\"]",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"before",
+				"limit",
+				"name",
+				"status",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListRunsResultJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListRunsResultJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "next_before":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Give it as before for the next, older page; absent on the last page",
+			); err != nil {
+				return err
+			}
+		case "runs":
+			if err := validateListJobsResultJobTransportRecentRunsJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Runs, newest first",
+			); err != nil {
+				return err
+			}
+		case "total":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of the runs kept that match status, on all pages",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"next_before",
+				"runs",
+				"total",
 			})
 		}
 	}

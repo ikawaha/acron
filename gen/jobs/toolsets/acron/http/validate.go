@@ -715,6 +715,48 @@ func ValidateListQueueResultTransport(body *ListQueueResultTransport) (err error
 	return
 }
 
+// ValidateListRunsPayloadTransport runs the validations defined on ListRunsPayloadTransport.
+func ValidateListRunsPayloadTransport(body *ListRunsPayloadTransport) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.Name != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.name", *body.Name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	for _, e := range body.Status {
+		if !(e == "queued" || e == "pending" || e == "running" || e == "success" || e == "failed" || e == "timeout" || e == "skipped" || e == "aborted" || e == "stopped" || e == "denied" || e == "no_items") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status[*]", e, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
+		}
+	}
+	if body.Limit != nil {
+		if *body.Limit < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", *body.Limit, 1, true))
+		}
+		if *body.Limit > 100 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.limit", *body.Limit, 100, false))
+		}
+	}
+	return
+}
+
+// ValidateListRunsResultTransport runs the validations defined on ListRunsResultTransport.
+func ValidateListRunsResultTransport(body *ListRunsResultTransport) (err error) {
+	if body.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if body.Total == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("total", "body"))
+	}
+	for _, e := range body.Runs {
+		if e != nil {
+			if err2 := ValidateRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
 // ValidatePauseJobPayloadTransport runs the validations defined on PauseJobPayloadTransport.
 func ValidatePauseJobPayloadTransport(body *PauseJobPayloadTransport) (err error) {
 	if body.Name == nil {

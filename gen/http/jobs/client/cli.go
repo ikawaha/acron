@@ -875,6 +875,76 @@ func BuildLogPayload(jobsLogName *string, jobsLogRun *string, jobsLogTail string
 	return v, nil
 }
 
+// BuildListRunsPayload builds the payload for the jobs list_runs endpoint from
+// CLI flags.
+func BuildListRunsPayload(jobsListRunsName *string, jobsListRunsStatus *string, jobsListRunsBefore *string, jobsListRunsLimit string) (*jobs.ListRunsPayload, error) {
+	var err error
+	var name string
+	{
+		if jobsListRunsName == nil {
+			return nil, fmt.Errorf("missing required flag --name")
+		}
+		name = *jobsListRunsName
+		err = goa.MergeErrors(err, goa.ValidatePattern("name", name, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		if err != nil {
+			return nil, err
+		}
+	}
+	var status []string
+	{
+		if jobsListRunsStatus != nil {
+			err = json.Unmarshal([]byte(*jobsListRunsStatus), &status)
+			if err != nil {
+				return nil, fmt.Errorf("invalid JSON for status, \nerror: %s, \nexample of valid JSON:\n%s", err, "'[\n      \"success\",\n      \"aborted\",\n      \"pending\"\n   ]'")
+			}
+			for _, e := range status {
+				if !(e == "queued" || e == "pending" || e == "running" || e == "success" || e == "failed" || e == "timeout" || e == "skipped" || e == "aborted" || e == "stopped" || e == "denied" || e == "no_items") {
+					err = goa.MergeErrors(err, goa.InvalidEnumValueError("status[*]", e, []any{"queued", "pending", "running", "success", "failed", "timeout", "skipped", "aborted", "stopped", "denied", "no_items"}))
+				}
+			}
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	var before *int64
+	{
+		if jobsListRunsBefore != nil {
+			var val int64
+			val, err = strconv.ParseInt(*jobsListRunsBefore, 10, 64)
+			before = &val
+			if err != nil {
+				return nil, fmt.Errorf("invalid value for before, must be INT64")
+			}
+		}
+	}
+	var limit int
+	{
+		var v int64
+		v, err = strconv.ParseInt(jobsListRunsLimit, 10, strconv.IntSize)
+		limit = int(v)
+		if err != nil {
+			return nil, fmt.Errorf("invalid value for limit, must be INT")
+		}
+		if limit < 1 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("limit", limit, 1, true))
+		}
+		if limit > 100 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("limit", limit, 100, false))
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	v := &jobs.ListRunsPayload{}
+	v.Name = name
+	v.Status = status
+	v.Before = before
+	v.Limit = limit
+
+	return v, nil
+}
+
 // BuildListQueuePayload builds the payload for the jobs list_queue endpoint
 // from CLI flags.
 func BuildListQueuePayload(jobsListQueueTag *string, jobsListQueueGroup *string) (*jobs.ListQueuePayload, error) {

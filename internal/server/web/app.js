@@ -2,6 +2,12 @@ const $app = document.getElementById("app");
 let jobs = [], selected = null, detail = null, logRun = null, logText = null, logInput = null, lastError = null, detailItems = null;
 let dryResult = null; // { job, res }: the latest dry run
 let showNoItems = false; // the runs whose check found nothing, folded by default
+// The runs of the detail: the filter by status (a key of runFilters, "" for
+// all), how many are shown, and how many there are and whether there are more.
+let runFilter = "", runsShown = 30, runsTotal = 0, runsMore = false;
+const runFilters = { "": { label: "すべて" }, failed: { label: "失敗", status: ["failed", "timeout", "aborted", "denied"] },
+  success: { label: "成功", status: ["success"] }, stopped: { label: "中止", status: ["stopped"] },
+  skipped: { label: "スキップ", status: ["skipped"] }, no_items: { label: "対象なし", status: ["no_items"] } };
 let showDone = false;
 // The job being edited: its form is kept while the list refreshes.
 let editing = null;
@@ -232,8 +238,28 @@ async function refresh() {
   render();
 }
 
+// loadRuns reads the runs shown in the detail, runsShown of them in pages
+// of at most 100, newest first, as filtered.
+async function loadRuns() {
+  const base = `/api/jobs/${encodeURIComponent(selected)}/runs?`;
+  const runs = [];
+  let before = null, more = false, total = 0;
+  while (runs.length < runsShown) {
+    const q = new URLSearchParams({ limit: Math.min(100, runsShown - runs.length) });
+    (runFilters[runFilter]?.status || []).forEach(st => q.append("status", st));
+    if (before !== null) q.set("before", before);
+    const page = await api(base + q);
+    runs.push(...page.runs); total = page.total;
+    more = page.next_before != null; before = page.next_before;
+    if (!more) break;
+  }
+  runsTotal = total; runsMore = more;
+  return runs;
+}
+
 async function loadDetail(resetLog) {
-  detail = await api(`/api/jobs/${encodeURIComponent(selected)}?runs=30`);
+  detail = await api(`/api/jobs/${encodeURIComponent(selected)}?runs=1`);
+  detail.runs = await loadRuns();
   detailItems = detail.job.check ? (await api(`/api/jobs/${encodeURIComponent(selected)}/items`).catch(() => ({ items: [] }))).items : null;
   if (resetLog || logRun === null) logRun = detail.runs[0]?.id ?? null;
   if (logRun !== null) {
@@ -248,7 +274,7 @@ async function loadDetail(resetLog) {
 async function select(name) {
   if (editing && !confirm("編集中の内容を破棄します。")) return;
   editing = null;
-  selected = name; logRun = null;
+  selected = name; logRun = null; runFilter = ""; runsShown = 30;
   await loadDetail(true); render();
   // On a narrow screen the detail comes below the list.
   if (matchMedia("(max-width: 1099px)").matches) document.querySelector(".detail")?.scrollIntoView({ behavior: "smooth" });
@@ -674,6 +700,12 @@ function render() {
   $app.querySelectorAll("button[data-act]").forEach(b => b.onclick = () => act(b.dataset.act));
   const sni = document.getElementById("show-no-items");
   if (sni) sni.onchange = () => { showNoItems = sni.checked; render(); };
+  $app.querySelectorAll("button[data-run-filter]").forEach(b => b.onclick = async () => {
+    runFilter = b.dataset.runFilter; runsShown = 30;
+    await loadDetail(false); render();
+  });
+  const rm = document.getElementById("runs-more");
+  if (rm) rm.onclick = async () => { runsShown += 30; await loadDetail(false); render(); };
   $app.querySelectorAll("button[data-rerun]").forEach(b => b.onclick = () => rerun(Number(b.dataset.rerun)));
   $app.querySelectorAll("button[data-reset-items]").forEach(b => b.onclick = () => resetItems(b.dataset.resetItems));
   if (editing) bindEdit();
@@ -702,7 +734,7 @@ function renderDetail() {
   if (editing) return renderEdit();
   const j = detail.job;
   const noItems = detail.runs.filter(r => r.status === "no_items").length;
-  const runs = detail.runs.filter(r => showNoItems || r.status !== "no_items").map(r => `
+  const runs = detail.runs.filter(r => showNoItems || runFilter || r.status !== "no_items").map(r => `
     <tr data-run="${r.id}" class="${r.id === logRun ? "selected" : ""}" style="cursor:pointer">
       <td class="mono">#${r.id}</td><td>${fmtTime(r.started_at)}</td>
       <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && !["success", "stopped", "denied"].includes(r.status) ? ` (${r.exit_code})` : ""}</td>
@@ -751,9 +783,13 @@ function renderDetail() {
     <h3>${j.kind === "prompt" ? "プロンプト" : "コマンド"}</h3>
     <pre>${esc(j.kind === "prompt" ? j.prompt : j.command)}</pre>
     ${detailItems ? renderItems() : ""}
-    <h3>実行履歴</h3>
-    ${noItems ? `<label class="toggle desc"><input type="checkbox" id="show-no-items" ${showNoItems ? "checked" : ""}>対象のなかった回 ${noItems} 件も表示</label>` : ""}
-    ${detail.runs.length ? `<table class="runs"><tbody>${runs}</tbody></table>` : '<div class="muted">まだ実行されていません</div>'}
+    <h3>実行履歴 <span class="muted">${runsTotal} 回${runFilter ? `（${runFilters[runFilter].label}）` : ""}</span></h3>
+    <div class="filters run-filters" role="group" aria-label="実行を状態で絞り込む">${Object.entries(runFilters).map(([k, f]) =>
+      `<button class="chip ${runFilter === k ? "on" : ""}" data-run-filter="${k}" aria-pressed="${runFilter === k}">${f.label}</button>`).join("")}</div>
+    ${noItems && !runFilter ? `<label class="toggle desc"><input type="checkbox" id="show-no-items" ${showNoItems ? "checked" : ""}>対象のなかった回 ${noItems} 件も表示</label>` : ""}
+    ${detail.runs.length ? `<table class="runs"><tbody>${runs}</tbody></table>` : `<div class="muted">${runFilter ? "この状態の回は残っていません" : "まだ実行されていません"}</div>`}
+    ${runsMore ? `<div class="actions"><button id="runs-more">もっと見る（${detail.runs.length} / ${runsTotal} 回）</button></div>` : ""}
+    ${detail.runs.length && !runsMore ? `<div class="desc">残っている回はここまでです。ジョブは直近 ${j.history ?? defaultHistory} 回と、最後の成功、連続した失敗の最初の回を残し、それより古い回は消します。</div>` : ""}
     ${logRun !== null ? renderLog() : ""}
   </section>`;
 }

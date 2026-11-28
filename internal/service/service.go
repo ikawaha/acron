@@ -692,3 +692,30 @@ func (s *Service) Health(ctx context.Context) error {
 	}
 	return nil
 }
+
+// ListRuns lists a page of the runs of a job, newest first.
+func (s *Service) ListRuns(ctx context.Context, p *genjobs.ListRunsPayload) (*genjobs.RunList, error) {
+	j, err := s.job(ctx, p.Name)
+	if err != nil {
+		return nil, err
+	}
+	var before int64
+	if p.Before != nil {
+		before = *p.Before
+	}
+	// One more than asked tells whether there is a next page.
+	runs, total, err := s.store.PageRuns(ctx, j.ID, p.Status, before, p.Limit+1)
+	if err != nil {
+		return nil, err
+	}
+	res := &genjobs.RunList{Runs: make([]*genjobs.Run, 0, len(runs)), Total: total}
+	if len(runs) > p.Limit {
+		runs = runs[:p.Limit]
+		next := runs[len(runs)-1].ID
+		res.NextBefore = &next
+	}
+	for _, r := range runs {
+		res.Runs = append(res.Runs, s.toRun(r))
+	}
+	return res, nil
+}

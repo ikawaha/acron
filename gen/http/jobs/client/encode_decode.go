@@ -1743,6 +1743,120 @@ func DecodeLogResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody
 	}
 }
 
+// BuildListRunsRequest instantiates a HTTP request object with method and path
+// set to call the "jobs" service "list_runs" endpoint
+func (c *Client) BuildListRunsRequest(ctx context.Context, v any) (*http.Request, error) {
+	var (
+		name string
+	)
+	{
+		p, ok := v.(*jobs.ListRunsPayload)
+		if !ok {
+			return nil, goahttp.ErrInvalidType("jobs", "list_runs", "*jobs.ListRunsPayload", v)
+		}
+		name = p.Name
+	}
+
+	rawPath := fmt.Sprintf("/api/jobs/%v/runs", url.PathEscape(fmt.Sprint(name)))
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: ListRunsJobsPath(name), RawPath: rawPath}
+	req, err := http.NewRequest("GET", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "list_runs", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodeListRunsRequest returns an encoder for requests sent to the jobs
+// list_runs server.
+func EncodeListRunsRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.ListRunsPayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "list_runs", "*jobs.ListRunsPayload", v)
+		}
+		values := req.URL.Query()
+		for _, value := range p.Status {
+			values.Add("status", value)
+		}
+		if p.Before != nil {
+			values.Add("before", strconv.FormatInt(*p.Before, 10))
+		}
+		values.Add("limit", strconv.Itoa(p.Limit))
+		req.URL.RawQuery = values.Encode()
+		return nil
+	}
+}
+
+// DecodeListRunsResponse returns a decoder for responses returned by the jobs
+// list_runs endpoint. restoreBody controls whether the response body should be
+// restored after having been read.
+// DecodeListRunsResponse may return the following errors:
+//   - "not_found" (type *goa.ServiceError): http.StatusNotFound
+//   - error: internal error
+func DecodeListRunsResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_runs", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "list_runs", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body ListRunsResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_runs", err)
+			}
+			err = ValidateListRunsResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_runs", err)
+			}
+			res := NewListRunsRunListOK(&body)
+			return res, nil
+		case http.StatusNotFound:
+			var (
+				body ListRunsNotFoundResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_runs", err)
+			}
+			err = ValidateListRunsNotFoundResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_runs", err)
+			}
+			return nil, NewListRunsNotFound(&body)
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_runs", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "list_runs", resp.StatusCode, string(body))
+		}
+	}
+}
+
 // BuildListQueueRequest instantiates a HTTP request object with method and
 // path set to call the "jobs" service "list_queue" endpoint
 func (c *Client) BuildListQueueRequest(ctx context.Context, v any) (*http.Request, error) {

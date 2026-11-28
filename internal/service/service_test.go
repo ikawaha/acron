@@ -682,3 +682,59 @@ func TestHealth(t *testing.T) {
 		t.Errorf("scheduler_checked_at is absent")
 	}
 }
+
+func TestListRuns(t *testing.T) {
+	ctx := context.Background()
+	s, st := newTestService(t, time.Now())
+	sp := onceSpec(t, "daily 09:00")
+	sp.Name = "a"
+	if _, err := s.Create(ctx, sp); err != nil {
+		t.Fatal(err)
+	}
+	id := mustJob(t, st, "a").ID
+	// 7 runs, oldest first: success, failed, success, timeout, success, failed, success.
+	statuses := []string{store.StatusSuccess, store.StatusFailed, store.StatusSuccess, store.StatusTimeout, store.StatusSuccess, store.StatusFailed, store.StatusSuccess}
+	var ids []int64
+	for i, status := range statuses {
+		at := time.Now().Add(time.Duration(i-len(statuses)) * time.Minute)
+		r := &store.Run{JobID: id, Trigger: store.TriggerSchedule, Status: status, StartedAt: at, FinishedAt: &at}
+		if err := st.CreateRun(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, r.ID)
+	}
+	page := func(p *genjobs.ListRunsPayload) ([]int64, int, *int64) {
+		t.Helper()
+		p.Name = "a"
+		res, err := s.ListRuns(ctx, p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []int64
+		for _, r := range res.Runs {
+			got = append(got, r.ID)
+		}
+		return got, res.Total, res.NextBefore
+	}
+	// Newest first, in pages: the next page starts below the last of this one.
+	got, total, next := page(&genjobs.ListRunsPayload{Limit: 3})
+	if !slices.Equal(got, []int64{ids[6], ids[5], ids[4]}) || total != 7 || next == nil || *next != ids[4] {
+		t.Fatalf("first page = %v, total %d, next %v", got, total, next)
+	}
+	got, _, next = page(&genjobs.ListRunsPayload{Limit: 3, Before: next})
+	if !slices.Equal(got, []int64{ids[3], ids[2], ids[1]}) || next == nil {
+		t.Fatalf("second page = %v, next %v", got, next)
+	}
+	got, _, next = page(&genjobs.ListRunsPayload{Limit: 3, Before: next})
+	if !slices.Equal(got, []int64{ids[0]}) || next != nil {
+		t.Fatalf("last page = %v, next %v", got, next)
+	}
+	// By status: the failures, timeouts included, and how many there are.
+	got, total, next = page(&genjobs.ListRunsPayload{Limit: 10, Status: []string{store.StatusFailed, store.StatusTimeout}})
+	if !slices.Equal(got, []int64{ids[5], ids[3], ids[1]}) || total != 3 || next != nil {
+		t.Errorf("failures = %v, total %d, next %v", got, total, next)
+	}
+	if _, err := s.ListRuns(ctx, &genjobs.ListRunsPayload{Name: "nope", Limit: 3}); err == nil {
+		t.Errorf("runs of a job that does not exist: no error")
+	}
+}

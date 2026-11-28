@@ -602,6 +602,26 @@ type (
 		// until they are; with tag or group, only those of the jobs that match
 		Undefined []string
 	}
+	// ListRunsPayload defines the JSON payload for the acron.list_runs tool.
+	ListRunsPayload = struct {
+		// Job name
+		Name string
+		// List only the runs in these statuses, e.g. ["failed", "timeout"]
+		Status []string
+		// List only the runs older than this run ID: next_before of the previous page
+		Before *int64
+		// Number of runs to return
+		Limit int
+	}
+	// ListRunsResult defines the JSON result for the acron.list_runs tool.
+	ListRunsResult = struct {
+		// Runs, newest first
+		Runs []*Run
+		// Number of the runs kept that match status, on all pages
+		Total int
+		// Give it as before for the next, older page; absent on the last page
+		NextBefore *int64
+	}
 	// PauseJobPayload defines the JSON payload for the acron.pause_job tool.
 	PauseJobPayload = struct {
 		// Job name

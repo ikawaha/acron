@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite" // SQLite driver (pure Go)
@@ -344,6 +345,41 @@ func (s *Store) ListRuns(ctx context.Context, jobID int64, limit int) ([]*Run, e
 		runs = append(runs, r)
 	}
 	return runs, rows.Err()
+}
+
+// PageRuns returns a page of the runs of a job, newest first: at most limit
+// runs older than the run before (0 for the newest), in one of statuses
+// (any for none), with the number of runs in those statuses on all pages.
+func (s *Store) PageRuns(ctx context.Context, jobID int64, statuses []string, before int64, limit int) ([]*Run, int, error) {
+	cond, args := "job_id=?", []any{jobID}
+	if len(statuses) > 0 {
+		cond += " AND status IN (?" + strings.Repeat(",?", len(statuses)-1) + ")"
+		for _, st := range statuses {
+			args = append(args, st)
+		}
+	}
+	var total int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM runs WHERE `+cond, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	if before > 0 {
+		cond += " AND id<?"
+		args = append(args, before)
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT `+runColumns+` FROM runs WHERE `+cond+` ORDER BY id DESC LIMIT ?`, append(args, limit)...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	var runs []*Run
+	for rows.Next() {
+		r, err := scanRun(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		runs = append(runs, r)
+	}
+	return runs, total, rows.Err()
 }
 
 // LastRuns returns the latest run of each job that was not skipped and is
