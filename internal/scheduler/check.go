@@ -58,7 +58,11 @@ func (r *Runner) stateDir(j *store.Job) string {
 
 // env is the environment of the processes of a run.
 func (r *Runner) env(j *store.Job, run *store.Run) []string {
-	env := append(os.Environ(), "ACRON_JOB="+j.Name, "ACRON_RUN_ID="+strconv.FormatInt(run.ID, 10),
+	base := r.Env
+	if base == nil {
+		base = os.Environ()
+	}
+	env := append(slices.Clip(base), "ACRON_JOB="+j.Name, "ACRON_RUN_ID="+strconv.FormatInt(run.ID, 10),
 		"ACRON_ATTEMPT="+strconv.Itoa(max(run.Attempt, 1)))
 	if dir := r.stateDir(j); dir != "" {
 		if err := os.MkdirAll(dir, 0o700); err == nil {

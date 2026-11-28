@@ -21,6 +21,12 @@ type file struct {
 	Timezone string     `yaml:"timezone"`
 	History  int        `yaml:"history"`
 	Notify   notifyFile `yaml:"notify"`
+	Env      envFile    `yaml:"env"`
+}
+
+type envFile struct {
+	Pass       []string `yaml:"pass"`
+	InheritAll bool     `yaml:"inherit_all"`
 }
 
 type notifyFile struct {
