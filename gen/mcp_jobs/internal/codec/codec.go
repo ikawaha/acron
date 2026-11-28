@@ -2911,6 +2911,10 @@ type ListQueueResultQueuedRunTransport struct {
 	// When the run is skipped for waiting longer than max_wait; for a within
 	// schedule, when the run is due (it is not skipped, but is overdue past it)
 	Deadline *string `json:"deadline,omitempty"`
+	// What happens when the deadline passes: skip (the run is dropped; max_wait)
+	// or overdue (the run goes on waiting and the job is overdue; a within
+	// schedule); absent without a deadline
+	OnDeadline *string `json:"on_deadline,omitempty"`
 	// Whether it keeps the later runs of its group waiting: its group is strict,
 	// or it waited so long in a backfill group that it is no longer overtaken
 	HoldsBack *bool `json:"holds_back"`
@@ -2955,6 +2959,11 @@ func ValidateListQueueResultQueuedRunTransport(value *ListQueueResultQueuedRunTr
 	}
 	if value.Deadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
+	}
+	if value.OnDeadline != nil {
+		if !(*value.OnDeadline == "skip" || *value.OnDeadline == "overdue") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_deadline", *value.OnDeadline, []any{"skip", "overdue"}))
+		}
 	}
 	return err
 }
@@ -11551,15 +11560,16 @@ func encodeQueueWaitToUpdateResultQueueWaitTransport(v *jobs.QueueWait) *UpdateR
 
 func encodeQueuedRunToListQueueResultQueuedRunTransport(v *jobs.QueuedRun) *ListQueueResultQueuedRunTransport {
 	res := &ListQueueResultQueuedRunTransport{
-		Position:  &v.Position,
-		RunID:     &v.RunID,
-		Job:       &v.Job,
-		Trigger:   &v.Trigger,
-		QueuedAt:  &v.QueuedAt,
-		Weight:    &v.Weight,
-		Reason:    v.Reason,
-		Deadline:  v.Deadline,
-		HoldsBack: &v.HoldsBack,
+		Position:   &v.Position,
+		RunID:      &v.RunID,
+		Job:        &v.Job,
+		Trigger:    &v.Trigger,
+		QueuedAt:   &v.QueuedAt,
+		Weight:     &v.Weight,
+		Reason:     v.Reason,
+		Deadline:   v.Deadline,
+		OnDeadline: v.OnDeadline,
+		HoldsBack:  &v.HoldsBack,
 	}
 	res.Groups = make([]string, len(v.Groups))
 	for i, val := range v.Groups {

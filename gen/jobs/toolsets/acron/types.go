@@ -1844,6 +1844,10 @@ type (
 		// When the run is skipped for waiting longer than max_wait; for a within
 		// schedule, when the run is due (it is not skipped, but is overdue past it)
 		Deadline *string
+		// What happens when the deadline passes: skip (the run is dropped; max_wait)
+		// or overdue (the run goes on waiting and the job is overdue; a within
+		// schedule); absent without a deadline
+		OnDeadline *string
 		// Whether it keeps the later runs of its group waiting: its group is strict,
 		// or it waited so long in a backfill group that it is no longer overtaken
 		HoldsBack bool

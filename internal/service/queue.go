@@ -57,8 +57,11 @@ func (s *Service) ListQueue(ctx context.Context) (*genjobs.Queue, error) {
 		q.Wait = toQueueWait(w)
 		q.Reason = optional(w.Text(s.lang))
 		if !w.Deadline.IsZero() {
-			t := formatTime(w.Deadline)
-			q.Deadline = &t
+			t, on := formatTime(w.Deadline), "skip"
+			if j.Schedule.IsWithin() {
+				on = "overdue"
+			}
+			q.Deadline, q.OnDeadline = &t, &on
 		}
 		q.HoldsBack = w.HoldsBack
 		res.Queued = append(res.Queued, q)

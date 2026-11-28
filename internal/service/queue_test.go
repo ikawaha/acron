@@ -37,7 +37,7 @@ func TestListQueue(t *testing.T) {
 	}
 	for _, sp := range []*genjobs.JobSpec{
 		spec("a", "while [ ! -f go ]; do sleep 0.02; done", "api"),
-		spec("b", "true", "api"),
+		withMaxWait(spec("b", "true", "api"), "20m"),
 		spec("c", "true", "nope"),
 		spec("d", "true", "api"),
 	} {
@@ -88,6 +88,13 @@ func TestListQueue(t *testing.T) {
 	if b.Reason == nil || *b.Reason != "group api: 1 of 1 slots in use" || b.Trigger != "manual" || b.Weight != 1 || !slices.Equal(b.Groups, []string{"api"}) {
 		t.Errorf("b = %+v", b)
 	}
+	// b is skipped at its max_wait; c has no deadline.
+	if b.Deadline == nil || b.OnDeadline == nil || *b.OnDeadline != "skip" {
+		t.Errorf("deadline of b = %v, %v", b.Deadline, b.OnDeadline)
+	}
+	if c := q.Queued[1]; c.Deadline != nil || c.OnDeadline != nil {
+		t.Errorf("deadline of c = %v, %v", c.Deadline, c.OnDeadline)
+	}
 	if c := q.Queued[1]; c.Wait.Group == nil || *c.Wait.Group != "nope" {
 		t.Errorf("wait of c = %+v", c.Wait)
 	}
@@ -121,4 +128,9 @@ func TestListQueue(t *testing.T) {
 	if job.Job.QueueWait != nil {
 		t.Errorf("queue_wait of a running job = %+v", job.Job.QueueWait)
 	}
+}
+
+func withMaxWait(sp *genjobs.JobSpec, d string) *genjobs.JobSpec {
+	sp.MaxWait = &d
+	return sp
 }

@@ -328,6 +328,8 @@ function tick() {
     el.textContent = remaining(el.dataset.until);
     el.classList.toggle("soon", new Date(el.dataset.until) - Date.now() < 5 * 60 * 1000);
   });
+  // A badge that tells no time turns red as its time comes near.
+  $app.querySelectorAll("[data-soon]").forEach(el => el.classList.toggle("soon", new Date(el.dataset.soon) - Date.now() < 5 * 60 * 1000));
   $app.querySelectorAll("[data-progress]").forEach(el => {
     const [from, to] = el.dataset.progress.split("|").map(t => new Date(t).getTime());
     el.style.width = `${Math.min(100, Math.max(0, (Date.now() - from) / (to - from) * 100))}%`;
@@ -341,14 +343,30 @@ function waitBadge(r) {
   return `<span class="wait-badge ${waitBad.has(k) ? "bad" : ""}" title="${esc(r.reason || "")}">${waitLabel[k] || esc(k)}</span>`;
 }
 
+// deadlineText tells what happens to a queued run at its deadline, and when.
+function deadlineText(r) {
+  if (!r.deadline) return "";
+  const at = fmtTime(r.deadline);
+  if (r.on_deadline === "overdue") {
+    return new Date(r.deadline) <= Date.now() ? `${at} に期限切れになりました` : `${at} までに起動しないと期限切れ`;
+  }
+  return `${at} までに起動しなければスキップ`;
+}
+
 // queueChip is a queued run in the row of a group: its place, the job, why
-// and how long it waits, and when it is skipped.
+// and how long it waits. The kind of its deadline shows in its look: a
+// dashed border for a run that becomes overdue, red once it is, and a badge
+// for a run that is dropped at it; the times are in its title.
 function queueChip(r) {
-  return `<button class="qchip ${r.holds_back ? "holds" : ""}" data-qjob="${esc(r.job)}" title="${esc(r.reason || "")}${r.holds_back ? "（後ろの回を止めています）" : ""}">
+  const late = r.deadline && new Date(r.deadline) <= Date.now();
+  const due = r.on_deadline === "overdue" ? (late ? "overdue" : "due") : "";
+  const title = [r.reason || "", r.wait?.until ? `${fmtTime(r.wait.until)} まで` : "", deadlineText(r),
+    r.holds_back ? "後ろの回を止めています" : ""].filter(Boolean).join("\n");
+  const deadlineBadge = r.on_deadline === "skip" ? `<span class="dl-badge" data-soon="${esc(r.deadline)}">スキップ</span>`
+    : due === "overdue" ? '<span class="dl-badge soon">期限切れ</span>' : "";
+  return `<button class="qchip ${r.holds_back ? "holds" : ""} ${due}" data-qjob="${esc(r.job)}" title="${esc(title)}">
     <span class="qpos">${r.position}</span><span class="qname">${esc(r.job)}</span>
-    ${waitBadge(r)}<span class="muted" data-since="${esc(r.queued_at)}">${elapsed(r.queued_at)}</span>
-    ${r.wait?.until ? `<span class="muted">${fmtTime(r.wait.until)} まで</span>` : ""}
-    ${r.deadline ? `<span class="qdeadline" data-until="${esc(r.deadline)}" title="期限 ${fmtTime(r.deadline)}">${remaining(r.deadline)}</span>` : ""}
+    ${waitBadge(r)}<span class="muted" data-since="${esc(r.queued_at)}">${elapsed(r.queued_at)}</span>${deadlineBadge}
   </button>`;
 }
 
@@ -394,7 +412,7 @@ function renderQueuePage() {
       <td><div class="name">${esc(r.job)}</div><div class="desc">#${r.run_id} · ${triggerLabel[r.trigger] || esc(r.trigger)}${r.weight > 1 ? ` · slot ${r.weight}` : ""}</div></td>
       <td class="nowrap hide-sm"><span data-since="${esc(r.queued_at)}">${elapsed(r.queued_at)}</span><div class="desc">${fmtTime(r.queued_at)} から</div></td>
       <td>${waitBadge(r)} <span class="queue-reason">${esc(r.reason || "スケジューラがまだ見ていません")}</span>${r.holds_back ? '<div class="desc">後ろの回を止めています</div>' : ""}</td>
-      <td class="nowrap">${r.deadline ? `${fmtTime(r.deadline)}<div class="desc qdeadline" data-until="${esc(r.deadline)}">${remaining(r.deadline)}</div>` : '<span class="muted">—</span>'}</td>
+      <td class="nowrap">${r.deadline ? `${fmtTime(r.deadline)} ${r.on_deadline === "overdue" ? "期限切れ" : "スキップ"}<div class="desc qdeadline" data-until="${esc(r.deadline)}">${remaining(r.deadline)}</div>` : '<span class="muted">—</span>'}</td>
       <td class="hide-sm">${(r.groups || []).length ? r.groups.map(esc).join(", ") : '<span class="muted">—</span>'}</td>
     </tr>`).join("");
   return `<main class="queue-page">
@@ -403,8 +421,8 @@ function renderQueuePage() {
       <div class="lanes">${lanes.join("")}</div>
     </section>
     <section class="panel">
-      <h3 class="panel-title">待ち行列 <span class="muted">${queue.queued.length} 件 · スケジューラが判定する順（max_wait の期限が近いものが先、次に積まれた順）</span></h3>
-      ${rows ? `<table><thead><tr><th>#</th><th>ジョブ</th><th class="hide-sm">待った時間</th><th>理由</th><th>期限</th><th class="hide-sm">グループ</th></tr></thead><tbody>${rows}</tbody></table>`
+      <h3 class="panel-title">待ち行列 <span class="muted">${queue.queued.length} 件 · スケジューラが判定する順（スキップや期限切れになる時刻が近いものが先、次に積まれた順）</span></h3>
+      ${rows ? `<table><thead><tr><th>#</th><th>ジョブ</th><th class="hide-sm">待った時間</th><th>理由</th><th class="nowrap">スキップ / 期限切れ</th><th class="hide-sm">グループ</th></tr></thead><tbody>${rows}</tbody></table>`
         : '<div class="empty">待っている回はありません。</div>'}
     </section>
   </main>`;

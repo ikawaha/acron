@@ -41,15 +41,15 @@ func ToolSchemas() []*genregistry.ToolSchema {
 		declarations.schema695(),
 		declarations.schema714(),
 		declarations.schema914(),
-		declarations.schema976(),
-		declarations.schema1139(),
-		declarations.schema1323(),
-		declarations.schema1356(),
-		declarations.schema1372(),
-		declarations.schema1533(),
-		declarations.schema1715(),
-		declarations.schema1746(),
-		declarations.schema1794(),
+		declarations.schema977(),
+		declarations.schema1140(),
+		declarations.schema1324(),
+		declarations.schema1357(),
+		declarations.schema1373(),
+		declarations.schema1534(),
+		declarations.schema1716(),
+		declarations.schema1747(),
+		declarations.schema1795(),
 	}
 } // schema1 constructs one generated schema declaration.
 func (declarations registryDeclarations) schema1() *genregistry.ToolSchema {
@@ -13926,7 +13926,7 @@ func (declarations registryDeclarations) schema914() *genregistry.ToolSchema {
 		Description:            &registryText1,
 		PayloadSchema:          []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}"),
 		ExecutionPayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}"),
-		ResultSchema:           []byte("{\"$defs\":{\"Group\":{\"additionalProperties\":false,\"properties\":{\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"cooldown\":{\"description\":\"At least this long from the end of a run of the group to the next start, such as 1m; omit for none\",\"type\":\"string\"},\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"in_use\":{\"description\":\"Slots taken by the runs running now\",\"format\":\"int64\",\"type\":\"integer\"},\"jobs\":{\"description\":\"Names of the jobs in the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"last_end_at\":{\"description\":\"When a run of the group last ended\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"last_start_at\":{\"description\":\"When a run of the group last started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"type\":\"integer\"},\"min_gap\":{\"description\":\"At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none\",\"type\":\"string\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_start_at\":{\"description\":\"When min_gap and cooldown let the next run start; absent when they do not hold one back\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"queue\":{\"description\":\"strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)\",\"enum\":[\"strict\",\"backfill\"],\"type\":\"string\"},\"starve_after\":{\"description\":\"backfill: a run that waited this long is no longer overtaken, such as 30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the blackout of the group; absent for the time zone of acron\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the group; it changes whenever its file changes\",\"type\":\"string\"},\"waiting\":{\"description\":\"Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\",\"max_concurrent\",\"queue\",\"starve_after\",\"in_use\",\"jobs\",\"waiting\",\"version\"],\"title\":\"Group\",\"type\":\"object\"},\"QueueWait\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"retry: the attempt the run is\",\"format\":\"int64\",\"type\":\"integer\"},\"group\":{\"description\":\"The group it waits for; absent for blackout, retry and running\",\"type\":\"string\"},\"kind\":{\"description\":\"Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)\",\"enum\":[\"slots\",\"min_gap\",\"cooldown\",\"behind\",\"too_heavy\",\"undefined\",\"blackout\",\"retry\",\"running\"],\"type\":\"string\"},\"max\":{\"description\":\"slots, too_heavy: the slots of the group\",\"format\":\"int64\",\"type\":\"integer\"},\"max_attempts\":{\"description\":\"retry: the attempts the job makes at most\",\"format\":\"int64\",\"type\":\"integer\"},\"until\":{\"description\":\"min_gap, cooldown, blackout, retry: when the wait is over\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"used\":{\"description\":\"slots: the slots in use in the group\",\"format\":\"int64\",\"type\":\"integer\"},\"weight\":{\"description\":\"too_heavy: the slots the job takes\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"kind\"],\"title\":\"QueueWait\",\"type\":\"object\"},\"QueuedRun\":{\"additionalProperties\":false,\"properties\":{\"deadline\":{\"description\":\"When the run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups of the job\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"holds_back\":{\"description\":\"Whether it keeps the later runs of its group waiting: its group is strict, or it waited so long in a backfill group that it is no longer overtaken\",\"type\":\"boolean\"},\"job\":{\"description\":\"Job name\",\"type\":\"string\"},\"position\":{\"description\":\"Its place in the queue, from 1: the order in which the scheduler looks at the runs, the nearest deadline first, then in the order they were queued\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"reason\":{\"description\":\"Why it waits, in words\",\"type\":\"string\"},\"run_id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"trigger\":{\"description\":\"What queued the run, as the trigger of a run tells\",\"type\":\"string\"},\"wait\":{\"$ref\":\"#/$defs/QueueWait\",\"description\":\"Why it waits; absent for a run queued so recently that the scheduler has not looked at it yet\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"position\",\"run_id\",\"job\",\"trigger\",\"queued_at\",\"groups\",\"weight\",\"holds_back\"],\"title\":\"QueuedRun\",\"type\":\"object\"},\"SlotRun\":{\"additionalProperties\":false,\"properties\":{\"groups\":{\"description\":\"Groups of the job; empty for a job without groups, which takes no slots\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"job\":{\"description\":\"Job name\",\"type\":\"string\"},\"run_id\":{\"description\":\"Run ID; absent for a moment while the run is being recorded\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When it took its slots\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"timeout_at\":{\"description\":\"When it times out, unless it ends before\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run, as the trigger of a run tells\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"job\",\"started_at\",\"groups\",\"weight\"],\"title\":\"SlotRun\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"groups\":{\"description\":\"Groups, by name, with their slots\",\"items\":{\"$ref\":\"#/$defs/Group\"},\"type\":\"array\"},\"queued\":{\"description\":\"The runs that wait, in their order\",\"items\":{\"$ref\":\"#/$defs/QueuedRun\"},\"type\":\"array\"},\"running\":{\"description\":\"The runs running now, the earliest first\",\"items\":{\"$ref\":\"#/$defs/SlotRun\"},\"type\":\"array\"},\"undefined\":{\"description\":\"Groups that jobs are in but that are not defined: runs of those jobs wait until they are\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"queued\",\"running\",\"groups\",\"undefined\"],\"type\":\"object\"}"),
+		ResultSchema:           []byte("{\"$defs\":{\"Group\":{\"additionalProperties\":false,\"properties\":{\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"cooldown\":{\"description\":\"At least this long from the end of a run of the group to the next start, such as 1m; omit for none\",\"type\":\"string\"},\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"in_use\":{\"description\":\"Slots taken by the runs running now\",\"format\":\"int64\",\"type\":\"integer\"},\"jobs\":{\"description\":\"Names of the jobs in the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"last_end_at\":{\"description\":\"When a run of the group last ended\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"last_start_at\":{\"description\":\"When a run of the group last started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"type\":\"integer\"},\"min_gap\":{\"description\":\"At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none\",\"type\":\"string\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_start_at\":{\"description\":\"When min_gap and cooldown let the next run start; absent when they do not hold one back\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"queue\":{\"description\":\"strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)\",\"enum\":[\"strict\",\"backfill\"],\"type\":\"string\"},\"starve_after\":{\"description\":\"backfill: a run that waited this long is no longer overtaken, such as 30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the blackout of the group; absent for the time zone of acron\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the group; it changes whenever its file changes\",\"type\":\"string\"},\"waiting\":{\"description\":\"Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\",\"max_concurrent\",\"queue\",\"starve_after\",\"in_use\",\"jobs\",\"waiting\",\"version\"],\"title\":\"Group\",\"type\":\"object\"},\"QueueWait\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"retry: the attempt the run is\",\"format\":\"int64\",\"type\":\"integer\"},\"group\":{\"description\":\"The group it waits for; absent for blackout, retry and running\",\"type\":\"string\"},\"kind\":{\"description\":\"Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)\",\"enum\":[\"slots\",\"min_gap\",\"cooldown\",\"behind\",\"too_heavy\",\"undefined\",\"blackout\",\"retry\",\"running\"],\"type\":\"string\"},\"max\":{\"description\":\"slots, too_heavy: the slots of the group\",\"format\":\"int64\",\"type\":\"integer\"},\"max_attempts\":{\"description\":\"retry: the attempts the job makes at most\",\"format\":\"int64\",\"type\":\"integer\"},\"until\":{\"description\":\"min_gap, cooldown, blackout, retry: when the wait is over\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"used\":{\"description\":\"slots: the slots in use in the group\",\"format\":\"int64\",\"type\":\"integer\"},\"weight\":{\"description\":\"too_heavy: the slots the job takes\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"kind\"],\"title\":\"QueueWait\",\"type\":\"object\"},\"QueuedRun\":{\"additionalProperties\":false,\"properties\":{\"deadline\":{\"description\":\"When the run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups of the job\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"holds_back\":{\"description\":\"Whether it keeps the later runs of its group waiting: its group is strict, or it waited so long in a backfill group that it is no longer overtaken\",\"type\":\"boolean\"},\"job\":{\"description\":\"Job name\",\"type\":\"string\"},\"on_deadline\":{\"description\":\"What happens when the deadline passes: skip (the run is dropped; max_wait) or overdue (the run goes on waiting and the job is overdue; a within schedule); absent without a deadline\",\"enum\":[\"skip\",\"overdue\"],\"type\":\"string\"},\"position\":{\"description\":\"Its place in the queue, from 1: the order in which the scheduler looks at the runs, the nearest deadline first, then in the order they were queued\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"reason\":{\"description\":\"Why it waits, in words\",\"type\":\"string\"},\"run_id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"trigger\":{\"description\":\"What queued the run, as the trigger of a run tells\",\"type\":\"string\"},\"wait\":{\"$ref\":\"#/$defs/QueueWait\",\"description\":\"Why it waits; absent for a run queued so recently that the scheduler has not looked at it yet\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"position\",\"run_id\",\"job\",\"trigger\",\"queued_at\",\"groups\",\"weight\",\"holds_back\"],\"title\":\"QueuedRun\",\"type\":\"object\"},\"SlotRun\":{\"additionalProperties\":false,\"properties\":{\"groups\":{\"description\":\"Groups of the job; empty for a job without groups, which takes no slots\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"job\":{\"description\":\"Job name\",\"type\":\"string\"},\"run_id\":{\"description\":\"Run ID; absent for a moment while the run is being recorded\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When it took its slots\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"timeout_at\":{\"description\":\"When it times out, unless it ends before\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run, as the trigger of a run tells\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"job\",\"started_at\",\"groups\",\"weight\"],\"title\":\"SlotRun\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"groups\":{\"description\":\"Groups, by name, with their slots\",\"items\":{\"$ref\":\"#/$defs/Group\"},\"type\":\"array\"},\"queued\":{\"description\":\"The runs that wait, in their order\",\"items\":{\"$ref\":\"#/$defs/QueuedRun\"},\"type\":\"array\"},\"running\":{\"description\":\"The runs running now, the earliest first\",\"items\":{\"$ref\":\"#/$defs/SlotRun\"},\"type\":\"array\"},\"undefined\":{\"description\":\"Groups that jobs are in but that are not defined: runs of those jobs wait until they are\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"queued\",\"running\",\"groups\",\"undefined\"],\"type\":\"object\"}"),
 		ConsumerContract: &genregistry.ConsumerContract{
 			Kind:  "service",
 			Title: "List Queue",
@@ -13943,7 +13943,7 @@ func (declarations registryDeclarations) schema914() *genregistry.ToolSchema {
 					Terms:  map[string]int{"acron": 1, "and": 2, "at": 1, "do": 1, "each": 2, "group": 1, "has": 1, "how": 1, "in": 1, "is": 1, "it": 3, "jobs": 1, "list": 3, "long": 1, "looks": 1, "not": 1, "now": 1, "of": 1, "order": 1, "queue": 3, "running": 1, "runs": 2, "scheduler": 1, "skipped": 1, "slots": 2, "start": 1, "take": 1, "tell": 1, "that": 1, "the": 7, "them": 1, "they": 1, "to": 1, "use": 1, "wait": 1, "waited": 1, "waits": 1, "when": 1, "why": 2, "with": 2},
 				},
 				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}"),
-				Payload:       declarations.metadata974(),
+				Payload:       declarations.metadata975(),
 			},
 			Payload: declarations.metadata915(),
 			Result:  declarations.metadata917(),
@@ -13976,7 +13976,7 @@ func (declarations registryDeclarations) metadata917() *genregistry.ToolTypeMeta
 	registryText1 := "ListQueueResult"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
-		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Group\":{\"additionalProperties\":false,\"properties\":{\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"cooldown\":{\"description\":\"At least this long from the end of a run of the group to the next start, such as 1m; omit for none\",\"type\":\"string\"},\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"in_use\":{\"description\":\"Slots taken by the runs running now\",\"format\":\"int64\",\"type\":\"integer\"},\"jobs\":{\"description\":\"Names of the jobs in the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"last_end_at\":{\"description\":\"When a run of the group last ended\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"last_start_at\":{\"description\":\"When a run of the group last started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"type\":\"integer\"},\"min_gap\":{\"description\":\"At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none\",\"type\":\"string\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_start_at\":{\"description\":\"When min_gap and cooldown let the next run start; absent when they do not hold one back\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"queue\":{\"description\":\"strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)\",\"enum\":[\"strict\",\"backfill\"],\"type\":\"string\"},\"starve_after\":{\"description\":\"backfill: a run that waited this long is no longer overtaken, such as 30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the blackout of the group; absent for the time zone of acron\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the group; it changes whenever its file changes\",\"type\":\"string\"},\"waiting\":{\"description\":\"Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\",\"max_concurrent\",\"queue\",\"starve_after\",\"in_use\",\"jobs\",\"waiting\",\"version\"],\"title\":\"Group\",\"type\":\"object\"},\"QueueWait\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"retry: the attempt the run is\",\"format\":\"int64\",\"type\":\"integer\"},\"group\":{\"description\":\"The group it waits for; absent for blackout, retry and running\",\"type\":\"string\"},\"kind\":{\"description\":\"Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)\",\"enum\":[\"slots\",\"min_gap\",\"cooldown\",\"behind\",\"too_heavy\",\"undefined\",\"blackout\",\"retry\",\"running\"],\"type\":\"string\"},\"max\":{\"description\":\"slots, too_heavy: the slots of the group\",\"format\":\"int64\",\"type\":\"integer\"},\"max_attempts\":{\"description\":\"retry: the attempts the job makes at most\",\"format\":\"int64\",\"type\":\"integer\"},\"until\":{\"description\":\"min_gap, cooldown, blackout, retry: when the wait is over\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"used\":{\"description\":\"slots: the slots in use in the group\",\"format\":\"int64\",\"type\":\"integer\"},\"weight\":{\"description\":\"too_heavy: the slots the job takes\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"kind\"],\"title\":\"QueueWait\",\"type\":\"object\"},\"QueuedRun\":{\"additionalProperties\":false,\"properties\":{\"deadline\":{\"description\":\"When the run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups of the job\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"holds_back\":{\"description\":\"Whether it keeps the later runs of its group waiting: its group is strict, or it waited so long in a backfill group that it is no longer overtaken\",\"type\":\"boolean\"},\"job\":{\"description\":\"Job name\",\"type\":\"string\"},\"position\":{\"description\":\"Its place in the queue, from 1: the order in which the scheduler looks at the runs, the nearest deadline first, then in the order they were queued\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"reason\":{\"description\":\"Why it waits, in words\",\"type\":\"string\"},\"run_id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"trigger\":{\"description\":\"What queued the run, as the trigger of a run tells\",\"type\":\"string\"},\"wait\":{\"$ref\":\"#/$defs/QueueWait\",\"description\":\"Why it waits; absent for a run queued so recently that the scheduler has not looked at it yet\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"position\",\"run_id\",\"job\",\"trigger\",\"queued_at\",\"groups\",\"weight\",\"holds_back\"],\"title\":\"QueuedRun\",\"type\":\"object\"},\"SlotRun\":{\"additionalProperties\":false,\"properties\":{\"groups\":{\"description\":\"Groups of the job; empty for a job without groups, which takes no slots\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"job\":{\"description\":\"Job name\",\"type\":\"string\"},\"run_id\":{\"description\":\"Run ID; absent for a moment while the run is being recorded\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When it took its slots\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"timeout_at\":{\"description\":\"When it times out, unless it ends before\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run, as the trigger of a run tells\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"job\",\"started_at\",\"groups\",\"weight\"],\"title\":\"SlotRun\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"groups\":{\"description\":\"Groups, by name, with their slots\",\"items\":{\"$ref\":\"#/$defs/Group\"},\"type\":\"array\"},\"queued\":{\"description\":\"The runs that wait, in their order\",\"items\":{\"$ref\":\"#/$defs/QueuedRun\"},\"type\":\"array\"},\"running\":{\"description\":\"The runs running now, the earliest first\",\"items\":{\"$ref\":\"#/$defs/SlotRun\"},\"type\":\"array\"},\"undefined\":{\"description\":\"Groups that jobs are in but that are not defined: runs of those jobs wait until they are\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"queued\",\"running\",\"groups\",\"undefined\"],\"type\":\"object\"}"),
+		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Group\":{\"additionalProperties\":false,\"properties\":{\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"cooldown\":{\"description\":\"At least this long from the end of a run of the group to the next start, such as 1m; omit for none\",\"type\":\"string\"},\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"in_use\":{\"description\":\"Slots taken by the runs running now\",\"format\":\"int64\",\"type\":\"integer\"},\"jobs\":{\"description\":\"Names of the jobs in the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"last_end_at\":{\"description\":\"When a run of the group last ended\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"last_start_at\":{\"description\":\"When a run of the group last started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"type\":\"integer\"},\"min_gap\":{\"description\":\"At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none\",\"type\":\"string\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_start_at\":{\"description\":\"When min_gap and cooldown let the next run start; absent when they do not hold one back\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"queue\":{\"description\":\"strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)\",\"enum\":[\"strict\",\"backfill\"],\"type\":\"string\"},\"starve_after\":{\"description\":\"backfill: a run that waited this long is no longer overtaken, such as 30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the blackout of the group; absent for the time zone of acron\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the group; it changes whenever its file changes\",\"type\":\"string\"},\"waiting\":{\"description\":\"Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\",\"max_concurrent\",\"queue\",\"starve_after\",\"in_use\",\"jobs\",\"waiting\",\"version\"],\"title\":\"Group\",\"type\":\"object\"},\"QueueWait\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"retry: the attempt the run is\",\"format\":\"int64\",\"type\":\"integer\"},\"group\":{\"description\":\"The group it waits for; absent for blackout, retry and running\",\"type\":\"string\"},\"kind\":{\"description\":\"Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)\",\"enum\":[\"slots\",\"min_gap\",\"cooldown\",\"behind\",\"too_heavy\",\"undefined\",\"blackout\",\"retry\",\"running\"],\"type\":\"string\"},\"max\":{\"description\":\"slots, too_heavy: the slots of the group\",\"format\":\"int64\",\"type\":\"integer\"},\"max_attempts\":{\"description\":\"retry: the attempts the job makes at most\",\"format\":\"int64\",\"type\":\"integer\"},\"until\":{\"description\":\"min_gap, cooldown, blackout, retry: when the wait is over\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"used\":{\"description\":\"slots: the slots in use in the group\",\"format\":\"int64\",\"type\":\"integer\"},\"weight\":{\"description\":\"too_heavy: the slots the job takes\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"kind\"],\"title\":\"QueueWait\",\"type\":\"object\"},\"QueuedRun\":{\"additionalProperties\":false,\"properties\":{\"deadline\":{\"description\":\"When the run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups of the job\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"holds_back\":{\"description\":\"Whether it keeps the later runs of its group waiting: its group is strict, or it waited so long in a backfill group that it is no longer overtaken\",\"type\":\"boolean\"},\"job\":{\"description\":\"Job name\",\"type\":\"string\"},\"on_deadline\":{\"description\":\"What happens when the deadline passes: skip (the run is dropped; max_wait) or overdue (the run goes on waiting and the job is overdue; a within schedule); absent without a deadline\",\"enum\":[\"skip\",\"overdue\"],\"type\":\"string\"},\"position\":{\"description\":\"Its place in the queue, from 1: the order in which the scheduler looks at the runs, the nearest deadline first, then in the order they were queued\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"reason\":{\"description\":\"Why it waits, in words\",\"type\":\"string\"},\"run_id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"trigger\":{\"description\":\"What queued the run, as the trigger of a run tells\",\"type\":\"string\"},\"wait\":{\"$ref\":\"#/$defs/QueueWait\",\"description\":\"Why it waits; absent for a run queued so recently that the scheduler has not looked at it yet\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"position\",\"run_id\",\"job\",\"trigger\",\"queued_at\",\"groups\",\"weight\",\"holds_back\"],\"title\":\"QueuedRun\",\"type\":\"object\"},\"SlotRun\":{\"additionalProperties\":false,\"properties\":{\"groups\":{\"description\":\"Groups of the job; empty for a job without groups, which takes no slots\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"job\":{\"description\":\"Job name\",\"type\":\"string\"},\"run_id\":{\"description\":\"Run ID; absent for a moment while the run is being recorded\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When it took its slots\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"timeout_at\":{\"description\":\"When it times out, unless it ends before\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run, as the trigger of a run tells\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"job\",\"started_at\",\"groups\",\"weight\"],\"title\":\"SlotRun\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"groups\":{\"description\":\"Groups, by name, with their slots\",\"items\":{\"$ref\":\"#/$defs/Group\"},\"type\":\"array\"},\"queued\":{\"description\":\"The runs that wait, in their order\",\"items\":{\"$ref\":\"#/$defs/QueuedRun\"},\"type\":\"array\"},\"running\":{\"description\":\"The runs running now, the earliest first\",\"items\":{\"$ref\":\"#/$defs/SlotRun\"},\"type\":\"array\"},\"undefined\":{\"description\":\"Groups that jobs are in but that are not defined: runs of those jobs wait until they are\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"queued\",\"running\",\"groups\",\"undefined\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
 			declarations.field918(),
 			declarations.field919(),
@@ -14034,6 +14034,7 @@ func (declarations registryDeclarations) metadata917() *genregistry.ToolTypeMeta
 			declarations.field971(),
 			declarations.field972(),
 			declarations.field973(),
+			declarations.field974(),
 		},
 	}
 }
@@ -14369,6 +14370,21 @@ func (registryDeclarations) field939() *genregistry.ToolFieldMetadata {
 
 // field940 constructs one generated field declaration.
 func (registryDeclarations) field940() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "What happens when the deadline passes: skip (the run is dropped; max_wait) or overdue (the run goes on waiting and the job is overdue; a within schedule); absent without a deadline"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("queued")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("on_deadline")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field941 constructs one generated field declaration.
+func (registryDeclarations) field941() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether it keeps the later runs of its group waiting: its group is strict, or it waited so long in a backfill group that it is no longer overtaken"
 	return &genregistry.ToolFieldMetadata{
@@ -14382,8 +14398,8 @@ func (registryDeclarations) field940() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field941 constructs one generated field declaration.
-func (registryDeclarations) field941() *genregistry.ToolFieldMetadata {
+// field942 constructs one generated field declaration.
+func (registryDeclarations) field942() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The runs running now, the earliest first"
 	return &genregistry.ToolFieldMetadata{
@@ -14395,8 +14411,8 @@ func (registryDeclarations) field941() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field942 constructs one generated field declaration.
-func (registryDeclarations) field942() *genregistry.ToolFieldMetadata {
+// field943 constructs one generated field declaration.
+func (registryDeclarations) field943() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The runs running now, the earliest first"
 	return &genregistry.ToolFieldMetadata{
@@ -14409,8 +14425,8 @@ func (registryDeclarations) field942() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field943 constructs one generated field declaration.
-func (registryDeclarations) field943() *genregistry.ToolFieldMetadata {
+// field944 constructs one generated field declaration.
+func (registryDeclarations) field944() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -14424,8 +14440,8 @@ func (registryDeclarations) field943() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field944 constructs one generated field declaration.
-func (registryDeclarations) field944() *genregistry.ToolFieldMetadata {
+// field945 constructs one generated field declaration.
+func (registryDeclarations) field945() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID; absent for a moment while the run is being recorded"
 	return &genregistry.ToolFieldMetadata{
@@ -14439,8 +14455,8 @@ func (registryDeclarations) field944() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field945 constructs one generated field declaration.
-func (registryDeclarations) field945() *genregistry.ToolFieldMetadata {
+// field946 constructs one generated field declaration.
+func (registryDeclarations) field946() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run, as the trigger of a run tells"
 	return &genregistry.ToolFieldMetadata{
@@ -14454,8 +14470,8 @@ func (registryDeclarations) field945() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field946 constructs one generated field declaration.
-func (registryDeclarations) field946() *genregistry.ToolFieldMetadata {
+// field947 constructs one generated field declaration.
+func (registryDeclarations) field947() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When it took its slots"
 	return &genregistry.ToolFieldMetadata{
@@ -14469,8 +14485,8 @@ func (registryDeclarations) field946() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field947 constructs one generated field declaration.
-func (registryDeclarations) field947() *genregistry.ToolFieldMetadata {
+// field948 constructs one generated field declaration.
+func (registryDeclarations) field948() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When it times out, unless it ends before"
 	return &genregistry.ToolFieldMetadata{
@@ -14484,8 +14500,8 @@ func (registryDeclarations) field947() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field948 constructs one generated field declaration.
-func (registryDeclarations) field948() *genregistry.ToolFieldMetadata {
+// field949 constructs one generated field declaration.
+func (registryDeclarations) field949() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Groups of the job; empty for a job without groups, which takes no slots"
 	return &genregistry.ToolFieldMetadata{
@@ -14499,8 +14515,8 @@ func (registryDeclarations) field948() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field949 constructs one generated field declaration.
-func (registryDeclarations) field949() *genregistry.ToolFieldMetadata {
+// field950 constructs one generated field declaration.
+func (registryDeclarations) field950() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Groups of the job; empty for a job without groups, which takes no slots"
 	return &genregistry.ToolFieldMetadata{
@@ -14515,8 +14531,8 @@ func (registryDeclarations) field949() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field950 constructs one generated field declaration.
-func (registryDeclarations) field950() *genregistry.ToolFieldMetadata {
+// field951 constructs one generated field declaration.
+func (registryDeclarations) field951() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
 	return &genregistry.ToolFieldMetadata{
@@ -14530,8 +14546,8 @@ func (registryDeclarations) field950() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field951 constructs one generated field declaration.
-func (registryDeclarations) field951() *genregistry.ToolFieldMetadata {
+// field952 constructs one generated field declaration.
+func (registryDeclarations) field952() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Groups, by name, with their slots"
 	return &genregistry.ToolFieldMetadata{
@@ -14543,8 +14559,8 @@ func (registryDeclarations) field951() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field952 constructs one generated field declaration.
-func (registryDeclarations) field952() *genregistry.ToolFieldMetadata {
+// field953 constructs one generated field declaration.
+func (registryDeclarations) field953() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Groups, by name, with their slots"
 	return &genregistry.ToolFieldMetadata{
@@ -14557,8 +14573,8 @@ func (registryDeclarations) field952() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field953 constructs one generated field declaration.
-func (registryDeclarations) field953() *genregistry.ToolFieldMetadata {
+// field954 constructs one generated field declaration.
+func (registryDeclarations) field954() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Group name"
 	return &genregistry.ToolFieldMetadata{
@@ -14572,8 +14588,8 @@ func (registryDeclarations) field953() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field954 constructs one generated field declaration.
-func (registryDeclarations) field954() *genregistry.ToolFieldMetadata {
+// field955 constructs one generated field declaration.
+func (registryDeclarations) field955() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What the jobs of the group share, such as a server"
 	return &genregistry.ToolFieldMetadata{
@@ -14587,8 +14603,8 @@ func (registryDeclarations) field954() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field955 constructs one generated field declaration.
-func (registryDeclarations) field955() *genregistry.ToolFieldMetadata {
+// field956 constructs one generated field declaration.
+func (registryDeclarations) field956() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Number of slots of the group: the runs of its jobs that run at a time take at most this many"
 	return &genregistry.ToolFieldMetadata{
@@ -14602,8 +14618,8 @@ func (registryDeclarations) field955() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field956 constructs one generated field declaration.
-func (registryDeclarations) field956() *genregistry.ToolFieldMetadata {
+// field957 constructs one generated field declaration.
+func (registryDeclarations) field957() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none"
 	return &genregistry.ToolFieldMetadata{
@@ -14617,8 +14633,8 @@ func (registryDeclarations) field956() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field957 constructs one generated field declaration.
-func (registryDeclarations) field957() *genregistry.ToolFieldMetadata {
+// field958 constructs one generated field declaration.
+func (registryDeclarations) field958() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "At least this long from the end of a run of the group to the next start, such as 1m; omit for none"
 	return &genregistry.ToolFieldMetadata{
@@ -14632,8 +14648,8 @@ func (registryDeclarations) field957() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field958 constructs one generated field declaration.
-func (registryDeclarations) field958() *genregistry.ToolFieldMetadata {
+// field959 constructs one generated field declaration.
+func (registryDeclarations) field959() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)"
 	return &genregistry.ToolFieldMetadata{
@@ -14647,8 +14663,8 @@ func (registryDeclarations) field958() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field959 constructs one generated field declaration.
-func (registryDeclarations) field959() *genregistry.ToolFieldMetadata {
+// field960 constructs one generated field declaration.
+func (registryDeclarations) field960() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "backfill: a run that waited this long is no longer overtaken, such as 30m"
 	return &genregistry.ToolFieldMetadata{
@@ -14662,8 +14678,8 @@ func (registryDeclarations) field959() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field960 constructs one generated field declaration.
-func (registryDeclarations) field960() *genregistry.ToolFieldMetadata {
+// field961 constructs one generated field declaration.
+func (registryDeclarations) field961() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group"
 	return &genregistry.ToolFieldMetadata{
@@ -14677,8 +14693,8 @@ func (registryDeclarations) field960() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field961 constructs one generated field declaration.
-func (registryDeclarations) field961() *genregistry.ToolFieldMetadata {
+// field962 constructs one generated field declaration.
+func (registryDeclarations) field962() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group"
 	return &genregistry.ToolFieldMetadata{
@@ -14693,8 +14709,8 @@ func (registryDeclarations) field961() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field962 constructs one generated field declaration.
-func (registryDeclarations) field962() *genregistry.ToolFieldMetadata {
+// field963 constructs one generated field declaration.
+func (registryDeclarations) field963() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the blackout of the group; absent for the time zone of acron"
 	return &genregistry.ToolFieldMetadata{
@@ -14708,8 +14724,8 @@ func (registryDeclarations) field962() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field963 constructs one generated field declaration.
-func (registryDeclarations) field963() *genregistry.ToolFieldMetadata {
+// field964 constructs one generated field declaration.
+func (registryDeclarations) field964() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Slots taken by the runs running now"
 	return &genregistry.ToolFieldMetadata{
@@ -14723,8 +14739,8 @@ func (registryDeclarations) field963() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field964 constructs one generated field declaration.
-func (registryDeclarations) field964() *genregistry.ToolFieldMetadata {
+// field965 constructs one generated field declaration.
+func (registryDeclarations) field965() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When a run of the group last started"
 	return &genregistry.ToolFieldMetadata{
@@ -14738,8 +14754,8 @@ func (registryDeclarations) field964() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field965 constructs one generated field declaration.
-func (registryDeclarations) field965() *genregistry.ToolFieldMetadata {
+// field966 constructs one generated field declaration.
+func (registryDeclarations) field966() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When a run of the group last ended"
 	return &genregistry.ToolFieldMetadata{
@@ -14753,8 +14769,8 @@ func (registryDeclarations) field965() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field966 constructs one generated field declaration.
-func (registryDeclarations) field966() *genregistry.ToolFieldMetadata {
+// field967 constructs one generated field declaration.
+func (registryDeclarations) field967() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When min_gap and cooldown let the next run start; absent when they do not hold one back"
 	return &genregistry.ToolFieldMetadata{
@@ -14768,8 +14784,8 @@ func (registryDeclarations) field966() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field967 constructs one generated field declaration.
-func (registryDeclarations) field967() *genregistry.ToolFieldMetadata {
+// field968 constructs one generated field declaration.
+func (registryDeclarations) field968() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Names of the jobs in the group"
 	return &genregistry.ToolFieldMetadata{
@@ -14777,22 +14793,6 @@ func (registryDeclarations) field967() *genregistry.ToolFieldMetadata {
 			{Segment: genregistry.NewToolFieldSegmentField("groups")},
 			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field968 constructs one generated field declaration.
-func (registryDeclarations) field968() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Names of the jobs in the group"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("groups")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -14801,6 +14801,22 @@ func (registryDeclarations) field968() *genregistry.ToolFieldMetadata {
 
 // field969 constructs one generated field declaration.
 func (registryDeclarations) field969() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Names of the jobs in the group"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field970 constructs one generated field declaration.
+func (registryDeclarations) field970() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)"
 	return &genregistry.ToolFieldMetadata{
@@ -14814,8 +14830,8 @@ func (registryDeclarations) field969() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field970 constructs one generated field declaration.
-func (registryDeclarations) field970() *genregistry.ToolFieldMetadata {
+// field971 constructs one generated field declaration.
+func (registryDeclarations) field971() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)"
 	return &genregistry.ToolFieldMetadata{
@@ -14830,8 +14846,8 @@ func (registryDeclarations) field970() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field971 constructs one generated field declaration.
-func (registryDeclarations) field971() *genregistry.ToolFieldMetadata {
+// field972 constructs one generated field declaration.
+func (registryDeclarations) field972() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Version of the definition of the group; it changes whenever its file changes"
 	return &genregistry.ToolFieldMetadata{
@@ -14845,8 +14861,8 @@ func (registryDeclarations) field971() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field972 constructs one generated field declaration.
-func (registryDeclarations) field972() *genregistry.ToolFieldMetadata {
+// field973 constructs one generated field declaration.
+func (registryDeclarations) field973() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Groups that jobs are in but that are not defined: runs of those jobs wait until they are"
 	return &genregistry.ToolFieldMetadata{
@@ -14858,8 +14874,8 @@ func (registryDeclarations) field972() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field973 constructs one generated field declaration.
-func (registryDeclarations) field973() *genregistry.ToolFieldMetadata {
+// field974 constructs one generated field declaration.
+func (registryDeclarations) field974() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Groups that jobs are in but that are not defined: runs of those jobs wait until they are"
 	return &genregistry.ToolFieldMetadata{
@@ -14872,28 +14888,28 @@ func (registryDeclarations) field973() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata974 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata974() *genregistry.ToolTypeMetadata {
+// metadata975 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata975() *genregistry.ToolTypeMetadata {
 	registryText1 := "ListQueuePayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field975(),
+			declarations.field976(),
 		},
 	}
 }
 
-// field975 constructs one generated field declaration.
-func (registryDeclarations) field975() *genregistry.ToolFieldMetadata {
+// field976 constructs one generated field declaration.
+func (registryDeclarations) field976() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// schema976 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema976() *genregistry.ToolSchema {
+// schema977 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema977() *genregistry.ToolSchema {
 	registryText1 := "Stop running a job on schedule, keeping its definition and history; resume_job starts it again. A running run goes on, unless stop_running is given and the job is interruptible"
 	return &genregistry.ToolSchema{
 		Name:                   "acron.pause_job",
@@ -14917,38 +14933,38 @@ func (declarations registryDeclarations) schema976() *genregistry.ToolSchema {
 					Terms:  map[string]int{"a": 2, "acron": 1, "again": 1, "and": 2, "definition": 1, "given": 1, "goes": 1, "history": 1, "interruptible": 1, "is": 2, "it": 1, "its": 1, "job": 5, "keeping": 1, "on": 2, "pause": 2, "resume": 1, "run": 1, "running": 3, "schedule": 1, "starts": 1, "stop": 2, "the": 1, "unless": 1},
 				},
 				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"stop_running\":{\"default\":false,\"description\":\"Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on\",\"type\":\"boolean\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata1135(),
+				Payload:       declarations.metadata1136(),
 			},
-			Payload: declarations.metadata977(),
-			Result:  declarations.metadata981(),
+			Payload: declarations.metadata978(),
+			Result:  declarations.metadata982(),
 		},
 	}
 }
 
-// metadata977 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata977() *genregistry.ToolTypeMetadata {
+// metadata978 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata978() *genregistry.ToolTypeMetadata {
 	registryText1 := "PauseJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"stop_running\":{\"default\":false,\"description\":\"Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on\",\"type\":\"boolean\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field978(),
 			declarations.field979(),
 			declarations.field980(),
+			declarations.field981(),
 		},
 	}
 }
 
-// field978 constructs one generated field declaration.
-func (registryDeclarations) field978() *genregistry.ToolFieldMetadata {
+// field979 constructs one generated field declaration.
+func (registryDeclarations) field979() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field979 constructs one generated field declaration.
-func (registryDeclarations) field979() *genregistry.ToolFieldMetadata {
+// field980 constructs one generated field declaration.
+func (registryDeclarations) field980() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -14960,8 +14976,8 @@ func (registryDeclarations) field979() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field980 constructs one generated field declaration.
-func (registryDeclarations) field980() *genregistry.ToolFieldMetadata {
+// field981 constructs one generated field declaration.
+func (registryDeclarations) field981() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on"
 	return &genregistry.ToolFieldMetadata{
@@ -14973,14 +14989,13 @@ func (registryDeclarations) field980() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata981 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata981() *genregistry.ToolTypeMetadata {
+// metadata982 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata982() *genregistry.ToolTypeMetadata {
 	registryText1 := "PauseJobResult"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Check\":{\"additionalProperties\":false,\"properties\":{\"command\":{\"description\":\"Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\\\"Bash(gh pr view:*)\\\", \\\"Bash(gh pr diff:*)\\\", \\\"mcp__ebira__create_ai_note\\\"], and no unrestricted Bash\",\"type\":\"string\"},\"dedupe\":{\"description\":\"Leave out the items done (a run with them succeeded) and dead; true by default\",\"type\":\"boolean\"},\"dedupe_ttl_days\":{\"description\":\"Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_item_attempts\":{\"description\":\"Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_items\":{\"description\":\"Items a run takes, from 1 to 100, 10 by default; the others wait for the next run\",\"format\":\"int64\",\"type\":\"integer\"},\"mode\":{\"description\":\"batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only\",\"enum\":[\"batch\",\"per_item\"],\"type\":\"string\"},\"timeout\":{\"description\":\"How long the command may take, such as 30s; from 1s to 1h, 1m by default\",\"type\":\"string\"}},\"required\":[\"command\"],\"title\":\"Check\",\"type\":\"object\"},\"JobUsage\":{\"additionalProperties\":false,\"properties\":{\"cost_usd_24h\":{\"description\":\"kind=prompt: what they cost in the last 24 hours, as claude reports it\",\"format\":\"double\",\"type\":\"number\"},\"cost_usd_7d\":{\"description\":\"kind=prompt: what they cost in the last 7 days\",\"format\":\"double\",\"type\":\"number\"},\"runs_24h\":{\"description\":\"Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none\",\"format\":\"int64\",\"type\":\"integer\"},\"runs_7d\":{\"description\":\"The same in the last 7 days\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"runs_24h\",\"runs_7d\",\"cost_usd_24h\",\"cost_usd_7d\"],\"title\":\"JobUsage\",\"type\":\"object\"},\"QueueWait\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"retry: the attempt the run is\",\"format\":\"int64\",\"type\":\"integer\"},\"group\":{\"description\":\"The group it waits for; absent for blackout, retry and running\",\"type\":\"string\"},\"kind\":{\"description\":\"Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)\",\"enum\":[\"slots\",\"min_gap\",\"cooldown\",\"behind\",\"too_heavy\",\"undefined\",\"blackout\",\"retry\",\"running\"],\"type\":\"string\"},\"max\":{\"description\":\"slots, too_heavy: the slots of the group\",\"format\":\"int64\",\"type\":\"integer\"},\"max_attempts\":{\"description\":\"retry: the attempts the job makes at most\",\"format\":\"int64\",\"type\":\"integer\"},\"until\":{\"description\":\"min_gap, cooldown, blackout, retry: when the wait is over\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"used\":{\"description\":\"slots: the slots in use in the group\",\"format\":\"int64\",\"type\":\"integer\"},\"weight\":{\"description\":\"too_heavy: the slots the job takes\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"kind\"],\"title\":\"QueueWait\",\"type\":\"object\"},\"Retry\":{\"additionalProperties\":false,\"properties\":{\"backoff\":{\"description\":\"The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once\",\"example\":\"1m\",\"type\":\"string\"},\"max_attempts\":{\"description\":\"Runs in all, the first one too, from 2 to 10; 3 by default\",\"format\":\"int64\",\"maximum\":10,\"minimum\":2,\"type\":\"integer\"},\"on\":{\"description\":\"The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again\",\"items\":{\"enum\":[\"failed\",\"timeout\",\"aborted\"],\"type\":\"string\"},\"type\":\"array\"}},\"title\":\"Retry\",\"type\":\"object\"},\"Run\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"1 for a run; 2 and on for its runs again (trigger retry)\",\"format\":\"int64\",\"type\":\"integer\"},\"cost_usd\":{\"description\":\"kind=prompt: what the run cost, as claude reports it\",\"format\":\"double\",\"type\":\"number\"},\"denied_tools\":{\"description\":\"kind=prompt: the tools that asked for permission and were denied\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"error_kind\":{\"description\":\"Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)\",\"enum\":[\"transient\",\"permanent\",\"config\"],\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"input_saved\":{\"description\":\"Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot\",\"type\":\"boolean\"},\"items\":{\"description\":\"How many items of the check the run took; absent for a job without a check\",\"format\":\"int64\",\"type\":\"integer\"},\"not_before\":{\"description\":\"A queued run again does not start before this time\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"num_turns\":{\"description\":\"kind=prompt: the turns the run took\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"rerun_of\":{\"description\":\"The past run a rerun repeats\",\"format\":\"int64\",\"type\":\"integer\"},\"retry_of\":{\"description\":\"The first run of the attempts of a run again; absent for a first run\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\",\"stopped\",\"denied\",\"no_items\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)\",\"enum\":[\"schedule\",\"catchup\",\"manual\",\"retry\",\"rerun\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"input_saved\",\"attempt\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"anchor\":{\"description\":\"within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)\",\"enum\":[\"success\",\"start\"],\"type\":\"string\"},\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"min_interval\":{\"description\":\"within: the next run is not queued before this long after the anchor; half of within by default\",\"example\":\"40m\",\"type\":\"string\"},\"retry_after\":{\"description\":\"within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within\",\"example\":\"5m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\",\"within\"],\"example\":\"weekdays\",\"type\":\"string\"},\"within\":{\"description\":\"within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others\",\"example\":\"1h\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"check\":{\"$ref\":\"#/$defs/Check\",\"description\":\"Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"consecutive_failures\":{\"description\":\"Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it\",\"format\":\"int64\",\"type\":\"integer\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"deadline\":{\"description\":\"within: when the next run is due, Within after the anchor; past it, the job is overdue\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"default_tools\":{\"description\":\"kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job\",\"type\":\"boolean\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"disallowed_tools\":{\"description\":\"kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"history\":{\"description\":\"How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise\",\"format\":\"int64\",\"maximum\":10000,\"minimum\":1,\"type\":\"integer\"},\"interruptible\":{\"description\":\"Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says\",\"type\":\"boolean\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run that was not skipped; absent when the job never ran\"},\"last_success\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run that succeeded; absent when none did\"},\"max_wait\":{\"description\":\"How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit\",\"example\":\"20m\",\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"notify\":{\"description\":\"Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default\",\"type\":\"boolean\"},\"notify_command\":{\"description\":\"A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml\",\"example\":\"~/bin/notify-slack.sh\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_deadline\":{\"description\":\"When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"queue_wait\":{\"$ref\":\"#/$defs/QueueWait\",\"description\":\"Why its queued run waits, in fields, while one does\"},\"recent_runs\":{\"description\":\"The latest runs, up to 5, oldest first; skipped and queued runs are left out\",\"items\":{\"$ref\":\"#/$defs/Run\"},\"type\":\"array\"},\"retry\":{\"$ref\":\"#/$defs/Retry\",\"description\":\"Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before\",\"enum\":[\"failing\",\"overdue\",\"stopped\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"stop_grace\":{\"description\":\"How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default\",\"example\":\"30s\",\"type\":\"string\"},\"tags\":{\"description\":\"Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs\",\"example\":[\"backup\",\"example\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"tools\":{\"description\":\"kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"usage\":{\"$ref\":\"#/$defs/JobUsage\",\"description\":\"How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"warnings\":{\"description\":\"What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"recent_runs\",\"consecutive_failures\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field982(),
 			declarations.field983(),
 			declarations.field984(),
 			declarations.field985(),
@@ -15133,20 +15148,21 @@ func (declarations registryDeclarations) metadata981() *genregistry.ToolTypeMeta
 			declarations.field1132(),
 			declarations.field1133(),
 			declarations.field1134(),
+			declarations.field1135(),
 		},
 	}
 }
 
-// field982 constructs one generated field declaration.
-func (registryDeclarations) field982() *genregistry.ToolFieldMetadata {
+// field983 constructs one generated field declaration.
+func (registryDeclarations) field983() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field983 constructs one generated field declaration.
-func (registryDeclarations) field983() *genregistry.ToolFieldMetadata {
+// field984 constructs one generated field declaration.
+func (registryDeclarations) field984() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Unique job name"
 	return &genregistry.ToolFieldMetadata{
@@ -15158,8 +15174,8 @@ func (registryDeclarations) field983() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field984 constructs one generated field declaration.
-func (registryDeclarations) field984() *genregistry.ToolFieldMetadata {
+// field985 constructs one generated field declaration.
+func (registryDeclarations) field985() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What the job does, shown in the dashboard"
 	return &genregistry.ToolFieldMetadata{
@@ -15171,8 +15187,8 @@ func (registryDeclarations) field984() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field985 constructs one generated field declaration.
-func (registryDeclarations) field985() *genregistry.ToolFieldMetadata {
+// field986 constructs one generated field declaration.
+func (registryDeclarations) field986() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
 	return &genregistry.ToolFieldMetadata{
@@ -15184,8 +15200,8 @@ func (registryDeclarations) field985() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field986 constructs one generated field declaration.
-func (registryDeclarations) field986() *genregistry.ToolFieldMetadata {
+// field987 constructs one generated field declaration.
+func (registryDeclarations) field987() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)"
 	return &genregistry.ToolFieldMetadata{
@@ -15198,8 +15214,8 @@ func (registryDeclarations) field986() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field987 constructs one generated field declaration.
-func (registryDeclarations) field987() *genregistry.ToolFieldMetadata {
+// field988 constructs one generated field declaration.
+func (registryDeclarations) field988() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
 	return &genregistry.ToolFieldMetadata{
@@ -15212,29 +15228,14 @@ func (registryDeclarations) field987() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field988 constructs one generated field declaration.
-func (registryDeclarations) field988() *genregistry.ToolFieldMetadata {
+// field989 constructs one generated field declaration.
+func (registryDeclarations) field989() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
 			{Segment: genregistry.NewToolFieldSegmentField("at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field989 constructs one generated field declaration.
-func (registryDeclarations) field989() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -15243,6 +15244,21 @@ func (registryDeclarations) field989() *genregistry.ToolFieldMetadata {
 
 // field990 constructs one generated field declaration.
 func (registryDeclarations) field990() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field991 constructs one generated field declaration.
+func (registryDeclarations) field991() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -15255,8 +15271,8 @@ func (registryDeclarations) field990() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field991 constructs one generated field declaration.
-func (registryDeclarations) field991() *genregistry.ToolFieldMetadata {
+// field992 constructs one generated field declaration.
+func (registryDeclarations) field992() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -15270,8 +15286,8 @@ func (registryDeclarations) field991() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field992 constructs one generated field declaration.
-func (registryDeclarations) field992() *genregistry.ToolFieldMetadata {
+// field993 constructs one generated field declaration.
+func (registryDeclarations) field993() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "monthly: day of the month; months without that day are skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -15284,8 +15300,8 @@ func (registryDeclarations) field992() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field993 constructs one generated field declaration.
-func (registryDeclarations) field993() *genregistry.ToolFieldMetadata {
+// field994 constructs one generated field declaration.
+func (registryDeclarations) field994() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
 	return &genregistry.ToolFieldMetadata{
@@ -15298,8 +15314,8 @@ func (registryDeclarations) field993() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field994 constructs one generated field declaration.
-func (registryDeclarations) field994() *genregistry.ToolFieldMetadata {
+// field995 constructs one generated field declaration.
+func (registryDeclarations) field995() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)"
 	return &genregistry.ToolFieldMetadata{
@@ -15312,8 +15328,8 @@ func (registryDeclarations) field994() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field995 constructs one generated field declaration.
-func (registryDeclarations) field995() *genregistry.ToolFieldMetadata {
+// field996 constructs one generated field declaration.
+func (registryDeclarations) field996() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others"
 	return &genregistry.ToolFieldMetadata{
@@ -15326,8 +15342,8 @@ func (registryDeclarations) field995() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field996 constructs one generated field declaration.
-func (registryDeclarations) field996() *genregistry.ToolFieldMetadata {
+// field997 constructs one generated field declaration.
+func (registryDeclarations) field997() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: the next run is not queued before this long after the anchor; half of within by default"
 	return &genregistry.ToolFieldMetadata{
@@ -15340,8 +15356,8 @@ func (registryDeclarations) field996() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field997 constructs one generated field declaration.
-func (registryDeclarations) field997() *genregistry.ToolFieldMetadata {
+// field998 constructs one generated field declaration.
+func (registryDeclarations) field998() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)"
 	return &genregistry.ToolFieldMetadata{
@@ -15354,8 +15370,8 @@ func (registryDeclarations) field997() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field998 constructs one generated field declaration.
-func (registryDeclarations) field998() *genregistry.ToolFieldMetadata {
+// field999 constructs one generated field declaration.
+func (registryDeclarations) field999() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within"
 	return &genregistry.ToolFieldMetadata{
@@ -15368,8 +15384,8 @@ func (registryDeclarations) field998() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field999 constructs one generated field declaration.
-func (registryDeclarations) field999() *genregistry.ToolFieldMetadata {
+// field1000 constructs one generated field declaration.
+func (registryDeclarations) field1000() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
 	return &genregistry.ToolFieldMetadata{
@@ -15381,8 +15397,8 @@ func (registryDeclarations) field999() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1000 constructs one generated field declaration.
-func (registryDeclarations) field1000() *genregistry.ToolFieldMetadata {
+// field1001 constructs one generated field declaration.
+func (registryDeclarations) field1001() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
 	return &genregistry.ToolFieldMetadata{
@@ -15394,8 +15410,8 @@ func (registryDeclarations) field1000() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1001 constructs one generated field declaration.
-func (registryDeclarations) field1001() *genregistry.ToolFieldMetadata {
+// field1002 constructs one generated field declaration.
+func (registryDeclarations) field1002() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
 	return &genregistry.ToolFieldMetadata{
@@ -15407,8 +15423,8 @@ func (registryDeclarations) field1001() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1002 constructs one generated field declaration.
-func (registryDeclarations) field1002() *genregistry.ToolFieldMetadata {
+// field1003 constructs one generated field declaration.
+func (registryDeclarations) field1003() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Absolute path of the working directory"
 	return &genregistry.ToolFieldMetadata{
@@ -15420,27 +15436,13 @@ func (registryDeclarations) field1002() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1003 constructs one generated field declaration.
-func (registryDeclarations) field1003() *genregistry.ToolFieldMetadata {
+// field1004 constructs one generated field declaration.
+func (registryDeclarations) field1004() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1004 constructs one generated field declaration.
-func (registryDeclarations) field1004() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -15449,11 +15451,12 @@ func (registryDeclarations) field1004() *genregistry.ToolFieldMetadata {
 
 // field1005 constructs one generated field declaration.
 func (registryDeclarations) field1005() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
+	registryText1 := "string"
+	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("tools")},
+			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -15462,6 +15465,19 @@ func (registryDeclarations) field1005() *genregistry.ToolFieldMetadata {
 
 // field1006 constructs one generated field declaration.
 func (registryDeclarations) field1006() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("tools")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1007 constructs one generated field declaration.
+func (registryDeclarations) field1007() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
 	return &genregistry.ToolFieldMetadata{
@@ -15474,8 +15490,8 @@ func (registryDeclarations) field1006() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1007 constructs one generated field declaration.
-func (registryDeclarations) field1007() *genregistry.ToolFieldMetadata {
+// field1008 constructs one generated field declaration.
+func (registryDeclarations) field1008() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that"
 	return &genregistry.ToolFieldMetadata{
@@ -15487,8 +15503,8 @@ func (registryDeclarations) field1007() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1008 constructs one generated field declaration.
-func (registryDeclarations) field1008() *genregistry.ToolFieldMetadata {
+// field1009 constructs one generated field declaration.
+func (registryDeclarations) field1009() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that"
 	return &genregistry.ToolFieldMetadata{
@@ -15501,8 +15517,8 @@ func (registryDeclarations) field1008() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1009 constructs one generated field declaration.
-func (registryDeclarations) field1009() *genregistry.ToolFieldMetadata {
+// field1010 constructs one generated field declaration.
+func (registryDeclarations) field1010() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -15514,8 +15530,8 @@ func (registryDeclarations) field1009() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1010 constructs one generated field declaration.
-func (registryDeclarations) field1010() *genregistry.ToolFieldMetadata {
+// field1011 constructs one generated field declaration.
+func (registryDeclarations) field1011() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --model; omit for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -15527,27 +15543,13 @@ func (registryDeclarations) field1010() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1011 constructs one generated field declaration.
-func (registryDeclarations) field1011() *genregistry.ToolFieldMetadata {
+// field1012 constructs one generated field declaration.
+func (registryDeclarations) field1012() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("groups")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1012 constructs one generated field declaration.
-func (registryDeclarations) field1012() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("groups")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -15556,6 +15558,20 @@ func (registryDeclarations) field1012() *genregistry.ToolFieldMetadata {
 
 // field1013 constructs one generated field declaration.
 func (registryDeclarations) field1013() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1014 constructs one generated field declaration.
+func (registryDeclarations) field1014() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs"
 	return &genregistry.ToolFieldMetadata{
@@ -15567,8 +15583,8 @@ func (registryDeclarations) field1013() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1014 constructs one generated field declaration.
-func (registryDeclarations) field1014() *genregistry.ToolFieldMetadata {
+// field1015 constructs one generated field declaration.
+func (registryDeclarations) field1015() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs"
 	return &genregistry.ToolFieldMetadata{
@@ -15581,8 +15597,8 @@ func (registryDeclarations) field1014() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1015 constructs one generated field declaration.
-func (registryDeclarations) field1015() *genregistry.ToolFieldMetadata {
+// field1016 constructs one generated field declaration.
+func (registryDeclarations) field1016() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit"
 	return &genregistry.ToolFieldMetadata{
@@ -15594,8 +15610,8 @@ func (registryDeclarations) field1015() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1016 constructs one generated field declaration.
-func (registryDeclarations) field1016() *genregistry.ToolFieldMetadata {
+// field1017 constructs one generated field declaration.
+func (registryDeclarations) field1017() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says"
 	return &genregistry.ToolFieldMetadata{
@@ -15607,8 +15623,8 @@ func (registryDeclarations) field1016() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1017 constructs one generated field declaration.
-func (registryDeclarations) field1017() *genregistry.ToolFieldMetadata {
+// field1018 constructs one generated field declaration.
+func (registryDeclarations) field1018() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default"
 	return &genregistry.ToolFieldMetadata{
@@ -15620,8 +15636,8 @@ func (registryDeclarations) field1017() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1018 constructs one generated field declaration.
-func (registryDeclarations) field1018() *genregistry.ToolFieldMetadata {
+// field1019 constructs one generated field declaration.
+func (registryDeclarations) field1019() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise"
 	return &genregistry.ToolFieldMetadata{
@@ -15633,8 +15649,8 @@ func (registryDeclarations) field1018() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1019 constructs one generated field declaration.
-func (registryDeclarations) field1019() *genregistry.ToolFieldMetadata {
+// field1020 constructs one generated field declaration.
+func (registryDeclarations) field1020() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default"
 	return &genregistry.ToolFieldMetadata{
@@ -15646,8 +15662,8 @@ func (registryDeclarations) field1019() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1020 constructs one generated field declaration.
-func (registryDeclarations) field1020() *genregistry.ToolFieldMetadata {
+// field1021 constructs one generated field declaration.
+func (registryDeclarations) field1021() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done"
 	return &genregistry.ToolFieldMetadata{
@@ -15659,8 +15675,8 @@ func (registryDeclarations) field1020() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1021 constructs one generated field declaration.
-func (registryDeclarations) field1021() *genregistry.ToolFieldMetadata {
+// field1022 constructs one generated field declaration.
+func (registryDeclarations) field1022() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Runs in all, the first one too, from 2 to 10; 3 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -15673,8 +15689,8 @@ func (registryDeclarations) field1021() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1022 constructs one generated field declaration.
-func (registryDeclarations) field1022() *genregistry.ToolFieldMetadata {
+// field1023 constructs one generated field declaration.
+func (registryDeclarations) field1023() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once"
 	return &genregistry.ToolFieldMetadata{
@@ -15687,29 +15703,14 @@ func (registryDeclarations) field1022() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1023 constructs one generated field declaration.
-func (registryDeclarations) field1023() *genregistry.ToolFieldMetadata {
+// field1024 constructs one generated field declaration.
+func (registryDeclarations) field1024() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("retry")},
 			{Segment: genregistry.NewToolFieldSegmentField("on")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1024 constructs one generated field declaration.
-func (registryDeclarations) field1024() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("retry")},
-			{Segment: genregistry.NewToolFieldSegmentField("on")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -15718,6 +15719,21 @@ func (registryDeclarations) field1024() *genregistry.ToolFieldMetadata {
 
 // field1025 constructs one generated field declaration.
 func (registryDeclarations) field1025() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("retry")},
+			{Segment: genregistry.NewToolFieldSegmentField("on")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1026 constructs one generated field declaration.
+func (registryDeclarations) field1026() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too"
 	return &genregistry.ToolFieldMetadata{
@@ -15729,8 +15745,8 @@ func (registryDeclarations) field1025() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1026 constructs one generated field declaration.
-func (registryDeclarations) field1026() *genregistry.ToolFieldMetadata {
+// field1027 constructs one generated field declaration.
+func (registryDeclarations) field1027() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too"
 	return &genregistry.ToolFieldMetadata{
@@ -15743,8 +15759,8 @@ func (registryDeclarations) field1026() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1027 constructs one generated field declaration.
-func (registryDeclarations) field1027() *genregistry.ToolFieldMetadata {
+// field1028 constructs one generated field declaration.
+func (registryDeclarations) field1028() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none"
 	return &genregistry.ToolFieldMetadata{
@@ -15756,8 +15772,8 @@ func (registryDeclarations) field1027() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1028 constructs one generated field declaration.
-func (registryDeclarations) field1028() *genregistry.ToolFieldMetadata {
+// field1029 constructs one generated field declaration.
+func (registryDeclarations) field1029() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash"
 	return &genregistry.ToolFieldMetadata{
@@ -15770,8 +15786,8 @@ func (registryDeclarations) field1028() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1029 constructs one generated field declaration.
-func (registryDeclarations) field1029() *genregistry.ToolFieldMetadata {
+// field1030 constructs one generated field declaration.
+func (registryDeclarations) field1030() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long the command may take, such as 30s; from 1s to 1h, 1m by default"
 	return &genregistry.ToolFieldMetadata{
@@ -15784,8 +15800,8 @@ func (registryDeclarations) field1029() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1030 constructs one generated field declaration.
-func (registryDeclarations) field1030() *genregistry.ToolFieldMetadata {
+// field1031 constructs one generated field declaration.
+func (registryDeclarations) field1031() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Leave out the items done (a run with them succeeded) and dead; true by default"
 	return &genregistry.ToolFieldMetadata{
@@ -15798,8 +15814,8 @@ func (registryDeclarations) field1030() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1031 constructs one generated field declaration.
-func (registryDeclarations) field1031() *genregistry.ToolFieldMetadata {
+// field1032 constructs one generated field declaration.
+func (registryDeclarations) field1032() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -15812,8 +15828,8 @@ func (registryDeclarations) field1031() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1032 constructs one generated field declaration.
-func (registryDeclarations) field1032() *genregistry.ToolFieldMetadata {
+// field1033 constructs one generated field declaration.
+func (registryDeclarations) field1033() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run"
 	return &genregistry.ToolFieldMetadata{
@@ -15826,8 +15842,8 @@ func (registryDeclarations) field1032() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1033 constructs one generated field declaration.
-func (registryDeclarations) field1033() *genregistry.ToolFieldMetadata {
+// field1034 constructs one generated field declaration.
+func (registryDeclarations) field1034() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -15840,8 +15856,8 @@ func (registryDeclarations) field1033() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1034 constructs one generated field declaration.
-func (registryDeclarations) field1034() *genregistry.ToolFieldMetadata {
+// field1035 constructs one generated field declaration.
+func (registryDeclarations) field1035() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only"
 	return &genregistry.ToolFieldMetadata{
@@ -15854,8 +15870,8 @@ func (registryDeclarations) field1034() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1035 constructs one generated field declaration.
-func (registryDeclarations) field1035() *genregistry.ToolFieldMetadata {
+// field1036 constructs one generated field declaration.
+func (registryDeclarations) field1036() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml"
 	return &genregistry.ToolFieldMetadata{
@@ -15867,8 +15883,8 @@ func (registryDeclarations) field1035() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1036 constructs one generated field declaration.
-func (registryDeclarations) field1036() *genregistry.ToolFieldMetadata {
+// field1037 constructs one generated field declaration.
+func (registryDeclarations) field1037() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
 	return &genregistry.ToolFieldMetadata{
@@ -15880,8 +15896,8 @@ func (registryDeclarations) field1036() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1037 constructs one generated field declaration.
-func (registryDeclarations) field1037() *genregistry.ToolFieldMetadata {
+// field1038 constructs one generated field declaration.
+func (registryDeclarations) field1038() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
 	return &genregistry.ToolFieldMetadata{
@@ -15893,8 +15909,8 @@ func (registryDeclarations) field1037() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1038 constructs one generated field declaration.
-func (registryDeclarations) field1038() *genregistry.ToolFieldMetadata {
+// field1039 constructs one generated field declaration.
+func (registryDeclarations) field1039() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The next run times on schedule, up to 3; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -15906,8 +15922,8 @@ func (registryDeclarations) field1038() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1039 constructs one generated field declaration.
-func (registryDeclarations) field1039() *genregistry.ToolFieldMetadata {
+// field1040 constructs one generated field declaration.
+func (registryDeclarations) field1040() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The next run times on schedule, up to 3; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -15920,8 +15936,8 @@ func (registryDeclarations) field1039() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1040 constructs one generated field declaration.
-func (registryDeclarations) field1040() *genregistry.ToolFieldMetadata {
+// field1041 constructs one generated field declaration.
+func (registryDeclarations) field1041() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Stop the run after this many minutes"
 	return &genregistry.ToolFieldMetadata{
@@ -15933,8 +15949,8 @@ func (registryDeclarations) field1040() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1041 constructs one generated field declaration.
-func (registryDeclarations) field1041() *genregistry.ToolFieldMetadata {
+// field1042 constructs one generated field declaration.
+func (registryDeclarations) field1042() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
 	return &genregistry.ToolFieldMetadata{
@@ -15946,8 +15962,8 @@ func (registryDeclarations) field1041() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1042 constructs one generated field declaration.
-func (registryDeclarations) field1042() *genregistry.ToolFieldMetadata {
+// field1043 constructs one generated field declaration.
+func (registryDeclarations) field1043() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
 	return &genregistry.ToolFieldMetadata{
@@ -15959,8 +15975,8 @@ func (registryDeclarations) field1042() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1043 constructs one generated field declaration.
-func (registryDeclarations) field1043() *genregistry.ToolFieldMetadata {
+// field1044 constructs one generated field declaration.
+func (registryDeclarations) field1044() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job"
 	return &genregistry.ToolFieldMetadata{
@@ -15972,8 +15988,8 @@ func (registryDeclarations) field1043() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1044 constructs one generated field declaration.
-func (registryDeclarations) field1044() *genregistry.ToolFieldMetadata {
+// field1045 constructs one generated field declaration.
+func (registryDeclarations) field1045() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why its queued run waits, while one does"
 	return &genregistry.ToolFieldMetadata{
@@ -15985,8 +16001,8 @@ func (registryDeclarations) field1044() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1045 constructs one generated field declaration.
-func (registryDeclarations) field1045() *genregistry.ToolFieldMetadata {
+// field1046 constructs one generated field declaration.
+func (registryDeclarations) field1046() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Why its queued run waits, in fields, while one does"
 	return &genregistry.ToolFieldMetadata{
@@ -15998,8 +16014,8 @@ func (registryDeclarations) field1045() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1046 constructs one generated field declaration.
-func (registryDeclarations) field1046() *genregistry.ToolFieldMetadata {
+// field1047 constructs one generated field declaration.
+func (registryDeclarations) field1047() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)"
 	return &genregistry.ToolFieldMetadata{
@@ -16012,8 +16028,8 @@ func (registryDeclarations) field1046() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1047 constructs one generated field declaration.
-func (registryDeclarations) field1047() *genregistry.ToolFieldMetadata {
+// field1048 constructs one generated field declaration.
+func (registryDeclarations) field1048() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The group it waits for; absent for blackout, retry and running"
 	return &genregistry.ToolFieldMetadata{
@@ -16026,8 +16042,8 @@ func (registryDeclarations) field1047() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1048 constructs one generated field declaration.
-func (registryDeclarations) field1048() *genregistry.ToolFieldMetadata {
+// field1049 constructs one generated field declaration.
+func (registryDeclarations) field1049() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "slots: the slots in use in the group"
 	return &genregistry.ToolFieldMetadata{
@@ -16040,8 +16056,8 @@ func (registryDeclarations) field1048() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1049 constructs one generated field declaration.
-func (registryDeclarations) field1049() *genregistry.ToolFieldMetadata {
+// field1050 constructs one generated field declaration.
+func (registryDeclarations) field1050() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "slots, too_heavy: the slots of the group"
 	return &genregistry.ToolFieldMetadata{
@@ -16054,8 +16070,8 @@ func (registryDeclarations) field1049() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1050 constructs one generated field declaration.
-func (registryDeclarations) field1050() *genregistry.ToolFieldMetadata {
+// field1051 constructs one generated field declaration.
+func (registryDeclarations) field1051() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "too_heavy: the slots the job takes"
 	return &genregistry.ToolFieldMetadata{
@@ -16068,8 +16084,8 @@ func (registryDeclarations) field1050() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1051 constructs one generated field declaration.
-func (registryDeclarations) field1051() *genregistry.ToolFieldMetadata {
+// field1052 constructs one generated field declaration.
+func (registryDeclarations) field1052() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "retry: the attempt the run is"
 	return &genregistry.ToolFieldMetadata{
@@ -16082,8 +16098,8 @@ func (registryDeclarations) field1051() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1052 constructs one generated field declaration.
-func (registryDeclarations) field1052() *genregistry.ToolFieldMetadata {
+// field1053 constructs one generated field declaration.
+func (registryDeclarations) field1053() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "retry: the attempts the job makes at most"
 	return &genregistry.ToolFieldMetadata{
@@ -16096,8 +16112,8 @@ func (registryDeclarations) field1052() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1053 constructs one generated field declaration.
-func (registryDeclarations) field1053() *genregistry.ToolFieldMetadata {
+// field1054 constructs one generated field declaration.
+func (registryDeclarations) field1054() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "min_gap, cooldown, blackout, retry: when the wait is over"
 	return &genregistry.ToolFieldMetadata{
@@ -16110,8 +16126,8 @@ func (registryDeclarations) field1053() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1054 constructs one generated field declaration.
-func (registryDeclarations) field1054() *genregistry.ToolFieldMetadata {
+// field1055 constructs one generated field declaration.
+func (registryDeclarations) field1055() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)"
 	return &genregistry.ToolFieldMetadata{
@@ -16123,8 +16139,8 @@ func (registryDeclarations) field1054() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1055 constructs one generated field declaration.
-func (registryDeclarations) field1055() *genregistry.ToolFieldMetadata {
+// field1056 constructs one generated field declaration.
+func (registryDeclarations) field1056() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: when the next run is due, Within after the anchor; past it, the job is overdue"
 	return &genregistry.ToolFieldMetadata{
@@ -16136,8 +16152,8 @@ func (registryDeclarations) field1055() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1056 constructs one generated field declaration.
-func (registryDeclarations) field1056() *genregistry.ToolFieldMetadata {
+// field1057 constructs one generated field declaration.
+func (registryDeclarations) field1057() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the job runs on schedule; false while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -16149,8 +16165,8 @@ func (registryDeclarations) field1056() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1057 constructs one generated field declaration.
-func (registryDeclarations) field1057() *genregistry.ToolFieldMetadata {
+// field1058 constructs one generated field declaration.
+func (registryDeclarations) field1058() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before"
 	return &genregistry.ToolFieldMetadata{
@@ -16162,8 +16178,8 @@ func (registryDeclarations) field1057() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1058 constructs one generated field declaration.
-func (registryDeclarations) field1058() *genregistry.ToolFieldMetadata {
+// field1059 constructs one generated field declaration.
+func (registryDeclarations) field1059() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The latest runs, up to 5, oldest first; skipped and queued runs are left out"
 	return &genregistry.ToolFieldMetadata{
@@ -16175,8 +16191,8 @@ func (registryDeclarations) field1058() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1059 constructs one generated field declaration.
-func (registryDeclarations) field1059() *genregistry.ToolFieldMetadata {
+// field1060 constructs one generated field declaration.
+func (registryDeclarations) field1060() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest runs, up to 5, oldest first; skipped and queued runs are left out"
 	return &genregistry.ToolFieldMetadata{
@@ -16189,8 +16205,8 @@ func (registryDeclarations) field1059() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1060 constructs one generated field declaration.
-func (registryDeclarations) field1060() *genregistry.ToolFieldMetadata {
+// field1061 constructs one generated field declaration.
+func (registryDeclarations) field1061() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -16204,8 +16220,8 @@ func (registryDeclarations) field1060() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1061 constructs one generated field declaration.
-func (registryDeclarations) field1061() *genregistry.ToolFieldMetadata {
+// field1062 constructs one generated field declaration.
+func (registryDeclarations) field1062() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -16219,8 +16235,8 @@ func (registryDeclarations) field1061() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1062 constructs one generated field declaration.
-func (registryDeclarations) field1062() *genregistry.ToolFieldMetadata {
+// field1063 constructs one generated field declaration.
+func (registryDeclarations) field1063() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -16234,8 +16250,8 @@ func (registryDeclarations) field1062() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1063 constructs one generated field declaration.
-func (registryDeclarations) field1063() *genregistry.ToolFieldMetadata {
+// field1064 constructs one generated field declaration.
+func (registryDeclarations) field1064() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -16249,8 +16265,8 @@ func (registryDeclarations) field1063() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1064 constructs one generated field declaration.
-func (registryDeclarations) field1064() *genregistry.ToolFieldMetadata {
+// field1065 constructs one generated field declaration.
+func (registryDeclarations) field1065() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -16264,8 +16280,8 @@ func (registryDeclarations) field1064() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1065 constructs one generated field declaration.
-func (registryDeclarations) field1065() *genregistry.ToolFieldMetadata {
+// field1066 constructs one generated field declaration.
+func (registryDeclarations) field1066() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -16279,8 +16295,8 @@ func (registryDeclarations) field1065() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1066 constructs one generated field declaration.
-func (registryDeclarations) field1066() *genregistry.ToolFieldMetadata {
+// field1067 constructs one generated field declaration.
+func (registryDeclarations) field1067() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -16294,8 +16310,8 @@ func (registryDeclarations) field1066() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1067 constructs one generated field declaration.
-func (registryDeclarations) field1067() *genregistry.ToolFieldMetadata {
+// field1068 constructs one generated field declaration.
+func (registryDeclarations) field1068() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -16309,8 +16325,8 @@ func (registryDeclarations) field1067() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1068 constructs one generated field declaration.
-func (registryDeclarations) field1068() *genregistry.ToolFieldMetadata {
+// field1069 constructs one generated field declaration.
+func (registryDeclarations) field1069() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -16324,8 +16340,8 @@ func (registryDeclarations) field1068() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1069 constructs one generated field declaration.
-func (registryDeclarations) field1069() *genregistry.ToolFieldMetadata {
+// field1070 constructs one generated field declaration.
+func (registryDeclarations) field1070() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -16339,8 +16355,8 @@ func (registryDeclarations) field1069() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1070 constructs one generated field declaration.
-func (registryDeclarations) field1070() *genregistry.ToolFieldMetadata {
+// field1071 constructs one generated field declaration.
+func (registryDeclarations) field1071() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -16354,8 +16370,8 @@ func (registryDeclarations) field1070() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1071 constructs one generated field declaration.
-func (registryDeclarations) field1071() *genregistry.ToolFieldMetadata {
+// field1072 constructs one generated field declaration.
+func (registryDeclarations) field1072() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -16369,8 +16385,8 @@ func (registryDeclarations) field1071() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1072 constructs one generated field declaration.
-func (registryDeclarations) field1072() *genregistry.ToolFieldMetadata {
+// field1073 constructs one generated field declaration.
+func (registryDeclarations) field1073() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -16384,8 +16400,8 @@ func (registryDeclarations) field1072() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1073 constructs one generated field declaration.
-func (registryDeclarations) field1073() *genregistry.ToolFieldMetadata {
+// field1074 constructs one generated field declaration.
+func (registryDeclarations) field1074() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -16400,8 +16416,8 @@ func (registryDeclarations) field1073() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1074 constructs one generated field declaration.
-func (registryDeclarations) field1074() *genregistry.ToolFieldMetadata {
+// field1075 constructs one generated field declaration.
+func (registryDeclarations) field1075() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -16415,8 +16431,8 @@ func (registryDeclarations) field1074() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1075 constructs one generated field declaration.
-func (registryDeclarations) field1075() *genregistry.ToolFieldMetadata {
+// field1076 constructs one generated field declaration.
+func (registryDeclarations) field1076() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -16430,8 +16446,8 @@ func (registryDeclarations) field1075() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1076 constructs one generated field declaration.
-func (registryDeclarations) field1076() *genregistry.ToolFieldMetadata {
+// field1077 constructs one generated field declaration.
+func (registryDeclarations) field1077() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -16445,8 +16461,8 @@ func (registryDeclarations) field1076() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1077 constructs one generated field declaration.
-func (registryDeclarations) field1077() *genregistry.ToolFieldMetadata {
+// field1078 constructs one generated field declaration.
+func (registryDeclarations) field1078() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -16460,8 +16476,8 @@ func (registryDeclarations) field1077() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1078 constructs one generated field declaration.
-func (registryDeclarations) field1078() *genregistry.ToolFieldMetadata {
+// field1079 constructs one generated field declaration.
+func (registryDeclarations) field1079() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -16475,8 +16491,8 @@ func (registryDeclarations) field1078() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1079 constructs one generated field declaration.
-func (registryDeclarations) field1079() *genregistry.ToolFieldMetadata {
+// field1080 constructs one generated field declaration.
+func (registryDeclarations) field1080() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -16490,8 +16506,8 @@ func (registryDeclarations) field1079() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1080 constructs one generated field declaration.
-func (registryDeclarations) field1080() *genregistry.ToolFieldMetadata {
+// field1081 constructs one generated field declaration.
+func (registryDeclarations) field1081() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest run that succeeded; absent when none did"
 	return &genregistry.ToolFieldMetadata{
@@ -16503,8 +16519,8 @@ func (registryDeclarations) field1080() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1081 constructs one generated field declaration.
-func (registryDeclarations) field1081() *genregistry.ToolFieldMetadata {
+// field1082 constructs one generated field declaration.
+func (registryDeclarations) field1082() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -16517,8 +16533,8 @@ func (registryDeclarations) field1081() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1082 constructs one generated field declaration.
-func (registryDeclarations) field1082() *genregistry.ToolFieldMetadata {
+// field1083 constructs one generated field declaration.
+func (registryDeclarations) field1083() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -16531,8 +16547,8 @@ func (registryDeclarations) field1082() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1083 constructs one generated field declaration.
-func (registryDeclarations) field1083() *genregistry.ToolFieldMetadata {
+// field1084 constructs one generated field declaration.
+func (registryDeclarations) field1084() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -16545,8 +16561,8 @@ func (registryDeclarations) field1083() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1084 constructs one generated field declaration.
-func (registryDeclarations) field1084() *genregistry.ToolFieldMetadata {
+// field1085 constructs one generated field declaration.
+func (registryDeclarations) field1085() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -16559,8 +16575,8 @@ func (registryDeclarations) field1084() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1085 constructs one generated field declaration.
-func (registryDeclarations) field1085() *genregistry.ToolFieldMetadata {
+// field1086 constructs one generated field declaration.
+func (registryDeclarations) field1086() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -16573,8 +16589,8 @@ func (registryDeclarations) field1085() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1086 constructs one generated field declaration.
-func (registryDeclarations) field1086() *genregistry.ToolFieldMetadata {
+// field1087 constructs one generated field declaration.
+func (registryDeclarations) field1087() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -16587,8 +16603,8 @@ func (registryDeclarations) field1086() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1087 constructs one generated field declaration.
-func (registryDeclarations) field1087() *genregistry.ToolFieldMetadata {
+// field1088 constructs one generated field declaration.
+func (registryDeclarations) field1088() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -16601,8 +16617,8 @@ func (registryDeclarations) field1087() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1088 constructs one generated field declaration.
-func (registryDeclarations) field1088() *genregistry.ToolFieldMetadata {
+// field1089 constructs one generated field declaration.
+func (registryDeclarations) field1089() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -16615,8 +16631,8 @@ func (registryDeclarations) field1088() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1089 constructs one generated field declaration.
-func (registryDeclarations) field1089() *genregistry.ToolFieldMetadata {
+// field1090 constructs one generated field declaration.
+func (registryDeclarations) field1090() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -16629,8 +16645,8 @@ func (registryDeclarations) field1089() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1090 constructs one generated field declaration.
-func (registryDeclarations) field1090() *genregistry.ToolFieldMetadata {
+// field1091 constructs one generated field declaration.
+func (registryDeclarations) field1091() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -16643,8 +16659,8 @@ func (registryDeclarations) field1090() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1091 constructs one generated field declaration.
-func (registryDeclarations) field1091() *genregistry.ToolFieldMetadata {
+// field1092 constructs one generated field declaration.
+func (registryDeclarations) field1092() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -16657,8 +16673,8 @@ func (registryDeclarations) field1091() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1092 constructs one generated field declaration.
-func (registryDeclarations) field1092() *genregistry.ToolFieldMetadata {
+// field1093 constructs one generated field declaration.
+func (registryDeclarations) field1093() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -16671,8 +16687,8 @@ func (registryDeclarations) field1092() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1093 constructs one generated field declaration.
-func (registryDeclarations) field1093() *genregistry.ToolFieldMetadata {
+// field1094 constructs one generated field declaration.
+func (registryDeclarations) field1094() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -16685,8 +16701,8 @@ func (registryDeclarations) field1093() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1094 constructs one generated field declaration.
-func (registryDeclarations) field1094() *genregistry.ToolFieldMetadata {
+// field1095 constructs one generated field declaration.
+func (registryDeclarations) field1095() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -16700,8 +16716,8 @@ func (registryDeclarations) field1094() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1095 constructs one generated field declaration.
-func (registryDeclarations) field1095() *genregistry.ToolFieldMetadata {
+// field1096 constructs one generated field declaration.
+func (registryDeclarations) field1096() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -16714,8 +16730,8 @@ func (registryDeclarations) field1095() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1096 constructs one generated field declaration.
-func (registryDeclarations) field1096() *genregistry.ToolFieldMetadata {
+// field1097 constructs one generated field declaration.
+func (registryDeclarations) field1097() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -16728,8 +16744,8 @@ func (registryDeclarations) field1096() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1097 constructs one generated field declaration.
-func (registryDeclarations) field1097() *genregistry.ToolFieldMetadata {
+// field1098 constructs one generated field declaration.
+func (registryDeclarations) field1098() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -16742,8 +16758,8 @@ func (registryDeclarations) field1097() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1098 constructs one generated field declaration.
-func (registryDeclarations) field1098() *genregistry.ToolFieldMetadata {
+// field1099 constructs one generated field declaration.
+func (registryDeclarations) field1099() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -16756,8 +16772,8 @@ func (registryDeclarations) field1098() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1099 constructs one generated field declaration.
-func (registryDeclarations) field1099() *genregistry.ToolFieldMetadata {
+// field1100 constructs one generated field declaration.
+func (registryDeclarations) field1100() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -16770,8 +16786,8 @@ func (registryDeclarations) field1099() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1100 constructs one generated field declaration.
-func (registryDeclarations) field1100() *genregistry.ToolFieldMetadata {
+// field1101 constructs one generated field declaration.
+func (registryDeclarations) field1101() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -16784,8 +16800,8 @@ func (registryDeclarations) field1100() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1101 constructs one generated field declaration.
-func (registryDeclarations) field1101() *genregistry.ToolFieldMetadata {
+// field1102 constructs one generated field declaration.
+func (registryDeclarations) field1102() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not"
 	return &genregistry.ToolFieldMetadata{
@@ -16797,8 +16813,8 @@ func (registryDeclarations) field1101() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1102 constructs one generated field declaration.
-func (registryDeclarations) field1102() *genregistry.ToolFieldMetadata {
+// field1103 constructs one generated field declaration.
+func (registryDeclarations) field1103() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none"
 	return &genregistry.ToolFieldMetadata{
@@ -16811,8 +16827,8 @@ func (registryDeclarations) field1102() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1103 constructs one generated field declaration.
-func (registryDeclarations) field1103() *genregistry.ToolFieldMetadata {
+// field1104 constructs one generated field declaration.
+func (registryDeclarations) field1104() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The same in the last 7 days"
 	return &genregistry.ToolFieldMetadata{
@@ -16825,8 +16841,8 @@ func (registryDeclarations) field1103() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1104 constructs one generated field declaration.
-func (registryDeclarations) field1104() *genregistry.ToolFieldMetadata {
+// field1105 constructs one generated field declaration.
+func (registryDeclarations) field1105() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what they cost in the last 24 hours, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -16839,8 +16855,8 @@ func (registryDeclarations) field1104() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1105 constructs one generated field declaration.
-func (registryDeclarations) field1105() *genregistry.ToolFieldMetadata {
+// field1106 constructs one generated field declaration.
+func (registryDeclarations) field1106() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what they cost in the last 7 days"
 	return &genregistry.ToolFieldMetadata{
@@ -16853,8 +16869,8 @@ func (registryDeclarations) field1105() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1106 constructs one generated field declaration.
-func (registryDeclarations) field1106() *genregistry.ToolFieldMetadata {
+// field1107 constructs one generated field declaration.
+func (registryDeclarations) field1107() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same"
 	return &genregistry.ToolFieldMetadata{
@@ -16866,8 +16882,8 @@ func (registryDeclarations) field1106() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1107 constructs one generated field declaration.
-func (registryDeclarations) field1107() *genregistry.ToolFieldMetadata {
+// field1108 constructs one generated field declaration.
+func (registryDeclarations) field1108() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same"
 	return &genregistry.ToolFieldMetadata{
@@ -16880,8 +16896,8 @@ func (registryDeclarations) field1107() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1108 constructs one generated field declaration.
-func (registryDeclarations) field1108() *genregistry.ToolFieldMetadata {
+// field1109 constructs one generated field declaration.
+func (registryDeclarations) field1109() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it"
 	return &genregistry.ToolFieldMetadata{
@@ -16893,8 +16909,8 @@ func (registryDeclarations) field1108() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1109 constructs one generated field declaration.
-func (registryDeclarations) field1109() *genregistry.ToolFieldMetadata {
+// field1110 constructs one generated field declaration.
+func (registryDeclarations) field1110() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the job runs next; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -16906,8 +16922,8 @@ func (registryDeclarations) field1109() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1110 constructs one generated field declaration.
-func (registryDeclarations) field1110() *genregistry.ToolFieldMetadata {
+// field1111 constructs one generated field declaration.
+func (registryDeclarations) field1111() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest run that was not skipped; absent when the job never ran"
 	return &genregistry.ToolFieldMetadata{
@@ -16919,8 +16935,8 @@ func (registryDeclarations) field1110() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1111 constructs one generated field declaration.
-func (registryDeclarations) field1111() *genregistry.ToolFieldMetadata {
+// field1112 constructs one generated field declaration.
+func (registryDeclarations) field1112() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -16933,8 +16949,8 @@ func (registryDeclarations) field1111() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1112 constructs one generated field declaration.
-func (registryDeclarations) field1112() *genregistry.ToolFieldMetadata {
+// field1113 constructs one generated field declaration.
+func (registryDeclarations) field1113() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -16947,8 +16963,8 @@ func (registryDeclarations) field1112() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1113 constructs one generated field declaration.
-func (registryDeclarations) field1113() *genregistry.ToolFieldMetadata {
+// field1114 constructs one generated field declaration.
+func (registryDeclarations) field1114() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -16961,8 +16977,8 @@ func (registryDeclarations) field1113() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1114 constructs one generated field declaration.
-func (registryDeclarations) field1114() *genregistry.ToolFieldMetadata {
+// field1115 constructs one generated field declaration.
+func (registryDeclarations) field1115() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -16975,8 +16991,8 @@ func (registryDeclarations) field1114() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1115 constructs one generated field declaration.
-func (registryDeclarations) field1115() *genregistry.ToolFieldMetadata {
+// field1116 constructs one generated field declaration.
+func (registryDeclarations) field1116() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -16989,8 +17005,8 @@ func (registryDeclarations) field1115() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1116 constructs one generated field declaration.
-func (registryDeclarations) field1116() *genregistry.ToolFieldMetadata {
+// field1117 constructs one generated field declaration.
+func (registryDeclarations) field1117() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -17003,8 +17019,8 @@ func (registryDeclarations) field1116() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1117 constructs one generated field declaration.
-func (registryDeclarations) field1117() *genregistry.ToolFieldMetadata {
+// field1118 constructs one generated field declaration.
+func (registryDeclarations) field1118() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -17017,8 +17033,8 @@ func (registryDeclarations) field1117() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1118 constructs one generated field declaration.
-func (registryDeclarations) field1118() *genregistry.ToolFieldMetadata {
+// field1119 constructs one generated field declaration.
+func (registryDeclarations) field1119() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -17031,8 +17047,8 @@ func (registryDeclarations) field1118() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1119 constructs one generated field declaration.
-func (registryDeclarations) field1119() *genregistry.ToolFieldMetadata {
+// field1120 constructs one generated field declaration.
+func (registryDeclarations) field1120() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -17045,8 +17061,8 @@ func (registryDeclarations) field1119() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1120 constructs one generated field declaration.
-func (registryDeclarations) field1120() *genregistry.ToolFieldMetadata {
+// field1121 constructs one generated field declaration.
+func (registryDeclarations) field1121() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -17059,8 +17075,8 @@ func (registryDeclarations) field1120() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1121 constructs one generated field declaration.
-func (registryDeclarations) field1121() *genregistry.ToolFieldMetadata {
+// field1122 constructs one generated field declaration.
+func (registryDeclarations) field1122() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -17073,8 +17089,8 @@ func (registryDeclarations) field1121() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1122 constructs one generated field declaration.
-func (registryDeclarations) field1122() *genregistry.ToolFieldMetadata {
+// field1123 constructs one generated field declaration.
+func (registryDeclarations) field1123() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -17087,8 +17103,8 @@ func (registryDeclarations) field1122() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1123 constructs one generated field declaration.
-func (registryDeclarations) field1123() *genregistry.ToolFieldMetadata {
+// field1124 constructs one generated field declaration.
+func (registryDeclarations) field1124() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -17101,8 +17117,8 @@ func (registryDeclarations) field1123() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1124 constructs one generated field declaration.
-func (registryDeclarations) field1124() *genregistry.ToolFieldMetadata {
+// field1125 constructs one generated field declaration.
+func (registryDeclarations) field1125() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -17116,8 +17132,8 @@ func (registryDeclarations) field1124() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1125 constructs one generated field declaration.
-func (registryDeclarations) field1125() *genregistry.ToolFieldMetadata {
+// field1126 constructs one generated field declaration.
+func (registryDeclarations) field1126() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -17130,8 +17146,8 @@ func (registryDeclarations) field1125() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1126 constructs one generated field declaration.
-func (registryDeclarations) field1126() *genregistry.ToolFieldMetadata {
+// field1127 constructs one generated field declaration.
+func (registryDeclarations) field1127() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -17144,8 +17160,8 @@ func (registryDeclarations) field1126() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1127 constructs one generated field declaration.
-func (registryDeclarations) field1127() *genregistry.ToolFieldMetadata {
+// field1128 constructs one generated field declaration.
+func (registryDeclarations) field1128() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -17158,8 +17174,8 @@ func (registryDeclarations) field1127() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1128 constructs one generated field declaration.
-func (registryDeclarations) field1128() *genregistry.ToolFieldMetadata {
+// field1129 constructs one generated field declaration.
+func (registryDeclarations) field1129() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -17172,8 +17188,8 @@ func (registryDeclarations) field1128() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1129 constructs one generated field declaration.
-func (registryDeclarations) field1129() *genregistry.ToolFieldMetadata {
+// field1130 constructs one generated field declaration.
+func (registryDeclarations) field1130() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -17186,8 +17202,8 @@ func (registryDeclarations) field1129() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1130 constructs one generated field declaration.
-func (registryDeclarations) field1130() *genregistry.ToolFieldMetadata {
+// field1131 constructs one generated field declaration.
+func (registryDeclarations) field1131() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -17200,8 +17216,8 @@ func (registryDeclarations) field1130() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1131 constructs one generated field declaration.
-func (registryDeclarations) field1131() *genregistry.ToolFieldMetadata {
+// field1132 constructs one generated field declaration.
+func (registryDeclarations) field1132() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the job was created"
 	return &genregistry.ToolFieldMetadata{
@@ -17213,8 +17229,8 @@ func (registryDeclarations) field1131() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1132 constructs one generated field declaration.
-func (registryDeclarations) field1132() *genregistry.ToolFieldMetadata {
+// field1133 constructs one generated field declaration.
+func (registryDeclarations) field1133() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the definition of the job last changed"
 	return &genregistry.ToolFieldMetadata{
@@ -17226,8 +17242,8 @@ func (registryDeclarations) field1132() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1133 constructs one generated field declaration.
-func (registryDeclarations) field1133() *genregistry.ToolFieldMetadata {
+// field1134 constructs one generated field declaration.
+func (registryDeclarations) field1134() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
 	return &genregistry.ToolFieldMetadata{
@@ -17239,8 +17255,8 @@ func (registryDeclarations) field1133() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1134 constructs one generated field declaration.
-func (registryDeclarations) field1134() *genregistry.ToolFieldMetadata {
+// field1135 constructs one generated field declaration.
+func (registryDeclarations) field1135() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
 	return &genregistry.ToolFieldMetadata{
@@ -17252,30 +17268,30 @@ func (registryDeclarations) field1134() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1135 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1135() *genregistry.ToolTypeMetadata {
+// metadata1136 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1136() *genregistry.ToolTypeMetadata {
 	registryText1 := "PauseJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"stop_running\":{\"default\":false,\"description\":\"Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on\",\"type\":\"boolean\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1136(),
 			declarations.field1137(),
 			declarations.field1138(),
+			declarations.field1139(),
 		},
 	}
 }
 
-// field1136 constructs one generated field declaration.
-func (registryDeclarations) field1136() *genregistry.ToolFieldMetadata {
+// field1137 constructs one generated field declaration.
+func (registryDeclarations) field1137() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1137 constructs one generated field declaration.
-func (registryDeclarations) field1137() *genregistry.ToolFieldMetadata {
+// field1138 constructs one generated field declaration.
+func (registryDeclarations) field1138() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -17287,8 +17303,8 @@ func (registryDeclarations) field1137() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1138 constructs one generated field declaration.
-func (registryDeclarations) field1138() *genregistry.ToolFieldMetadata {
+// field1139 constructs one generated field declaration.
+func (registryDeclarations) field1139() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on"
 	return &genregistry.ToolFieldMetadata{
@@ -17300,8 +17316,8 @@ func (registryDeclarations) field1138() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// schema1139 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema1139() *genregistry.ToolSchema {
+// schema1140 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema1140() *genregistry.ToolSchema {
 	registryText1 := "Pause at once the jobs that match the conditions, such as all the jobs with a tag or in a group (see list_jobs for the filters); the result tells what happened to each. Give all to pause every job"
 	return &genregistry.ToolSchema{
 		Name:                   "acron.pause_jobs",
@@ -17325,22 +17341,21 @@ func (declarations registryDeclarations) schema1139() *genregistry.ToolSchema {
 					Terms:  map[string]int{"a": 2, "acron": 1, "all": 2, "as": 1, "at": 1, "conditions": 1, "each": 1, "every": 1, "filters": 1, "for": 1, "give": 1, "group": 1, "happened": 1, "in": 1, "job": 1, "jobs": 5, "list": 1, "match": 1, "once": 1, "or": 1, "pause": 4, "result": 1, "see": 1, "such": 1, "tag": 1, "tells": 1, "that": 1, "the": 5, "to": 2, "what": 1, "with": 1},
 				},
 				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"all\":{\"default\":false,\"description\":\"All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake\",\"type\":\"boolean\"},\"group\":{\"description\":\"Only the jobs in this group\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"names\":{\"description\":\"Only the jobs of these names\",\"items\":{\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"state\":{\"description\":\"Only the jobs in these states\",\"items\":{\"enum\":[\"failing\",\"overdue\",\"stopped\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"},\"stop_running\":{\"default\":false,\"description\":\"Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on\",\"type\":\"boolean\"},\"tag\":{\"description\":\"Only the jobs that have all these tags\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
-				Payload:       declarations.metadata1312(),
+				Payload:       declarations.metadata1313(),
 			},
-			Payload: declarations.metadata1140(),
-			Result:  declarations.metadata1151(),
+			Payload: declarations.metadata1141(),
+			Result:  declarations.metadata1152(),
 		},
 	}
 }
 
-// metadata1140 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1140() *genregistry.ToolTypeMetadata {
+// metadata1141 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1141() *genregistry.ToolTypeMetadata {
 	registryText1 := "PauseJobsPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"all\":{\"default\":false,\"description\":\"All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake\",\"type\":\"boolean\"},\"group\":{\"description\":\"Only the jobs in this group\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"names\":{\"description\":\"Only the jobs of these names\",\"items\":{\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"state\":{\"description\":\"Only the jobs in these states\",\"items\":{\"enum\":[\"failing\",\"overdue\",\"stopped\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"},\"stop_running\":{\"default\":false,\"description\":\"Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on\",\"type\":\"boolean\"},\"tag\":{\"description\":\"Only the jobs that have all these tags\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1141(),
 			declarations.field1142(),
 			declarations.field1143(),
 			declarations.field1144(),
@@ -17350,20 +17365,21 @@ func (declarations registryDeclarations) metadata1140() *genregistry.ToolTypeMet
 			declarations.field1148(),
 			declarations.field1149(),
 			declarations.field1150(),
+			declarations.field1151(),
 		},
 	}
 }
 
-// field1141 constructs one generated field declaration.
-func (registryDeclarations) field1141() *genregistry.ToolFieldMetadata {
+// field1142 constructs one generated field declaration.
+func (registryDeclarations) field1142() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1142 constructs one generated field declaration.
-func (registryDeclarations) field1142() *genregistry.ToolFieldMetadata {
+// field1143 constructs one generated field declaration.
+func (registryDeclarations) field1143() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on"
 	return &genregistry.ToolFieldMetadata{
@@ -17375,27 +17391,13 @@ func (registryDeclarations) field1142() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1143 constructs one generated field declaration.
-func (registryDeclarations) field1143() *genregistry.ToolFieldMetadata {
+// field1144 constructs one generated field declaration.
+func (registryDeclarations) field1144() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Only the jobs of these names"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("names")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1144 constructs one generated field declaration.
-func (registryDeclarations) field1144() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Only the jobs of these names"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("names")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -17404,6 +17406,20 @@ func (registryDeclarations) field1144() *genregistry.ToolFieldMetadata {
 
 // field1145 constructs one generated field declaration.
 func (registryDeclarations) field1145() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Only the jobs of these names"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("names")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1146 constructs one generated field declaration.
+func (registryDeclarations) field1146() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Only the jobs that have all these tags"
 	return &genregistry.ToolFieldMetadata{
@@ -17415,8 +17431,8 @@ func (registryDeclarations) field1145() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1146 constructs one generated field declaration.
-func (registryDeclarations) field1146() *genregistry.ToolFieldMetadata {
+// field1147 constructs one generated field declaration.
+func (registryDeclarations) field1147() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Only the jobs that have all these tags"
 	return &genregistry.ToolFieldMetadata{
@@ -17429,8 +17445,8 @@ func (registryDeclarations) field1146() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1147 constructs one generated field declaration.
-func (registryDeclarations) field1147() *genregistry.ToolFieldMetadata {
+// field1148 constructs one generated field declaration.
+func (registryDeclarations) field1148() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Only the jobs in this group"
 	return &genregistry.ToolFieldMetadata{
@@ -17442,8 +17458,8 @@ func (registryDeclarations) field1147() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1148 constructs one generated field declaration.
-func (registryDeclarations) field1148() *genregistry.ToolFieldMetadata {
+// field1149 constructs one generated field declaration.
+func (registryDeclarations) field1149() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Only the jobs in these states"
 	return &genregistry.ToolFieldMetadata{
@@ -17455,8 +17471,8 @@ func (registryDeclarations) field1148() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1149 constructs one generated field declaration.
-func (registryDeclarations) field1149() *genregistry.ToolFieldMetadata {
+// field1150 constructs one generated field declaration.
+func (registryDeclarations) field1150() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Only the jobs in these states"
 	return &genregistry.ToolFieldMetadata{
@@ -17469,8 +17485,8 @@ func (registryDeclarations) field1149() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1150 constructs one generated field declaration.
-func (registryDeclarations) field1150() *genregistry.ToolFieldMetadata {
+// field1151 constructs one generated field declaration.
+func (registryDeclarations) field1151() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake"
 	return &genregistry.ToolFieldMetadata{
@@ -17482,14 +17498,13 @@ func (registryDeclarations) field1150() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1151 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1151() *genregistry.ToolTypeMetadata {
+// metadata1152 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1152() *genregistry.ToolTypeMetadata {
 	registryText1 := "PauseJobsResult"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$defs\":{\"BulkItem\":{\"additionalProperties\":false,\"properties\":{\"error\":{\"description\":\"Why it failed\",\"type\":\"string\"},\"job\":{\"$ref\":\"#/$defs/Job\",\"description\":\"The job after the operation\"},\"name\":{\"description\":\"Job name\",\"type\":\"string\"},\"result\":{\"description\":\"paused or resumed: done; unchanged: it was so already; failed: see error\",\"enum\":[\"paused\",\"resumed\",\"unchanged\",\"failed\"],\"type\":\"string\"},\"run\":{\"description\":\"After a pause, its run that was running: stopped (stop_running, and the job is interruptible) or running (it goes on)\",\"enum\":[\"stopped\",\"running\"],\"type\":\"string\"}},\"required\":[\"name\",\"result\",\"job\"],\"title\":\"BulkItem\",\"type\":\"object\"},\"Check\":{\"additionalProperties\":false,\"properties\":{\"command\":{\"description\":\"Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\\\"Bash(gh pr view:*)\\\", \\\"Bash(gh pr diff:*)\\\", \\\"mcp__ebira__create_ai_note\\\"], and no unrestricted Bash\",\"type\":\"string\"},\"dedupe\":{\"description\":\"Leave out the items done (a run with them succeeded) and dead; true by default\",\"type\":\"boolean\"},\"dedupe_ttl_days\":{\"description\":\"Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_item_attempts\":{\"description\":\"Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_items\":{\"description\":\"Items a run takes, from 1 to 100, 10 by default; the others wait for the next run\",\"format\":\"int64\",\"type\":\"integer\"},\"mode\":{\"description\":\"batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only\",\"enum\":[\"batch\",\"per_item\"],\"type\":\"string\"},\"timeout\":{\"description\":\"How long the command may take, such as 30s; from 1s to 1h, 1m by default\",\"type\":\"string\"}},\"required\":[\"command\"],\"title\":\"Check\",\"type\":\"object\"},\"Job\":{\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"check\":{\"$ref\":\"#/$defs/Check\",\"description\":\"Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"consecutive_failures\":{\"description\":\"Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it\",\"format\":\"int64\",\"type\":\"integer\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"deadline\":{\"description\":\"within: when the next run is due, Within after the anchor; past it, the job is overdue\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"default_tools\":{\"description\":\"kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job\",\"type\":\"boolean\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"disallowed_tools\":{\"description\":\"kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"history\":{\"description\":\"How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise\",\"format\":\"int64\",\"maximum\":10000,\"minimum\":1,\"type\":\"integer\"},\"interruptible\":{\"description\":\"Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says\",\"type\":\"boolean\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run that was not skipped; absent when the job never ran\"},\"last_success\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run that succeeded; absent when none did\"},\"max_wait\":{\"description\":\"How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit\",\"example\":\"20m\",\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"notify\":{\"description\":\"Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default\",\"type\":\"boolean\"},\"notify_command\":{\"description\":\"A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml\",\"example\":\"~/bin/notify-slack.sh\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_deadline\":{\"description\":\"When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"queue_wait\":{\"$ref\":\"#/$defs/QueueWait\",\"description\":\"Why its queued run waits, in fields, while one does\"},\"recent_runs\":{\"description\":\"The latest runs, up to 5, oldest first; skipped and queued runs are left out\",\"items\":{\"$ref\":\"#/$defs/Run\"},\"type\":\"array\"},\"retry\":{\"$ref\":\"#/$defs/Retry\",\"description\":\"Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before\",\"enum\":[\"failing\",\"overdue\",\"stopped\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"stop_grace\":{\"description\":\"How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default\",\"example\":\"30s\",\"type\":\"string\"},\"tags\":{\"description\":\"Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs\",\"example\":[\"backup\",\"example\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"tools\":{\"description\":\"kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"usage\":{\"$ref\":\"#/$defs/JobUsage\",\"description\":\"How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"warnings\":{\"description\":\"What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"recent_runs\",\"consecutive_failures\",\"created_at\",\"updated_at\",\"version\"],\"title\":\"Job\",\"type\":\"object\"},\"JobUsage\":{\"additionalProperties\":false,\"properties\":{\"cost_usd_24h\":{\"description\":\"kind=prompt: what they cost in the last 24 hours, as claude reports it\",\"format\":\"double\",\"type\":\"number\"},\"cost_usd_7d\":{\"description\":\"kind=prompt: what they cost in the last 7 days\",\"format\":\"double\",\"type\":\"number\"},\"runs_24h\":{\"description\":\"Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none\",\"format\":\"int64\",\"type\":\"integer\"},\"runs_7d\":{\"description\":\"The same in the last 7 days\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"runs_24h\",\"runs_7d\",\"cost_usd_24h\",\"cost_usd_7d\"],\"title\":\"JobUsage\",\"type\":\"object\"},\"QueueWait\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"retry: the attempt the run is\",\"format\":\"int64\",\"type\":\"integer\"},\"group\":{\"description\":\"The group it waits for; absent for blackout, retry and running\",\"type\":\"string\"},\"kind\":{\"description\":\"Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)\",\"enum\":[\"slots\",\"min_gap\",\"cooldown\",\"behind\",\"too_heavy\",\"undefined\",\"blackout\",\"retry\",\"running\"],\"type\":\"string\"},\"max\":{\"description\":\"slots, too_heavy: the slots of the group\",\"format\":\"int64\",\"type\":\"integer\"},\"max_attempts\":{\"description\":\"retry: the attempts the job makes at most\",\"format\":\"int64\",\"type\":\"integer\"},\"until\":{\"description\":\"min_gap, cooldown, blackout, retry: when the wait is over\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"used\":{\"description\":\"slots: the slots in use in the group\",\"format\":\"int64\",\"type\":\"integer\"},\"weight\":{\"description\":\"too_heavy: the slots the job takes\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"kind\"],\"title\":\"QueueWait\",\"type\":\"object\"},\"Retry\":{\"additionalProperties\":false,\"properties\":{\"backoff\":{\"description\":\"The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once\",\"example\":\"1m\",\"type\":\"string\"},\"max_attempts\":{\"description\":\"Runs in all, the first one too, from 2 to 10; 3 by default\",\"format\":\"int64\",\"maximum\":10,\"minimum\":2,\"type\":\"integer\"},\"on\":{\"description\":\"The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again\",\"items\":{\"enum\":[\"failed\",\"timeout\",\"aborted\"],\"type\":\"string\"},\"type\":\"array\"}},\"title\":\"Retry\",\"type\":\"object\"},\"Run\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"1 for a run; 2 and on for its runs again (trigger retry)\",\"format\":\"int64\",\"type\":\"integer\"},\"cost_usd\":{\"description\":\"kind=prompt: what the run cost, as claude reports it\",\"format\":\"double\",\"type\":\"number\"},\"denied_tools\":{\"description\":\"kind=prompt: the tools that asked for permission and were denied\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"error_kind\":{\"description\":\"Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)\",\"enum\":[\"transient\",\"permanent\",\"config\"],\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"input_saved\":{\"description\":\"Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot\",\"type\":\"boolean\"},\"items\":{\"description\":\"How many items of the check the run took; absent for a job without a check\",\"format\":\"int64\",\"type\":\"integer\"},\"not_before\":{\"description\":\"A queued run again does not start before this time\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"num_turns\":{\"description\":\"kind=prompt: the turns the run took\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"rerun_of\":{\"description\":\"The past run a rerun repeats\",\"format\":\"int64\",\"type\":\"integer\"},\"retry_of\":{\"description\":\"The first run of the attempts of a run again; absent for a first run\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\",\"stopped\",\"denied\",\"no_items\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)\",\"enum\":[\"schedule\",\"catchup\",\"manual\",\"retry\",\"rerun\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"input_saved\",\"attempt\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"anchor\":{\"description\":\"within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)\",\"enum\":[\"success\",\"start\"],\"type\":\"string\"},\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"min_interval\":{\"description\":\"within: the next run is not queued before this long after the anchor; half of within by default\",\"example\":\"40m\",\"type\":\"string\"},\"retry_after\":{\"description\":\"within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within\",\"example\":\"5m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\",\"within\"],\"example\":\"weekdays\",\"type\":\"string\"},\"within\":{\"description\":\"within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others\",\"example\":\"1h\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"jobs\":{\"description\":\"The jobs that matched, by name\",\"items\":{\"$ref\":\"#/$defs/BulkItem\"},\"type\":\"array\"}},\"required\":[\"jobs\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1152(),
 			declarations.field1153(),
 			declarations.field1154(),
 			declarations.field1155(),
@@ -17649,20 +17664,21 @@ func (declarations registryDeclarations) metadata1151() *genregistry.ToolTypeMet
 			declarations.field1309(),
 			declarations.field1310(),
 			declarations.field1311(),
+			declarations.field1312(),
 		},
 	}
 }
 
-// field1152 constructs one generated field declaration.
-func (registryDeclarations) field1152() *genregistry.ToolFieldMetadata {
+// field1153 constructs one generated field declaration.
+func (registryDeclarations) field1153() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1153 constructs one generated field declaration.
-func (registryDeclarations) field1153() *genregistry.ToolFieldMetadata {
+// field1154 constructs one generated field declaration.
+func (registryDeclarations) field1154() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The jobs that matched, by name"
 	return &genregistry.ToolFieldMetadata{
@@ -17674,8 +17690,8 @@ func (registryDeclarations) field1153() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1154 constructs one generated field declaration.
-func (registryDeclarations) field1154() *genregistry.ToolFieldMetadata {
+// field1155 constructs one generated field declaration.
+func (registryDeclarations) field1155() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The jobs that matched, by name"
 	return &genregistry.ToolFieldMetadata{
@@ -17688,8 +17704,8 @@ func (registryDeclarations) field1154() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1155 constructs one generated field declaration.
-func (registryDeclarations) field1155() *genregistry.ToolFieldMetadata {
+// field1156 constructs one generated field declaration.
+func (registryDeclarations) field1156() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -17703,8 +17719,8 @@ func (registryDeclarations) field1155() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1156 constructs one generated field declaration.
-func (registryDeclarations) field1156() *genregistry.ToolFieldMetadata {
+// field1157 constructs one generated field declaration.
+func (registryDeclarations) field1157() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "paused or resumed: done; unchanged: it was so already; failed: see error"
 	return &genregistry.ToolFieldMetadata{
@@ -17718,8 +17734,8 @@ func (registryDeclarations) field1156() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1157 constructs one generated field declaration.
-func (registryDeclarations) field1157() *genregistry.ToolFieldMetadata {
+// field1158 constructs one generated field declaration.
+func (registryDeclarations) field1158() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "After a pause, its run that was running: stopped (stop_running, and the job is interruptible) or running (it goes on)"
 	return &genregistry.ToolFieldMetadata{
@@ -17733,8 +17749,8 @@ func (registryDeclarations) field1157() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1158 constructs one generated field declaration.
-func (registryDeclarations) field1158() *genregistry.ToolFieldMetadata {
+// field1159 constructs one generated field declaration.
+func (registryDeclarations) field1159() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why it failed"
 	return &genregistry.ToolFieldMetadata{
@@ -17748,8 +17764,8 @@ func (registryDeclarations) field1158() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1159 constructs one generated field declaration.
-func (registryDeclarations) field1159() *genregistry.ToolFieldMetadata {
+// field1160 constructs one generated field declaration.
+func (registryDeclarations) field1160() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The job after the operation"
 	return &genregistry.ToolFieldMetadata{
@@ -17763,8 +17779,8 @@ func (registryDeclarations) field1159() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1160 constructs one generated field declaration.
-func (registryDeclarations) field1160() *genregistry.ToolFieldMetadata {
+// field1161 constructs one generated field declaration.
+func (registryDeclarations) field1161() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Unique job name"
 	return &genregistry.ToolFieldMetadata{
@@ -17779,8 +17795,8 @@ func (registryDeclarations) field1160() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1161 constructs one generated field declaration.
-func (registryDeclarations) field1161() *genregistry.ToolFieldMetadata {
+// field1162 constructs one generated field declaration.
+func (registryDeclarations) field1162() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What the job does, shown in the dashboard"
 	return &genregistry.ToolFieldMetadata{
@@ -17795,8 +17811,8 @@ func (registryDeclarations) field1161() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1162 constructs one generated field declaration.
-func (registryDeclarations) field1162() *genregistry.ToolFieldMetadata {
+// field1163 constructs one generated field declaration.
+func (registryDeclarations) field1163() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
 	return &genregistry.ToolFieldMetadata{
@@ -17811,8 +17827,8 @@ func (registryDeclarations) field1162() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1163 constructs one generated field declaration.
-func (registryDeclarations) field1163() *genregistry.ToolFieldMetadata {
+// field1164 constructs one generated field declaration.
+func (registryDeclarations) field1164() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)"
 	return &genregistry.ToolFieldMetadata{
@@ -17828,8 +17844,8 @@ func (registryDeclarations) field1163() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1164 constructs one generated field declaration.
-func (registryDeclarations) field1164() *genregistry.ToolFieldMetadata {
+// field1165 constructs one generated field declaration.
+func (registryDeclarations) field1165() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
 	return &genregistry.ToolFieldMetadata{
@@ -17845,8 +17861,8 @@ func (registryDeclarations) field1164() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1165 constructs one generated field declaration.
-func (registryDeclarations) field1165() *genregistry.ToolFieldMetadata {
+// field1166 constructs one generated field declaration.
+func (registryDeclarations) field1166() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
@@ -17856,24 +17872,6 @@ func (registryDeclarations) field1165() *genregistry.ToolFieldMetadata {
 			{Segment: genregistry.NewToolFieldSegmentField("job")},
 			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
 			{Segment: genregistry.NewToolFieldSegmentField("at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1166 constructs one generated field declaration.
-func (registryDeclarations) field1166() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -17882,6 +17880,24 @@ func (registryDeclarations) field1166() *genregistry.ToolFieldMetadata {
 
 // field1167 constructs one generated field declaration.
 func (registryDeclarations) field1167() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1168 constructs one generated field declaration.
+func (registryDeclarations) field1168() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -17897,8 +17913,8 @@ func (registryDeclarations) field1167() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1168 constructs one generated field declaration.
-func (registryDeclarations) field1168() *genregistry.ToolFieldMetadata {
+// field1169 constructs one generated field declaration.
+func (registryDeclarations) field1169() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -17915,8 +17931,8 @@ func (registryDeclarations) field1168() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1169 constructs one generated field declaration.
-func (registryDeclarations) field1169() *genregistry.ToolFieldMetadata {
+// field1170 constructs one generated field declaration.
+func (registryDeclarations) field1170() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "monthly: day of the month; months without that day are skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -17932,8 +17948,8 @@ func (registryDeclarations) field1169() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1170 constructs one generated field declaration.
-func (registryDeclarations) field1170() *genregistry.ToolFieldMetadata {
+// field1171 constructs one generated field declaration.
+func (registryDeclarations) field1171() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
 	return &genregistry.ToolFieldMetadata{
@@ -17949,8 +17965,8 @@ func (registryDeclarations) field1170() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1171 constructs one generated field declaration.
-func (registryDeclarations) field1171() *genregistry.ToolFieldMetadata {
+// field1172 constructs one generated field declaration.
+func (registryDeclarations) field1172() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)"
 	return &genregistry.ToolFieldMetadata{
@@ -17966,8 +17982,8 @@ func (registryDeclarations) field1171() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1172 constructs one generated field declaration.
-func (registryDeclarations) field1172() *genregistry.ToolFieldMetadata {
+// field1173 constructs one generated field declaration.
+func (registryDeclarations) field1173() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others"
 	return &genregistry.ToolFieldMetadata{
@@ -17983,8 +17999,8 @@ func (registryDeclarations) field1172() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1173 constructs one generated field declaration.
-func (registryDeclarations) field1173() *genregistry.ToolFieldMetadata {
+// field1174 constructs one generated field declaration.
+func (registryDeclarations) field1174() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: the next run is not queued before this long after the anchor; half of within by default"
 	return &genregistry.ToolFieldMetadata{
@@ -18000,8 +18016,8 @@ func (registryDeclarations) field1173() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1174 constructs one generated field declaration.
-func (registryDeclarations) field1174() *genregistry.ToolFieldMetadata {
+// field1175 constructs one generated field declaration.
+func (registryDeclarations) field1175() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)"
 	return &genregistry.ToolFieldMetadata{
@@ -18017,8 +18033,8 @@ func (registryDeclarations) field1174() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1175 constructs one generated field declaration.
-func (registryDeclarations) field1175() *genregistry.ToolFieldMetadata {
+// field1176 constructs one generated field declaration.
+func (registryDeclarations) field1176() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within"
 	return &genregistry.ToolFieldMetadata{
@@ -18034,8 +18050,8 @@ func (registryDeclarations) field1175() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1176 constructs one generated field declaration.
-func (registryDeclarations) field1176() *genregistry.ToolFieldMetadata {
+// field1177 constructs one generated field declaration.
+func (registryDeclarations) field1177() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
 	return &genregistry.ToolFieldMetadata{
@@ -18050,8 +18066,8 @@ func (registryDeclarations) field1176() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1177 constructs one generated field declaration.
-func (registryDeclarations) field1177() *genregistry.ToolFieldMetadata {
+// field1178 constructs one generated field declaration.
+func (registryDeclarations) field1178() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
 	return &genregistry.ToolFieldMetadata{
@@ -18066,8 +18082,8 @@ func (registryDeclarations) field1177() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1178 constructs one generated field declaration.
-func (registryDeclarations) field1178() *genregistry.ToolFieldMetadata {
+// field1179 constructs one generated field declaration.
+func (registryDeclarations) field1179() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
 	return &genregistry.ToolFieldMetadata{
@@ -18082,8 +18098,8 @@ func (registryDeclarations) field1178() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1179 constructs one generated field declaration.
-func (registryDeclarations) field1179() *genregistry.ToolFieldMetadata {
+// field1180 constructs one generated field declaration.
+func (registryDeclarations) field1180() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Absolute path of the working directory"
 	return &genregistry.ToolFieldMetadata{
@@ -18098,8 +18114,8 @@ func (registryDeclarations) field1179() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1180 constructs one generated field declaration.
-func (registryDeclarations) field1180() *genregistry.ToolFieldMetadata {
+// field1181 constructs one generated field declaration.
+func (registryDeclarations) field1181() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
 	return &genregistry.ToolFieldMetadata{
@@ -18108,23 +18124,6 @@ func (registryDeclarations) field1180() *genregistry.ToolFieldMetadata {
 			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 			{Segment: genregistry.NewToolFieldSegmentField("job")},
 			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1181 constructs one generated field declaration.
-func (registryDeclarations) field1181() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -18133,14 +18132,15 @@ func (registryDeclarations) field1181() *genregistry.ToolFieldMetadata {
 
 // field1182 constructs one generated field declaration.
 func (registryDeclarations) field1182() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
+	registryText1 := "string"
+	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
 			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("tools")},
+			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -18149,6 +18149,22 @@ func (registryDeclarations) field1182() *genregistry.ToolFieldMetadata {
 
 // field1183 constructs one generated field declaration.
 func (registryDeclarations) field1183() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("tools")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1184 constructs one generated field declaration.
+func (registryDeclarations) field1184() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
 	return &genregistry.ToolFieldMetadata{
@@ -18164,8 +18180,8 @@ func (registryDeclarations) field1183() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1184 constructs one generated field declaration.
-func (registryDeclarations) field1184() *genregistry.ToolFieldMetadata {
+// field1185 constructs one generated field declaration.
+func (registryDeclarations) field1185() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that"
 	return &genregistry.ToolFieldMetadata{
@@ -18180,8 +18196,8 @@ func (registryDeclarations) field1184() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1185 constructs one generated field declaration.
-func (registryDeclarations) field1185() *genregistry.ToolFieldMetadata {
+// field1186 constructs one generated field declaration.
+func (registryDeclarations) field1186() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that"
 	return &genregistry.ToolFieldMetadata{
@@ -18197,8 +18213,8 @@ func (registryDeclarations) field1185() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1186 constructs one generated field declaration.
-func (registryDeclarations) field1186() *genregistry.ToolFieldMetadata {
+// field1187 constructs one generated field declaration.
+func (registryDeclarations) field1187() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -18213,8 +18229,8 @@ func (registryDeclarations) field1186() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1187 constructs one generated field declaration.
-func (registryDeclarations) field1187() *genregistry.ToolFieldMetadata {
+// field1188 constructs one generated field declaration.
+func (registryDeclarations) field1188() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --model; omit for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -18229,8 +18245,8 @@ func (registryDeclarations) field1187() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1188 constructs one generated field declaration.
-func (registryDeclarations) field1188() *genregistry.ToolFieldMetadata {
+// field1189 constructs one generated field declaration.
+func (registryDeclarations) field1189() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
 	return &genregistry.ToolFieldMetadata{
@@ -18239,23 +18255,6 @@ func (registryDeclarations) field1188() *genregistry.ToolFieldMetadata {
 			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 			{Segment: genregistry.NewToolFieldSegmentField("job")},
 			{Segment: genregistry.NewToolFieldSegmentField("groups")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1189 constructs one generated field declaration.
-func (registryDeclarations) field1189() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("groups")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -18264,6 +18263,23 @@ func (registryDeclarations) field1189() *genregistry.ToolFieldMetadata {
 
 // field1190 constructs one generated field declaration.
 func (registryDeclarations) field1190() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1191 constructs one generated field declaration.
+func (registryDeclarations) field1191() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs"
 	return &genregistry.ToolFieldMetadata{
@@ -18278,8 +18294,8 @@ func (registryDeclarations) field1190() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1191 constructs one generated field declaration.
-func (registryDeclarations) field1191() *genregistry.ToolFieldMetadata {
+// field1192 constructs one generated field declaration.
+func (registryDeclarations) field1192() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs"
 	return &genregistry.ToolFieldMetadata{
@@ -18295,8 +18311,8 @@ func (registryDeclarations) field1191() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1192 constructs one generated field declaration.
-func (registryDeclarations) field1192() *genregistry.ToolFieldMetadata {
+// field1193 constructs one generated field declaration.
+func (registryDeclarations) field1193() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit"
 	return &genregistry.ToolFieldMetadata{
@@ -18311,8 +18327,8 @@ func (registryDeclarations) field1192() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1193 constructs one generated field declaration.
-func (registryDeclarations) field1193() *genregistry.ToolFieldMetadata {
+// field1194 constructs one generated field declaration.
+func (registryDeclarations) field1194() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says"
 	return &genregistry.ToolFieldMetadata{
@@ -18327,8 +18343,8 @@ func (registryDeclarations) field1193() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1194 constructs one generated field declaration.
-func (registryDeclarations) field1194() *genregistry.ToolFieldMetadata {
+// field1195 constructs one generated field declaration.
+func (registryDeclarations) field1195() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default"
 	return &genregistry.ToolFieldMetadata{
@@ -18343,8 +18359,8 @@ func (registryDeclarations) field1194() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1195 constructs one generated field declaration.
-func (registryDeclarations) field1195() *genregistry.ToolFieldMetadata {
+// field1196 constructs one generated field declaration.
+func (registryDeclarations) field1196() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise"
 	return &genregistry.ToolFieldMetadata{
@@ -18359,8 +18375,8 @@ func (registryDeclarations) field1195() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1196 constructs one generated field declaration.
-func (registryDeclarations) field1196() *genregistry.ToolFieldMetadata {
+// field1197 constructs one generated field declaration.
+func (registryDeclarations) field1197() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default"
 	return &genregistry.ToolFieldMetadata{
@@ -18375,8 +18391,8 @@ func (registryDeclarations) field1196() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1197 constructs one generated field declaration.
-func (registryDeclarations) field1197() *genregistry.ToolFieldMetadata {
+// field1198 constructs one generated field declaration.
+func (registryDeclarations) field1198() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done"
 	return &genregistry.ToolFieldMetadata{
@@ -18391,8 +18407,8 @@ func (registryDeclarations) field1197() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1198 constructs one generated field declaration.
-func (registryDeclarations) field1198() *genregistry.ToolFieldMetadata {
+// field1199 constructs one generated field declaration.
+func (registryDeclarations) field1199() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Runs in all, the first one too, from 2 to 10; 3 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -18408,8 +18424,8 @@ func (registryDeclarations) field1198() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1199 constructs one generated field declaration.
-func (registryDeclarations) field1199() *genregistry.ToolFieldMetadata {
+// field1200 constructs one generated field declaration.
+func (registryDeclarations) field1200() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once"
 	return &genregistry.ToolFieldMetadata{
@@ -18425,8 +18441,8 @@ func (registryDeclarations) field1199() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1200 constructs one generated field declaration.
-func (registryDeclarations) field1200() *genregistry.ToolFieldMetadata {
+// field1201 constructs one generated field declaration.
+func (registryDeclarations) field1201() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
 	return &genregistry.ToolFieldMetadata{
@@ -18436,24 +18452,6 @@ func (registryDeclarations) field1200() *genregistry.ToolFieldMetadata {
 			{Segment: genregistry.NewToolFieldSegmentField("job")},
 			{Segment: genregistry.NewToolFieldSegmentField("retry")},
 			{Segment: genregistry.NewToolFieldSegmentField("on")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1201 constructs one generated field declaration.
-func (registryDeclarations) field1201() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("retry")},
-			{Segment: genregistry.NewToolFieldSegmentField("on")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -18462,6 +18460,24 @@ func (registryDeclarations) field1201() *genregistry.ToolFieldMetadata {
 
 // field1202 constructs one generated field declaration.
 func (registryDeclarations) field1202() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("retry")},
+			{Segment: genregistry.NewToolFieldSegmentField("on")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1203 constructs one generated field declaration.
+func (registryDeclarations) field1203() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too"
 	return &genregistry.ToolFieldMetadata{
@@ -18476,8 +18492,8 @@ func (registryDeclarations) field1202() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1203 constructs one generated field declaration.
-func (registryDeclarations) field1203() *genregistry.ToolFieldMetadata {
+// field1204 constructs one generated field declaration.
+func (registryDeclarations) field1204() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too"
 	return &genregistry.ToolFieldMetadata{
@@ -18493,8 +18509,8 @@ func (registryDeclarations) field1203() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1204 constructs one generated field declaration.
-func (registryDeclarations) field1204() *genregistry.ToolFieldMetadata {
+// field1205 constructs one generated field declaration.
+func (registryDeclarations) field1205() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none"
 	return &genregistry.ToolFieldMetadata{
@@ -18509,8 +18525,8 @@ func (registryDeclarations) field1204() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1205 constructs one generated field declaration.
-func (registryDeclarations) field1205() *genregistry.ToolFieldMetadata {
+// field1206 constructs one generated field declaration.
+func (registryDeclarations) field1206() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash"
 	return &genregistry.ToolFieldMetadata{
@@ -18526,8 +18542,8 @@ func (registryDeclarations) field1205() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1206 constructs one generated field declaration.
-func (registryDeclarations) field1206() *genregistry.ToolFieldMetadata {
+// field1207 constructs one generated field declaration.
+func (registryDeclarations) field1207() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long the command may take, such as 30s; from 1s to 1h, 1m by default"
 	return &genregistry.ToolFieldMetadata{
@@ -18543,8 +18559,8 @@ func (registryDeclarations) field1206() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1207 constructs one generated field declaration.
-func (registryDeclarations) field1207() *genregistry.ToolFieldMetadata {
+// field1208 constructs one generated field declaration.
+func (registryDeclarations) field1208() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Leave out the items done (a run with them succeeded) and dead; true by default"
 	return &genregistry.ToolFieldMetadata{
@@ -18560,8 +18576,8 @@ func (registryDeclarations) field1207() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1208 constructs one generated field declaration.
-func (registryDeclarations) field1208() *genregistry.ToolFieldMetadata {
+// field1209 constructs one generated field declaration.
+func (registryDeclarations) field1209() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -18577,8 +18593,8 @@ func (registryDeclarations) field1208() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1209 constructs one generated field declaration.
-func (registryDeclarations) field1209() *genregistry.ToolFieldMetadata {
+// field1210 constructs one generated field declaration.
+func (registryDeclarations) field1210() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run"
 	return &genregistry.ToolFieldMetadata{
@@ -18594,8 +18610,8 @@ func (registryDeclarations) field1209() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1210 constructs one generated field declaration.
-func (registryDeclarations) field1210() *genregistry.ToolFieldMetadata {
+// field1211 constructs one generated field declaration.
+func (registryDeclarations) field1211() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -18611,8 +18627,8 @@ func (registryDeclarations) field1210() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1211 constructs one generated field declaration.
-func (registryDeclarations) field1211() *genregistry.ToolFieldMetadata {
+// field1212 constructs one generated field declaration.
+func (registryDeclarations) field1212() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only"
 	return &genregistry.ToolFieldMetadata{
@@ -18628,8 +18644,8 @@ func (registryDeclarations) field1211() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1212 constructs one generated field declaration.
-func (registryDeclarations) field1212() *genregistry.ToolFieldMetadata {
+// field1213 constructs one generated field declaration.
+func (registryDeclarations) field1213() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml"
 	return &genregistry.ToolFieldMetadata{
@@ -18644,8 +18660,8 @@ func (registryDeclarations) field1212() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1213 constructs one generated field declaration.
-func (registryDeclarations) field1213() *genregistry.ToolFieldMetadata {
+// field1214 constructs one generated field declaration.
+func (registryDeclarations) field1214() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
 	return &genregistry.ToolFieldMetadata{
@@ -18660,8 +18676,8 @@ func (registryDeclarations) field1213() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1214 constructs one generated field declaration.
-func (registryDeclarations) field1214() *genregistry.ToolFieldMetadata {
+// field1215 constructs one generated field declaration.
+func (registryDeclarations) field1215() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
 	return &genregistry.ToolFieldMetadata{
@@ -18676,8 +18692,8 @@ func (registryDeclarations) field1214() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1215 constructs one generated field declaration.
-func (registryDeclarations) field1215() *genregistry.ToolFieldMetadata {
+// field1216 constructs one generated field declaration.
+func (registryDeclarations) field1216() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The next run times on schedule, up to 3; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -18692,8 +18708,8 @@ func (registryDeclarations) field1215() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1216 constructs one generated field declaration.
-func (registryDeclarations) field1216() *genregistry.ToolFieldMetadata {
+// field1217 constructs one generated field declaration.
+func (registryDeclarations) field1217() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The next run times on schedule, up to 3; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -18709,8 +18725,8 @@ func (registryDeclarations) field1216() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1217 constructs one generated field declaration.
-func (registryDeclarations) field1217() *genregistry.ToolFieldMetadata {
+// field1218 constructs one generated field declaration.
+func (registryDeclarations) field1218() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Stop the run after this many minutes"
 	return &genregistry.ToolFieldMetadata{
@@ -18725,8 +18741,8 @@ func (registryDeclarations) field1217() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1218 constructs one generated field declaration.
-func (registryDeclarations) field1218() *genregistry.ToolFieldMetadata {
+// field1219 constructs one generated field declaration.
+func (registryDeclarations) field1219() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
 	return &genregistry.ToolFieldMetadata{
@@ -18741,8 +18757,8 @@ func (registryDeclarations) field1218() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1219 constructs one generated field declaration.
-func (registryDeclarations) field1219() *genregistry.ToolFieldMetadata {
+// field1220 constructs one generated field declaration.
+func (registryDeclarations) field1220() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
 	return &genregistry.ToolFieldMetadata{
@@ -18757,8 +18773,8 @@ func (registryDeclarations) field1219() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1220 constructs one generated field declaration.
-func (registryDeclarations) field1220() *genregistry.ToolFieldMetadata {
+// field1221 constructs one generated field declaration.
+func (registryDeclarations) field1221() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job"
 	return &genregistry.ToolFieldMetadata{
@@ -18773,8 +18789,8 @@ func (registryDeclarations) field1220() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1221 constructs one generated field declaration.
-func (registryDeclarations) field1221() *genregistry.ToolFieldMetadata {
+// field1222 constructs one generated field declaration.
+func (registryDeclarations) field1222() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why its queued run waits, while one does"
 	return &genregistry.ToolFieldMetadata{
@@ -18789,8 +18805,8 @@ func (registryDeclarations) field1221() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1222 constructs one generated field declaration.
-func (registryDeclarations) field1222() *genregistry.ToolFieldMetadata {
+// field1223 constructs one generated field declaration.
+func (registryDeclarations) field1223() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Why its queued run waits, in fields, while one does"
 	return &genregistry.ToolFieldMetadata{
@@ -18805,8 +18821,8 @@ func (registryDeclarations) field1222() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1223 constructs one generated field declaration.
-func (registryDeclarations) field1223() *genregistry.ToolFieldMetadata {
+// field1224 constructs one generated field declaration.
+func (registryDeclarations) field1224() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)"
 	return &genregistry.ToolFieldMetadata{
@@ -18822,8 +18838,8 @@ func (registryDeclarations) field1223() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1224 constructs one generated field declaration.
-func (registryDeclarations) field1224() *genregistry.ToolFieldMetadata {
+// field1225 constructs one generated field declaration.
+func (registryDeclarations) field1225() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The group it waits for; absent for blackout, retry and running"
 	return &genregistry.ToolFieldMetadata{
@@ -18839,8 +18855,8 @@ func (registryDeclarations) field1224() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1225 constructs one generated field declaration.
-func (registryDeclarations) field1225() *genregistry.ToolFieldMetadata {
+// field1226 constructs one generated field declaration.
+func (registryDeclarations) field1226() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "slots: the slots in use in the group"
 	return &genregistry.ToolFieldMetadata{
@@ -18856,8 +18872,8 @@ func (registryDeclarations) field1225() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1226 constructs one generated field declaration.
-func (registryDeclarations) field1226() *genregistry.ToolFieldMetadata {
+// field1227 constructs one generated field declaration.
+func (registryDeclarations) field1227() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "slots, too_heavy: the slots of the group"
 	return &genregistry.ToolFieldMetadata{
@@ -18873,8 +18889,8 @@ func (registryDeclarations) field1226() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1227 constructs one generated field declaration.
-func (registryDeclarations) field1227() *genregistry.ToolFieldMetadata {
+// field1228 constructs one generated field declaration.
+func (registryDeclarations) field1228() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "too_heavy: the slots the job takes"
 	return &genregistry.ToolFieldMetadata{
@@ -18890,8 +18906,8 @@ func (registryDeclarations) field1227() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1228 constructs one generated field declaration.
-func (registryDeclarations) field1228() *genregistry.ToolFieldMetadata {
+// field1229 constructs one generated field declaration.
+func (registryDeclarations) field1229() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "retry: the attempt the run is"
 	return &genregistry.ToolFieldMetadata{
@@ -18907,8 +18923,8 @@ func (registryDeclarations) field1228() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1229 constructs one generated field declaration.
-func (registryDeclarations) field1229() *genregistry.ToolFieldMetadata {
+// field1230 constructs one generated field declaration.
+func (registryDeclarations) field1230() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "retry: the attempts the job makes at most"
 	return &genregistry.ToolFieldMetadata{
@@ -18924,8 +18940,8 @@ func (registryDeclarations) field1229() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1230 constructs one generated field declaration.
-func (registryDeclarations) field1230() *genregistry.ToolFieldMetadata {
+// field1231 constructs one generated field declaration.
+func (registryDeclarations) field1231() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "min_gap, cooldown, blackout, retry: when the wait is over"
 	return &genregistry.ToolFieldMetadata{
@@ -18941,8 +18957,8 @@ func (registryDeclarations) field1230() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1231 constructs one generated field declaration.
-func (registryDeclarations) field1231() *genregistry.ToolFieldMetadata {
+// field1232 constructs one generated field declaration.
+func (registryDeclarations) field1232() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)"
 	return &genregistry.ToolFieldMetadata{
@@ -18957,8 +18973,8 @@ func (registryDeclarations) field1231() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1232 constructs one generated field declaration.
-func (registryDeclarations) field1232() *genregistry.ToolFieldMetadata {
+// field1233 constructs one generated field declaration.
+func (registryDeclarations) field1233() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: when the next run is due, Within after the anchor; past it, the job is overdue"
 	return &genregistry.ToolFieldMetadata{
@@ -18973,8 +18989,8 @@ func (registryDeclarations) field1232() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1233 constructs one generated field declaration.
-func (registryDeclarations) field1233() *genregistry.ToolFieldMetadata {
+// field1234 constructs one generated field declaration.
+func (registryDeclarations) field1234() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the job runs on schedule; false while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -18989,8 +19005,8 @@ func (registryDeclarations) field1233() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1234 constructs one generated field declaration.
-func (registryDeclarations) field1234() *genregistry.ToolFieldMetadata {
+// field1235 constructs one generated field declaration.
+func (registryDeclarations) field1235() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before"
 	return &genregistry.ToolFieldMetadata{
@@ -19005,8 +19021,8 @@ func (registryDeclarations) field1234() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1235 constructs one generated field declaration.
-func (registryDeclarations) field1235() *genregistry.ToolFieldMetadata {
+// field1236 constructs one generated field declaration.
+func (registryDeclarations) field1236() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The latest runs, up to 5, oldest first; skipped and queued runs are left out"
 	return &genregistry.ToolFieldMetadata{
@@ -19021,8 +19037,8 @@ func (registryDeclarations) field1235() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1236 constructs one generated field declaration.
-func (registryDeclarations) field1236() *genregistry.ToolFieldMetadata {
+// field1237 constructs one generated field declaration.
+func (registryDeclarations) field1237() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest runs, up to 5, oldest first; skipped and queued runs are left out"
 	return &genregistry.ToolFieldMetadata{
@@ -19038,8 +19054,8 @@ func (registryDeclarations) field1236() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1237 constructs one generated field declaration.
-func (registryDeclarations) field1237() *genregistry.ToolFieldMetadata {
+// field1238 constructs one generated field declaration.
+func (registryDeclarations) field1238() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -19056,8 +19072,8 @@ func (registryDeclarations) field1237() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1238 constructs one generated field declaration.
-func (registryDeclarations) field1238() *genregistry.ToolFieldMetadata {
+// field1239 constructs one generated field declaration.
+func (registryDeclarations) field1239() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -19074,8 +19090,8 @@ func (registryDeclarations) field1238() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1239 constructs one generated field declaration.
-func (registryDeclarations) field1239() *genregistry.ToolFieldMetadata {
+// field1240 constructs one generated field declaration.
+func (registryDeclarations) field1240() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -19092,8 +19108,8 @@ func (registryDeclarations) field1239() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1240 constructs one generated field declaration.
-func (registryDeclarations) field1240() *genregistry.ToolFieldMetadata {
+// field1241 constructs one generated field declaration.
+func (registryDeclarations) field1241() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -19110,8 +19126,8 @@ func (registryDeclarations) field1240() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1241 constructs one generated field declaration.
-func (registryDeclarations) field1241() *genregistry.ToolFieldMetadata {
+// field1242 constructs one generated field declaration.
+func (registryDeclarations) field1242() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -19128,8 +19144,8 @@ func (registryDeclarations) field1241() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1242 constructs one generated field declaration.
-func (registryDeclarations) field1242() *genregistry.ToolFieldMetadata {
+// field1243 constructs one generated field declaration.
+func (registryDeclarations) field1243() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -19146,8 +19162,8 @@ func (registryDeclarations) field1242() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1243 constructs one generated field declaration.
-func (registryDeclarations) field1243() *genregistry.ToolFieldMetadata {
+// field1244 constructs one generated field declaration.
+func (registryDeclarations) field1244() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -19164,8 +19180,8 @@ func (registryDeclarations) field1243() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1244 constructs one generated field declaration.
-func (registryDeclarations) field1244() *genregistry.ToolFieldMetadata {
+// field1245 constructs one generated field declaration.
+func (registryDeclarations) field1245() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -19182,8 +19198,8 @@ func (registryDeclarations) field1244() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1245 constructs one generated field declaration.
-func (registryDeclarations) field1245() *genregistry.ToolFieldMetadata {
+// field1246 constructs one generated field declaration.
+func (registryDeclarations) field1246() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -19200,8 +19216,8 @@ func (registryDeclarations) field1245() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1246 constructs one generated field declaration.
-func (registryDeclarations) field1246() *genregistry.ToolFieldMetadata {
+// field1247 constructs one generated field declaration.
+func (registryDeclarations) field1247() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -19218,8 +19234,8 @@ func (registryDeclarations) field1246() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1247 constructs one generated field declaration.
-func (registryDeclarations) field1247() *genregistry.ToolFieldMetadata {
+// field1248 constructs one generated field declaration.
+func (registryDeclarations) field1248() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -19236,8 +19252,8 @@ func (registryDeclarations) field1247() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1248 constructs one generated field declaration.
-func (registryDeclarations) field1248() *genregistry.ToolFieldMetadata {
+// field1249 constructs one generated field declaration.
+func (registryDeclarations) field1249() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -19254,8 +19270,8 @@ func (registryDeclarations) field1248() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1249 constructs one generated field declaration.
-func (registryDeclarations) field1249() *genregistry.ToolFieldMetadata {
+// field1250 constructs one generated field declaration.
+func (registryDeclarations) field1250() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -19272,8 +19288,8 @@ func (registryDeclarations) field1249() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1250 constructs one generated field declaration.
-func (registryDeclarations) field1250() *genregistry.ToolFieldMetadata {
+// field1251 constructs one generated field declaration.
+func (registryDeclarations) field1251() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -19291,8 +19307,8 @@ func (registryDeclarations) field1250() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1251 constructs one generated field declaration.
-func (registryDeclarations) field1251() *genregistry.ToolFieldMetadata {
+// field1252 constructs one generated field declaration.
+func (registryDeclarations) field1252() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -19309,8 +19325,8 @@ func (registryDeclarations) field1251() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1252 constructs one generated field declaration.
-func (registryDeclarations) field1252() *genregistry.ToolFieldMetadata {
+// field1253 constructs one generated field declaration.
+func (registryDeclarations) field1253() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -19327,8 +19343,8 @@ func (registryDeclarations) field1252() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1253 constructs one generated field declaration.
-func (registryDeclarations) field1253() *genregistry.ToolFieldMetadata {
+// field1254 constructs one generated field declaration.
+func (registryDeclarations) field1254() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -19345,8 +19361,8 @@ func (registryDeclarations) field1253() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1254 constructs one generated field declaration.
-func (registryDeclarations) field1254() *genregistry.ToolFieldMetadata {
+// field1255 constructs one generated field declaration.
+func (registryDeclarations) field1255() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -19363,8 +19379,8 @@ func (registryDeclarations) field1254() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1255 constructs one generated field declaration.
-func (registryDeclarations) field1255() *genregistry.ToolFieldMetadata {
+// field1256 constructs one generated field declaration.
+func (registryDeclarations) field1256() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -19381,8 +19397,8 @@ func (registryDeclarations) field1255() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1256 constructs one generated field declaration.
-func (registryDeclarations) field1256() *genregistry.ToolFieldMetadata {
+// field1257 constructs one generated field declaration.
+func (registryDeclarations) field1257() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -19399,8 +19415,8 @@ func (registryDeclarations) field1256() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1257 constructs one generated field declaration.
-func (registryDeclarations) field1257() *genregistry.ToolFieldMetadata {
+// field1258 constructs one generated field declaration.
+func (registryDeclarations) field1258() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest run that succeeded; absent when none did"
 	return &genregistry.ToolFieldMetadata{
@@ -19415,8 +19431,8 @@ func (registryDeclarations) field1257() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1258 constructs one generated field declaration.
-func (registryDeclarations) field1258() *genregistry.ToolFieldMetadata {
+// field1259 constructs one generated field declaration.
+func (registryDeclarations) field1259() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -19432,8 +19448,8 @@ func (registryDeclarations) field1258() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1259 constructs one generated field declaration.
-func (registryDeclarations) field1259() *genregistry.ToolFieldMetadata {
+// field1260 constructs one generated field declaration.
+func (registryDeclarations) field1260() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -19449,8 +19465,8 @@ func (registryDeclarations) field1259() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1260 constructs one generated field declaration.
-func (registryDeclarations) field1260() *genregistry.ToolFieldMetadata {
+// field1261 constructs one generated field declaration.
+func (registryDeclarations) field1261() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -19466,8 +19482,8 @@ func (registryDeclarations) field1260() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1261 constructs one generated field declaration.
-func (registryDeclarations) field1261() *genregistry.ToolFieldMetadata {
+// field1262 constructs one generated field declaration.
+func (registryDeclarations) field1262() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -19483,8 +19499,8 @@ func (registryDeclarations) field1261() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1262 constructs one generated field declaration.
-func (registryDeclarations) field1262() *genregistry.ToolFieldMetadata {
+// field1263 constructs one generated field declaration.
+func (registryDeclarations) field1263() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -19500,8 +19516,8 @@ func (registryDeclarations) field1262() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1263 constructs one generated field declaration.
-func (registryDeclarations) field1263() *genregistry.ToolFieldMetadata {
+// field1264 constructs one generated field declaration.
+func (registryDeclarations) field1264() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -19517,8 +19533,8 @@ func (registryDeclarations) field1263() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1264 constructs one generated field declaration.
-func (registryDeclarations) field1264() *genregistry.ToolFieldMetadata {
+// field1265 constructs one generated field declaration.
+func (registryDeclarations) field1265() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -19534,8 +19550,8 @@ func (registryDeclarations) field1264() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1265 constructs one generated field declaration.
-func (registryDeclarations) field1265() *genregistry.ToolFieldMetadata {
+// field1266 constructs one generated field declaration.
+func (registryDeclarations) field1266() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -19551,8 +19567,8 @@ func (registryDeclarations) field1265() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1266 constructs one generated field declaration.
-func (registryDeclarations) field1266() *genregistry.ToolFieldMetadata {
+// field1267 constructs one generated field declaration.
+func (registryDeclarations) field1267() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -19568,8 +19584,8 @@ func (registryDeclarations) field1266() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1267 constructs one generated field declaration.
-func (registryDeclarations) field1267() *genregistry.ToolFieldMetadata {
+// field1268 constructs one generated field declaration.
+func (registryDeclarations) field1268() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -19585,8 +19601,8 @@ func (registryDeclarations) field1267() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1268 constructs one generated field declaration.
-func (registryDeclarations) field1268() *genregistry.ToolFieldMetadata {
+// field1269 constructs one generated field declaration.
+func (registryDeclarations) field1269() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -19602,8 +19618,8 @@ func (registryDeclarations) field1268() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1269 constructs one generated field declaration.
-func (registryDeclarations) field1269() *genregistry.ToolFieldMetadata {
+// field1270 constructs one generated field declaration.
+func (registryDeclarations) field1270() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -19619,8 +19635,8 @@ func (registryDeclarations) field1269() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1270 constructs one generated field declaration.
-func (registryDeclarations) field1270() *genregistry.ToolFieldMetadata {
+// field1271 constructs one generated field declaration.
+func (registryDeclarations) field1271() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -19636,8 +19652,8 @@ func (registryDeclarations) field1270() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1271 constructs one generated field declaration.
-func (registryDeclarations) field1271() *genregistry.ToolFieldMetadata {
+// field1272 constructs one generated field declaration.
+func (registryDeclarations) field1272() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -19654,8 +19670,8 @@ func (registryDeclarations) field1271() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1272 constructs one generated field declaration.
-func (registryDeclarations) field1272() *genregistry.ToolFieldMetadata {
+// field1273 constructs one generated field declaration.
+func (registryDeclarations) field1273() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -19671,8 +19687,8 @@ func (registryDeclarations) field1272() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1273 constructs one generated field declaration.
-func (registryDeclarations) field1273() *genregistry.ToolFieldMetadata {
+// field1274 constructs one generated field declaration.
+func (registryDeclarations) field1274() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -19688,8 +19704,8 @@ func (registryDeclarations) field1273() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1274 constructs one generated field declaration.
-func (registryDeclarations) field1274() *genregistry.ToolFieldMetadata {
+// field1275 constructs one generated field declaration.
+func (registryDeclarations) field1275() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -19705,8 +19721,8 @@ func (registryDeclarations) field1274() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1275 constructs one generated field declaration.
-func (registryDeclarations) field1275() *genregistry.ToolFieldMetadata {
+// field1276 constructs one generated field declaration.
+func (registryDeclarations) field1276() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -19722,8 +19738,8 @@ func (registryDeclarations) field1275() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1276 constructs one generated field declaration.
-func (registryDeclarations) field1276() *genregistry.ToolFieldMetadata {
+// field1277 constructs one generated field declaration.
+func (registryDeclarations) field1277() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -19739,8 +19755,8 @@ func (registryDeclarations) field1276() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1277 constructs one generated field declaration.
-func (registryDeclarations) field1277() *genregistry.ToolFieldMetadata {
+// field1278 constructs one generated field declaration.
+func (registryDeclarations) field1278() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -19756,8 +19772,8 @@ func (registryDeclarations) field1277() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1278 constructs one generated field declaration.
-func (registryDeclarations) field1278() *genregistry.ToolFieldMetadata {
+// field1279 constructs one generated field declaration.
+func (registryDeclarations) field1279() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not"
 	return &genregistry.ToolFieldMetadata{
@@ -19772,8 +19788,8 @@ func (registryDeclarations) field1278() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1279 constructs one generated field declaration.
-func (registryDeclarations) field1279() *genregistry.ToolFieldMetadata {
+// field1280 constructs one generated field declaration.
+func (registryDeclarations) field1280() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none"
 	return &genregistry.ToolFieldMetadata{
@@ -19789,8 +19805,8 @@ func (registryDeclarations) field1279() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1280 constructs one generated field declaration.
-func (registryDeclarations) field1280() *genregistry.ToolFieldMetadata {
+// field1281 constructs one generated field declaration.
+func (registryDeclarations) field1281() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The same in the last 7 days"
 	return &genregistry.ToolFieldMetadata{
@@ -19806,8 +19822,8 @@ func (registryDeclarations) field1280() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1281 constructs one generated field declaration.
-func (registryDeclarations) field1281() *genregistry.ToolFieldMetadata {
+// field1282 constructs one generated field declaration.
+func (registryDeclarations) field1282() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what they cost in the last 24 hours, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -19823,8 +19839,8 @@ func (registryDeclarations) field1281() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1282 constructs one generated field declaration.
-func (registryDeclarations) field1282() *genregistry.ToolFieldMetadata {
+// field1283 constructs one generated field declaration.
+func (registryDeclarations) field1283() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what they cost in the last 7 days"
 	return &genregistry.ToolFieldMetadata{
@@ -19840,8 +19856,8 @@ func (registryDeclarations) field1282() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1283 constructs one generated field declaration.
-func (registryDeclarations) field1283() *genregistry.ToolFieldMetadata {
+// field1284 constructs one generated field declaration.
+func (registryDeclarations) field1284() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same"
 	return &genregistry.ToolFieldMetadata{
@@ -19856,8 +19872,8 @@ func (registryDeclarations) field1283() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1284 constructs one generated field declaration.
-func (registryDeclarations) field1284() *genregistry.ToolFieldMetadata {
+// field1285 constructs one generated field declaration.
+func (registryDeclarations) field1285() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same"
 	return &genregistry.ToolFieldMetadata{
@@ -19873,8 +19889,8 @@ func (registryDeclarations) field1284() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1285 constructs one generated field declaration.
-func (registryDeclarations) field1285() *genregistry.ToolFieldMetadata {
+// field1286 constructs one generated field declaration.
+func (registryDeclarations) field1286() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it"
 	return &genregistry.ToolFieldMetadata{
@@ -19889,8 +19905,8 @@ func (registryDeclarations) field1285() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1286 constructs one generated field declaration.
-func (registryDeclarations) field1286() *genregistry.ToolFieldMetadata {
+// field1287 constructs one generated field declaration.
+func (registryDeclarations) field1287() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the job runs next; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -19905,8 +19921,8 @@ func (registryDeclarations) field1286() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1287 constructs one generated field declaration.
-func (registryDeclarations) field1287() *genregistry.ToolFieldMetadata {
+// field1288 constructs one generated field declaration.
+func (registryDeclarations) field1288() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest run that was not skipped; absent when the job never ran"
 	return &genregistry.ToolFieldMetadata{
@@ -19921,8 +19937,8 @@ func (registryDeclarations) field1287() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1288 constructs one generated field declaration.
-func (registryDeclarations) field1288() *genregistry.ToolFieldMetadata {
+// field1289 constructs one generated field declaration.
+func (registryDeclarations) field1289() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -19938,8 +19954,8 @@ func (registryDeclarations) field1288() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1289 constructs one generated field declaration.
-func (registryDeclarations) field1289() *genregistry.ToolFieldMetadata {
+// field1290 constructs one generated field declaration.
+func (registryDeclarations) field1290() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -19955,8 +19971,8 @@ func (registryDeclarations) field1289() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1290 constructs one generated field declaration.
-func (registryDeclarations) field1290() *genregistry.ToolFieldMetadata {
+// field1291 constructs one generated field declaration.
+func (registryDeclarations) field1291() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -19972,8 +19988,8 @@ func (registryDeclarations) field1290() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1291 constructs one generated field declaration.
-func (registryDeclarations) field1291() *genregistry.ToolFieldMetadata {
+// field1292 constructs one generated field declaration.
+func (registryDeclarations) field1292() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -19989,8 +20005,8 @@ func (registryDeclarations) field1291() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1292 constructs one generated field declaration.
-func (registryDeclarations) field1292() *genregistry.ToolFieldMetadata {
+// field1293 constructs one generated field declaration.
+func (registryDeclarations) field1293() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -20006,8 +20022,8 @@ func (registryDeclarations) field1292() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1293 constructs one generated field declaration.
-func (registryDeclarations) field1293() *genregistry.ToolFieldMetadata {
+// field1294 constructs one generated field declaration.
+func (registryDeclarations) field1294() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -20023,8 +20039,8 @@ func (registryDeclarations) field1293() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1294 constructs one generated field declaration.
-func (registryDeclarations) field1294() *genregistry.ToolFieldMetadata {
+// field1295 constructs one generated field declaration.
+func (registryDeclarations) field1295() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -20040,8 +20056,8 @@ func (registryDeclarations) field1294() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1295 constructs one generated field declaration.
-func (registryDeclarations) field1295() *genregistry.ToolFieldMetadata {
+// field1296 constructs one generated field declaration.
+func (registryDeclarations) field1296() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -20057,8 +20073,8 @@ func (registryDeclarations) field1295() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1296 constructs one generated field declaration.
-func (registryDeclarations) field1296() *genregistry.ToolFieldMetadata {
+// field1297 constructs one generated field declaration.
+func (registryDeclarations) field1297() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -20074,8 +20090,8 @@ func (registryDeclarations) field1296() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1297 constructs one generated field declaration.
-func (registryDeclarations) field1297() *genregistry.ToolFieldMetadata {
+// field1298 constructs one generated field declaration.
+func (registryDeclarations) field1298() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -20091,8 +20107,8 @@ func (registryDeclarations) field1297() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1298 constructs one generated field declaration.
-func (registryDeclarations) field1298() *genregistry.ToolFieldMetadata {
+// field1299 constructs one generated field declaration.
+func (registryDeclarations) field1299() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -20108,8 +20124,8 @@ func (registryDeclarations) field1298() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1299 constructs one generated field declaration.
-func (registryDeclarations) field1299() *genregistry.ToolFieldMetadata {
+// field1300 constructs one generated field declaration.
+func (registryDeclarations) field1300() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -20125,8 +20141,8 @@ func (registryDeclarations) field1299() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1300 constructs one generated field declaration.
-func (registryDeclarations) field1300() *genregistry.ToolFieldMetadata {
+// field1301 constructs one generated field declaration.
+func (registryDeclarations) field1301() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -20142,8 +20158,8 @@ func (registryDeclarations) field1300() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1301 constructs one generated field declaration.
-func (registryDeclarations) field1301() *genregistry.ToolFieldMetadata {
+// field1302 constructs one generated field declaration.
+func (registryDeclarations) field1302() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -20160,8 +20176,8 @@ func (registryDeclarations) field1301() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1302 constructs one generated field declaration.
-func (registryDeclarations) field1302() *genregistry.ToolFieldMetadata {
+// field1303 constructs one generated field declaration.
+func (registryDeclarations) field1303() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -20177,8 +20193,8 @@ func (registryDeclarations) field1302() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1303 constructs one generated field declaration.
-func (registryDeclarations) field1303() *genregistry.ToolFieldMetadata {
+// field1304 constructs one generated field declaration.
+func (registryDeclarations) field1304() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -20194,8 +20210,8 @@ func (registryDeclarations) field1303() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1304 constructs one generated field declaration.
-func (registryDeclarations) field1304() *genregistry.ToolFieldMetadata {
+// field1305 constructs one generated field declaration.
+func (registryDeclarations) field1305() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -20211,8 +20227,8 @@ func (registryDeclarations) field1304() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1305 constructs one generated field declaration.
-func (registryDeclarations) field1305() *genregistry.ToolFieldMetadata {
+// field1306 constructs one generated field declaration.
+func (registryDeclarations) field1306() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -20228,8 +20244,8 @@ func (registryDeclarations) field1305() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1306 constructs one generated field declaration.
-func (registryDeclarations) field1306() *genregistry.ToolFieldMetadata {
+// field1307 constructs one generated field declaration.
+func (registryDeclarations) field1307() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -20245,8 +20261,8 @@ func (registryDeclarations) field1306() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1307 constructs one generated field declaration.
-func (registryDeclarations) field1307() *genregistry.ToolFieldMetadata {
+// field1308 constructs one generated field declaration.
+func (registryDeclarations) field1308() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -20262,8 +20278,8 @@ func (registryDeclarations) field1307() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1308 constructs one generated field declaration.
-func (registryDeclarations) field1308() *genregistry.ToolFieldMetadata {
+// field1309 constructs one generated field declaration.
+func (registryDeclarations) field1309() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the job was created"
 	return &genregistry.ToolFieldMetadata{
@@ -20278,8 +20294,8 @@ func (registryDeclarations) field1308() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1309 constructs one generated field declaration.
-func (registryDeclarations) field1309() *genregistry.ToolFieldMetadata {
+// field1310 constructs one generated field declaration.
+func (registryDeclarations) field1310() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the definition of the job last changed"
 	return &genregistry.ToolFieldMetadata{
@@ -20294,8 +20310,8 @@ func (registryDeclarations) field1309() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1310 constructs one generated field declaration.
-func (registryDeclarations) field1310() *genregistry.ToolFieldMetadata {
+// field1311 constructs one generated field declaration.
+func (registryDeclarations) field1311() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
 	return &genregistry.ToolFieldMetadata{
@@ -20310,8 +20326,8 @@ func (registryDeclarations) field1310() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1311 constructs one generated field declaration.
-func (registryDeclarations) field1311() *genregistry.ToolFieldMetadata {
+// field1312 constructs one generated field declaration.
+func (registryDeclarations) field1312() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
 	return &genregistry.ToolFieldMetadata{
@@ -20326,14 +20342,13 @@ func (registryDeclarations) field1311() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1312 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1312() *genregistry.ToolTypeMetadata {
+// metadata1313 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1313() *genregistry.ToolTypeMetadata {
 	registryText1 := "PauseJobsPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"all\":{\"default\":false,\"description\":\"All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake\",\"type\":\"boolean\"},\"group\":{\"description\":\"Only the jobs in this group\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"names\":{\"description\":\"Only the jobs of these names\",\"items\":{\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"state\":{\"description\":\"Only the jobs in these states\",\"items\":{\"enum\":[\"failing\",\"overdue\",\"stopped\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"},\"stop_running\":{\"default\":false,\"description\":\"Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on\",\"type\":\"boolean\"},\"tag\":{\"description\":\"Only the jobs that have all these tags\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1313(),
 			declarations.field1314(),
 			declarations.field1315(),
 			declarations.field1316(),
@@ -20343,20 +20358,21 @@ func (declarations registryDeclarations) metadata1312() *genregistry.ToolTypeMet
 			declarations.field1320(),
 			declarations.field1321(),
 			declarations.field1322(),
+			declarations.field1323(),
 		},
 	}
 }
 
-// field1313 constructs one generated field declaration.
-func (registryDeclarations) field1313() *genregistry.ToolFieldMetadata {
+// field1314 constructs one generated field declaration.
+func (registryDeclarations) field1314() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1314 constructs one generated field declaration.
-func (registryDeclarations) field1314() *genregistry.ToolFieldMetadata {
+// field1315 constructs one generated field declaration.
+func (registryDeclarations) field1315() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Also stop the running run of an interruptible job (SIGTERM, then SIGKILL after its stop_grace), recorded as aborted; the runs of the other jobs go on"
 	return &genregistry.ToolFieldMetadata{
@@ -20368,27 +20384,13 @@ func (registryDeclarations) field1314() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1315 constructs one generated field declaration.
-func (registryDeclarations) field1315() *genregistry.ToolFieldMetadata {
+// field1316 constructs one generated field declaration.
+func (registryDeclarations) field1316() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Only the jobs of these names"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("names")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1316 constructs one generated field declaration.
-func (registryDeclarations) field1316() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Only the jobs of these names"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("names")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -20397,6 +20399,20 @@ func (registryDeclarations) field1316() *genregistry.ToolFieldMetadata {
 
 // field1317 constructs one generated field declaration.
 func (registryDeclarations) field1317() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Only the jobs of these names"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("names")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1318 constructs one generated field declaration.
+func (registryDeclarations) field1318() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Only the jobs that have all these tags"
 	return &genregistry.ToolFieldMetadata{
@@ -20408,8 +20424,8 @@ func (registryDeclarations) field1317() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1318 constructs one generated field declaration.
-func (registryDeclarations) field1318() *genregistry.ToolFieldMetadata {
+// field1319 constructs one generated field declaration.
+func (registryDeclarations) field1319() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Only the jobs that have all these tags"
 	return &genregistry.ToolFieldMetadata{
@@ -20422,8 +20438,8 @@ func (registryDeclarations) field1318() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1319 constructs one generated field declaration.
-func (registryDeclarations) field1319() *genregistry.ToolFieldMetadata {
+// field1320 constructs one generated field declaration.
+func (registryDeclarations) field1320() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Only the jobs in this group"
 	return &genregistry.ToolFieldMetadata{
@@ -20435,8 +20451,8 @@ func (registryDeclarations) field1319() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1320 constructs one generated field declaration.
-func (registryDeclarations) field1320() *genregistry.ToolFieldMetadata {
+// field1321 constructs one generated field declaration.
+func (registryDeclarations) field1321() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Only the jobs in these states"
 	return &genregistry.ToolFieldMetadata{
@@ -20448,8 +20464,8 @@ func (registryDeclarations) field1320() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1321 constructs one generated field declaration.
-func (registryDeclarations) field1321() *genregistry.ToolFieldMetadata {
+// field1322 constructs one generated field declaration.
+func (registryDeclarations) field1322() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Only the jobs in these states"
 	return &genregistry.ToolFieldMetadata{
@@ -20462,8 +20478,8 @@ func (registryDeclarations) field1321() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1322 constructs one generated field declaration.
-func (registryDeclarations) field1322() *genregistry.ToolFieldMetadata {
+// field1323 constructs one generated field declaration.
+func (registryDeclarations) field1323() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake"
 	return &genregistry.ToolFieldMetadata{
@@ -20475,8 +20491,8 @@ func (registryDeclarations) field1322() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// schema1323 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema1323() *genregistry.ToolSchema {
+// schema1324 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema1324() *genregistry.ToolSchema {
 	registryText1 := "Run a past run of a job again with the same input (prompt or command, workdir, tools, model), e.g. after a failure that was not the fault of the job; use run_job to run the job as it is defined now. It returns when the run is queued or starts; follow it with get_job and get_log"
 	return &genregistry.ToolSchema{
 		Name:                   "acron.rerun_job",
@@ -20500,39 +20516,39 @@ func (declarations registryDeclarations) schema1323() *genregistry.ToolSchema {
 					Terms:  map[string]int{"a": 3, "acron": 1, "after": 1, "again": 1, "and": 1, "as": 1, "command": 1, "defined": 1, "e": 1, "failure": 1, "fault": 1, "follow": 1, "g": 1, "get": 2, "input": 1, "is": 2, "it": 3, "job": 7, "log": 1, "model": 1, "not": 1, "now": 1, "of": 2, "or": 2, "past": 1, "prompt": 1, "queued": 1, "rerun": 2, "returns": 1, "run": 5, "same": 1, "starts": 1, "that": 1, "the": 5, "to": 1, "tools": 1, "use": 1, "was": 1, "when": 1, "with": 2, "workdir": 1},
 				},
 				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"force\":{\"default\":false,\"description\":\"Start at once, even if the groups of the job have no free slots\",\"type\":\"boolean\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"ID of the past run, from get_job or get_log\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"name\",\"run\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata1351(),
+				Payload:       declarations.metadata1352(),
 			},
-			Payload: declarations.metadata1324(),
-			Result:  declarations.metadata1329(),
+			Payload: declarations.metadata1325(),
+			Result:  declarations.metadata1330(),
 		},
 	}
 }
 
-// metadata1324 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1324() *genregistry.ToolTypeMetadata {
+// metadata1325 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1325() *genregistry.ToolTypeMetadata {
 	registryText1 := "RerunJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"force\":{\"default\":false,\"description\":\"Start at once, even if the groups of the job have no free slots\",\"type\":\"boolean\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"ID of the past run, from get_job or get_log\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"name\",\"run\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1325(),
 			declarations.field1326(),
 			declarations.field1327(),
 			declarations.field1328(),
+			declarations.field1329(),
 		},
 	}
 }
 
-// field1325 constructs one generated field declaration.
-func (registryDeclarations) field1325() *genregistry.ToolFieldMetadata {
+// field1326 constructs one generated field declaration.
+func (registryDeclarations) field1326() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1326 constructs one generated field declaration.
-func (registryDeclarations) field1326() *genregistry.ToolFieldMetadata {
+// field1327 constructs one generated field declaration.
+func (registryDeclarations) field1327() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -20544,8 +20560,8 @@ func (registryDeclarations) field1326() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1327 constructs one generated field declaration.
-func (registryDeclarations) field1327() *genregistry.ToolFieldMetadata {
+// field1328 constructs one generated field declaration.
+func (registryDeclarations) field1328() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "ID of the past run, from get_job or get_log"
 	return &genregistry.ToolFieldMetadata{
@@ -20557,8 +20573,8 @@ func (registryDeclarations) field1327() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1328 constructs one generated field declaration.
-func (registryDeclarations) field1328() *genregistry.ToolFieldMetadata {
+// field1329 constructs one generated field declaration.
+func (registryDeclarations) field1329() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Start at once, even if the groups of the job have no free slots"
 	return &genregistry.ToolFieldMetadata{
@@ -20570,14 +20586,13 @@ func (registryDeclarations) field1328() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1329 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1329() *genregistry.ToolTypeMetadata {
+// metadata1330 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1330() *genregistry.ToolTypeMetadata {
 	registryText1 := "RerunJobResult"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"1 for a run; 2 and on for its runs again (trigger retry)\",\"format\":\"int64\",\"type\":\"integer\"},\"cost_usd\":{\"description\":\"kind=prompt: what the run cost, as claude reports it\",\"format\":\"double\",\"type\":\"number\"},\"denied_tools\":{\"description\":\"kind=prompt: the tools that asked for permission and were denied\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"error_kind\":{\"description\":\"Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)\",\"enum\":[\"transient\",\"permanent\",\"config\"],\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"input_saved\":{\"description\":\"Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot\",\"type\":\"boolean\"},\"items\":{\"description\":\"How many items of the check the run took; absent for a job without a check\",\"format\":\"int64\",\"type\":\"integer\"},\"not_before\":{\"description\":\"A queued run again does not start before this time\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"num_turns\":{\"description\":\"kind=prompt: the turns the run took\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"rerun_of\":{\"description\":\"The past run a rerun repeats\",\"format\":\"int64\",\"type\":\"integer\"},\"retry_of\":{\"description\":\"The first run of the attempts of a run again; absent for a first run\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\",\"stopped\",\"denied\",\"no_items\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)\",\"enum\":[\"schedule\",\"catchup\",\"manual\",\"retry\",\"rerun\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"input_saved\",\"attempt\",\"status\",\"started_at\",\"duration_sec\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1330(),
 			declarations.field1331(),
 			declarations.field1332(),
 			declarations.field1333(),
@@ -20598,20 +20613,21 @@ func (declarations registryDeclarations) metadata1329() *genregistry.ToolTypeMet
 			declarations.field1348(),
 			declarations.field1349(),
 			declarations.field1350(),
+			declarations.field1351(),
 		},
 	}
 }
 
-// field1330 constructs one generated field declaration.
-func (registryDeclarations) field1330() *genregistry.ToolFieldMetadata {
+// field1331 constructs one generated field declaration.
+func (registryDeclarations) field1331() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1331 constructs one generated field declaration.
-func (registryDeclarations) field1331() *genregistry.ToolFieldMetadata {
+// field1332 constructs one generated field declaration.
+func (registryDeclarations) field1332() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -20623,8 +20639,8 @@ func (registryDeclarations) field1331() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1332 constructs one generated field declaration.
-func (registryDeclarations) field1332() *genregistry.ToolFieldMetadata {
+// field1333 constructs one generated field declaration.
+func (registryDeclarations) field1333() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -20636,8 +20652,8 @@ func (registryDeclarations) field1332() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1333 constructs one generated field declaration.
-func (registryDeclarations) field1333() *genregistry.ToolFieldMetadata {
+// field1334 constructs one generated field declaration.
+func (registryDeclarations) field1334() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -20649,8 +20665,8 @@ func (registryDeclarations) field1333() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1334 constructs one generated field declaration.
-func (registryDeclarations) field1334() *genregistry.ToolFieldMetadata {
+// field1335 constructs one generated field declaration.
+func (registryDeclarations) field1335() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -20662,8 +20678,8 @@ func (registryDeclarations) field1334() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1335 constructs one generated field declaration.
-func (registryDeclarations) field1335() *genregistry.ToolFieldMetadata {
+// field1336 constructs one generated field declaration.
+func (registryDeclarations) field1336() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -20675,8 +20691,8 @@ func (registryDeclarations) field1335() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1336 constructs one generated field declaration.
-func (registryDeclarations) field1336() *genregistry.ToolFieldMetadata {
+// field1337 constructs one generated field declaration.
+func (registryDeclarations) field1337() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -20688,8 +20704,8 @@ func (registryDeclarations) field1336() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1337 constructs one generated field declaration.
-func (registryDeclarations) field1337() *genregistry.ToolFieldMetadata {
+// field1338 constructs one generated field declaration.
+func (registryDeclarations) field1338() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -20701,8 +20717,8 @@ func (registryDeclarations) field1337() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1338 constructs one generated field declaration.
-func (registryDeclarations) field1338() *genregistry.ToolFieldMetadata {
+// field1339 constructs one generated field declaration.
+func (registryDeclarations) field1339() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -20714,8 +20730,8 @@ func (registryDeclarations) field1338() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1339 constructs one generated field declaration.
-func (registryDeclarations) field1339() *genregistry.ToolFieldMetadata {
+// field1340 constructs one generated field declaration.
+func (registryDeclarations) field1340() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -20727,8 +20743,8 @@ func (registryDeclarations) field1339() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1340 constructs one generated field declaration.
-func (registryDeclarations) field1340() *genregistry.ToolFieldMetadata {
+// field1341 constructs one generated field declaration.
+func (registryDeclarations) field1341() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -20740,8 +20756,8 @@ func (registryDeclarations) field1340() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1341 constructs one generated field declaration.
-func (registryDeclarations) field1341() *genregistry.ToolFieldMetadata {
+// field1342 constructs one generated field declaration.
+func (registryDeclarations) field1342() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -20753,8 +20769,8 @@ func (registryDeclarations) field1341() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1342 constructs one generated field declaration.
-func (registryDeclarations) field1342() *genregistry.ToolFieldMetadata {
+// field1343 constructs one generated field declaration.
+func (registryDeclarations) field1343() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -20766,8 +20782,8 @@ func (registryDeclarations) field1342() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1343 constructs one generated field declaration.
-func (registryDeclarations) field1343() *genregistry.ToolFieldMetadata {
+// field1344 constructs one generated field declaration.
+func (registryDeclarations) field1344() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -20779,8 +20795,8 @@ func (registryDeclarations) field1343() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1344 constructs one generated field declaration.
-func (registryDeclarations) field1344() *genregistry.ToolFieldMetadata {
+// field1345 constructs one generated field declaration.
+func (registryDeclarations) field1345() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -20793,8 +20809,8 @@ func (registryDeclarations) field1344() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1345 constructs one generated field declaration.
-func (registryDeclarations) field1345() *genregistry.ToolFieldMetadata {
+// field1346 constructs one generated field declaration.
+func (registryDeclarations) field1346() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -20806,8 +20822,8 @@ func (registryDeclarations) field1345() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1346 constructs one generated field declaration.
-func (registryDeclarations) field1346() *genregistry.ToolFieldMetadata {
+// field1347 constructs one generated field declaration.
+func (registryDeclarations) field1347() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -20819,8 +20835,8 @@ func (registryDeclarations) field1346() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1347 constructs one generated field declaration.
-func (registryDeclarations) field1347() *genregistry.ToolFieldMetadata {
+// field1348 constructs one generated field declaration.
+func (registryDeclarations) field1348() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -20832,8 +20848,8 @@ func (registryDeclarations) field1347() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1348 constructs one generated field declaration.
-func (registryDeclarations) field1348() *genregistry.ToolFieldMetadata {
+// field1349 constructs one generated field declaration.
+func (registryDeclarations) field1349() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -20845,8 +20861,8 @@ func (registryDeclarations) field1348() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1349 constructs one generated field declaration.
-func (registryDeclarations) field1349() *genregistry.ToolFieldMetadata {
+// field1350 constructs one generated field declaration.
+func (registryDeclarations) field1350() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -20858,8 +20874,8 @@ func (registryDeclarations) field1349() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1350 constructs one generated field declaration.
-func (registryDeclarations) field1350() *genregistry.ToolFieldMetadata {
+// field1351 constructs one generated field declaration.
+func (registryDeclarations) field1351() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -20871,31 +20887,31 @@ func (registryDeclarations) field1350() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1351 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1351() *genregistry.ToolTypeMetadata {
+// metadata1352 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1352() *genregistry.ToolTypeMetadata {
 	registryText1 := "RerunJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"force\":{\"default\":false,\"description\":\"Start at once, even if the groups of the job have no free slots\",\"type\":\"boolean\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"run\":{\"description\":\"ID of the past run, from get_job or get_log\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"name\",\"run\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1352(),
 			declarations.field1353(),
 			declarations.field1354(),
 			declarations.field1355(),
+			declarations.field1356(),
 		},
 	}
 }
 
-// field1352 constructs one generated field declaration.
-func (registryDeclarations) field1352() *genregistry.ToolFieldMetadata {
+// field1353 constructs one generated field declaration.
+func (registryDeclarations) field1353() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1353 constructs one generated field declaration.
-func (registryDeclarations) field1353() *genregistry.ToolFieldMetadata {
+// field1354 constructs one generated field declaration.
+func (registryDeclarations) field1354() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -20907,8 +20923,8 @@ func (registryDeclarations) field1353() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1354 constructs one generated field declaration.
-func (registryDeclarations) field1354() *genregistry.ToolFieldMetadata {
+// field1355 constructs one generated field declaration.
+func (registryDeclarations) field1355() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "ID of the past run, from get_job or get_log"
 	return &genregistry.ToolFieldMetadata{
@@ -20920,8 +20936,8 @@ func (registryDeclarations) field1354() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1355 constructs one generated field declaration.
-func (registryDeclarations) field1355() *genregistry.ToolFieldMetadata {
+// field1356 constructs one generated field declaration.
+func (registryDeclarations) field1356() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Start at once, even if the groups of the job have no free slots"
 	return &genregistry.ToolFieldMetadata{
@@ -20933,8 +20949,8 @@ func (registryDeclarations) field1355() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// schema1356 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema1356() *genregistry.ToolSchema {
+// schema1357 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema1357() *genregistry.ToolSchema {
 	registryText1 := "Forget items of a job so that its check finds them new again, such as dead items after the cause was fixed: those of keys, or of a status, or all"
 	return &genregistry.ToolSchema{
 		Name:                   "acron.reset_items",
@@ -20958,40 +20974,40 @@ func (declarations registryDeclarations) schema1356() *genregistry.ToolSchema {
 					Terms:  map[string]int{"a": 2, "acron": 1, "after": 1, "again": 1, "all": 1, "as": 1, "cause": 1, "check": 1, "dead": 1, "finds": 1, "fixed": 1, "forget": 1, "items": 4, "its": 1, "job": 1, "keys": 1, "new": 1, "of": 3, "or": 2, "reset": 2, "so": 1, "status": 1, "such": 1, "that": 1, "the": 1, "them": 1, "those": 1, "was": 1},
 				},
 				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"keys\":{\"description\":\"Keys of the items to forget\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"status\":{\"description\":\"Forget the items of this status, such as dead\",\"enum\":[\"done\",\"failed\",\"dead\"],\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata1366(),
+				Payload:       declarations.metadata1367(),
 			},
-			Payload: declarations.metadata1357(),
-			Result:  declarations.metadata1363(),
+			Payload: declarations.metadata1358(),
+			Result:  declarations.metadata1364(),
 		},
 	}
 }
 
-// metadata1357 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1357() *genregistry.ToolTypeMetadata {
+// metadata1358 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1358() *genregistry.ToolTypeMetadata {
 	registryText1 := "ResetItemsPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"keys\":{\"description\":\"Keys of the items to forget\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"status\":{\"description\":\"Forget the items of this status, such as dead\",\"enum\":[\"done\",\"failed\",\"dead\"],\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1358(),
 			declarations.field1359(),
 			declarations.field1360(),
 			declarations.field1361(),
 			declarations.field1362(),
+			declarations.field1363(),
 		},
 	}
 }
 
-// field1358 constructs one generated field declaration.
-func (registryDeclarations) field1358() *genregistry.ToolFieldMetadata {
+// field1359 constructs one generated field declaration.
+func (registryDeclarations) field1359() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1359 constructs one generated field declaration.
-func (registryDeclarations) field1359() *genregistry.ToolFieldMetadata {
+// field1360 constructs one generated field declaration.
+func (registryDeclarations) field1360() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -21003,8 +21019,8 @@ func (registryDeclarations) field1359() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1360 constructs one generated field declaration.
-func (registryDeclarations) field1360() *genregistry.ToolFieldMetadata {
+// field1361 constructs one generated field declaration.
+func (registryDeclarations) field1361() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Keys of the items to forget"
 	return &genregistry.ToolFieldMetadata{
@@ -21016,8 +21032,8 @@ func (registryDeclarations) field1360() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1361 constructs one generated field declaration.
-func (registryDeclarations) field1361() *genregistry.ToolFieldMetadata {
+// field1362 constructs one generated field declaration.
+func (registryDeclarations) field1362() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Keys of the items to forget"
 	return &genregistry.ToolFieldMetadata{
@@ -21030,8 +21046,8 @@ func (registryDeclarations) field1361() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1362 constructs one generated field declaration.
-func (registryDeclarations) field1362() *genregistry.ToolFieldMetadata {
+// field1363 constructs one generated field declaration.
+func (registryDeclarations) field1363() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Forget the items of this status, such as dead"
 	return &genregistry.ToolFieldMetadata{
@@ -21043,29 +21059,29 @@ func (registryDeclarations) field1362() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1363 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1363() *genregistry.ToolTypeMetadata {
+// metadata1364 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1364() *genregistry.ToolTypeMetadata {
 	registryText1 := "ResetItemsResult"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"reset\":{\"description\":\"How many items were forgotten\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"reset\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1364(),
 			declarations.field1365(),
+			declarations.field1366(),
 		},
 	}
 }
 
-// field1364 constructs one generated field declaration.
-func (registryDeclarations) field1364() *genregistry.ToolFieldMetadata {
+// field1365 constructs one generated field declaration.
+func (registryDeclarations) field1365() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1365 constructs one generated field declaration.
-func (registryDeclarations) field1365() *genregistry.ToolFieldMetadata {
+// field1366 constructs one generated field declaration.
+func (registryDeclarations) field1366() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items were forgotten"
 	return &genregistry.ToolFieldMetadata{
@@ -21077,32 +21093,32 @@ func (registryDeclarations) field1365() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1366 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1366() *genregistry.ToolTypeMetadata {
+// metadata1367 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1367() *genregistry.ToolTypeMetadata {
 	registryText1 := "ResetItemsPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"keys\":{\"description\":\"Keys of the items to forget\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"status\":{\"description\":\"Forget the items of this status, such as dead\",\"enum\":[\"done\",\"failed\",\"dead\"],\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1367(),
 			declarations.field1368(),
 			declarations.field1369(),
 			declarations.field1370(),
 			declarations.field1371(),
+			declarations.field1372(),
 		},
 	}
 }
 
-// field1367 constructs one generated field declaration.
-func (registryDeclarations) field1367() *genregistry.ToolFieldMetadata {
+// field1368 constructs one generated field declaration.
+func (registryDeclarations) field1368() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1368 constructs one generated field declaration.
-func (registryDeclarations) field1368() *genregistry.ToolFieldMetadata {
+// field1369 constructs one generated field declaration.
+func (registryDeclarations) field1369() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -21114,8 +21130,8 @@ func (registryDeclarations) field1368() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1369 constructs one generated field declaration.
-func (registryDeclarations) field1369() *genregistry.ToolFieldMetadata {
+// field1370 constructs one generated field declaration.
+func (registryDeclarations) field1370() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Keys of the items to forget"
 	return &genregistry.ToolFieldMetadata{
@@ -21127,8 +21143,8 @@ func (registryDeclarations) field1369() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1370 constructs one generated field declaration.
-func (registryDeclarations) field1370() *genregistry.ToolFieldMetadata {
+// field1371 constructs one generated field declaration.
+func (registryDeclarations) field1371() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Keys of the items to forget"
 	return &genregistry.ToolFieldMetadata{
@@ -21141,8 +21157,8 @@ func (registryDeclarations) field1370() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1371 constructs one generated field declaration.
-func (registryDeclarations) field1371() *genregistry.ToolFieldMetadata {
+// field1372 constructs one generated field declaration.
+func (registryDeclarations) field1372() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Forget the items of this status, such as dead"
 	return &genregistry.ToolFieldMetadata{
@@ -21154,8 +21170,8 @@ func (registryDeclarations) field1371() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// schema1372 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema1372() *genregistry.ToolSchema {
+// schema1373 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema1373() *genregistry.ToolSchema {
 	registryText1 := "Run a paused job on schedule again, from its next scheduled time; runs missed while it was paused are not made up. A job with a once schedule whose time has passed needs a new time from update_job first"
 	return &genregistry.ToolSchema{
 		Name:                   "acron.resume_job",
@@ -21179,37 +21195,37 @@ func (declarations registryDeclarations) schema1372() *genregistry.ToolSchema {
 					Terms:  map[string]int{"a": 4, "acron": 1, "again": 1, "are": 1, "first": 1, "from": 2, "has": 1, "it": 1, "its": 1, "job": 5, "made": 1, "missed": 1, "needs": 1, "new": 1, "next": 1, "not": 1, "on": 1, "once": 1, "passed": 1, "paused": 2, "resume": 2, "run": 1, "runs": 1, "schedule": 2, "scheduled": 1, "time": 3, "up": 1, "update": 1, "was": 1, "while": 1, "whose": 1, "with": 1},
 				},
 				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata1530(),
+				Payload:       declarations.metadata1531(),
 			},
-			Payload: declarations.metadata1373(),
-			Result:  declarations.metadata1376(),
+			Payload: declarations.metadata1374(),
+			Result:  declarations.metadata1377(),
 		},
 	}
 }
 
-// metadata1373 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1373() *genregistry.ToolTypeMetadata {
+// metadata1374 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1374() *genregistry.ToolTypeMetadata {
 	registryText1 := "ResumeJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1374(),
 			declarations.field1375(),
+			declarations.field1376(),
 		},
 	}
 }
 
-// field1374 constructs one generated field declaration.
-func (registryDeclarations) field1374() *genregistry.ToolFieldMetadata {
+// field1375 constructs one generated field declaration.
+func (registryDeclarations) field1375() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1375 constructs one generated field declaration.
-func (registryDeclarations) field1375() *genregistry.ToolFieldMetadata {
+// field1376 constructs one generated field declaration.
+func (registryDeclarations) field1376() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -21221,14 +21237,13 @@ func (registryDeclarations) field1375() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1376 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1376() *genregistry.ToolTypeMetadata {
+// metadata1377 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1377() *genregistry.ToolTypeMetadata {
 	registryText1 := "ResumeJobResult"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Check\":{\"additionalProperties\":false,\"properties\":{\"command\":{\"description\":\"Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\\\"Bash(gh pr view:*)\\\", \\\"Bash(gh pr diff:*)\\\", \\\"mcp__ebira__create_ai_note\\\"], and no unrestricted Bash\",\"type\":\"string\"},\"dedupe\":{\"description\":\"Leave out the items done (a run with them succeeded) and dead; true by default\",\"type\":\"boolean\"},\"dedupe_ttl_days\":{\"description\":\"Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_item_attempts\":{\"description\":\"Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_items\":{\"description\":\"Items a run takes, from 1 to 100, 10 by default; the others wait for the next run\",\"format\":\"int64\",\"type\":\"integer\"},\"mode\":{\"description\":\"batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only\",\"enum\":[\"batch\",\"per_item\"],\"type\":\"string\"},\"timeout\":{\"description\":\"How long the command may take, such as 30s; from 1s to 1h, 1m by default\",\"type\":\"string\"}},\"required\":[\"command\"],\"title\":\"Check\",\"type\":\"object\"},\"JobUsage\":{\"additionalProperties\":false,\"properties\":{\"cost_usd_24h\":{\"description\":\"kind=prompt: what they cost in the last 24 hours, as claude reports it\",\"format\":\"double\",\"type\":\"number\"},\"cost_usd_7d\":{\"description\":\"kind=prompt: what they cost in the last 7 days\",\"format\":\"double\",\"type\":\"number\"},\"runs_24h\":{\"description\":\"Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none\",\"format\":\"int64\",\"type\":\"integer\"},\"runs_7d\":{\"description\":\"The same in the last 7 days\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"runs_24h\",\"runs_7d\",\"cost_usd_24h\",\"cost_usd_7d\"],\"title\":\"JobUsage\",\"type\":\"object\"},\"QueueWait\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"retry: the attempt the run is\",\"format\":\"int64\",\"type\":\"integer\"},\"group\":{\"description\":\"The group it waits for; absent for blackout, retry and running\",\"type\":\"string\"},\"kind\":{\"description\":\"Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)\",\"enum\":[\"slots\",\"min_gap\",\"cooldown\",\"behind\",\"too_heavy\",\"undefined\",\"blackout\",\"retry\",\"running\"],\"type\":\"string\"},\"max\":{\"description\":\"slots, too_heavy: the slots of the group\",\"format\":\"int64\",\"type\":\"integer\"},\"max_attempts\":{\"description\":\"retry: the attempts the job makes at most\",\"format\":\"int64\",\"type\":\"integer\"},\"until\":{\"description\":\"min_gap, cooldown, blackout, retry: when the wait is over\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"used\":{\"description\":\"slots: the slots in use in the group\",\"format\":\"int64\",\"type\":\"integer\"},\"weight\":{\"description\":\"too_heavy: the slots the job takes\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"kind\"],\"title\":\"QueueWait\",\"type\":\"object\"},\"Retry\":{\"additionalProperties\":false,\"properties\":{\"backoff\":{\"description\":\"The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once\",\"example\":\"1m\",\"type\":\"string\"},\"max_attempts\":{\"description\":\"Runs in all, the first one too, from 2 to 10; 3 by default\",\"format\":\"int64\",\"maximum\":10,\"minimum\":2,\"type\":\"integer\"},\"on\":{\"description\":\"The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again\",\"items\":{\"enum\":[\"failed\",\"timeout\",\"aborted\"],\"type\":\"string\"},\"type\":\"array\"}},\"title\":\"Retry\",\"type\":\"object\"},\"Run\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"1 for a run; 2 and on for its runs again (trigger retry)\",\"format\":\"int64\",\"type\":\"integer\"},\"cost_usd\":{\"description\":\"kind=prompt: what the run cost, as claude reports it\",\"format\":\"double\",\"type\":\"number\"},\"denied_tools\":{\"description\":\"kind=prompt: the tools that asked for permission and were denied\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"error_kind\":{\"description\":\"Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)\",\"enum\":[\"transient\",\"permanent\",\"config\"],\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"input_saved\":{\"description\":\"Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot\",\"type\":\"boolean\"},\"items\":{\"description\":\"How many items of the check the run took; absent for a job without a check\",\"format\":\"int64\",\"type\":\"integer\"},\"not_before\":{\"description\":\"A queued run again does not start before this time\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"num_turns\":{\"description\":\"kind=prompt: the turns the run took\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"rerun_of\":{\"description\":\"The past run a rerun repeats\",\"format\":\"int64\",\"type\":\"integer\"},\"retry_of\":{\"description\":\"The first run of the attempts of a run again; absent for a first run\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\",\"stopped\",\"denied\",\"no_items\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)\",\"enum\":[\"schedule\",\"catchup\",\"manual\",\"retry\",\"rerun\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"input_saved\",\"attempt\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"anchor\":{\"description\":\"within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)\",\"enum\":[\"success\",\"start\"],\"type\":\"string\"},\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"min_interval\":{\"description\":\"within: the next run is not queued before this long after the anchor; half of within by default\",\"example\":\"40m\",\"type\":\"string\"},\"retry_after\":{\"description\":\"within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within\",\"example\":\"5m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\",\"within\"],\"example\":\"weekdays\",\"type\":\"string\"},\"within\":{\"description\":\"within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others\",\"example\":\"1h\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"check\":{\"$ref\":\"#/$defs/Check\",\"description\":\"Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"consecutive_failures\":{\"description\":\"Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it\",\"format\":\"int64\",\"type\":\"integer\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"deadline\":{\"description\":\"within: when the next run is due, Within after the anchor; past it, the job is overdue\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"default_tools\":{\"description\":\"kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job\",\"type\":\"boolean\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"disallowed_tools\":{\"description\":\"kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"history\":{\"description\":\"How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise\",\"format\":\"int64\",\"maximum\":10000,\"minimum\":1,\"type\":\"integer\"},\"interruptible\":{\"description\":\"Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says\",\"type\":\"boolean\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run that was not skipped; absent when the job never ran\"},\"last_success\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run that succeeded; absent when none did\"},\"max_wait\":{\"description\":\"How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit\",\"example\":\"20m\",\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"notify\":{\"description\":\"Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default\",\"type\":\"boolean\"},\"notify_command\":{\"description\":\"A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml\",\"example\":\"~/bin/notify-slack.sh\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_deadline\":{\"description\":\"When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"queue_wait\":{\"$ref\":\"#/$defs/QueueWait\",\"description\":\"Why its queued run waits, in fields, while one does\"},\"recent_runs\":{\"description\":\"The latest runs, up to 5, oldest first; skipped and queued runs are left out\",\"items\":{\"$ref\":\"#/$defs/Run\"},\"type\":\"array\"},\"retry\":{\"$ref\":\"#/$defs/Retry\",\"description\":\"Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before\",\"enum\":[\"failing\",\"overdue\",\"stopped\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"stop_grace\":{\"description\":\"How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default\",\"example\":\"30s\",\"type\":\"string\"},\"tags\":{\"description\":\"Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs\",\"example\":[\"backup\",\"example\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"tools\":{\"description\":\"kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"usage\":{\"$ref\":\"#/$defs/JobUsage\",\"description\":\"How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"warnings\":{\"description\":\"What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"recent_runs\",\"consecutive_failures\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1377(),
 			declarations.field1378(),
 			declarations.field1379(),
 			declarations.field1380(),
@@ -21381,20 +21396,21 @@ func (declarations registryDeclarations) metadata1376() *genregistry.ToolTypeMet
 			declarations.field1527(),
 			declarations.field1528(),
 			declarations.field1529(),
+			declarations.field1530(),
 		},
 	}
 }
 
-// field1377 constructs one generated field declaration.
-func (registryDeclarations) field1377() *genregistry.ToolFieldMetadata {
+// field1378 constructs one generated field declaration.
+func (registryDeclarations) field1378() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1378 constructs one generated field declaration.
-func (registryDeclarations) field1378() *genregistry.ToolFieldMetadata {
+// field1379 constructs one generated field declaration.
+func (registryDeclarations) field1379() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Unique job name"
 	return &genregistry.ToolFieldMetadata{
@@ -21406,8 +21422,8 @@ func (registryDeclarations) field1378() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1379 constructs one generated field declaration.
-func (registryDeclarations) field1379() *genregistry.ToolFieldMetadata {
+// field1380 constructs one generated field declaration.
+func (registryDeclarations) field1380() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What the job does, shown in the dashboard"
 	return &genregistry.ToolFieldMetadata{
@@ -21419,8 +21435,8 @@ func (registryDeclarations) field1379() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1380 constructs one generated field declaration.
-func (registryDeclarations) field1380() *genregistry.ToolFieldMetadata {
+// field1381 constructs one generated field declaration.
+func (registryDeclarations) field1381() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
 	return &genregistry.ToolFieldMetadata{
@@ -21432,8 +21448,8 @@ func (registryDeclarations) field1380() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1381 constructs one generated field declaration.
-func (registryDeclarations) field1381() *genregistry.ToolFieldMetadata {
+// field1382 constructs one generated field declaration.
+func (registryDeclarations) field1382() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)"
 	return &genregistry.ToolFieldMetadata{
@@ -21446,8 +21462,8 @@ func (registryDeclarations) field1381() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1382 constructs one generated field declaration.
-func (registryDeclarations) field1382() *genregistry.ToolFieldMetadata {
+// field1383 constructs one generated field declaration.
+func (registryDeclarations) field1383() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
 	return &genregistry.ToolFieldMetadata{
@@ -21460,29 +21476,14 @@ func (registryDeclarations) field1382() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1383 constructs one generated field declaration.
-func (registryDeclarations) field1383() *genregistry.ToolFieldMetadata {
+// field1384 constructs one generated field declaration.
+func (registryDeclarations) field1384() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
 			{Segment: genregistry.NewToolFieldSegmentField("at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1384 constructs one generated field declaration.
-func (registryDeclarations) field1384() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -21491,6 +21492,21 @@ func (registryDeclarations) field1384() *genregistry.ToolFieldMetadata {
 
 // field1385 constructs one generated field declaration.
 func (registryDeclarations) field1385() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1386 constructs one generated field declaration.
+func (registryDeclarations) field1386() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -21503,8 +21519,8 @@ func (registryDeclarations) field1385() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1386 constructs one generated field declaration.
-func (registryDeclarations) field1386() *genregistry.ToolFieldMetadata {
+// field1387 constructs one generated field declaration.
+func (registryDeclarations) field1387() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -21518,8 +21534,8 @@ func (registryDeclarations) field1386() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1387 constructs one generated field declaration.
-func (registryDeclarations) field1387() *genregistry.ToolFieldMetadata {
+// field1388 constructs one generated field declaration.
+func (registryDeclarations) field1388() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "monthly: day of the month; months without that day are skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -21532,8 +21548,8 @@ func (registryDeclarations) field1387() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1388 constructs one generated field declaration.
-func (registryDeclarations) field1388() *genregistry.ToolFieldMetadata {
+// field1389 constructs one generated field declaration.
+func (registryDeclarations) field1389() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
 	return &genregistry.ToolFieldMetadata{
@@ -21546,8 +21562,8 @@ func (registryDeclarations) field1388() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1389 constructs one generated field declaration.
-func (registryDeclarations) field1389() *genregistry.ToolFieldMetadata {
+// field1390 constructs one generated field declaration.
+func (registryDeclarations) field1390() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)"
 	return &genregistry.ToolFieldMetadata{
@@ -21560,8 +21576,8 @@ func (registryDeclarations) field1389() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1390 constructs one generated field declaration.
-func (registryDeclarations) field1390() *genregistry.ToolFieldMetadata {
+// field1391 constructs one generated field declaration.
+func (registryDeclarations) field1391() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others"
 	return &genregistry.ToolFieldMetadata{
@@ -21574,8 +21590,8 @@ func (registryDeclarations) field1390() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1391 constructs one generated field declaration.
-func (registryDeclarations) field1391() *genregistry.ToolFieldMetadata {
+// field1392 constructs one generated field declaration.
+func (registryDeclarations) field1392() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: the next run is not queued before this long after the anchor; half of within by default"
 	return &genregistry.ToolFieldMetadata{
@@ -21588,8 +21604,8 @@ func (registryDeclarations) field1391() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1392 constructs one generated field declaration.
-func (registryDeclarations) field1392() *genregistry.ToolFieldMetadata {
+// field1393 constructs one generated field declaration.
+func (registryDeclarations) field1393() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)"
 	return &genregistry.ToolFieldMetadata{
@@ -21602,8 +21618,8 @@ func (registryDeclarations) field1392() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1393 constructs one generated field declaration.
-func (registryDeclarations) field1393() *genregistry.ToolFieldMetadata {
+// field1394 constructs one generated field declaration.
+func (registryDeclarations) field1394() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within"
 	return &genregistry.ToolFieldMetadata{
@@ -21616,8 +21632,8 @@ func (registryDeclarations) field1393() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1394 constructs one generated field declaration.
-func (registryDeclarations) field1394() *genregistry.ToolFieldMetadata {
+// field1395 constructs one generated field declaration.
+func (registryDeclarations) field1395() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
 	return &genregistry.ToolFieldMetadata{
@@ -21629,8 +21645,8 @@ func (registryDeclarations) field1394() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1395 constructs one generated field declaration.
-func (registryDeclarations) field1395() *genregistry.ToolFieldMetadata {
+// field1396 constructs one generated field declaration.
+func (registryDeclarations) field1396() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
 	return &genregistry.ToolFieldMetadata{
@@ -21642,8 +21658,8 @@ func (registryDeclarations) field1395() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1396 constructs one generated field declaration.
-func (registryDeclarations) field1396() *genregistry.ToolFieldMetadata {
+// field1397 constructs one generated field declaration.
+func (registryDeclarations) field1397() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
 	return &genregistry.ToolFieldMetadata{
@@ -21655,8 +21671,8 @@ func (registryDeclarations) field1396() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1397 constructs one generated field declaration.
-func (registryDeclarations) field1397() *genregistry.ToolFieldMetadata {
+// field1398 constructs one generated field declaration.
+func (registryDeclarations) field1398() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Absolute path of the working directory"
 	return &genregistry.ToolFieldMetadata{
@@ -21668,27 +21684,13 @@ func (registryDeclarations) field1397() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1398 constructs one generated field declaration.
-func (registryDeclarations) field1398() *genregistry.ToolFieldMetadata {
+// field1399 constructs one generated field declaration.
+func (registryDeclarations) field1399() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1399 constructs one generated field declaration.
-func (registryDeclarations) field1399() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -21697,11 +21699,12 @@ func (registryDeclarations) field1399() *genregistry.ToolFieldMetadata {
 
 // field1400 constructs one generated field declaration.
 func (registryDeclarations) field1400() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
+	registryText1 := "string"
+	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("tools")},
+			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -21710,6 +21713,19 @@ func (registryDeclarations) field1400() *genregistry.ToolFieldMetadata {
 
 // field1401 constructs one generated field declaration.
 func (registryDeclarations) field1401() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("tools")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1402 constructs one generated field declaration.
+func (registryDeclarations) field1402() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
 	return &genregistry.ToolFieldMetadata{
@@ -21722,8 +21738,8 @@ func (registryDeclarations) field1401() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1402 constructs one generated field declaration.
-func (registryDeclarations) field1402() *genregistry.ToolFieldMetadata {
+// field1403 constructs one generated field declaration.
+func (registryDeclarations) field1403() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that"
 	return &genregistry.ToolFieldMetadata{
@@ -21735,8 +21751,8 @@ func (registryDeclarations) field1402() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1403 constructs one generated field declaration.
-func (registryDeclarations) field1403() *genregistry.ToolFieldMetadata {
+// field1404 constructs one generated field declaration.
+func (registryDeclarations) field1404() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that"
 	return &genregistry.ToolFieldMetadata{
@@ -21749,8 +21765,8 @@ func (registryDeclarations) field1403() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1404 constructs one generated field declaration.
-func (registryDeclarations) field1404() *genregistry.ToolFieldMetadata {
+// field1405 constructs one generated field declaration.
+func (registryDeclarations) field1405() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -21762,8 +21778,8 @@ func (registryDeclarations) field1404() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1405 constructs one generated field declaration.
-func (registryDeclarations) field1405() *genregistry.ToolFieldMetadata {
+// field1406 constructs one generated field declaration.
+func (registryDeclarations) field1406() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --model; omit for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -21775,27 +21791,13 @@ func (registryDeclarations) field1405() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1406 constructs one generated field declaration.
-func (registryDeclarations) field1406() *genregistry.ToolFieldMetadata {
+// field1407 constructs one generated field declaration.
+func (registryDeclarations) field1407() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("groups")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1407 constructs one generated field declaration.
-func (registryDeclarations) field1407() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("groups")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -21804,6 +21806,20 @@ func (registryDeclarations) field1407() *genregistry.ToolFieldMetadata {
 
 // field1408 constructs one generated field declaration.
 func (registryDeclarations) field1408() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1409 constructs one generated field declaration.
+func (registryDeclarations) field1409() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs"
 	return &genregistry.ToolFieldMetadata{
@@ -21815,8 +21831,8 @@ func (registryDeclarations) field1408() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1409 constructs one generated field declaration.
-func (registryDeclarations) field1409() *genregistry.ToolFieldMetadata {
+// field1410 constructs one generated field declaration.
+func (registryDeclarations) field1410() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs"
 	return &genregistry.ToolFieldMetadata{
@@ -21829,8 +21845,8 @@ func (registryDeclarations) field1409() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1410 constructs one generated field declaration.
-func (registryDeclarations) field1410() *genregistry.ToolFieldMetadata {
+// field1411 constructs one generated field declaration.
+func (registryDeclarations) field1411() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit"
 	return &genregistry.ToolFieldMetadata{
@@ -21842,8 +21858,8 @@ func (registryDeclarations) field1410() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1411 constructs one generated field declaration.
-func (registryDeclarations) field1411() *genregistry.ToolFieldMetadata {
+// field1412 constructs one generated field declaration.
+func (registryDeclarations) field1412() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says"
 	return &genregistry.ToolFieldMetadata{
@@ -21855,8 +21871,8 @@ func (registryDeclarations) field1411() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1412 constructs one generated field declaration.
-func (registryDeclarations) field1412() *genregistry.ToolFieldMetadata {
+// field1413 constructs one generated field declaration.
+func (registryDeclarations) field1413() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default"
 	return &genregistry.ToolFieldMetadata{
@@ -21868,8 +21884,8 @@ func (registryDeclarations) field1412() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1413 constructs one generated field declaration.
-func (registryDeclarations) field1413() *genregistry.ToolFieldMetadata {
+// field1414 constructs one generated field declaration.
+func (registryDeclarations) field1414() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise"
 	return &genregistry.ToolFieldMetadata{
@@ -21881,8 +21897,8 @@ func (registryDeclarations) field1413() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1414 constructs one generated field declaration.
-func (registryDeclarations) field1414() *genregistry.ToolFieldMetadata {
+// field1415 constructs one generated field declaration.
+func (registryDeclarations) field1415() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default"
 	return &genregistry.ToolFieldMetadata{
@@ -21894,8 +21910,8 @@ func (registryDeclarations) field1414() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1415 constructs one generated field declaration.
-func (registryDeclarations) field1415() *genregistry.ToolFieldMetadata {
+// field1416 constructs one generated field declaration.
+func (registryDeclarations) field1416() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done"
 	return &genregistry.ToolFieldMetadata{
@@ -21907,8 +21923,8 @@ func (registryDeclarations) field1415() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1416 constructs one generated field declaration.
-func (registryDeclarations) field1416() *genregistry.ToolFieldMetadata {
+// field1417 constructs one generated field declaration.
+func (registryDeclarations) field1417() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Runs in all, the first one too, from 2 to 10; 3 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -21921,8 +21937,8 @@ func (registryDeclarations) field1416() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1417 constructs one generated field declaration.
-func (registryDeclarations) field1417() *genregistry.ToolFieldMetadata {
+// field1418 constructs one generated field declaration.
+func (registryDeclarations) field1418() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once"
 	return &genregistry.ToolFieldMetadata{
@@ -21935,29 +21951,14 @@ func (registryDeclarations) field1417() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1418 constructs one generated field declaration.
-func (registryDeclarations) field1418() *genregistry.ToolFieldMetadata {
+// field1419 constructs one generated field declaration.
+func (registryDeclarations) field1419() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("retry")},
 			{Segment: genregistry.NewToolFieldSegmentField("on")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1419 constructs one generated field declaration.
-func (registryDeclarations) field1419() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("retry")},
-			{Segment: genregistry.NewToolFieldSegmentField("on")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -21966,6 +21967,21 @@ func (registryDeclarations) field1419() *genregistry.ToolFieldMetadata {
 
 // field1420 constructs one generated field declaration.
 func (registryDeclarations) field1420() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("retry")},
+			{Segment: genregistry.NewToolFieldSegmentField("on")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1421 constructs one generated field declaration.
+func (registryDeclarations) field1421() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too"
 	return &genregistry.ToolFieldMetadata{
@@ -21977,8 +21993,8 @@ func (registryDeclarations) field1420() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1421 constructs one generated field declaration.
-func (registryDeclarations) field1421() *genregistry.ToolFieldMetadata {
+// field1422 constructs one generated field declaration.
+func (registryDeclarations) field1422() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too"
 	return &genregistry.ToolFieldMetadata{
@@ -21991,8 +22007,8 @@ func (registryDeclarations) field1421() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1422 constructs one generated field declaration.
-func (registryDeclarations) field1422() *genregistry.ToolFieldMetadata {
+// field1423 constructs one generated field declaration.
+func (registryDeclarations) field1423() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none"
 	return &genregistry.ToolFieldMetadata{
@@ -22004,8 +22020,8 @@ func (registryDeclarations) field1422() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1423 constructs one generated field declaration.
-func (registryDeclarations) field1423() *genregistry.ToolFieldMetadata {
+// field1424 constructs one generated field declaration.
+func (registryDeclarations) field1424() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash"
 	return &genregistry.ToolFieldMetadata{
@@ -22018,8 +22034,8 @@ func (registryDeclarations) field1423() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1424 constructs one generated field declaration.
-func (registryDeclarations) field1424() *genregistry.ToolFieldMetadata {
+// field1425 constructs one generated field declaration.
+func (registryDeclarations) field1425() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long the command may take, such as 30s; from 1s to 1h, 1m by default"
 	return &genregistry.ToolFieldMetadata{
@@ -22032,8 +22048,8 @@ func (registryDeclarations) field1424() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1425 constructs one generated field declaration.
-func (registryDeclarations) field1425() *genregistry.ToolFieldMetadata {
+// field1426 constructs one generated field declaration.
+func (registryDeclarations) field1426() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Leave out the items done (a run with them succeeded) and dead; true by default"
 	return &genregistry.ToolFieldMetadata{
@@ -22046,8 +22062,8 @@ func (registryDeclarations) field1425() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1426 constructs one generated field declaration.
-func (registryDeclarations) field1426() *genregistry.ToolFieldMetadata {
+// field1427 constructs one generated field declaration.
+func (registryDeclarations) field1427() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -22060,8 +22076,8 @@ func (registryDeclarations) field1426() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1427 constructs one generated field declaration.
-func (registryDeclarations) field1427() *genregistry.ToolFieldMetadata {
+// field1428 constructs one generated field declaration.
+func (registryDeclarations) field1428() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run"
 	return &genregistry.ToolFieldMetadata{
@@ -22074,8 +22090,8 @@ func (registryDeclarations) field1427() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1428 constructs one generated field declaration.
-func (registryDeclarations) field1428() *genregistry.ToolFieldMetadata {
+// field1429 constructs one generated field declaration.
+func (registryDeclarations) field1429() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -22088,8 +22104,8 @@ func (registryDeclarations) field1428() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1429 constructs one generated field declaration.
-func (registryDeclarations) field1429() *genregistry.ToolFieldMetadata {
+// field1430 constructs one generated field declaration.
+func (registryDeclarations) field1430() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only"
 	return &genregistry.ToolFieldMetadata{
@@ -22102,8 +22118,8 @@ func (registryDeclarations) field1429() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1430 constructs one generated field declaration.
-func (registryDeclarations) field1430() *genregistry.ToolFieldMetadata {
+// field1431 constructs one generated field declaration.
+func (registryDeclarations) field1431() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml"
 	return &genregistry.ToolFieldMetadata{
@@ -22115,8 +22131,8 @@ func (registryDeclarations) field1430() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1431 constructs one generated field declaration.
-func (registryDeclarations) field1431() *genregistry.ToolFieldMetadata {
+// field1432 constructs one generated field declaration.
+func (registryDeclarations) field1432() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
 	return &genregistry.ToolFieldMetadata{
@@ -22128,8 +22144,8 @@ func (registryDeclarations) field1431() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1432 constructs one generated field declaration.
-func (registryDeclarations) field1432() *genregistry.ToolFieldMetadata {
+// field1433 constructs one generated field declaration.
+func (registryDeclarations) field1433() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
 	return &genregistry.ToolFieldMetadata{
@@ -22141,8 +22157,8 @@ func (registryDeclarations) field1432() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1433 constructs one generated field declaration.
-func (registryDeclarations) field1433() *genregistry.ToolFieldMetadata {
+// field1434 constructs one generated field declaration.
+func (registryDeclarations) field1434() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The next run times on schedule, up to 3; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -22154,8 +22170,8 @@ func (registryDeclarations) field1433() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1434 constructs one generated field declaration.
-func (registryDeclarations) field1434() *genregistry.ToolFieldMetadata {
+// field1435 constructs one generated field declaration.
+func (registryDeclarations) field1435() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The next run times on schedule, up to 3; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -22168,8 +22184,8 @@ func (registryDeclarations) field1434() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1435 constructs one generated field declaration.
-func (registryDeclarations) field1435() *genregistry.ToolFieldMetadata {
+// field1436 constructs one generated field declaration.
+func (registryDeclarations) field1436() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Stop the run after this many minutes"
 	return &genregistry.ToolFieldMetadata{
@@ -22181,8 +22197,8 @@ func (registryDeclarations) field1435() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1436 constructs one generated field declaration.
-func (registryDeclarations) field1436() *genregistry.ToolFieldMetadata {
+// field1437 constructs one generated field declaration.
+func (registryDeclarations) field1437() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
 	return &genregistry.ToolFieldMetadata{
@@ -22194,8 +22210,8 @@ func (registryDeclarations) field1436() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1437 constructs one generated field declaration.
-func (registryDeclarations) field1437() *genregistry.ToolFieldMetadata {
+// field1438 constructs one generated field declaration.
+func (registryDeclarations) field1438() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
 	return &genregistry.ToolFieldMetadata{
@@ -22207,8 +22223,8 @@ func (registryDeclarations) field1437() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1438 constructs one generated field declaration.
-func (registryDeclarations) field1438() *genregistry.ToolFieldMetadata {
+// field1439 constructs one generated field declaration.
+func (registryDeclarations) field1439() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job"
 	return &genregistry.ToolFieldMetadata{
@@ -22220,8 +22236,8 @@ func (registryDeclarations) field1438() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1439 constructs one generated field declaration.
-func (registryDeclarations) field1439() *genregistry.ToolFieldMetadata {
+// field1440 constructs one generated field declaration.
+func (registryDeclarations) field1440() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why its queued run waits, while one does"
 	return &genregistry.ToolFieldMetadata{
@@ -22233,8 +22249,8 @@ func (registryDeclarations) field1439() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1440 constructs one generated field declaration.
-func (registryDeclarations) field1440() *genregistry.ToolFieldMetadata {
+// field1441 constructs one generated field declaration.
+func (registryDeclarations) field1441() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Why its queued run waits, in fields, while one does"
 	return &genregistry.ToolFieldMetadata{
@@ -22246,8 +22262,8 @@ func (registryDeclarations) field1440() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1441 constructs one generated field declaration.
-func (registryDeclarations) field1441() *genregistry.ToolFieldMetadata {
+// field1442 constructs one generated field declaration.
+func (registryDeclarations) field1442() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)"
 	return &genregistry.ToolFieldMetadata{
@@ -22260,8 +22276,8 @@ func (registryDeclarations) field1441() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1442 constructs one generated field declaration.
-func (registryDeclarations) field1442() *genregistry.ToolFieldMetadata {
+// field1443 constructs one generated field declaration.
+func (registryDeclarations) field1443() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The group it waits for; absent for blackout, retry and running"
 	return &genregistry.ToolFieldMetadata{
@@ -22274,8 +22290,8 @@ func (registryDeclarations) field1442() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1443 constructs one generated field declaration.
-func (registryDeclarations) field1443() *genregistry.ToolFieldMetadata {
+// field1444 constructs one generated field declaration.
+func (registryDeclarations) field1444() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "slots: the slots in use in the group"
 	return &genregistry.ToolFieldMetadata{
@@ -22288,8 +22304,8 @@ func (registryDeclarations) field1443() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1444 constructs one generated field declaration.
-func (registryDeclarations) field1444() *genregistry.ToolFieldMetadata {
+// field1445 constructs one generated field declaration.
+func (registryDeclarations) field1445() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "slots, too_heavy: the slots of the group"
 	return &genregistry.ToolFieldMetadata{
@@ -22302,8 +22318,8 @@ func (registryDeclarations) field1444() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1445 constructs one generated field declaration.
-func (registryDeclarations) field1445() *genregistry.ToolFieldMetadata {
+// field1446 constructs one generated field declaration.
+func (registryDeclarations) field1446() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "too_heavy: the slots the job takes"
 	return &genregistry.ToolFieldMetadata{
@@ -22316,8 +22332,8 @@ func (registryDeclarations) field1445() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1446 constructs one generated field declaration.
-func (registryDeclarations) field1446() *genregistry.ToolFieldMetadata {
+// field1447 constructs one generated field declaration.
+func (registryDeclarations) field1447() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "retry: the attempt the run is"
 	return &genregistry.ToolFieldMetadata{
@@ -22330,8 +22346,8 @@ func (registryDeclarations) field1446() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1447 constructs one generated field declaration.
-func (registryDeclarations) field1447() *genregistry.ToolFieldMetadata {
+// field1448 constructs one generated field declaration.
+func (registryDeclarations) field1448() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "retry: the attempts the job makes at most"
 	return &genregistry.ToolFieldMetadata{
@@ -22344,8 +22360,8 @@ func (registryDeclarations) field1447() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1448 constructs one generated field declaration.
-func (registryDeclarations) field1448() *genregistry.ToolFieldMetadata {
+// field1449 constructs one generated field declaration.
+func (registryDeclarations) field1449() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "min_gap, cooldown, blackout, retry: when the wait is over"
 	return &genregistry.ToolFieldMetadata{
@@ -22358,8 +22374,8 @@ func (registryDeclarations) field1448() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1449 constructs one generated field declaration.
-func (registryDeclarations) field1449() *genregistry.ToolFieldMetadata {
+// field1450 constructs one generated field declaration.
+func (registryDeclarations) field1450() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)"
 	return &genregistry.ToolFieldMetadata{
@@ -22371,8 +22387,8 @@ func (registryDeclarations) field1449() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1450 constructs one generated field declaration.
-func (registryDeclarations) field1450() *genregistry.ToolFieldMetadata {
+// field1451 constructs one generated field declaration.
+func (registryDeclarations) field1451() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: when the next run is due, Within after the anchor; past it, the job is overdue"
 	return &genregistry.ToolFieldMetadata{
@@ -22384,8 +22400,8 @@ func (registryDeclarations) field1450() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1451 constructs one generated field declaration.
-func (registryDeclarations) field1451() *genregistry.ToolFieldMetadata {
+// field1452 constructs one generated field declaration.
+func (registryDeclarations) field1452() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the job runs on schedule; false while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -22397,8 +22413,8 @@ func (registryDeclarations) field1451() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1452 constructs one generated field declaration.
-func (registryDeclarations) field1452() *genregistry.ToolFieldMetadata {
+// field1453 constructs one generated field declaration.
+func (registryDeclarations) field1453() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before"
 	return &genregistry.ToolFieldMetadata{
@@ -22410,8 +22426,8 @@ func (registryDeclarations) field1452() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1453 constructs one generated field declaration.
-func (registryDeclarations) field1453() *genregistry.ToolFieldMetadata {
+// field1454 constructs one generated field declaration.
+func (registryDeclarations) field1454() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The latest runs, up to 5, oldest first; skipped and queued runs are left out"
 	return &genregistry.ToolFieldMetadata{
@@ -22423,8 +22439,8 @@ func (registryDeclarations) field1453() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1454 constructs one generated field declaration.
-func (registryDeclarations) field1454() *genregistry.ToolFieldMetadata {
+// field1455 constructs one generated field declaration.
+func (registryDeclarations) field1455() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest runs, up to 5, oldest first; skipped and queued runs are left out"
 	return &genregistry.ToolFieldMetadata{
@@ -22437,8 +22453,8 @@ func (registryDeclarations) field1454() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1455 constructs one generated field declaration.
-func (registryDeclarations) field1455() *genregistry.ToolFieldMetadata {
+// field1456 constructs one generated field declaration.
+func (registryDeclarations) field1456() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -22452,8 +22468,8 @@ func (registryDeclarations) field1455() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1456 constructs one generated field declaration.
-func (registryDeclarations) field1456() *genregistry.ToolFieldMetadata {
+// field1457 constructs one generated field declaration.
+func (registryDeclarations) field1457() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -22467,8 +22483,8 @@ func (registryDeclarations) field1456() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1457 constructs one generated field declaration.
-func (registryDeclarations) field1457() *genregistry.ToolFieldMetadata {
+// field1458 constructs one generated field declaration.
+func (registryDeclarations) field1458() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -22482,8 +22498,8 @@ func (registryDeclarations) field1457() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1458 constructs one generated field declaration.
-func (registryDeclarations) field1458() *genregistry.ToolFieldMetadata {
+// field1459 constructs one generated field declaration.
+func (registryDeclarations) field1459() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -22497,8 +22513,8 @@ func (registryDeclarations) field1458() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1459 constructs one generated field declaration.
-func (registryDeclarations) field1459() *genregistry.ToolFieldMetadata {
+// field1460 constructs one generated field declaration.
+func (registryDeclarations) field1460() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -22512,8 +22528,8 @@ func (registryDeclarations) field1459() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1460 constructs one generated field declaration.
-func (registryDeclarations) field1460() *genregistry.ToolFieldMetadata {
+// field1461 constructs one generated field declaration.
+func (registryDeclarations) field1461() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -22527,8 +22543,8 @@ func (registryDeclarations) field1460() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1461 constructs one generated field declaration.
-func (registryDeclarations) field1461() *genregistry.ToolFieldMetadata {
+// field1462 constructs one generated field declaration.
+func (registryDeclarations) field1462() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -22542,8 +22558,8 @@ func (registryDeclarations) field1461() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1462 constructs one generated field declaration.
-func (registryDeclarations) field1462() *genregistry.ToolFieldMetadata {
+// field1463 constructs one generated field declaration.
+func (registryDeclarations) field1463() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -22557,8 +22573,8 @@ func (registryDeclarations) field1462() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1463 constructs one generated field declaration.
-func (registryDeclarations) field1463() *genregistry.ToolFieldMetadata {
+// field1464 constructs one generated field declaration.
+func (registryDeclarations) field1464() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -22572,8 +22588,8 @@ func (registryDeclarations) field1463() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1464 constructs one generated field declaration.
-func (registryDeclarations) field1464() *genregistry.ToolFieldMetadata {
+// field1465 constructs one generated field declaration.
+func (registryDeclarations) field1465() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -22587,8 +22603,8 @@ func (registryDeclarations) field1464() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1465 constructs one generated field declaration.
-func (registryDeclarations) field1465() *genregistry.ToolFieldMetadata {
+// field1466 constructs one generated field declaration.
+func (registryDeclarations) field1466() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -22602,8 +22618,8 @@ func (registryDeclarations) field1465() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1466 constructs one generated field declaration.
-func (registryDeclarations) field1466() *genregistry.ToolFieldMetadata {
+// field1467 constructs one generated field declaration.
+func (registryDeclarations) field1467() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -22617,8 +22633,8 @@ func (registryDeclarations) field1466() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1467 constructs one generated field declaration.
-func (registryDeclarations) field1467() *genregistry.ToolFieldMetadata {
+// field1468 constructs one generated field declaration.
+func (registryDeclarations) field1468() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -22632,8 +22648,8 @@ func (registryDeclarations) field1467() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1468 constructs one generated field declaration.
-func (registryDeclarations) field1468() *genregistry.ToolFieldMetadata {
+// field1469 constructs one generated field declaration.
+func (registryDeclarations) field1469() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -22648,8 +22664,8 @@ func (registryDeclarations) field1468() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1469 constructs one generated field declaration.
-func (registryDeclarations) field1469() *genregistry.ToolFieldMetadata {
+// field1470 constructs one generated field declaration.
+func (registryDeclarations) field1470() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -22663,8 +22679,8 @@ func (registryDeclarations) field1469() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1470 constructs one generated field declaration.
-func (registryDeclarations) field1470() *genregistry.ToolFieldMetadata {
+// field1471 constructs one generated field declaration.
+func (registryDeclarations) field1471() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -22678,8 +22694,8 @@ func (registryDeclarations) field1470() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1471 constructs one generated field declaration.
-func (registryDeclarations) field1471() *genregistry.ToolFieldMetadata {
+// field1472 constructs one generated field declaration.
+func (registryDeclarations) field1472() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -22693,8 +22709,8 @@ func (registryDeclarations) field1471() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1472 constructs one generated field declaration.
-func (registryDeclarations) field1472() *genregistry.ToolFieldMetadata {
+// field1473 constructs one generated field declaration.
+func (registryDeclarations) field1473() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -22708,8 +22724,8 @@ func (registryDeclarations) field1472() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1473 constructs one generated field declaration.
-func (registryDeclarations) field1473() *genregistry.ToolFieldMetadata {
+// field1474 constructs one generated field declaration.
+func (registryDeclarations) field1474() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -22723,8 +22739,8 @@ func (registryDeclarations) field1473() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1474 constructs one generated field declaration.
-func (registryDeclarations) field1474() *genregistry.ToolFieldMetadata {
+// field1475 constructs one generated field declaration.
+func (registryDeclarations) field1475() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -22738,8 +22754,8 @@ func (registryDeclarations) field1474() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1475 constructs one generated field declaration.
-func (registryDeclarations) field1475() *genregistry.ToolFieldMetadata {
+// field1476 constructs one generated field declaration.
+func (registryDeclarations) field1476() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest run that succeeded; absent when none did"
 	return &genregistry.ToolFieldMetadata{
@@ -22751,8 +22767,8 @@ func (registryDeclarations) field1475() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1476 constructs one generated field declaration.
-func (registryDeclarations) field1476() *genregistry.ToolFieldMetadata {
+// field1477 constructs one generated field declaration.
+func (registryDeclarations) field1477() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -22765,8 +22781,8 @@ func (registryDeclarations) field1476() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1477 constructs one generated field declaration.
-func (registryDeclarations) field1477() *genregistry.ToolFieldMetadata {
+// field1478 constructs one generated field declaration.
+func (registryDeclarations) field1478() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -22779,8 +22795,8 @@ func (registryDeclarations) field1477() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1478 constructs one generated field declaration.
-func (registryDeclarations) field1478() *genregistry.ToolFieldMetadata {
+// field1479 constructs one generated field declaration.
+func (registryDeclarations) field1479() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -22793,8 +22809,8 @@ func (registryDeclarations) field1478() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1479 constructs one generated field declaration.
-func (registryDeclarations) field1479() *genregistry.ToolFieldMetadata {
+// field1480 constructs one generated field declaration.
+func (registryDeclarations) field1480() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -22807,8 +22823,8 @@ func (registryDeclarations) field1479() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1480 constructs one generated field declaration.
-func (registryDeclarations) field1480() *genregistry.ToolFieldMetadata {
+// field1481 constructs one generated field declaration.
+func (registryDeclarations) field1481() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -22821,8 +22837,8 @@ func (registryDeclarations) field1480() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1481 constructs one generated field declaration.
-func (registryDeclarations) field1481() *genregistry.ToolFieldMetadata {
+// field1482 constructs one generated field declaration.
+func (registryDeclarations) field1482() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -22835,8 +22851,8 @@ func (registryDeclarations) field1481() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1482 constructs one generated field declaration.
-func (registryDeclarations) field1482() *genregistry.ToolFieldMetadata {
+// field1483 constructs one generated field declaration.
+func (registryDeclarations) field1483() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -22849,8 +22865,8 @@ func (registryDeclarations) field1482() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1483 constructs one generated field declaration.
-func (registryDeclarations) field1483() *genregistry.ToolFieldMetadata {
+// field1484 constructs one generated field declaration.
+func (registryDeclarations) field1484() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -22863,8 +22879,8 @@ func (registryDeclarations) field1483() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1484 constructs one generated field declaration.
-func (registryDeclarations) field1484() *genregistry.ToolFieldMetadata {
+// field1485 constructs one generated field declaration.
+func (registryDeclarations) field1485() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -22877,8 +22893,8 @@ func (registryDeclarations) field1484() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1485 constructs one generated field declaration.
-func (registryDeclarations) field1485() *genregistry.ToolFieldMetadata {
+// field1486 constructs one generated field declaration.
+func (registryDeclarations) field1486() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -22891,8 +22907,8 @@ func (registryDeclarations) field1485() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1486 constructs one generated field declaration.
-func (registryDeclarations) field1486() *genregistry.ToolFieldMetadata {
+// field1487 constructs one generated field declaration.
+func (registryDeclarations) field1487() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -22905,8 +22921,8 @@ func (registryDeclarations) field1486() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1487 constructs one generated field declaration.
-func (registryDeclarations) field1487() *genregistry.ToolFieldMetadata {
+// field1488 constructs one generated field declaration.
+func (registryDeclarations) field1488() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -22919,8 +22935,8 @@ func (registryDeclarations) field1487() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1488 constructs one generated field declaration.
-func (registryDeclarations) field1488() *genregistry.ToolFieldMetadata {
+// field1489 constructs one generated field declaration.
+func (registryDeclarations) field1489() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -22933,8 +22949,8 @@ func (registryDeclarations) field1488() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1489 constructs one generated field declaration.
-func (registryDeclarations) field1489() *genregistry.ToolFieldMetadata {
+// field1490 constructs one generated field declaration.
+func (registryDeclarations) field1490() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -22948,8 +22964,8 @@ func (registryDeclarations) field1489() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1490 constructs one generated field declaration.
-func (registryDeclarations) field1490() *genregistry.ToolFieldMetadata {
+// field1491 constructs one generated field declaration.
+func (registryDeclarations) field1491() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -22962,8 +22978,8 @@ func (registryDeclarations) field1490() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1491 constructs one generated field declaration.
-func (registryDeclarations) field1491() *genregistry.ToolFieldMetadata {
+// field1492 constructs one generated field declaration.
+func (registryDeclarations) field1492() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -22976,8 +22992,8 @@ func (registryDeclarations) field1491() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1492 constructs one generated field declaration.
-func (registryDeclarations) field1492() *genregistry.ToolFieldMetadata {
+// field1493 constructs one generated field declaration.
+func (registryDeclarations) field1493() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -22990,8 +23006,8 @@ func (registryDeclarations) field1492() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1493 constructs one generated field declaration.
-func (registryDeclarations) field1493() *genregistry.ToolFieldMetadata {
+// field1494 constructs one generated field declaration.
+func (registryDeclarations) field1494() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -23004,8 +23020,8 @@ func (registryDeclarations) field1493() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1494 constructs one generated field declaration.
-func (registryDeclarations) field1494() *genregistry.ToolFieldMetadata {
+// field1495 constructs one generated field declaration.
+func (registryDeclarations) field1495() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -23018,8 +23034,8 @@ func (registryDeclarations) field1494() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1495 constructs one generated field declaration.
-func (registryDeclarations) field1495() *genregistry.ToolFieldMetadata {
+// field1496 constructs one generated field declaration.
+func (registryDeclarations) field1496() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -23032,8 +23048,8 @@ func (registryDeclarations) field1495() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1496 constructs one generated field declaration.
-func (registryDeclarations) field1496() *genregistry.ToolFieldMetadata {
+// field1497 constructs one generated field declaration.
+func (registryDeclarations) field1497() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not"
 	return &genregistry.ToolFieldMetadata{
@@ -23045,8 +23061,8 @@ func (registryDeclarations) field1496() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1497 constructs one generated field declaration.
-func (registryDeclarations) field1497() *genregistry.ToolFieldMetadata {
+// field1498 constructs one generated field declaration.
+func (registryDeclarations) field1498() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none"
 	return &genregistry.ToolFieldMetadata{
@@ -23059,8 +23075,8 @@ func (registryDeclarations) field1497() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1498 constructs one generated field declaration.
-func (registryDeclarations) field1498() *genregistry.ToolFieldMetadata {
+// field1499 constructs one generated field declaration.
+func (registryDeclarations) field1499() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The same in the last 7 days"
 	return &genregistry.ToolFieldMetadata{
@@ -23073,8 +23089,8 @@ func (registryDeclarations) field1498() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1499 constructs one generated field declaration.
-func (registryDeclarations) field1499() *genregistry.ToolFieldMetadata {
+// field1500 constructs one generated field declaration.
+func (registryDeclarations) field1500() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what they cost in the last 24 hours, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -23087,8 +23103,8 @@ func (registryDeclarations) field1499() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1500 constructs one generated field declaration.
-func (registryDeclarations) field1500() *genregistry.ToolFieldMetadata {
+// field1501 constructs one generated field declaration.
+func (registryDeclarations) field1501() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what they cost in the last 7 days"
 	return &genregistry.ToolFieldMetadata{
@@ -23101,8 +23117,8 @@ func (registryDeclarations) field1500() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1501 constructs one generated field declaration.
-func (registryDeclarations) field1501() *genregistry.ToolFieldMetadata {
+// field1502 constructs one generated field declaration.
+func (registryDeclarations) field1502() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same"
 	return &genregistry.ToolFieldMetadata{
@@ -23114,8 +23130,8 @@ func (registryDeclarations) field1501() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1502 constructs one generated field declaration.
-func (registryDeclarations) field1502() *genregistry.ToolFieldMetadata {
+// field1503 constructs one generated field declaration.
+func (registryDeclarations) field1503() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same"
 	return &genregistry.ToolFieldMetadata{
@@ -23128,8 +23144,8 @@ func (registryDeclarations) field1502() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1503 constructs one generated field declaration.
-func (registryDeclarations) field1503() *genregistry.ToolFieldMetadata {
+// field1504 constructs one generated field declaration.
+func (registryDeclarations) field1504() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it"
 	return &genregistry.ToolFieldMetadata{
@@ -23141,8 +23157,8 @@ func (registryDeclarations) field1503() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1504 constructs one generated field declaration.
-func (registryDeclarations) field1504() *genregistry.ToolFieldMetadata {
+// field1505 constructs one generated field declaration.
+func (registryDeclarations) field1505() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the job runs next; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -23154,8 +23170,8 @@ func (registryDeclarations) field1504() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1505 constructs one generated field declaration.
-func (registryDeclarations) field1505() *genregistry.ToolFieldMetadata {
+// field1506 constructs one generated field declaration.
+func (registryDeclarations) field1506() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest run that was not skipped; absent when the job never ran"
 	return &genregistry.ToolFieldMetadata{
@@ -23167,8 +23183,8 @@ func (registryDeclarations) field1505() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1506 constructs one generated field declaration.
-func (registryDeclarations) field1506() *genregistry.ToolFieldMetadata {
+// field1507 constructs one generated field declaration.
+func (registryDeclarations) field1507() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -23181,8 +23197,8 @@ func (registryDeclarations) field1506() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1507 constructs one generated field declaration.
-func (registryDeclarations) field1507() *genregistry.ToolFieldMetadata {
+// field1508 constructs one generated field declaration.
+func (registryDeclarations) field1508() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -23195,8 +23211,8 @@ func (registryDeclarations) field1507() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1508 constructs one generated field declaration.
-func (registryDeclarations) field1508() *genregistry.ToolFieldMetadata {
+// field1509 constructs one generated field declaration.
+func (registryDeclarations) field1509() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -23209,8 +23225,8 @@ func (registryDeclarations) field1508() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1509 constructs one generated field declaration.
-func (registryDeclarations) field1509() *genregistry.ToolFieldMetadata {
+// field1510 constructs one generated field declaration.
+func (registryDeclarations) field1510() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -23223,8 +23239,8 @@ func (registryDeclarations) field1509() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1510 constructs one generated field declaration.
-func (registryDeclarations) field1510() *genregistry.ToolFieldMetadata {
+// field1511 constructs one generated field declaration.
+func (registryDeclarations) field1511() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -23237,8 +23253,8 @@ func (registryDeclarations) field1510() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1511 constructs one generated field declaration.
-func (registryDeclarations) field1511() *genregistry.ToolFieldMetadata {
+// field1512 constructs one generated field declaration.
+func (registryDeclarations) field1512() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -23251,8 +23267,8 @@ func (registryDeclarations) field1511() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1512 constructs one generated field declaration.
-func (registryDeclarations) field1512() *genregistry.ToolFieldMetadata {
+// field1513 constructs one generated field declaration.
+func (registryDeclarations) field1513() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -23265,8 +23281,8 @@ func (registryDeclarations) field1512() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1513 constructs one generated field declaration.
-func (registryDeclarations) field1513() *genregistry.ToolFieldMetadata {
+// field1514 constructs one generated field declaration.
+func (registryDeclarations) field1514() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -23279,8 +23295,8 @@ func (registryDeclarations) field1513() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1514 constructs one generated field declaration.
-func (registryDeclarations) field1514() *genregistry.ToolFieldMetadata {
+// field1515 constructs one generated field declaration.
+func (registryDeclarations) field1515() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -23293,8 +23309,8 @@ func (registryDeclarations) field1514() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1515 constructs one generated field declaration.
-func (registryDeclarations) field1515() *genregistry.ToolFieldMetadata {
+// field1516 constructs one generated field declaration.
+func (registryDeclarations) field1516() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -23307,8 +23323,8 @@ func (registryDeclarations) field1515() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1516 constructs one generated field declaration.
-func (registryDeclarations) field1516() *genregistry.ToolFieldMetadata {
+// field1517 constructs one generated field declaration.
+func (registryDeclarations) field1517() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -23321,8 +23337,8 @@ func (registryDeclarations) field1516() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1517 constructs one generated field declaration.
-func (registryDeclarations) field1517() *genregistry.ToolFieldMetadata {
+// field1518 constructs one generated field declaration.
+func (registryDeclarations) field1518() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -23335,8 +23351,8 @@ func (registryDeclarations) field1517() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1518 constructs one generated field declaration.
-func (registryDeclarations) field1518() *genregistry.ToolFieldMetadata {
+// field1519 constructs one generated field declaration.
+func (registryDeclarations) field1519() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -23349,8 +23365,8 @@ func (registryDeclarations) field1518() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1519 constructs one generated field declaration.
-func (registryDeclarations) field1519() *genregistry.ToolFieldMetadata {
+// field1520 constructs one generated field declaration.
+func (registryDeclarations) field1520() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -23364,8 +23380,8 @@ func (registryDeclarations) field1519() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1520 constructs one generated field declaration.
-func (registryDeclarations) field1520() *genregistry.ToolFieldMetadata {
+// field1521 constructs one generated field declaration.
+func (registryDeclarations) field1521() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -23378,8 +23394,8 @@ func (registryDeclarations) field1520() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1521 constructs one generated field declaration.
-func (registryDeclarations) field1521() *genregistry.ToolFieldMetadata {
+// field1522 constructs one generated field declaration.
+func (registryDeclarations) field1522() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -23392,8 +23408,8 @@ func (registryDeclarations) field1521() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1522 constructs one generated field declaration.
-func (registryDeclarations) field1522() *genregistry.ToolFieldMetadata {
+// field1523 constructs one generated field declaration.
+func (registryDeclarations) field1523() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -23406,8 +23422,8 @@ func (registryDeclarations) field1522() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1523 constructs one generated field declaration.
-func (registryDeclarations) field1523() *genregistry.ToolFieldMetadata {
+// field1524 constructs one generated field declaration.
+func (registryDeclarations) field1524() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -23420,8 +23436,8 @@ func (registryDeclarations) field1523() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1524 constructs one generated field declaration.
-func (registryDeclarations) field1524() *genregistry.ToolFieldMetadata {
+// field1525 constructs one generated field declaration.
+func (registryDeclarations) field1525() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -23434,8 +23450,8 @@ func (registryDeclarations) field1524() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1525 constructs one generated field declaration.
-func (registryDeclarations) field1525() *genregistry.ToolFieldMetadata {
+// field1526 constructs one generated field declaration.
+func (registryDeclarations) field1526() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -23448,8 +23464,8 @@ func (registryDeclarations) field1525() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1526 constructs one generated field declaration.
-func (registryDeclarations) field1526() *genregistry.ToolFieldMetadata {
+// field1527 constructs one generated field declaration.
+func (registryDeclarations) field1527() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the job was created"
 	return &genregistry.ToolFieldMetadata{
@@ -23461,8 +23477,8 @@ func (registryDeclarations) field1526() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1527 constructs one generated field declaration.
-func (registryDeclarations) field1527() *genregistry.ToolFieldMetadata {
+// field1528 constructs one generated field declaration.
+func (registryDeclarations) field1528() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the definition of the job last changed"
 	return &genregistry.ToolFieldMetadata{
@@ -23474,8 +23490,8 @@ func (registryDeclarations) field1527() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1528 constructs one generated field declaration.
-func (registryDeclarations) field1528() *genregistry.ToolFieldMetadata {
+// field1529 constructs one generated field declaration.
+func (registryDeclarations) field1529() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
 	return &genregistry.ToolFieldMetadata{
@@ -23487,8 +23503,8 @@ func (registryDeclarations) field1528() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1529 constructs one generated field declaration.
-func (registryDeclarations) field1529() *genregistry.ToolFieldMetadata {
+// field1530 constructs one generated field declaration.
+func (registryDeclarations) field1530() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
 	return &genregistry.ToolFieldMetadata{
@@ -23500,29 +23516,29 @@ func (registryDeclarations) field1529() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1530 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1530() *genregistry.ToolTypeMetadata {
+// metadata1531 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1531() *genregistry.ToolTypeMetadata {
 	registryText1 := "ResumeJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1531(),
 			declarations.field1532(),
+			declarations.field1533(),
 		},
 	}
 }
 
-// field1531 constructs one generated field declaration.
-func (registryDeclarations) field1531() *genregistry.ToolFieldMetadata {
+// field1532 constructs one generated field declaration.
+func (registryDeclarations) field1532() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1532 constructs one generated field declaration.
-func (registryDeclarations) field1532() *genregistry.ToolFieldMetadata {
+// field1533 constructs one generated field declaration.
+func (registryDeclarations) field1533() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -23534,8 +23550,8 @@ func (registryDeclarations) field1532() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// schema1533 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema1533() *genregistry.ToolSchema {
+// schema1534 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema1534() *genregistry.ToolSchema {
 	registryText1 := "Resume at once the paused jobs that match the conditions, such as all the jobs with a tag or in a group (see list_jobs for the filters); the result tells what happened to each. Give all to resume every job"
 	return &genregistry.ToolSchema{
 		Name:                   "acron.resume_jobs",
@@ -23559,22 +23575,21 @@ func (declarations registryDeclarations) schema1533() *genregistry.ToolSchema {
 					Terms:  map[string]int{"a": 2, "acron": 1, "all": 2, "as": 1, "at": 1, "conditions": 1, "each": 1, "every": 1, "filters": 1, "for": 1, "give": 1, "group": 1, "happened": 1, "in": 1, "job": 1, "jobs": 5, "list": 1, "match": 1, "once": 1, "or": 1, "paused": 1, "result": 1, "resume": 4, "see": 1, "such": 1, "tag": 1, "tells": 1, "that": 1, "the": 5, "to": 2, "what": 1, "with": 1},
 				},
 				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"all\":{\"default\":false,\"description\":\"All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake\",\"type\":\"boolean\"},\"group\":{\"description\":\"Only the jobs in this group\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"names\":{\"description\":\"Only the jobs of these names\",\"items\":{\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"state\":{\"description\":\"Only the jobs in these states\",\"items\":{\"enum\":[\"failing\",\"overdue\",\"stopped\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"},\"tag\":{\"description\":\"Only the jobs that have all these tags\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
-				Payload:       declarations.metadata1705(),
+				Payload:       declarations.metadata1706(),
 			},
-			Payload: declarations.metadata1534(),
-			Result:  declarations.metadata1544(),
+			Payload: declarations.metadata1535(),
+			Result:  declarations.metadata1545(),
 		},
 	}
 }
 
-// metadata1534 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1534() *genregistry.ToolTypeMetadata {
+// metadata1535 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1535() *genregistry.ToolTypeMetadata {
 	registryText1 := "ResumeJobsPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"all\":{\"default\":false,\"description\":\"All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake\",\"type\":\"boolean\"},\"group\":{\"description\":\"Only the jobs in this group\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"names\":{\"description\":\"Only the jobs of these names\",\"items\":{\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"state\":{\"description\":\"Only the jobs in these states\",\"items\":{\"enum\":[\"failing\",\"overdue\",\"stopped\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"},\"tag\":{\"description\":\"Only the jobs that have all these tags\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1535(),
 			declarations.field1536(),
 			declarations.field1537(),
 			declarations.field1538(),
@@ -23583,39 +23598,26 @@ func (declarations registryDeclarations) metadata1534() *genregistry.ToolTypeMet
 			declarations.field1541(),
 			declarations.field1542(),
 			declarations.field1543(),
+			declarations.field1544(),
 		},
 	}
 }
 
-// field1535 constructs one generated field declaration.
-func (registryDeclarations) field1535() *genregistry.ToolFieldMetadata {
+// field1536 constructs one generated field declaration.
+func (registryDeclarations) field1536() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1536 constructs one generated field declaration.
-func (registryDeclarations) field1536() *genregistry.ToolFieldMetadata {
+// field1537 constructs one generated field declaration.
+func (registryDeclarations) field1537() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Only the jobs of these names"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("names")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1537 constructs one generated field declaration.
-func (registryDeclarations) field1537() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Only the jobs of these names"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("names")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -23624,6 +23626,20 @@ func (registryDeclarations) field1537() *genregistry.ToolFieldMetadata {
 
 // field1538 constructs one generated field declaration.
 func (registryDeclarations) field1538() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Only the jobs of these names"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("names")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1539 constructs one generated field declaration.
+func (registryDeclarations) field1539() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Only the jobs that have all these tags"
 	return &genregistry.ToolFieldMetadata{
@@ -23635,8 +23651,8 @@ func (registryDeclarations) field1538() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1539 constructs one generated field declaration.
-func (registryDeclarations) field1539() *genregistry.ToolFieldMetadata {
+// field1540 constructs one generated field declaration.
+func (registryDeclarations) field1540() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Only the jobs that have all these tags"
 	return &genregistry.ToolFieldMetadata{
@@ -23649,8 +23665,8 @@ func (registryDeclarations) field1539() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1540 constructs one generated field declaration.
-func (registryDeclarations) field1540() *genregistry.ToolFieldMetadata {
+// field1541 constructs one generated field declaration.
+func (registryDeclarations) field1541() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Only the jobs in this group"
 	return &genregistry.ToolFieldMetadata{
@@ -23662,8 +23678,8 @@ func (registryDeclarations) field1540() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1541 constructs one generated field declaration.
-func (registryDeclarations) field1541() *genregistry.ToolFieldMetadata {
+// field1542 constructs one generated field declaration.
+func (registryDeclarations) field1542() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Only the jobs in these states"
 	return &genregistry.ToolFieldMetadata{
@@ -23675,8 +23691,8 @@ func (registryDeclarations) field1541() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1542 constructs one generated field declaration.
-func (registryDeclarations) field1542() *genregistry.ToolFieldMetadata {
+// field1543 constructs one generated field declaration.
+func (registryDeclarations) field1543() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Only the jobs in these states"
 	return &genregistry.ToolFieldMetadata{
@@ -23689,8 +23705,8 @@ func (registryDeclarations) field1542() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1543 constructs one generated field declaration.
-func (registryDeclarations) field1543() *genregistry.ToolFieldMetadata {
+// field1544 constructs one generated field declaration.
+func (registryDeclarations) field1544() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake"
 	return &genregistry.ToolFieldMetadata{
@@ -23702,14 +23718,13 @@ func (registryDeclarations) field1543() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1544 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1544() *genregistry.ToolTypeMetadata {
+// metadata1545 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1545() *genregistry.ToolTypeMetadata {
 	registryText1 := "ResumeJobsResult"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$defs\":{\"BulkItem\":{\"additionalProperties\":false,\"properties\":{\"error\":{\"description\":\"Why it failed\",\"type\":\"string\"},\"job\":{\"$ref\":\"#/$defs/Job\",\"description\":\"The job after the operation\"},\"name\":{\"description\":\"Job name\",\"type\":\"string\"},\"result\":{\"description\":\"paused or resumed: done; unchanged: it was so already; failed: see error\",\"enum\":[\"paused\",\"resumed\",\"unchanged\",\"failed\"],\"type\":\"string\"},\"run\":{\"description\":\"After a pause, its run that was running: stopped (stop_running, and the job is interruptible) or running (it goes on)\",\"enum\":[\"stopped\",\"running\"],\"type\":\"string\"}},\"required\":[\"name\",\"result\",\"job\"],\"title\":\"BulkItem\",\"type\":\"object\"},\"Check\":{\"additionalProperties\":false,\"properties\":{\"command\":{\"description\":\"Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\\\"Bash(gh pr view:*)\\\", \\\"Bash(gh pr diff:*)\\\", \\\"mcp__ebira__create_ai_note\\\"], and no unrestricted Bash\",\"type\":\"string\"},\"dedupe\":{\"description\":\"Leave out the items done (a run with them succeeded) and dead; true by default\",\"type\":\"boolean\"},\"dedupe_ttl_days\":{\"description\":\"Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_item_attempts\":{\"description\":\"Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_items\":{\"description\":\"Items a run takes, from 1 to 100, 10 by default; the others wait for the next run\",\"format\":\"int64\",\"type\":\"integer\"},\"mode\":{\"description\":\"batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only\",\"enum\":[\"batch\",\"per_item\"],\"type\":\"string\"},\"timeout\":{\"description\":\"How long the command may take, such as 30s; from 1s to 1h, 1m by default\",\"type\":\"string\"}},\"required\":[\"command\"],\"title\":\"Check\",\"type\":\"object\"},\"Job\":{\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"check\":{\"$ref\":\"#/$defs/Check\",\"description\":\"Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"consecutive_failures\":{\"description\":\"Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it\",\"format\":\"int64\",\"type\":\"integer\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"deadline\":{\"description\":\"within: when the next run is due, Within after the anchor; past it, the job is overdue\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"default_tools\":{\"description\":\"kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job\",\"type\":\"boolean\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"disallowed_tools\":{\"description\":\"kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"history\":{\"description\":\"How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise\",\"format\":\"int64\",\"maximum\":10000,\"minimum\":1,\"type\":\"integer\"},\"interruptible\":{\"description\":\"Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says\",\"type\":\"boolean\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run that was not skipped; absent when the job never ran\"},\"last_success\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run that succeeded; absent when none did\"},\"max_wait\":{\"description\":\"How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit\",\"example\":\"20m\",\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"notify\":{\"description\":\"Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default\",\"type\":\"boolean\"},\"notify_command\":{\"description\":\"A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml\",\"example\":\"~/bin/notify-slack.sh\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_deadline\":{\"description\":\"When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"queue_wait\":{\"$ref\":\"#/$defs/QueueWait\",\"description\":\"Why its queued run waits, in fields, while one does\"},\"recent_runs\":{\"description\":\"The latest runs, up to 5, oldest first; skipped and queued runs are left out\",\"items\":{\"$ref\":\"#/$defs/Run\"},\"type\":\"array\"},\"retry\":{\"$ref\":\"#/$defs/Retry\",\"description\":\"Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before\",\"enum\":[\"failing\",\"overdue\",\"stopped\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"stop_grace\":{\"description\":\"How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default\",\"example\":\"30s\",\"type\":\"string\"},\"tags\":{\"description\":\"Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs\",\"example\":[\"backup\",\"example\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"tools\":{\"description\":\"kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"usage\":{\"$ref\":\"#/$defs/JobUsage\",\"description\":\"How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"warnings\":{\"description\":\"What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"recent_runs\",\"consecutive_failures\",\"created_at\",\"updated_at\",\"version\"],\"title\":\"Job\",\"type\":\"object\"},\"JobUsage\":{\"additionalProperties\":false,\"properties\":{\"cost_usd_24h\":{\"description\":\"kind=prompt: what they cost in the last 24 hours, as claude reports it\",\"format\":\"double\",\"type\":\"number\"},\"cost_usd_7d\":{\"description\":\"kind=prompt: what they cost in the last 7 days\",\"format\":\"double\",\"type\":\"number\"},\"runs_24h\":{\"description\":\"Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none\",\"format\":\"int64\",\"type\":\"integer\"},\"runs_7d\":{\"description\":\"The same in the last 7 days\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"runs_24h\",\"runs_7d\",\"cost_usd_24h\",\"cost_usd_7d\"],\"title\":\"JobUsage\",\"type\":\"object\"},\"QueueWait\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"retry: the attempt the run is\",\"format\":\"int64\",\"type\":\"integer\"},\"group\":{\"description\":\"The group it waits for; absent for blackout, retry and running\",\"type\":\"string\"},\"kind\":{\"description\":\"Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)\",\"enum\":[\"slots\",\"min_gap\",\"cooldown\",\"behind\",\"too_heavy\",\"undefined\",\"blackout\",\"retry\",\"running\"],\"type\":\"string\"},\"max\":{\"description\":\"slots, too_heavy: the slots of the group\",\"format\":\"int64\",\"type\":\"integer\"},\"max_attempts\":{\"description\":\"retry: the attempts the job makes at most\",\"format\":\"int64\",\"type\":\"integer\"},\"until\":{\"description\":\"min_gap, cooldown, blackout, retry: when the wait is over\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"used\":{\"description\":\"slots: the slots in use in the group\",\"format\":\"int64\",\"type\":\"integer\"},\"weight\":{\"description\":\"too_heavy: the slots the job takes\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"kind\"],\"title\":\"QueueWait\",\"type\":\"object\"},\"Retry\":{\"additionalProperties\":false,\"properties\":{\"backoff\":{\"description\":\"The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once\",\"example\":\"1m\",\"type\":\"string\"},\"max_attempts\":{\"description\":\"Runs in all, the first one too, from 2 to 10; 3 by default\",\"format\":\"int64\",\"maximum\":10,\"minimum\":2,\"type\":\"integer\"},\"on\":{\"description\":\"The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again\",\"items\":{\"enum\":[\"failed\",\"timeout\",\"aborted\"],\"type\":\"string\"},\"type\":\"array\"}},\"title\":\"Retry\",\"type\":\"object\"},\"Run\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"1 for a run; 2 and on for its runs again (trigger retry)\",\"format\":\"int64\",\"type\":\"integer\"},\"cost_usd\":{\"description\":\"kind=prompt: what the run cost, as claude reports it\",\"format\":\"double\",\"type\":\"number\"},\"denied_tools\":{\"description\":\"kind=prompt: the tools that asked for permission and were denied\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"error_kind\":{\"description\":\"Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)\",\"enum\":[\"transient\",\"permanent\",\"config\"],\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"input_saved\":{\"description\":\"Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot\",\"type\":\"boolean\"},\"items\":{\"description\":\"How many items of the check the run took; absent for a job without a check\",\"format\":\"int64\",\"type\":\"integer\"},\"not_before\":{\"description\":\"A queued run again does not start before this time\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"num_turns\":{\"description\":\"kind=prompt: the turns the run took\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"rerun_of\":{\"description\":\"The past run a rerun repeats\",\"format\":\"int64\",\"type\":\"integer\"},\"retry_of\":{\"description\":\"The first run of the attempts of a run again; absent for a first run\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\",\"stopped\",\"denied\",\"no_items\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)\",\"enum\":[\"schedule\",\"catchup\",\"manual\",\"retry\",\"rerun\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"input_saved\",\"attempt\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"anchor\":{\"description\":\"within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)\",\"enum\":[\"success\",\"start\"],\"type\":\"string\"},\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"min_interval\":{\"description\":\"within: the next run is not queued before this long after the anchor; half of within by default\",\"example\":\"40m\",\"type\":\"string\"},\"retry_after\":{\"description\":\"within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within\",\"example\":\"5m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\",\"within\"],\"example\":\"weekdays\",\"type\":\"string\"},\"within\":{\"description\":\"within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others\",\"example\":\"1h\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"jobs\":{\"description\":\"The jobs that matched, by name\",\"items\":{\"$ref\":\"#/$defs/BulkItem\"},\"type\":\"array\"}},\"required\":[\"jobs\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1545(),
 			declarations.field1546(),
 			declarations.field1547(),
 			declarations.field1548(),
@@ -23869,20 +23884,21 @@ func (declarations registryDeclarations) metadata1544() *genregistry.ToolTypeMet
 			declarations.field1702(),
 			declarations.field1703(),
 			declarations.field1704(),
+			declarations.field1705(),
 		},
 	}
 }
 
-// field1545 constructs one generated field declaration.
-func (registryDeclarations) field1545() *genregistry.ToolFieldMetadata {
+// field1546 constructs one generated field declaration.
+func (registryDeclarations) field1546() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1546 constructs one generated field declaration.
-func (registryDeclarations) field1546() *genregistry.ToolFieldMetadata {
+// field1547 constructs one generated field declaration.
+func (registryDeclarations) field1547() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The jobs that matched, by name"
 	return &genregistry.ToolFieldMetadata{
@@ -23894,8 +23910,8 @@ func (registryDeclarations) field1546() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1547 constructs one generated field declaration.
-func (registryDeclarations) field1547() *genregistry.ToolFieldMetadata {
+// field1548 constructs one generated field declaration.
+func (registryDeclarations) field1548() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The jobs that matched, by name"
 	return &genregistry.ToolFieldMetadata{
@@ -23908,8 +23924,8 @@ func (registryDeclarations) field1547() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1548 constructs one generated field declaration.
-func (registryDeclarations) field1548() *genregistry.ToolFieldMetadata {
+// field1549 constructs one generated field declaration.
+func (registryDeclarations) field1549() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -23923,8 +23939,8 @@ func (registryDeclarations) field1548() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1549 constructs one generated field declaration.
-func (registryDeclarations) field1549() *genregistry.ToolFieldMetadata {
+// field1550 constructs one generated field declaration.
+func (registryDeclarations) field1550() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "paused or resumed: done; unchanged: it was so already; failed: see error"
 	return &genregistry.ToolFieldMetadata{
@@ -23938,8 +23954,8 @@ func (registryDeclarations) field1549() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1550 constructs one generated field declaration.
-func (registryDeclarations) field1550() *genregistry.ToolFieldMetadata {
+// field1551 constructs one generated field declaration.
+func (registryDeclarations) field1551() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "After a pause, its run that was running: stopped (stop_running, and the job is interruptible) or running (it goes on)"
 	return &genregistry.ToolFieldMetadata{
@@ -23953,8 +23969,8 @@ func (registryDeclarations) field1550() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1551 constructs one generated field declaration.
-func (registryDeclarations) field1551() *genregistry.ToolFieldMetadata {
+// field1552 constructs one generated field declaration.
+func (registryDeclarations) field1552() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why it failed"
 	return &genregistry.ToolFieldMetadata{
@@ -23968,8 +23984,8 @@ func (registryDeclarations) field1551() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1552 constructs one generated field declaration.
-func (registryDeclarations) field1552() *genregistry.ToolFieldMetadata {
+// field1553 constructs one generated field declaration.
+func (registryDeclarations) field1553() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The job after the operation"
 	return &genregistry.ToolFieldMetadata{
@@ -23983,8 +23999,8 @@ func (registryDeclarations) field1552() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1553 constructs one generated field declaration.
-func (registryDeclarations) field1553() *genregistry.ToolFieldMetadata {
+// field1554 constructs one generated field declaration.
+func (registryDeclarations) field1554() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Unique job name"
 	return &genregistry.ToolFieldMetadata{
@@ -23999,8 +24015,8 @@ func (registryDeclarations) field1553() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1554 constructs one generated field declaration.
-func (registryDeclarations) field1554() *genregistry.ToolFieldMetadata {
+// field1555 constructs one generated field declaration.
+func (registryDeclarations) field1555() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What the job does, shown in the dashboard"
 	return &genregistry.ToolFieldMetadata{
@@ -24015,8 +24031,8 @@ func (registryDeclarations) field1554() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1555 constructs one generated field declaration.
-func (registryDeclarations) field1555() *genregistry.ToolFieldMetadata {
+// field1556 constructs one generated field declaration.
+func (registryDeclarations) field1556() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
 	return &genregistry.ToolFieldMetadata{
@@ -24031,8 +24047,8 @@ func (registryDeclarations) field1555() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1556 constructs one generated field declaration.
-func (registryDeclarations) field1556() *genregistry.ToolFieldMetadata {
+// field1557 constructs one generated field declaration.
+func (registryDeclarations) field1557() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)"
 	return &genregistry.ToolFieldMetadata{
@@ -24048,8 +24064,8 @@ func (registryDeclarations) field1556() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1557 constructs one generated field declaration.
-func (registryDeclarations) field1557() *genregistry.ToolFieldMetadata {
+// field1558 constructs one generated field declaration.
+func (registryDeclarations) field1558() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
 	return &genregistry.ToolFieldMetadata{
@@ -24065,8 +24081,8 @@ func (registryDeclarations) field1557() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1558 constructs one generated field declaration.
-func (registryDeclarations) field1558() *genregistry.ToolFieldMetadata {
+// field1559 constructs one generated field declaration.
+func (registryDeclarations) field1559() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
@@ -24076,24 +24092,6 @@ func (registryDeclarations) field1558() *genregistry.ToolFieldMetadata {
 			{Segment: genregistry.NewToolFieldSegmentField("job")},
 			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
 			{Segment: genregistry.NewToolFieldSegmentField("at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1559 constructs one generated field declaration.
-func (registryDeclarations) field1559() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -24102,6 +24100,24 @@ func (registryDeclarations) field1559() *genregistry.ToolFieldMetadata {
 
 // field1560 constructs one generated field declaration.
 func (registryDeclarations) field1560() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1561 constructs one generated field declaration.
+func (registryDeclarations) field1561() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -24117,8 +24133,8 @@ func (registryDeclarations) field1560() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1561 constructs one generated field declaration.
-func (registryDeclarations) field1561() *genregistry.ToolFieldMetadata {
+// field1562 constructs one generated field declaration.
+func (registryDeclarations) field1562() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -24135,8 +24151,8 @@ func (registryDeclarations) field1561() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1562 constructs one generated field declaration.
-func (registryDeclarations) field1562() *genregistry.ToolFieldMetadata {
+// field1563 constructs one generated field declaration.
+func (registryDeclarations) field1563() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "monthly: day of the month; months without that day are skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -24152,8 +24168,8 @@ func (registryDeclarations) field1562() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1563 constructs one generated field declaration.
-func (registryDeclarations) field1563() *genregistry.ToolFieldMetadata {
+// field1564 constructs one generated field declaration.
+func (registryDeclarations) field1564() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
 	return &genregistry.ToolFieldMetadata{
@@ -24169,8 +24185,8 @@ func (registryDeclarations) field1563() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1564 constructs one generated field declaration.
-func (registryDeclarations) field1564() *genregistry.ToolFieldMetadata {
+// field1565 constructs one generated field declaration.
+func (registryDeclarations) field1565() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)"
 	return &genregistry.ToolFieldMetadata{
@@ -24186,8 +24202,8 @@ func (registryDeclarations) field1564() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1565 constructs one generated field declaration.
-func (registryDeclarations) field1565() *genregistry.ToolFieldMetadata {
+// field1566 constructs one generated field declaration.
+func (registryDeclarations) field1566() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others"
 	return &genregistry.ToolFieldMetadata{
@@ -24203,8 +24219,8 @@ func (registryDeclarations) field1565() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1566 constructs one generated field declaration.
-func (registryDeclarations) field1566() *genregistry.ToolFieldMetadata {
+// field1567 constructs one generated field declaration.
+func (registryDeclarations) field1567() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: the next run is not queued before this long after the anchor; half of within by default"
 	return &genregistry.ToolFieldMetadata{
@@ -24220,8 +24236,8 @@ func (registryDeclarations) field1566() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1567 constructs one generated field declaration.
-func (registryDeclarations) field1567() *genregistry.ToolFieldMetadata {
+// field1568 constructs one generated field declaration.
+func (registryDeclarations) field1568() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)"
 	return &genregistry.ToolFieldMetadata{
@@ -24237,8 +24253,8 @@ func (registryDeclarations) field1567() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1568 constructs one generated field declaration.
-func (registryDeclarations) field1568() *genregistry.ToolFieldMetadata {
+// field1569 constructs one generated field declaration.
+func (registryDeclarations) field1569() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within"
 	return &genregistry.ToolFieldMetadata{
@@ -24254,8 +24270,8 @@ func (registryDeclarations) field1568() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1569 constructs one generated field declaration.
-func (registryDeclarations) field1569() *genregistry.ToolFieldMetadata {
+// field1570 constructs one generated field declaration.
+func (registryDeclarations) field1570() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
 	return &genregistry.ToolFieldMetadata{
@@ -24270,8 +24286,8 @@ func (registryDeclarations) field1569() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1570 constructs one generated field declaration.
-func (registryDeclarations) field1570() *genregistry.ToolFieldMetadata {
+// field1571 constructs one generated field declaration.
+func (registryDeclarations) field1571() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
 	return &genregistry.ToolFieldMetadata{
@@ -24286,8 +24302,8 @@ func (registryDeclarations) field1570() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1571 constructs one generated field declaration.
-func (registryDeclarations) field1571() *genregistry.ToolFieldMetadata {
+// field1572 constructs one generated field declaration.
+func (registryDeclarations) field1572() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
 	return &genregistry.ToolFieldMetadata{
@@ -24302,8 +24318,8 @@ func (registryDeclarations) field1571() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1572 constructs one generated field declaration.
-func (registryDeclarations) field1572() *genregistry.ToolFieldMetadata {
+// field1573 constructs one generated field declaration.
+func (registryDeclarations) field1573() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Absolute path of the working directory"
 	return &genregistry.ToolFieldMetadata{
@@ -24318,8 +24334,8 @@ func (registryDeclarations) field1572() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1573 constructs one generated field declaration.
-func (registryDeclarations) field1573() *genregistry.ToolFieldMetadata {
+// field1574 constructs one generated field declaration.
+func (registryDeclarations) field1574() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
 	return &genregistry.ToolFieldMetadata{
@@ -24328,23 +24344,6 @@ func (registryDeclarations) field1573() *genregistry.ToolFieldMetadata {
 			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 			{Segment: genregistry.NewToolFieldSegmentField("job")},
 			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1574 constructs one generated field declaration.
-func (registryDeclarations) field1574() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -24353,14 +24352,15 @@ func (registryDeclarations) field1574() *genregistry.ToolFieldMetadata {
 
 // field1575 constructs one generated field declaration.
 func (registryDeclarations) field1575() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
+	registryText1 := "string"
+	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
 			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("tools")},
+			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -24369,6 +24369,22 @@ func (registryDeclarations) field1575() *genregistry.ToolFieldMetadata {
 
 // field1576 constructs one generated field declaration.
 func (registryDeclarations) field1576() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("tools")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1577 constructs one generated field declaration.
+func (registryDeclarations) field1577() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
 	return &genregistry.ToolFieldMetadata{
@@ -24384,8 +24400,8 @@ func (registryDeclarations) field1576() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1577 constructs one generated field declaration.
-func (registryDeclarations) field1577() *genregistry.ToolFieldMetadata {
+// field1578 constructs one generated field declaration.
+func (registryDeclarations) field1578() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that"
 	return &genregistry.ToolFieldMetadata{
@@ -24400,8 +24416,8 @@ func (registryDeclarations) field1577() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1578 constructs one generated field declaration.
-func (registryDeclarations) field1578() *genregistry.ToolFieldMetadata {
+// field1579 constructs one generated field declaration.
+func (registryDeclarations) field1579() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that"
 	return &genregistry.ToolFieldMetadata{
@@ -24417,8 +24433,8 @@ func (registryDeclarations) field1578() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1579 constructs one generated field declaration.
-func (registryDeclarations) field1579() *genregistry.ToolFieldMetadata {
+// field1580 constructs one generated field declaration.
+func (registryDeclarations) field1580() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -24433,8 +24449,8 @@ func (registryDeclarations) field1579() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1580 constructs one generated field declaration.
-func (registryDeclarations) field1580() *genregistry.ToolFieldMetadata {
+// field1581 constructs one generated field declaration.
+func (registryDeclarations) field1581() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --model; omit for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -24449,8 +24465,8 @@ func (registryDeclarations) field1580() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1581 constructs one generated field declaration.
-func (registryDeclarations) field1581() *genregistry.ToolFieldMetadata {
+// field1582 constructs one generated field declaration.
+func (registryDeclarations) field1582() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
 	return &genregistry.ToolFieldMetadata{
@@ -24459,23 +24475,6 @@ func (registryDeclarations) field1581() *genregistry.ToolFieldMetadata {
 			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 			{Segment: genregistry.NewToolFieldSegmentField("job")},
 			{Segment: genregistry.NewToolFieldSegmentField("groups")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1582 constructs one generated field declaration.
-func (registryDeclarations) field1582() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("groups")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -24484,6 +24483,23 @@ func (registryDeclarations) field1582() *genregistry.ToolFieldMetadata {
 
 // field1583 constructs one generated field declaration.
 func (registryDeclarations) field1583() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1584 constructs one generated field declaration.
+func (registryDeclarations) field1584() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs"
 	return &genregistry.ToolFieldMetadata{
@@ -24498,8 +24514,8 @@ func (registryDeclarations) field1583() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1584 constructs one generated field declaration.
-func (registryDeclarations) field1584() *genregistry.ToolFieldMetadata {
+// field1585 constructs one generated field declaration.
+func (registryDeclarations) field1585() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs"
 	return &genregistry.ToolFieldMetadata{
@@ -24515,8 +24531,8 @@ func (registryDeclarations) field1584() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1585 constructs one generated field declaration.
-func (registryDeclarations) field1585() *genregistry.ToolFieldMetadata {
+// field1586 constructs one generated field declaration.
+func (registryDeclarations) field1586() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit"
 	return &genregistry.ToolFieldMetadata{
@@ -24531,8 +24547,8 @@ func (registryDeclarations) field1585() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1586 constructs one generated field declaration.
-func (registryDeclarations) field1586() *genregistry.ToolFieldMetadata {
+// field1587 constructs one generated field declaration.
+func (registryDeclarations) field1587() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says"
 	return &genregistry.ToolFieldMetadata{
@@ -24547,8 +24563,8 @@ func (registryDeclarations) field1586() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1587 constructs one generated field declaration.
-func (registryDeclarations) field1587() *genregistry.ToolFieldMetadata {
+// field1588 constructs one generated field declaration.
+func (registryDeclarations) field1588() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default"
 	return &genregistry.ToolFieldMetadata{
@@ -24563,8 +24579,8 @@ func (registryDeclarations) field1587() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1588 constructs one generated field declaration.
-func (registryDeclarations) field1588() *genregistry.ToolFieldMetadata {
+// field1589 constructs one generated field declaration.
+func (registryDeclarations) field1589() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise"
 	return &genregistry.ToolFieldMetadata{
@@ -24579,8 +24595,8 @@ func (registryDeclarations) field1588() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1589 constructs one generated field declaration.
-func (registryDeclarations) field1589() *genregistry.ToolFieldMetadata {
+// field1590 constructs one generated field declaration.
+func (registryDeclarations) field1590() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default"
 	return &genregistry.ToolFieldMetadata{
@@ -24595,8 +24611,8 @@ func (registryDeclarations) field1589() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1590 constructs one generated field declaration.
-func (registryDeclarations) field1590() *genregistry.ToolFieldMetadata {
+// field1591 constructs one generated field declaration.
+func (registryDeclarations) field1591() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done"
 	return &genregistry.ToolFieldMetadata{
@@ -24611,8 +24627,8 @@ func (registryDeclarations) field1590() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1591 constructs one generated field declaration.
-func (registryDeclarations) field1591() *genregistry.ToolFieldMetadata {
+// field1592 constructs one generated field declaration.
+func (registryDeclarations) field1592() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Runs in all, the first one too, from 2 to 10; 3 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -24628,8 +24644,8 @@ func (registryDeclarations) field1591() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1592 constructs one generated field declaration.
-func (registryDeclarations) field1592() *genregistry.ToolFieldMetadata {
+// field1593 constructs one generated field declaration.
+func (registryDeclarations) field1593() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once"
 	return &genregistry.ToolFieldMetadata{
@@ -24645,8 +24661,8 @@ func (registryDeclarations) field1592() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1593 constructs one generated field declaration.
-func (registryDeclarations) field1593() *genregistry.ToolFieldMetadata {
+// field1594 constructs one generated field declaration.
+func (registryDeclarations) field1594() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
 	return &genregistry.ToolFieldMetadata{
@@ -24656,24 +24672,6 @@ func (registryDeclarations) field1593() *genregistry.ToolFieldMetadata {
 			{Segment: genregistry.NewToolFieldSegmentField("job")},
 			{Segment: genregistry.NewToolFieldSegmentField("retry")},
 			{Segment: genregistry.NewToolFieldSegmentField("on")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1594 constructs one generated field declaration.
-func (registryDeclarations) field1594() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
-			{Segment: genregistry.NewToolFieldSegmentField("job")},
-			{Segment: genregistry.NewToolFieldSegmentField("retry")},
-			{Segment: genregistry.NewToolFieldSegmentField("on")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -24682,6 +24680,24 @@ func (registryDeclarations) field1594() *genregistry.ToolFieldMetadata {
 
 // field1595 constructs one generated field declaration.
 func (registryDeclarations) field1595() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+			{Segment: genregistry.NewToolFieldSegmentField("job")},
+			{Segment: genregistry.NewToolFieldSegmentField("retry")},
+			{Segment: genregistry.NewToolFieldSegmentField("on")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1596 constructs one generated field declaration.
+func (registryDeclarations) field1596() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too"
 	return &genregistry.ToolFieldMetadata{
@@ -24696,8 +24712,8 @@ func (registryDeclarations) field1595() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1596 constructs one generated field declaration.
-func (registryDeclarations) field1596() *genregistry.ToolFieldMetadata {
+// field1597 constructs one generated field declaration.
+func (registryDeclarations) field1597() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too"
 	return &genregistry.ToolFieldMetadata{
@@ -24713,8 +24729,8 @@ func (registryDeclarations) field1596() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1597 constructs one generated field declaration.
-func (registryDeclarations) field1597() *genregistry.ToolFieldMetadata {
+// field1598 constructs one generated field declaration.
+func (registryDeclarations) field1598() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none"
 	return &genregistry.ToolFieldMetadata{
@@ -24729,8 +24745,8 @@ func (registryDeclarations) field1597() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1598 constructs one generated field declaration.
-func (registryDeclarations) field1598() *genregistry.ToolFieldMetadata {
+// field1599 constructs one generated field declaration.
+func (registryDeclarations) field1599() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash"
 	return &genregistry.ToolFieldMetadata{
@@ -24746,8 +24762,8 @@ func (registryDeclarations) field1598() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1599 constructs one generated field declaration.
-func (registryDeclarations) field1599() *genregistry.ToolFieldMetadata {
+// field1600 constructs one generated field declaration.
+func (registryDeclarations) field1600() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long the command may take, such as 30s; from 1s to 1h, 1m by default"
 	return &genregistry.ToolFieldMetadata{
@@ -24763,8 +24779,8 @@ func (registryDeclarations) field1599() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1600 constructs one generated field declaration.
-func (registryDeclarations) field1600() *genregistry.ToolFieldMetadata {
+// field1601 constructs one generated field declaration.
+func (registryDeclarations) field1601() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Leave out the items done (a run with them succeeded) and dead; true by default"
 	return &genregistry.ToolFieldMetadata{
@@ -24780,8 +24796,8 @@ func (registryDeclarations) field1600() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1601 constructs one generated field declaration.
-func (registryDeclarations) field1601() *genregistry.ToolFieldMetadata {
+// field1602 constructs one generated field declaration.
+func (registryDeclarations) field1602() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -24797,8 +24813,8 @@ func (registryDeclarations) field1601() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1602 constructs one generated field declaration.
-func (registryDeclarations) field1602() *genregistry.ToolFieldMetadata {
+// field1603 constructs one generated field declaration.
+func (registryDeclarations) field1603() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run"
 	return &genregistry.ToolFieldMetadata{
@@ -24814,8 +24830,8 @@ func (registryDeclarations) field1602() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1603 constructs one generated field declaration.
-func (registryDeclarations) field1603() *genregistry.ToolFieldMetadata {
+// field1604 constructs one generated field declaration.
+func (registryDeclarations) field1604() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -24831,8 +24847,8 @@ func (registryDeclarations) field1603() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1604 constructs one generated field declaration.
-func (registryDeclarations) field1604() *genregistry.ToolFieldMetadata {
+// field1605 constructs one generated field declaration.
+func (registryDeclarations) field1605() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only"
 	return &genregistry.ToolFieldMetadata{
@@ -24848,8 +24864,8 @@ func (registryDeclarations) field1604() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1605 constructs one generated field declaration.
-func (registryDeclarations) field1605() *genregistry.ToolFieldMetadata {
+// field1606 constructs one generated field declaration.
+func (registryDeclarations) field1606() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml"
 	return &genregistry.ToolFieldMetadata{
@@ -24864,8 +24880,8 @@ func (registryDeclarations) field1605() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1606 constructs one generated field declaration.
-func (registryDeclarations) field1606() *genregistry.ToolFieldMetadata {
+// field1607 constructs one generated field declaration.
+func (registryDeclarations) field1607() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
 	return &genregistry.ToolFieldMetadata{
@@ -24880,8 +24896,8 @@ func (registryDeclarations) field1606() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1607 constructs one generated field declaration.
-func (registryDeclarations) field1607() *genregistry.ToolFieldMetadata {
+// field1608 constructs one generated field declaration.
+func (registryDeclarations) field1608() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
 	return &genregistry.ToolFieldMetadata{
@@ -24896,8 +24912,8 @@ func (registryDeclarations) field1607() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1608 constructs one generated field declaration.
-func (registryDeclarations) field1608() *genregistry.ToolFieldMetadata {
+// field1609 constructs one generated field declaration.
+func (registryDeclarations) field1609() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The next run times on schedule, up to 3; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -24912,8 +24928,8 @@ func (registryDeclarations) field1608() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1609 constructs one generated field declaration.
-func (registryDeclarations) field1609() *genregistry.ToolFieldMetadata {
+// field1610 constructs one generated field declaration.
+func (registryDeclarations) field1610() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The next run times on schedule, up to 3; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -24929,8 +24945,8 @@ func (registryDeclarations) field1609() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1610 constructs one generated field declaration.
-func (registryDeclarations) field1610() *genregistry.ToolFieldMetadata {
+// field1611 constructs one generated field declaration.
+func (registryDeclarations) field1611() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Stop the run after this many minutes"
 	return &genregistry.ToolFieldMetadata{
@@ -24945,8 +24961,8 @@ func (registryDeclarations) field1610() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1611 constructs one generated field declaration.
-func (registryDeclarations) field1611() *genregistry.ToolFieldMetadata {
+// field1612 constructs one generated field declaration.
+func (registryDeclarations) field1612() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
 	return &genregistry.ToolFieldMetadata{
@@ -24961,8 +24977,8 @@ func (registryDeclarations) field1611() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1612 constructs one generated field declaration.
-func (registryDeclarations) field1612() *genregistry.ToolFieldMetadata {
+// field1613 constructs one generated field declaration.
+func (registryDeclarations) field1613() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
 	return &genregistry.ToolFieldMetadata{
@@ -24977,8 +24993,8 @@ func (registryDeclarations) field1612() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1613 constructs one generated field declaration.
-func (registryDeclarations) field1613() *genregistry.ToolFieldMetadata {
+// field1614 constructs one generated field declaration.
+func (registryDeclarations) field1614() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job"
 	return &genregistry.ToolFieldMetadata{
@@ -24993,8 +25009,8 @@ func (registryDeclarations) field1613() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1614 constructs one generated field declaration.
-func (registryDeclarations) field1614() *genregistry.ToolFieldMetadata {
+// field1615 constructs one generated field declaration.
+func (registryDeclarations) field1615() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why its queued run waits, while one does"
 	return &genregistry.ToolFieldMetadata{
@@ -25009,8 +25025,8 @@ func (registryDeclarations) field1614() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1615 constructs one generated field declaration.
-func (registryDeclarations) field1615() *genregistry.ToolFieldMetadata {
+// field1616 constructs one generated field declaration.
+func (registryDeclarations) field1616() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Why its queued run waits, in fields, while one does"
 	return &genregistry.ToolFieldMetadata{
@@ -25025,8 +25041,8 @@ func (registryDeclarations) field1615() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1616 constructs one generated field declaration.
-func (registryDeclarations) field1616() *genregistry.ToolFieldMetadata {
+// field1617 constructs one generated field declaration.
+func (registryDeclarations) field1617() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)"
 	return &genregistry.ToolFieldMetadata{
@@ -25042,8 +25058,8 @@ func (registryDeclarations) field1616() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1617 constructs one generated field declaration.
-func (registryDeclarations) field1617() *genregistry.ToolFieldMetadata {
+// field1618 constructs one generated field declaration.
+func (registryDeclarations) field1618() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The group it waits for; absent for blackout, retry and running"
 	return &genregistry.ToolFieldMetadata{
@@ -25059,8 +25075,8 @@ func (registryDeclarations) field1617() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1618 constructs one generated field declaration.
-func (registryDeclarations) field1618() *genregistry.ToolFieldMetadata {
+// field1619 constructs one generated field declaration.
+func (registryDeclarations) field1619() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "slots: the slots in use in the group"
 	return &genregistry.ToolFieldMetadata{
@@ -25076,8 +25092,8 @@ func (registryDeclarations) field1618() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1619 constructs one generated field declaration.
-func (registryDeclarations) field1619() *genregistry.ToolFieldMetadata {
+// field1620 constructs one generated field declaration.
+func (registryDeclarations) field1620() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "slots, too_heavy: the slots of the group"
 	return &genregistry.ToolFieldMetadata{
@@ -25093,8 +25109,8 @@ func (registryDeclarations) field1619() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1620 constructs one generated field declaration.
-func (registryDeclarations) field1620() *genregistry.ToolFieldMetadata {
+// field1621 constructs one generated field declaration.
+func (registryDeclarations) field1621() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "too_heavy: the slots the job takes"
 	return &genregistry.ToolFieldMetadata{
@@ -25110,8 +25126,8 @@ func (registryDeclarations) field1620() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1621 constructs one generated field declaration.
-func (registryDeclarations) field1621() *genregistry.ToolFieldMetadata {
+// field1622 constructs one generated field declaration.
+func (registryDeclarations) field1622() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "retry: the attempt the run is"
 	return &genregistry.ToolFieldMetadata{
@@ -25127,8 +25143,8 @@ func (registryDeclarations) field1621() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1622 constructs one generated field declaration.
-func (registryDeclarations) field1622() *genregistry.ToolFieldMetadata {
+// field1623 constructs one generated field declaration.
+func (registryDeclarations) field1623() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "retry: the attempts the job makes at most"
 	return &genregistry.ToolFieldMetadata{
@@ -25144,8 +25160,8 @@ func (registryDeclarations) field1622() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1623 constructs one generated field declaration.
-func (registryDeclarations) field1623() *genregistry.ToolFieldMetadata {
+// field1624 constructs one generated field declaration.
+func (registryDeclarations) field1624() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "min_gap, cooldown, blackout, retry: when the wait is over"
 	return &genregistry.ToolFieldMetadata{
@@ -25161,8 +25177,8 @@ func (registryDeclarations) field1623() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1624 constructs one generated field declaration.
-func (registryDeclarations) field1624() *genregistry.ToolFieldMetadata {
+// field1625 constructs one generated field declaration.
+func (registryDeclarations) field1625() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)"
 	return &genregistry.ToolFieldMetadata{
@@ -25177,8 +25193,8 @@ func (registryDeclarations) field1624() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1625 constructs one generated field declaration.
-func (registryDeclarations) field1625() *genregistry.ToolFieldMetadata {
+// field1626 constructs one generated field declaration.
+func (registryDeclarations) field1626() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: when the next run is due, Within after the anchor; past it, the job is overdue"
 	return &genregistry.ToolFieldMetadata{
@@ -25193,8 +25209,8 @@ func (registryDeclarations) field1625() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1626 constructs one generated field declaration.
-func (registryDeclarations) field1626() *genregistry.ToolFieldMetadata {
+// field1627 constructs one generated field declaration.
+func (registryDeclarations) field1627() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the job runs on schedule; false while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -25209,8 +25225,8 @@ func (registryDeclarations) field1626() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1627 constructs one generated field declaration.
-func (registryDeclarations) field1627() *genregistry.ToolFieldMetadata {
+// field1628 constructs one generated field declaration.
+func (registryDeclarations) field1628() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before"
 	return &genregistry.ToolFieldMetadata{
@@ -25225,8 +25241,8 @@ func (registryDeclarations) field1627() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1628 constructs one generated field declaration.
-func (registryDeclarations) field1628() *genregistry.ToolFieldMetadata {
+// field1629 constructs one generated field declaration.
+func (registryDeclarations) field1629() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The latest runs, up to 5, oldest first; skipped and queued runs are left out"
 	return &genregistry.ToolFieldMetadata{
@@ -25241,8 +25257,8 @@ func (registryDeclarations) field1628() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1629 constructs one generated field declaration.
-func (registryDeclarations) field1629() *genregistry.ToolFieldMetadata {
+// field1630 constructs one generated field declaration.
+func (registryDeclarations) field1630() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest runs, up to 5, oldest first; skipped and queued runs are left out"
 	return &genregistry.ToolFieldMetadata{
@@ -25258,8 +25274,8 @@ func (registryDeclarations) field1629() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1630 constructs one generated field declaration.
-func (registryDeclarations) field1630() *genregistry.ToolFieldMetadata {
+// field1631 constructs one generated field declaration.
+func (registryDeclarations) field1631() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -25276,8 +25292,8 @@ func (registryDeclarations) field1630() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1631 constructs one generated field declaration.
-func (registryDeclarations) field1631() *genregistry.ToolFieldMetadata {
+// field1632 constructs one generated field declaration.
+func (registryDeclarations) field1632() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -25294,8 +25310,8 @@ func (registryDeclarations) field1631() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1632 constructs one generated field declaration.
-func (registryDeclarations) field1632() *genregistry.ToolFieldMetadata {
+// field1633 constructs one generated field declaration.
+func (registryDeclarations) field1633() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -25312,8 +25328,8 @@ func (registryDeclarations) field1632() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1633 constructs one generated field declaration.
-func (registryDeclarations) field1633() *genregistry.ToolFieldMetadata {
+// field1634 constructs one generated field declaration.
+func (registryDeclarations) field1634() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -25330,8 +25346,8 @@ func (registryDeclarations) field1633() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1634 constructs one generated field declaration.
-func (registryDeclarations) field1634() *genregistry.ToolFieldMetadata {
+// field1635 constructs one generated field declaration.
+func (registryDeclarations) field1635() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -25348,8 +25364,8 @@ func (registryDeclarations) field1634() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1635 constructs one generated field declaration.
-func (registryDeclarations) field1635() *genregistry.ToolFieldMetadata {
+// field1636 constructs one generated field declaration.
+func (registryDeclarations) field1636() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -25366,8 +25382,8 @@ func (registryDeclarations) field1635() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1636 constructs one generated field declaration.
-func (registryDeclarations) field1636() *genregistry.ToolFieldMetadata {
+// field1637 constructs one generated field declaration.
+func (registryDeclarations) field1637() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -25384,8 +25400,8 @@ func (registryDeclarations) field1636() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1637 constructs one generated field declaration.
-func (registryDeclarations) field1637() *genregistry.ToolFieldMetadata {
+// field1638 constructs one generated field declaration.
+func (registryDeclarations) field1638() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -25402,8 +25418,8 @@ func (registryDeclarations) field1637() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1638 constructs one generated field declaration.
-func (registryDeclarations) field1638() *genregistry.ToolFieldMetadata {
+// field1639 constructs one generated field declaration.
+func (registryDeclarations) field1639() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -25420,8 +25436,8 @@ func (registryDeclarations) field1638() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1639 constructs one generated field declaration.
-func (registryDeclarations) field1639() *genregistry.ToolFieldMetadata {
+// field1640 constructs one generated field declaration.
+func (registryDeclarations) field1640() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -25438,8 +25454,8 @@ func (registryDeclarations) field1639() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1640 constructs one generated field declaration.
-func (registryDeclarations) field1640() *genregistry.ToolFieldMetadata {
+// field1641 constructs one generated field declaration.
+func (registryDeclarations) field1641() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -25456,8 +25472,8 @@ func (registryDeclarations) field1640() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1641 constructs one generated field declaration.
-func (registryDeclarations) field1641() *genregistry.ToolFieldMetadata {
+// field1642 constructs one generated field declaration.
+func (registryDeclarations) field1642() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -25474,8 +25490,8 @@ func (registryDeclarations) field1641() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1642 constructs one generated field declaration.
-func (registryDeclarations) field1642() *genregistry.ToolFieldMetadata {
+// field1643 constructs one generated field declaration.
+func (registryDeclarations) field1643() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -25492,8 +25508,8 @@ func (registryDeclarations) field1642() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1643 constructs one generated field declaration.
-func (registryDeclarations) field1643() *genregistry.ToolFieldMetadata {
+// field1644 constructs one generated field declaration.
+func (registryDeclarations) field1644() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -25511,8 +25527,8 @@ func (registryDeclarations) field1643() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1644 constructs one generated field declaration.
-func (registryDeclarations) field1644() *genregistry.ToolFieldMetadata {
+// field1645 constructs one generated field declaration.
+func (registryDeclarations) field1645() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -25529,8 +25545,8 @@ func (registryDeclarations) field1644() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1645 constructs one generated field declaration.
-func (registryDeclarations) field1645() *genregistry.ToolFieldMetadata {
+// field1646 constructs one generated field declaration.
+func (registryDeclarations) field1646() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -25547,8 +25563,8 @@ func (registryDeclarations) field1645() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1646 constructs one generated field declaration.
-func (registryDeclarations) field1646() *genregistry.ToolFieldMetadata {
+// field1647 constructs one generated field declaration.
+func (registryDeclarations) field1647() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -25565,8 +25581,8 @@ func (registryDeclarations) field1646() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1647 constructs one generated field declaration.
-func (registryDeclarations) field1647() *genregistry.ToolFieldMetadata {
+// field1648 constructs one generated field declaration.
+func (registryDeclarations) field1648() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -25583,8 +25599,8 @@ func (registryDeclarations) field1647() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1648 constructs one generated field declaration.
-func (registryDeclarations) field1648() *genregistry.ToolFieldMetadata {
+// field1649 constructs one generated field declaration.
+func (registryDeclarations) field1649() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -25601,8 +25617,8 @@ func (registryDeclarations) field1648() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1649 constructs one generated field declaration.
-func (registryDeclarations) field1649() *genregistry.ToolFieldMetadata {
+// field1650 constructs one generated field declaration.
+func (registryDeclarations) field1650() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -25619,8 +25635,8 @@ func (registryDeclarations) field1649() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1650 constructs one generated field declaration.
-func (registryDeclarations) field1650() *genregistry.ToolFieldMetadata {
+// field1651 constructs one generated field declaration.
+func (registryDeclarations) field1651() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest run that succeeded; absent when none did"
 	return &genregistry.ToolFieldMetadata{
@@ -25635,8 +25651,8 @@ func (registryDeclarations) field1650() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1651 constructs one generated field declaration.
-func (registryDeclarations) field1651() *genregistry.ToolFieldMetadata {
+// field1652 constructs one generated field declaration.
+func (registryDeclarations) field1652() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -25652,8 +25668,8 @@ func (registryDeclarations) field1651() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1652 constructs one generated field declaration.
-func (registryDeclarations) field1652() *genregistry.ToolFieldMetadata {
+// field1653 constructs one generated field declaration.
+func (registryDeclarations) field1653() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -25669,8 +25685,8 @@ func (registryDeclarations) field1652() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1653 constructs one generated field declaration.
-func (registryDeclarations) field1653() *genregistry.ToolFieldMetadata {
+// field1654 constructs one generated field declaration.
+func (registryDeclarations) field1654() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -25686,8 +25702,8 @@ func (registryDeclarations) field1653() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1654 constructs one generated field declaration.
-func (registryDeclarations) field1654() *genregistry.ToolFieldMetadata {
+// field1655 constructs one generated field declaration.
+func (registryDeclarations) field1655() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -25703,8 +25719,8 @@ func (registryDeclarations) field1654() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1655 constructs one generated field declaration.
-func (registryDeclarations) field1655() *genregistry.ToolFieldMetadata {
+// field1656 constructs one generated field declaration.
+func (registryDeclarations) field1656() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -25720,8 +25736,8 @@ func (registryDeclarations) field1655() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1656 constructs one generated field declaration.
-func (registryDeclarations) field1656() *genregistry.ToolFieldMetadata {
+// field1657 constructs one generated field declaration.
+func (registryDeclarations) field1657() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -25737,8 +25753,8 @@ func (registryDeclarations) field1656() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1657 constructs one generated field declaration.
-func (registryDeclarations) field1657() *genregistry.ToolFieldMetadata {
+// field1658 constructs one generated field declaration.
+func (registryDeclarations) field1658() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -25754,8 +25770,8 @@ func (registryDeclarations) field1657() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1658 constructs one generated field declaration.
-func (registryDeclarations) field1658() *genregistry.ToolFieldMetadata {
+// field1659 constructs one generated field declaration.
+func (registryDeclarations) field1659() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -25771,8 +25787,8 @@ func (registryDeclarations) field1658() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1659 constructs one generated field declaration.
-func (registryDeclarations) field1659() *genregistry.ToolFieldMetadata {
+// field1660 constructs one generated field declaration.
+func (registryDeclarations) field1660() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -25788,8 +25804,8 @@ func (registryDeclarations) field1659() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1660 constructs one generated field declaration.
-func (registryDeclarations) field1660() *genregistry.ToolFieldMetadata {
+// field1661 constructs one generated field declaration.
+func (registryDeclarations) field1661() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -25805,8 +25821,8 @@ func (registryDeclarations) field1660() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1661 constructs one generated field declaration.
-func (registryDeclarations) field1661() *genregistry.ToolFieldMetadata {
+// field1662 constructs one generated field declaration.
+func (registryDeclarations) field1662() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -25822,8 +25838,8 @@ func (registryDeclarations) field1661() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1662 constructs one generated field declaration.
-func (registryDeclarations) field1662() *genregistry.ToolFieldMetadata {
+// field1663 constructs one generated field declaration.
+func (registryDeclarations) field1663() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -25839,8 +25855,8 @@ func (registryDeclarations) field1662() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1663 constructs one generated field declaration.
-func (registryDeclarations) field1663() *genregistry.ToolFieldMetadata {
+// field1664 constructs one generated field declaration.
+func (registryDeclarations) field1664() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -25856,8 +25872,8 @@ func (registryDeclarations) field1663() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1664 constructs one generated field declaration.
-func (registryDeclarations) field1664() *genregistry.ToolFieldMetadata {
+// field1665 constructs one generated field declaration.
+func (registryDeclarations) field1665() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -25874,8 +25890,8 @@ func (registryDeclarations) field1664() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1665 constructs one generated field declaration.
-func (registryDeclarations) field1665() *genregistry.ToolFieldMetadata {
+// field1666 constructs one generated field declaration.
+func (registryDeclarations) field1666() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -25891,8 +25907,8 @@ func (registryDeclarations) field1665() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1666 constructs one generated field declaration.
-func (registryDeclarations) field1666() *genregistry.ToolFieldMetadata {
+// field1667 constructs one generated field declaration.
+func (registryDeclarations) field1667() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -25908,8 +25924,8 @@ func (registryDeclarations) field1666() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1667 constructs one generated field declaration.
-func (registryDeclarations) field1667() *genregistry.ToolFieldMetadata {
+// field1668 constructs one generated field declaration.
+func (registryDeclarations) field1668() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -25925,8 +25941,8 @@ func (registryDeclarations) field1667() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1668 constructs one generated field declaration.
-func (registryDeclarations) field1668() *genregistry.ToolFieldMetadata {
+// field1669 constructs one generated field declaration.
+func (registryDeclarations) field1669() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -25942,8 +25958,8 @@ func (registryDeclarations) field1668() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1669 constructs one generated field declaration.
-func (registryDeclarations) field1669() *genregistry.ToolFieldMetadata {
+// field1670 constructs one generated field declaration.
+func (registryDeclarations) field1670() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -25959,8 +25975,8 @@ func (registryDeclarations) field1669() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1670 constructs one generated field declaration.
-func (registryDeclarations) field1670() *genregistry.ToolFieldMetadata {
+// field1671 constructs one generated field declaration.
+func (registryDeclarations) field1671() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -25976,8 +25992,8 @@ func (registryDeclarations) field1670() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1671 constructs one generated field declaration.
-func (registryDeclarations) field1671() *genregistry.ToolFieldMetadata {
+// field1672 constructs one generated field declaration.
+func (registryDeclarations) field1672() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not"
 	return &genregistry.ToolFieldMetadata{
@@ -25992,8 +26008,8 @@ func (registryDeclarations) field1671() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1672 constructs one generated field declaration.
-func (registryDeclarations) field1672() *genregistry.ToolFieldMetadata {
+// field1673 constructs one generated field declaration.
+func (registryDeclarations) field1673() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none"
 	return &genregistry.ToolFieldMetadata{
@@ -26009,8 +26025,8 @@ func (registryDeclarations) field1672() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1673 constructs one generated field declaration.
-func (registryDeclarations) field1673() *genregistry.ToolFieldMetadata {
+// field1674 constructs one generated field declaration.
+func (registryDeclarations) field1674() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The same in the last 7 days"
 	return &genregistry.ToolFieldMetadata{
@@ -26026,8 +26042,8 @@ func (registryDeclarations) field1673() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1674 constructs one generated field declaration.
-func (registryDeclarations) field1674() *genregistry.ToolFieldMetadata {
+// field1675 constructs one generated field declaration.
+func (registryDeclarations) field1675() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what they cost in the last 24 hours, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -26043,8 +26059,8 @@ func (registryDeclarations) field1674() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1675 constructs one generated field declaration.
-func (registryDeclarations) field1675() *genregistry.ToolFieldMetadata {
+// field1676 constructs one generated field declaration.
+func (registryDeclarations) field1676() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what they cost in the last 7 days"
 	return &genregistry.ToolFieldMetadata{
@@ -26060,8 +26076,8 @@ func (registryDeclarations) field1675() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1676 constructs one generated field declaration.
-func (registryDeclarations) field1676() *genregistry.ToolFieldMetadata {
+// field1677 constructs one generated field declaration.
+func (registryDeclarations) field1677() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same"
 	return &genregistry.ToolFieldMetadata{
@@ -26076,8 +26092,8 @@ func (registryDeclarations) field1676() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1677 constructs one generated field declaration.
-func (registryDeclarations) field1677() *genregistry.ToolFieldMetadata {
+// field1678 constructs one generated field declaration.
+func (registryDeclarations) field1678() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same"
 	return &genregistry.ToolFieldMetadata{
@@ -26093,8 +26109,8 @@ func (registryDeclarations) field1677() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1678 constructs one generated field declaration.
-func (registryDeclarations) field1678() *genregistry.ToolFieldMetadata {
+// field1679 constructs one generated field declaration.
+func (registryDeclarations) field1679() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it"
 	return &genregistry.ToolFieldMetadata{
@@ -26109,8 +26125,8 @@ func (registryDeclarations) field1678() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1679 constructs one generated field declaration.
-func (registryDeclarations) field1679() *genregistry.ToolFieldMetadata {
+// field1680 constructs one generated field declaration.
+func (registryDeclarations) field1680() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the job runs next; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -26125,8 +26141,8 @@ func (registryDeclarations) field1679() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1680 constructs one generated field declaration.
-func (registryDeclarations) field1680() *genregistry.ToolFieldMetadata {
+// field1681 constructs one generated field declaration.
+func (registryDeclarations) field1681() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest run that was not skipped; absent when the job never ran"
 	return &genregistry.ToolFieldMetadata{
@@ -26141,8 +26157,8 @@ func (registryDeclarations) field1680() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1681 constructs one generated field declaration.
-func (registryDeclarations) field1681() *genregistry.ToolFieldMetadata {
+// field1682 constructs one generated field declaration.
+func (registryDeclarations) field1682() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -26158,8 +26174,8 @@ func (registryDeclarations) field1681() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1682 constructs one generated field declaration.
-func (registryDeclarations) field1682() *genregistry.ToolFieldMetadata {
+// field1683 constructs one generated field declaration.
+func (registryDeclarations) field1683() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -26175,8 +26191,8 @@ func (registryDeclarations) field1682() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1683 constructs one generated field declaration.
-func (registryDeclarations) field1683() *genregistry.ToolFieldMetadata {
+// field1684 constructs one generated field declaration.
+func (registryDeclarations) field1684() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -26192,8 +26208,8 @@ func (registryDeclarations) field1683() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1684 constructs one generated field declaration.
-func (registryDeclarations) field1684() *genregistry.ToolFieldMetadata {
+// field1685 constructs one generated field declaration.
+func (registryDeclarations) field1685() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -26209,8 +26225,8 @@ func (registryDeclarations) field1684() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1685 constructs one generated field declaration.
-func (registryDeclarations) field1685() *genregistry.ToolFieldMetadata {
+// field1686 constructs one generated field declaration.
+func (registryDeclarations) field1686() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -26226,8 +26242,8 @@ func (registryDeclarations) field1685() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1686 constructs one generated field declaration.
-func (registryDeclarations) field1686() *genregistry.ToolFieldMetadata {
+// field1687 constructs one generated field declaration.
+func (registryDeclarations) field1687() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -26243,8 +26259,8 @@ func (registryDeclarations) field1686() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1687 constructs one generated field declaration.
-func (registryDeclarations) field1687() *genregistry.ToolFieldMetadata {
+// field1688 constructs one generated field declaration.
+func (registryDeclarations) field1688() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -26260,8 +26276,8 @@ func (registryDeclarations) field1687() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1688 constructs one generated field declaration.
-func (registryDeclarations) field1688() *genregistry.ToolFieldMetadata {
+// field1689 constructs one generated field declaration.
+func (registryDeclarations) field1689() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -26277,8 +26293,8 @@ func (registryDeclarations) field1688() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1689 constructs one generated field declaration.
-func (registryDeclarations) field1689() *genregistry.ToolFieldMetadata {
+// field1690 constructs one generated field declaration.
+func (registryDeclarations) field1690() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -26294,8 +26310,8 @@ func (registryDeclarations) field1689() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1690 constructs one generated field declaration.
-func (registryDeclarations) field1690() *genregistry.ToolFieldMetadata {
+// field1691 constructs one generated field declaration.
+func (registryDeclarations) field1691() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -26311,8 +26327,8 @@ func (registryDeclarations) field1690() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1691 constructs one generated field declaration.
-func (registryDeclarations) field1691() *genregistry.ToolFieldMetadata {
+// field1692 constructs one generated field declaration.
+func (registryDeclarations) field1692() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -26328,8 +26344,8 @@ func (registryDeclarations) field1691() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1692 constructs one generated field declaration.
-func (registryDeclarations) field1692() *genregistry.ToolFieldMetadata {
+// field1693 constructs one generated field declaration.
+func (registryDeclarations) field1693() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -26345,8 +26361,8 @@ func (registryDeclarations) field1692() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1693 constructs one generated field declaration.
-func (registryDeclarations) field1693() *genregistry.ToolFieldMetadata {
+// field1694 constructs one generated field declaration.
+func (registryDeclarations) field1694() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -26362,8 +26378,8 @@ func (registryDeclarations) field1693() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1694 constructs one generated field declaration.
-func (registryDeclarations) field1694() *genregistry.ToolFieldMetadata {
+// field1695 constructs one generated field declaration.
+func (registryDeclarations) field1695() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -26380,8 +26396,8 @@ func (registryDeclarations) field1694() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1695 constructs one generated field declaration.
-func (registryDeclarations) field1695() *genregistry.ToolFieldMetadata {
+// field1696 constructs one generated field declaration.
+func (registryDeclarations) field1696() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -26397,8 +26413,8 @@ func (registryDeclarations) field1695() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1696 constructs one generated field declaration.
-func (registryDeclarations) field1696() *genregistry.ToolFieldMetadata {
+// field1697 constructs one generated field declaration.
+func (registryDeclarations) field1697() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -26414,8 +26430,8 @@ func (registryDeclarations) field1696() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1697 constructs one generated field declaration.
-func (registryDeclarations) field1697() *genregistry.ToolFieldMetadata {
+// field1698 constructs one generated field declaration.
+func (registryDeclarations) field1698() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -26431,8 +26447,8 @@ func (registryDeclarations) field1697() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1698 constructs one generated field declaration.
-func (registryDeclarations) field1698() *genregistry.ToolFieldMetadata {
+// field1699 constructs one generated field declaration.
+func (registryDeclarations) field1699() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -26448,8 +26464,8 @@ func (registryDeclarations) field1698() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1699 constructs one generated field declaration.
-func (registryDeclarations) field1699() *genregistry.ToolFieldMetadata {
+// field1700 constructs one generated field declaration.
+func (registryDeclarations) field1700() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -26465,8 +26481,8 @@ func (registryDeclarations) field1699() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1700 constructs one generated field declaration.
-func (registryDeclarations) field1700() *genregistry.ToolFieldMetadata {
+// field1701 constructs one generated field declaration.
+func (registryDeclarations) field1701() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -26482,8 +26498,8 @@ func (registryDeclarations) field1700() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1701 constructs one generated field declaration.
-func (registryDeclarations) field1701() *genregistry.ToolFieldMetadata {
+// field1702 constructs one generated field declaration.
+func (registryDeclarations) field1702() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the job was created"
 	return &genregistry.ToolFieldMetadata{
@@ -26498,8 +26514,8 @@ func (registryDeclarations) field1701() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1702 constructs one generated field declaration.
-func (registryDeclarations) field1702() *genregistry.ToolFieldMetadata {
+// field1703 constructs one generated field declaration.
+func (registryDeclarations) field1703() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the definition of the job last changed"
 	return &genregistry.ToolFieldMetadata{
@@ -26514,8 +26530,8 @@ func (registryDeclarations) field1702() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1703 constructs one generated field declaration.
-func (registryDeclarations) field1703() *genregistry.ToolFieldMetadata {
+// field1704 constructs one generated field declaration.
+func (registryDeclarations) field1704() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
 	return &genregistry.ToolFieldMetadata{
@@ -26530,8 +26546,8 @@ func (registryDeclarations) field1703() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1704 constructs one generated field declaration.
-func (registryDeclarations) field1704() *genregistry.ToolFieldMetadata {
+// field1705 constructs one generated field declaration.
+func (registryDeclarations) field1705() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
 	return &genregistry.ToolFieldMetadata{
@@ -26546,14 +26562,13 @@ func (registryDeclarations) field1704() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1705 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1705() *genregistry.ToolTypeMetadata {
+// metadata1706 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1706() *genregistry.ToolTypeMetadata {
 	registryText1 := "ResumeJobsPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"all\":{\"default\":false,\"description\":\"All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake\",\"type\":\"boolean\"},\"group\":{\"description\":\"Only the jobs in this group\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"names\":{\"description\":\"Only the jobs of these names\",\"items\":{\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"state\":{\"description\":\"Only the jobs in these states\",\"items\":{\"enum\":[\"failing\",\"overdue\",\"stopped\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"type\":\"array\"},\"tag\":{\"description\":\"Only the jobs that have all these tags\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1706(),
 			declarations.field1707(),
 			declarations.field1708(),
 			declarations.field1709(),
@@ -26562,39 +26577,26 @@ func (declarations registryDeclarations) metadata1705() *genregistry.ToolTypeMet
 			declarations.field1712(),
 			declarations.field1713(),
 			declarations.field1714(),
+			declarations.field1715(),
 		},
 	}
 }
 
-// field1706 constructs one generated field declaration.
-func (registryDeclarations) field1706() *genregistry.ToolFieldMetadata {
+// field1707 constructs one generated field declaration.
+func (registryDeclarations) field1707() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1707 constructs one generated field declaration.
-func (registryDeclarations) field1707() *genregistry.ToolFieldMetadata {
+// field1708 constructs one generated field declaration.
+func (registryDeclarations) field1708() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Only the jobs of these names"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("names")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1708 constructs one generated field declaration.
-func (registryDeclarations) field1708() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Only the jobs of these names"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("names")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -26603,6 +26605,20 @@ func (registryDeclarations) field1708() *genregistry.ToolFieldMetadata {
 
 // field1709 constructs one generated field declaration.
 func (registryDeclarations) field1709() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Only the jobs of these names"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("names")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1710 constructs one generated field declaration.
+func (registryDeclarations) field1710() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Only the jobs that have all these tags"
 	return &genregistry.ToolFieldMetadata{
@@ -26614,8 +26630,8 @@ func (registryDeclarations) field1709() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1710 constructs one generated field declaration.
-func (registryDeclarations) field1710() *genregistry.ToolFieldMetadata {
+// field1711 constructs one generated field declaration.
+func (registryDeclarations) field1711() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Only the jobs that have all these tags"
 	return &genregistry.ToolFieldMetadata{
@@ -26628,8 +26644,8 @@ func (registryDeclarations) field1710() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1711 constructs one generated field declaration.
-func (registryDeclarations) field1711() *genregistry.ToolFieldMetadata {
+// field1712 constructs one generated field declaration.
+func (registryDeclarations) field1712() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Only the jobs in this group"
 	return &genregistry.ToolFieldMetadata{
@@ -26641,8 +26657,8 @@ func (registryDeclarations) field1711() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1712 constructs one generated field declaration.
-func (registryDeclarations) field1712() *genregistry.ToolFieldMetadata {
+// field1713 constructs one generated field declaration.
+func (registryDeclarations) field1713() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Only the jobs in these states"
 	return &genregistry.ToolFieldMetadata{
@@ -26654,8 +26670,8 @@ func (registryDeclarations) field1712() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1713 constructs one generated field declaration.
-func (registryDeclarations) field1713() *genregistry.ToolFieldMetadata {
+// field1714 constructs one generated field declaration.
+func (registryDeclarations) field1714() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Only the jobs in these states"
 	return &genregistry.ToolFieldMetadata{
@@ -26668,8 +26684,8 @@ func (registryDeclarations) field1713() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1714 constructs one generated field declaration.
-func (registryDeclarations) field1714() *genregistry.ToolFieldMetadata {
+// field1715 constructs one generated field declaration.
+func (registryDeclarations) field1715() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "All jobs, when no other condition is given; a request with neither is refused, so that no one acts on all jobs by mistake"
 	return &genregistry.ToolFieldMetadata{
@@ -26681,8 +26697,8 @@ func (registryDeclarations) field1714() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// schema1715 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema1715() *genregistry.ToolSchema {
+// schema1716 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema1716() *genregistry.ToolSchema {
 	registryText1 := "Run a job now, e.g. to test it after creating it. The run waits for slots of the groups of the job unless force is given. It returns when the run is queued or starts; follow it with get_job and read the output with get_log"
 	return &genregistry.ToolSchema{
 		Name:                   "acron.run_job",
@@ -26706,38 +26722,38 @@ func (declarations registryDeclarations) schema1715() *genregistry.ToolSchema {
 					Terms:  map[string]int{"a": 1, "acron": 1, "after": 1, "and": 1, "creating": 1, "e": 1, "follow": 1, "for": 1, "force": 1, "g": 1, "get": 2, "given": 1, "groups": 1, "is": 2, "it": 4, "job": 5, "log": 1, "now": 1, "of": 2, "or": 1, "output": 1, "queued": 1, "read": 1, "returns": 1, "run": 5, "slots": 1, "starts": 1, "test": 1, "the": 5, "to": 1, "unless": 1, "waits": 1, "when": 1, "with": 2},
 				},
 				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"force\":{\"default\":false,\"description\":\"Start at once, even if the groups of the job have no free slots\",\"type\":\"boolean\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata1742(),
+				Payload:       declarations.metadata1743(),
 			},
-			Payload: declarations.metadata1716(),
-			Result:  declarations.metadata1720(),
+			Payload: declarations.metadata1717(),
+			Result:  declarations.metadata1721(),
 		},
 	}
 }
 
-// metadata1716 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1716() *genregistry.ToolTypeMetadata {
+// metadata1717 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1717() *genregistry.ToolTypeMetadata {
 	registryText1 := "RunJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"force\":{\"default\":false,\"description\":\"Start at once, even if the groups of the job have no free slots\",\"type\":\"boolean\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1717(),
 			declarations.field1718(),
 			declarations.field1719(),
+			declarations.field1720(),
 		},
 	}
 }
 
-// field1717 constructs one generated field declaration.
-func (registryDeclarations) field1717() *genregistry.ToolFieldMetadata {
+// field1718 constructs one generated field declaration.
+func (registryDeclarations) field1718() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1718 constructs one generated field declaration.
-func (registryDeclarations) field1718() *genregistry.ToolFieldMetadata {
+// field1719 constructs one generated field declaration.
+func (registryDeclarations) field1719() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -26749,8 +26765,8 @@ func (registryDeclarations) field1718() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1719 constructs one generated field declaration.
-func (registryDeclarations) field1719() *genregistry.ToolFieldMetadata {
+// field1720 constructs one generated field declaration.
+func (registryDeclarations) field1720() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Start at once, even if the groups of the job have no free slots"
 	return &genregistry.ToolFieldMetadata{
@@ -26762,14 +26778,13 @@ func (registryDeclarations) field1719() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1720 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1720() *genregistry.ToolTypeMetadata {
+// metadata1721 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1721() *genregistry.ToolTypeMetadata {
 	registryText1 := "RunJobResult"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"1 for a run; 2 and on for its runs again (trigger retry)\",\"format\":\"int64\",\"type\":\"integer\"},\"cost_usd\":{\"description\":\"kind=prompt: what the run cost, as claude reports it\",\"format\":\"double\",\"type\":\"number\"},\"denied_tools\":{\"description\":\"kind=prompt: the tools that asked for permission and were denied\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"error_kind\":{\"description\":\"Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)\",\"enum\":[\"transient\",\"permanent\",\"config\"],\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"input_saved\":{\"description\":\"Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot\",\"type\":\"boolean\"},\"items\":{\"description\":\"How many items of the check the run took; absent for a job without a check\",\"format\":\"int64\",\"type\":\"integer\"},\"not_before\":{\"description\":\"A queued run again does not start before this time\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"num_turns\":{\"description\":\"kind=prompt: the turns the run took\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"rerun_of\":{\"description\":\"The past run a rerun repeats\",\"format\":\"int64\",\"type\":\"integer\"},\"retry_of\":{\"description\":\"The first run of the attempts of a run again; absent for a first run\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\",\"stopped\",\"denied\",\"no_items\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)\",\"enum\":[\"schedule\",\"catchup\",\"manual\",\"retry\",\"rerun\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"input_saved\",\"attempt\",\"status\",\"started_at\",\"duration_sec\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1721(),
 			declarations.field1722(),
 			declarations.field1723(),
 			declarations.field1724(),
@@ -26790,20 +26805,21 @@ func (declarations registryDeclarations) metadata1720() *genregistry.ToolTypeMet
 			declarations.field1739(),
 			declarations.field1740(),
 			declarations.field1741(),
+			declarations.field1742(),
 		},
 	}
 }
 
-// field1721 constructs one generated field declaration.
-func (registryDeclarations) field1721() *genregistry.ToolFieldMetadata {
+// field1722 constructs one generated field declaration.
+func (registryDeclarations) field1722() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1722 constructs one generated field declaration.
-func (registryDeclarations) field1722() *genregistry.ToolFieldMetadata {
+// field1723 constructs one generated field declaration.
+func (registryDeclarations) field1723() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -26815,8 +26831,8 @@ func (registryDeclarations) field1722() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1723 constructs one generated field declaration.
-func (registryDeclarations) field1723() *genregistry.ToolFieldMetadata {
+// field1724 constructs one generated field declaration.
+func (registryDeclarations) field1724() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -26828,8 +26844,8 @@ func (registryDeclarations) field1723() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1724 constructs one generated field declaration.
-func (registryDeclarations) field1724() *genregistry.ToolFieldMetadata {
+// field1725 constructs one generated field declaration.
+func (registryDeclarations) field1725() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -26841,8 +26857,8 @@ func (registryDeclarations) field1724() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1725 constructs one generated field declaration.
-func (registryDeclarations) field1725() *genregistry.ToolFieldMetadata {
+// field1726 constructs one generated field declaration.
+func (registryDeclarations) field1726() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -26854,8 +26870,8 @@ func (registryDeclarations) field1725() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1726 constructs one generated field declaration.
-func (registryDeclarations) field1726() *genregistry.ToolFieldMetadata {
+// field1727 constructs one generated field declaration.
+func (registryDeclarations) field1727() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -26867,8 +26883,8 @@ func (registryDeclarations) field1726() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1727 constructs one generated field declaration.
-func (registryDeclarations) field1727() *genregistry.ToolFieldMetadata {
+// field1728 constructs one generated field declaration.
+func (registryDeclarations) field1728() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -26880,8 +26896,8 @@ func (registryDeclarations) field1727() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1728 constructs one generated field declaration.
-func (registryDeclarations) field1728() *genregistry.ToolFieldMetadata {
+// field1729 constructs one generated field declaration.
+func (registryDeclarations) field1729() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -26893,8 +26909,8 @@ func (registryDeclarations) field1728() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1729 constructs one generated field declaration.
-func (registryDeclarations) field1729() *genregistry.ToolFieldMetadata {
+// field1730 constructs one generated field declaration.
+func (registryDeclarations) field1730() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -26906,8 +26922,8 @@ func (registryDeclarations) field1729() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1730 constructs one generated field declaration.
-func (registryDeclarations) field1730() *genregistry.ToolFieldMetadata {
+// field1731 constructs one generated field declaration.
+func (registryDeclarations) field1731() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -26919,8 +26935,8 @@ func (registryDeclarations) field1730() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1731 constructs one generated field declaration.
-func (registryDeclarations) field1731() *genregistry.ToolFieldMetadata {
+// field1732 constructs one generated field declaration.
+func (registryDeclarations) field1732() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -26932,8 +26948,8 @@ func (registryDeclarations) field1731() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1732 constructs one generated field declaration.
-func (registryDeclarations) field1732() *genregistry.ToolFieldMetadata {
+// field1733 constructs one generated field declaration.
+func (registryDeclarations) field1733() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -26945,8 +26961,8 @@ func (registryDeclarations) field1732() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1733 constructs one generated field declaration.
-func (registryDeclarations) field1733() *genregistry.ToolFieldMetadata {
+// field1734 constructs one generated field declaration.
+func (registryDeclarations) field1734() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -26958,8 +26974,8 @@ func (registryDeclarations) field1733() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1734 constructs one generated field declaration.
-func (registryDeclarations) field1734() *genregistry.ToolFieldMetadata {
+// field1735 constructs one generated field declaration.
+func (registryDeclarations) field1735() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -26971,8 +26987,8 @@ func (registryDeclarations) field1734() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1735 constructs one generated field declaration.
-func (registryDeclarations) field1735() *genregistry.ToolFieldMetadata {
+// field1736 constructs one generated field declaration.
+func (registryDeclarations) field1736() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -26985,8 +27001,8 @@ func (registryDeclarations) field1735() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1736 constructs one generated field declaration.
-func (registryDeclarations) field1736() *genregistry.ToolFieldMetadata {
+// field1737 constructs one generated field declaration.
+func (registryDeclarations) field1737() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -26998,8 +27014,8 @@ func (registryDeclarations) field1736() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1737 constructs one generated field declaration.
-func (registryDeclarations) field1737() *genregistry.ToolFieldMetadata {
+// field1738 constructs one generated field declaration.
+func (registryDeclarations) field1738() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -27011,8 +27027,8 @@ func (registryDeclarations) field1737() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1738 constructs one generated field declaration.
-func (registryDeclarations) field1738() *genregistry.ToolFieldMetadata {
+// field1739 constructs one generated field declaration.
+func (registryDeclarations) field1739() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -27024,8 +27040,8 @@ func (registryDeclarations) field1738() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1739 constructs one generated field declaration.
-func (registryDeclarations) field1739() *genregistry.ToolFieldMetadata {
+// field1740 constructs one generated field declaration.
+func (registryDeclarations) field1740() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -27037,8 +27053,8 @@ func (registryDeclarations) field1739() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1740 constructs one generated field declaration.
-func (registryDeclarations) field1740() *genregistry.ToolFieldMetadata {
+// field1741 constructs one generated field declaration.
+func (registryDeclarations) field1741() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -27050,8 +27066,8 @@ func (registryDeclarations) field1740() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1741 constructs one generated field declaration.
-func (registryDeclarations) field1741() *genregistry.ToolFieldMetadata {
+// field1742 constructs one generated field declaration.
+func (registryDeclarations) field1742() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -27063,30 +27079,30 @@ func (registryDeclarations) field1741() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1742 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1742() *genregistry.ToolTypeMetadata {
+// metadata1743 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1743() *genregistry.ToolTypeMetadata {
 	registryText1 := "RunJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"force\":{\"default\":false,\"description\":\"Start at once, even if the groups of the job have no free slots\",\"type\":\"boolean\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1743(),
 			declarations.field1744(),
 			declarations.field1745(),
+			declarations.field1746(),
 		},
 	}
 }
 
-// field1743 constructs one generated field declaration.
-func (registryDeclarations) field1743() *genregistry.ToolFieldMetadata {
+// field1744 constructs one generated field declaration.
+func (registryDeclarations) field1744() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1744 constructs one generated field declaration.
-func (registryDeclarations) field1744() *genregistry.ToolFieldMetadata {
+// field1745 constructs one generated field declaration.
+func (registryDeclarations) field1745() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -27098,8 +27114,8 @@ func (registryDeclarations) field1744() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1745 constructs one generated field declaration.
-func (registryDeclarations) field1745() *genregistry.ToolFieldMetadata {
+// field1746 constructs one generated field declaration.
+func (registryDeclarations) field1746() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Start at once, even if the groups of the job have no free slots"
 	return &genregistry.ToolFieldMetadata{
@@ -27111,8 +27127,8 @@ func (registryDeclarations) field1745() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// schema1746 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema1746() *genregistry.ToolSchema {
+// schema1747 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema1747() *genregistry.ToolSchema {
 	registryText1 := "Change a group of jobs, such as its number of slots, min_gap, cooldown or queue rule"
 	return &genregistry.ToolSchema{
 		Name:                   "acron.update_group",
@@ -27136,22 +27152,21 @@ func (declarations registryDeclarations) schema1746() *genregistry.ToolSchema {
 					Terms:  map[string]int{"a": 1, "acron": 1, "as": 1, "change": 1, "cooldown": 1, "gap": 1, "group": 3, "its": 1, "jobs": 1, "min": 1, "number": 1, "of": 2, "or": 1, "queue": 1, "rule": 1, "slots": 1, "such": 1, "update": 2},
 				},
 				PayloadSchema: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"cooldown\":{\"description\":\"At least this long from the end of a run of the group to the next start, such as 1m; omit for none; empty or 0s to clear\",\"type\":\"string\"},\"description\":{\"description\":\"What the jobs of the group share\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"min_gap\":{\"description\":\"At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none; empty or 0s to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"queue\":{\"description\":\"strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)\",\"enum\":[\"strict\",\"backfill\"],\"type\":\"string\"},\"starve_after\":{\"description\":\"backfill: a run that waited this long is no longer overtaken, such as 30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the blackout of the group; empty for the time zone of acron\",\"type\":\"string\"},\"version\":{\"description\":\"The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata1781(),
+				Payload:       declarations.metadata1782(),
 			},
-			Payload: declarations.metadata1747(),
-			Result:  declarations.metadata1760(),
+			Payload: declarations.metadata1748(),
+			Result:  declarations.metadata1761(),
 		},
 	}
 }
 
-// metadata1747 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1747() *genregistry.ToolTypeMetadata {
+// metadata1748 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1748() *genregistry.ToolTypeMetadata {
 	registryText1 := "UpdateGroupPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"cooldown\":{\"description\":\"At least this long from the end of a run of the group to the next start, such as 1m; omit for none; empty or 0s to clear\",\"type\":\"string\"},\"description\":{\"description\":\"What the jobs of the group share\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"min_gap\":{\"description\":\"At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none; empty or 0s to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"queue\":{\"description\":\"strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)\",\"enum\":[\"strict\",\"backfill\"],\"type\":\"string\"},\"starve_after\":{\"description\":\"backfill: a run that waited this long is no longer overtaken, such as 30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the blackout of the group; empty for the time zone of acron\",\"type\":\"string\"},\"version\":{\"description\":\"The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1748(),
 			declarations.field1749(),
 			declarations.field1750(),
 			declarations.field1751(),
@@ -27163,20 +27178,21 @@ func (declarations registryDeclarations) metadata1747() *genregistry.ToolTypeMet
 			declarations.field1757(),
 			declarations.field1758(),
 			declarations.field1759(),
+			declarations.field1760(),
 		},
 	}
 }
 
-// field1748 constructs one generated field declaration.
-func (registryDeclarations) field1748() *genregistry.ToolFieldMetadata {
+// field1749 constructs one generated field declaration.
+func (registryDeclarations) field1749() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1749 constructs one generated field declaration.
-func (registryDeclarations) field1749() *genregistry.ToolFieldMetadata {
+// field1750 constructs one generated field declaration.
+func (registryDeclarations) field1750() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Group name"
 	return &genregistry.ToolFieldMetadata{
@@ -27188,8 +27204,8 @@ func (registryDeclarations) field1749() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1750 constructs one generated field declaration.
-func (registryDeclarations) field1750() *genregistry.ToolFieldMetadata {
+// field1751 constructs one generated field declaration.
+func (registryDeclarations) field1751() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read"
 	return &genregistry.ToolFieldMetadata{
@@ -27201,8 +27217,8 @@ func (registryDeclarations) field1750() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1751 constructs one generated field declaration.
-func (registryDeclarations) field1751() *genregistry.ToolFieldMetadata {
+// field1752 constructs one generated field declaration.
+func (registryDeclarations) field1752() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What the jobs of the group share"
 	return &genregistry.ToolFieldMetadata{
@@ -27214,8 +27230,8 @@ func (registryDeclarations) field1751() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1752 constructs one generated field declaration.
-func (registryDeclarations) field1752() *genregistry.ToolFieldMetadata {
+// field1753 constructs one generated field declaration.
+func (registryDeclarations) field1753() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Number of slots of the group: the runs of its jobs that run at a time take at most this many"
 	return &genregistry.ToolFieldMetadata{
@@ -27227,8 +27243,8 @@ func (registryDeclarations) field1752() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1753 constructs one generated field declaration.
-func (registryDeclarations) field1753() *genregistry.ToolFieldMetadata {
+// field1754 constructs one generated field declaration.
+func (registryDeclarations) field1754() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none; empty or 0s to clear"
 	return &genregistry.ToolFieldMetadata{
@@ -27240,8 +27256,8 @@ func (registryDeclarations) field1753() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1754 constructs one generated field declaration.
-func (registryDeclarations) field1754() *genregistry.ToolFieldMetadata {
+// field1755 constructs one generated field declaration.
+func (registryDeclarations) field1755() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "At least this long from the end of a run of the group to the next start, such as 1m; omit for none; empty or 0s to clear"
 	return &genregistry.ToolFieldMetadata{
@@ -27253,8 +27269,8 @@ func (registryDeclarations) field1754() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1755 constructs one generated field declaration.
-func (registryDeclarations) field1755() *genregistry.ToolFieldMetadata {
+// field1756 constructs one generated field declaration.
+func (registryDeclarations) field1756() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)"
 	return &genregistry.ToolFieldMetadata{
@@ -27266,8 +27282,8 @@ func (registryDeclarations) field1755() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1756 constructs one generated field declaration.
-func (registryDeclarations) field1756() *genregistry.ToolFieldMetadata {
+// field1757 constructs one generated field declaration.
+func (registryDeclarations) field1757() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "backfill: a run that waited this long is no longer overtaken, such as 30m"
 	return &genregistry.ToolFieldMetadata{
@@ -27279,8 +27295,8 @@ func (registryDeclarations) field1756() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1757 constructs one generated field declaration.
-func (registryDeclarations) field1757() *genregistry.ToolFieldMetadata {
+// field1758 constructs one generated field declaration.
+func (registryDeclarations) field1758() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -27292,8 +27308,8 @@ func (registryDeclarations) field1757() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1758 constructs one generated field declaration.
-func (registryDeclarations) field1758() *genregistry.ToolFieldMetadata {
+// field1759 constructs one generated field declaration.
+func (registryDeclarations) field1759() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -27306,8 +27322,8 @@ func (registryDeclarations) field1758() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1759 constructs one generated field declaration.
-func (registryDeclarations) field1759() *genregistry.ToolFieldMetadata {
+// field1760 constructs one generated field declaration.
+func (registryDeclarations) field1760() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the blackout of the group; empty for the time zone of acron"
 	return &genregistry.ToolFieldMetadata{
@@ -27319,14 +27335,13 @@ func (registryDeclarations) field1759() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1760 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1760() *genregistry.ToolTypeMetadata {
+// metadata1761 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1761() *genregistry.ToolTypeMetadata {
 	registryText1 := "UpdateGroupResult"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"cooldown\":{\"description\":\"At least this long from the end of a run of the group to the next start, such as 1m; omit for none\",\"type\":\"string\"},\"description\":{\"description\":\"What the jobs of the group share, such as a server\",\"type\":\"string\"},\"in_use\":{\"description\":\"Slots taken by the runs running now\",\"format\":\"int64\",\"type\":\"integer\"},\"jobs\":{\"description\":\"Names of the jobs in the group\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"last_end_at\":{\"description\":\"When a run of the group last ended\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"last_start_at\":{\"description\":\"When a run of the group last started\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"type\":\"integer\"},\"min_gap\":{\"description\":\"At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none\",\"type\":\"string\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_start_at\":{\"description\":\"When min_gap and cooldown let the next run start; absent when they do not hold one back\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"queue\":{\"description\":\"strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)\",\"enum\":[\"strict\",\"backfill\"],\"type\":\"string\"},\"starve_after\":{\"description\":\"backfill: a run that waited this long is no longer overtaken, such as 30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the blackout of the group; absent for the time zone of acron\",\"type\":\"string\"},\"version\":{\"description\":\"Version of the definition of the group; it changes whenever its file changes\",\"type\":\"string\"},\"waiting\":{\"description\":\"Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"name\",\"max_concurrent\",\"queue\",\"starve_after\",\"in_use\",\"jobs\",\"waiting\",\"version\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1761(),
 			declarations.field1762(),
 			declarations.field1763(),
 			declarations.field1764(),
@@ -27346,20 +27361,21 @@ func (declarations registryDeclarations) metadata1760() *genregistry.ToolTypeMet
 			declarations.field1778(),
 			declarations.field1779(),
 			declarations.field1780(),
+			declarations.field1781(),
 		},
 	}
 }
 
-// field1761 constructs one generated field declaration.
-func (registryDeclarations) field1761() *genregistry.ToolFieldMetadata {
+// field1762 constructs one generated field declaration.
+func (registryDeclarations) field1762() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1762 constructs one generated field declaration.
-func (registryDeclarations) field1762() *genregistry.ToolFieldMetadata {
+// field1763 constructs one generated field declaration.
+func (registryDeclarations) field1763() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Group name"
 	return &genregistry.ToolFieldMetadata{
@@ -27371,8 +27387,8 @@ func (registryDeclarations) field1762() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1763 constructs one generated field declaration.
-func (registryDeclarations) field1763() *genregistry.ToolFieldMetadata {
+// field1764 constructs one generated field declaration.
+func (registryDeclarations) field1764() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What the jobs of the group share, such as a server"
 	return &genregistry.ToolFieldMetadata{
@@ -27384,8 +27400,8 @@ func (registryDeclarations) field1763() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1764 constructs one generated field declaration.
-func (registryDeclarations) field1764() *genregistry.ToolFieldMetadata {
+// field1765 constructs one generated field declaration.
+func (registryDeclarations) field1765() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Number of slots of the group: the runs of its jobs that run at a time take at most this many"
 	return &genregistry.ToolFieldMetadata{
@@ -27397,8 +27413,8 @@ func (registryDeclarations) field1764() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1765 constructs one generated field declaration.
-func (registryDeclarations) field1765() *genregistry.ToolFieldMetadata {
+// field1766 constructs one generated field declaration.
+func (registryDeclarations) field1766() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none"
 	return &genregistry.ToolFieldMetadata{
@@ -27410,8 +27426,8 @@ func (registryDeclarations) field1765() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1766 constructs one generated field declaration.
-func (registryDeclarations) field1766() *genregistry.ToolFieldMetadata {
+// field1767 constructs one generated field declaration.
+func (registryDeclarations) field1767() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "At least this long from the end of a run of the group to the next start, such as 1m; omit for none"
 	return &genregistry.ToolFieldMetadata{
@@ -27423,8 +27439,8 @@ func (registryDeclarations) field1766() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1767 constructs one generated field declaration.
-func (registryDeclarations) field1767() *genregistry.ToolFieldMetadata {
+// field1768 constructs one generated field declaration.
+func (registryDeclarations) field1768() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)"
 	return &genregistry.ToolFieldMetadata{
@@ -27436,8 +27452,8 @@ func (registryDeclarations) field1767() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1768 constructs one generated field declaration.
-func (registryDeclarations) field1768() *genregistry.ToolFieldMetadata {
+// field1769 constructs one generated field declaration.
+func (registryDeclarations) field1769() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "backfill: a run that waited this long is no longer overtaken, such as 30m"
 	return &genregistry.ToolFieldMetadata{
@@ -27449,8 +27465,8 @@ func (registryDeclarations) field1768() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1769 constructs one generated field declaration.
-func (registryDeclarations) field1769() *genregistry.ToolFieldMetadata {
+// field1770 constructs one generated field declaration.
+func (registryDeclarations) field1770() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group"
 	return &genregistry.ToolFieldMetadata{
@@ -27462,8 +27478,8 @@ func (registryDeclarations) field1769() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1770 constructs one generated field declaration.
-func (registryDeclarations) field1770() *genregistry.ToolFieldMetadata {
+// field1771 constructs one generated field declaration.
+func (registryDeclarations) field1771() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group"
 	return &genregistry.ToolFieldMetadata{
@@ -27476,8 +27492,8 @@ func (registryDeclarations) field1770() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1771 constructs one generated field declaration.
-func (registryDeclarations) field1771() *genregistry.ToolFieldMetadata {
+// field1772 constructs one generated field declaration.
+func (registryDeclarations) field1772() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the blackout of the group; absent for the time zone of acron"
 	return &genregistry.ToolFieldMetadata{
@@ -27489,8 +27505,8 @@ func (registryDeclarations) field1771() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1772 constructs one generated field declaration.
-func (registryDeclarations) field1772() *genregistry.ToolFieldMetadata {
+// field1773 constructs one generated field declaration.
+func (registryDeclarations) field1773() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Slots taken by the runs running now"
 	return &genregistry.ToolFieldMetadata{
@@ -27502,8 +27518,8 @@ func (registryDeclarations) field1772() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1773 constructs one generated field declaration.
-func (registryDeclarations) field1773() *genregistry.ToolFieldMetadata {
+// field1774 constructs one generated field declaration.
+func (registryDeclarations) field1774() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When a run of the group last started"
 	return &genregistry.ToolFieldMetadata{
@@ -27515,8 +27531,8 @@ func (registryDeclarations) field1773() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1774 constructs one generated field declaration.
-func (registryDeclarations) field1774() *genregistry.ToolFieldMetadata {
+// field1775 constructs one generated field declaration.
+func (registryDeclarations) field1775() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When a run of the group last ended"
 	return &genregistry.ToolFieldMetadata{
@@ -27528,8 +27544,8 @@ func (registryDeclarations) field1774() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1775 constructs one generated field declaration.
-func (registryDeclarations) field1775() *genregistry.ToolFieldMetadata {
+// field1776 constructs one generated field declaration.
+func (registryDeclarations) field1776() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When min_gap and cooldown let the next run start; absent when they do not hold one back"
 	return &genregistry.ToolFieldMetadata{
@@ -27541,27 +27557,13 @@ func (registryDeclarations) field1775() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1776 constructs one generated field declaration.
-func (registryDeclarations) field1776() *genregistry.ToolFieldMetadata {
+// field1777 constructs one generated field declaration.
+func (registryDeclarations) field1777() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Names of the jobs in the group"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1777 constructs one generated field declaration.
-func (registryDeclarations) field1777() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Names of the jobs in the group"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -27570,6 +27572,20 @@ func (registryDeclarations) field1777() *genregistry.ToolFieldMetadata {
 
 // field1778 constructs one generated field declaration.
 func (registryDeclarations) field1778() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Names of the jobs in the group"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("jobs")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1779 constructs one generated field declaration.
+func (registryDeclarations) field1779() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)"
 	return &genregistry.ToolFieldMetadata{
@@ -27581,8 +27597,8 @@ func (registryDeclarations) field1778() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1779 constructs one generated field declaration.
-func (registryDeclarations) field1779() *genregistry.ToolFieldMetadata {
+// field1780 constructs one generated field declaration.
+func (registryDeclarations) field1780() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)"
 	return &genregistry.ToolFieldMetadata{
@@ -27595,8 +27611,8 @@ func (registryDeclarations) field1779() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1780 constructs one generated field declaration.
-func (registryDeclarations) field1780() *genregistry.ToolFieldMetadata {
+// field1781 constructs one generated field declaration.
+func (registryDeclarations) field1781() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Version of the definition of the group; it changes whenever its file changes"
 	return &genregistry.ToolFieldMetadata{
@@ -27608,14 +27624,13 @@ func (registryDeclarations) field1780() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1781 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1781() *genregistry.ToolTypeMetadata {
+// metadata1782 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1782() *genregistry.ToolTypeMetadata {
 	registryText1 := "UpdateGroupPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"cooldown\":{\"description\":\"At least this long from the end of a run of the group to the next start, such as 1m; omit for none; empty or 0s to clear\",\"type\":\"string\"},\"description\":{\"description\":\"What the jobs of the group share\",\"type\":\"string\"},\"max_concurrent\":{\"description\":\"Number of slots of the group: the runs of its jobs that run at a time take at most this many\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"min_gap\":{\"description\":\"At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none; empty or 0s to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Group name\",\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"queue\":{\"description\":\"strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)\",\"enum\":[\"strict\",\"backfill\"],\"type\":\"string\"},\"starve_after\":{\"description\":\"backfill: a run that waited this long is no longer overtaken, such as 30m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the blackout of the group; empty for the time zone of acron\",\"type\":\"string\"},\"version\":{\"description\":\"The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1782(),
 			declarations.field1783(),
 			declarations.field1784(),
 			declarations.field1785(),
@@ -27627,20 +27642,21 @@ func (declarations registryDeclarations) metadata1781() *genregistry.ToolTypeMet
 			declarations.field1791(),
 			declarations.field1792(),
 			declarations.field1793(),
+			declarations.field1794(),
 		},
 	}
 }
 
-// field1782 constructs one generated field declaration.
-func (registryDeclarations) field1782() *genregistry.ToolFieldMetadata {
+// field1783 constructs one generated field declaration.
+func (registryDeclarations) field1783() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1783 constructs one generated field declaration.
-func (registryDeclarations) field1783() *genregistry.ToolFieldMetadata {
+// field1784 constructs one generated field declaration.
+func (registryDeclarations) field1784() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Group name"
 	return &genregistry.ToolFieldMetadata{
@@ -27652,8 +27668,8 @@ func (registryDeclarations) field1783() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1784 constructs one generated field declaration.
-func (registryDeclarations) field1784() *genregistry.ToolFieldMetadata {
+// field1785 constructs one generated field declaration.
+func (registryDeclarations) field1785() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The version of the group that the change is based on; with it, the update fails with conflict when the group changed since it was read"
 	return &genregistry.ToolFieldMetadata{
@@ -27665,8 +27681,8 @@ func (registryDeclarations) field1784() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1785 constructs one generated field declaration.
-func (registryDeclarations) field1785() *genregistry.ToolFieldMetadata {
+// field1786 constructs one generated field declaration.
+func (registryDeclarations) field1786() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What the jobs of the group share"
 	return &genregistry.ToolFieldMetadata{
@@ -27678,8 +27694,8 @@ func (registryDeclarations) field1785() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1786 constructs one generated field declaration.
-func (registryDeclarations) field1786() *genregistry.ToolFieldMetadata {
+// field1787 constructs one generated field declaration.
+func (registryDeclarations) field1787() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Number of slots of the group: the runs of its jobs that run at a time take at most this many"
 	return &genregistry.ToolFieldMetadata{
@@ -27691,8 +27707,8 @@ func (registryDeclarations) field1786() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1787 constructs one generated field declaration.
-func (registryDeclarations) field1787() *genregistry.ToolFieldMetadata {
+// field1788 constructs one generated field declaration.
+func (registryDeclarations) field1788() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none; empty or 0s to clear"
 	return &genregistry.ToolFieldMetadata{
@@ -27704,8 +27720,8 @@ func (registryDeclarations) field1787() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1788 constructs one generated field declaration.
-func (registryDeclarations) field1788() *genregistry.ToolFieldMetadata {
+// field1789 constructs one generated field declaration.
+func (registryDeclarations) field1789() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "At least this long from the end of a run of the group to the next start, such as 1m; omit for none; empty or 0s to clear"
 	return &genregistry.ToolFieldMetadata{
@@ -27717,8 +27733,8 @@ func (registryDeclarations) field1788() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1789 constructs one generated field declaration.
-func (registryDeclarations) field1789() *genregistry.ToolFieldMetadata {
+// field1790 constructs one generated field declaration.
+func (registryDeclarations) field1790() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)"
 	return &genregistry.ToolFieldMetadata{
@@ -27730,8 +27746,8 @@ func (registryDeclarations) field1789() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1790 constructs one generated field declaration.
-func (registryDeclarations) field1790() *genregistry.ToolFieldMetadata {
+// field1791 constructs one generated field declaration.
+func (registryDeclarations) field1791() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "backfill: a run that waited this long is no longer overtaken, such as 30m"
 	return &genregistry.ToolFieldMetadata{
@@ -27743,8 +27759,8 @@ func (registryDeclarations) field1790() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1791 constructs one generated field declaration.
-func (registryDeclarations) field1791() *genregistry.ToolFieldMetadata {
+// field1792 constructs one generated field declaration.
+func (registryDeclarations) field1792() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -27756,8 +27772,8 @@ func (registryDeclarations) field1791() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1792 constructs one generated field declaration.
-func (registryDeclarations) field1792() *genregistry.ToolFieldMetadata {
+// field1793 constructs one generated field declaration.
+func (registryDeclarations) field1793() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -27770,8 +27786,8 @@ func (registryDeclarations) field1792() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1793 constructs one generated field declaration.
-func (registryDeclarations) field1793() *genregistry.ToolFieldMetadata {
+// field1794 constructs one generated field declaration.
+func (registryDeclarations) field1794() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the blackout of the group; empty for the time zone of acron"
 	return &genregistry.ToolFieldMetadata{
@@ -27783,8 +27799,8 @@ func (registryDeclarations) field1793() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// schema1794 constructs one generated schema declaration.
-func (declarations registryDeclarations) schema1794() *genregistry.ToolSchema {
+// schema1795 constructs one generated schema declaration.
+func (declarations registryDeclarations) schema1795() *genregistry.ToolSchema {
 	registryText1 := "Change some fields of a job, such as its schedule or prompt; the fields left out stay as they are"
 	return &genregistry.ToolSchema{
 		Name:                   "acron.update_job",
@@ -27808,22 +27824,21 @@ func (declarations registryDeclarations) schema1794() *genregistry.ToolSchema {
 					Terms:  map[string]int{"a": 1, "acron": 1, "are": 1, "as": 2, "change": 1, "fields": 2, "its": 1, "job": 3, "left": 1, "of": 1, "or": 1, "out": 1, "prompt": 1, "schedule": 1, "some": 1, "stay": 1, "such": 1, "the": 1, "they": 1, "update": 2},
 				},
 				PayloadSchema: []byte("{\"$defs\":{\"Check\":{\"additionalProperties\":false,\"properties\":{\"command\":{\"description\":\"Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\\\"Bash(gh pr view:*)\\\", \\\"Bash(gh pr diff:*)\\\", \\\"mcp__ebira__create_ai_note\\\"], and no unrestricted Bash\",\"type\":\"string\"},\"dedupe\":{\"description\":\"Leave out the items done (a run with them succeeded) and dead; true by default\",\"type\":\"boolean\"},\"dedupe_ttl_days\":{\"description\":\"Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_item_attempts\":{\"description\":\"Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_items\":{\"description\":\"Items a run takes, from 1 to 100, 10 by default; the others wait for the next run\",\"format\":\"int64\",\"type\":\"integer\"},\"mode\":{\"description\":\"batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only\",\"enum\":[\"batch\",\"per_item\"],\"type\":\"string\"},\"timeout\":{\"description\":\"How long the command may take, such as 30s; from 1s to 1h, 1m by default\",\"type\":\"string\"}},\"required\":[\"command\"],\"title\":\"Check\",\"type\":\"object\"},\"Retry\":{\"additionalProperties\":false,\"properties\":{\"backoff\":{\"description\":\"The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once\",\"example\":\"1m\",\"type\":\"string\"},\"max_attempts\":{\"description\":\"Runs in all, the first one too, from 2 to 10; 3 by default\",\"format\":\"int64\",\"maximum\":10,\"minimum\":2,\"type\":\"integer\"},\"on\":{\"description\":\"The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again\",\"items\":{\"enum\":[\"failed\",\"timeout\",\"aborted\"],\"type\":\"string\"},\"type\":\"array\"}},\"title\":\"Retry\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"anchor\":{\"description\":\"within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)\",\"enum\":[\"success\",\"start\"],\"type\":\"string\"},\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"min_interval\":{\"description\":\"within: the next run is not queued before this long after the anchor; half of within by default\",\"example\":\"40m\",\"type\":\"string\"},\"retry_after\":{\"description\":\"within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within\",\"example\":\"5m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\",\"within\"],\"example\":\"weekdays\",\"type\":\"string\"},\"within\":{\"description\":\"within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others\",\"example\":\"1h\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"check\":{\"$ref\":\"#/$defs/Check\",\"description\":\"Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none. Replaces the check; the fields left out take the defaults\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"default_tools\":{\"description\":\"kind=prompt: true to give the run the default set of built-in tools again, clearing tools\",\"type\":\"boolean\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"disallowed_tools\":{\"description\":\"kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"history\":{\"description\":\"How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default\",\"format\":\"int64\",\"maximum\":10000,\"minimum\":0,\"type\":\"integer\"},\"interruptible\":{\"description\":\"Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says\",\"type\":\"boolean\"},\"max_wait\":{\"description\":\"How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit; empty to clear\",\"example\":\"20m\",\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"no_check\":{\"description\":\"true to run the job without a check, clearing check\",\"type\":\"boolean\"},\"no_retry\":{\"description\":\"true to run a failed run no more again, clearing retry\",\"type\":\"boolean\"},\"notify\":{\"description\":\"Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default\",\"type\":\"boolean\"},\"notify_command\":{\"description\":\"A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml; empty to clear\",\"example\":\"~/bin/notify-slack.sh\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"retry\":{\"$ref\":\"#/$defs/Retry\",\"description\":\"Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done. Replaces the retry; the fields left out take the defaults\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"stop_grace\":{\"description\":\"How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default; empty for the default\",\"example\":\"30s\",\"type\":\"string\"},\"tags\":{\"description\":\"Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs. Replaces the list; an empty list clears it\",\"example\":[\"backup\",\"example\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"tools\":{\"description\":\"kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set. Replaces the list; [] for none\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
-				Payload:       declarations.metadata2010(),
+				Payload:       declarations.metadata2011(),
 			},
-			Payload: declarations.metadata1795(),
-			Result:  declarations.metadata1856(),
+			Payload: declarations.metadata1796(),
+			Result:  declarations.metadata1857(),
 		},
 	}
 }
 
-// metadata1795 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1795() *genregistry.ToolTypeMetadata {
+// metadata1796 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1796() *genregistry.ToolTypeMetadata {
 	registryText1 := "UpdateJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Check\":{\"additionalProperties\":false,\"properties\":{\"command\":{\"description\":\"Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\\\"Bash(gh pr view:*)\\\", \\\"Bash(gh pr diff:*)\\\", \\\"mcp__ebira__create_ai_note\\\"], and no unrestricted Bash\",\"type\":\"string\"},\"dedupe\":{\"description\":\"Leave out the items done (a run with them succeeded) and dead; true by default\",\"type\":\"boolean\"},\"dedupe_ttl_days\":{\"description\":\"Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_item_attempts\":{\"description\":\"Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_items\":{\"description\":\"Items a run takes, from 1 to 100, 10 by default; the others wait for the next run\",\"format\":\"int64\",\"type\":\"integer\"},\"mode\":{\"description\":\"batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only\",\"enum\":[\"batch\",\"per_item\"],\"type\":\"string\"},\"timeout\":{\"description\":\"How long the command may take, such as 30s; from 1s to 1h, 1m by default\",\"type\":\"string\"}},\"required\":[\"command\"],\"title\":\"Check\",\"type\":\"object\"},\"Retry\":{\"additionalProperties\":false,\"properties\":{\"backoff\":{\"description\":\"The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once\",\"example\":\"1m\",\"type\":\"string\"},\"max_attempts\":{\"description\":\"Runs in all, the first one too, from 2 to 10; 3 by default\",\"format\":\"int64\",\"maximum\":10,\"minimum\":2,\"type\":\"integer\"},\"on\":{\"description\":\"The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again\",\"items\":{\"enum\":[\"failed\",\"timeout\",\"aborted\"],\"type\":\"string\"},\"type\":\"array\"}},\"title\":\"Retry\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"anchor\":{\"description\":\"within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)\",\"enum\":[\"success\",\"start\"],\"type\":\"string\"},\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"min_interval\":{\"description\":\"within: the next run is not queued before this long after the anchor; half of within by default\",\"example\":\"40m\",\"type\":\"string\"},\"retry_after\":{\"description\":\"within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within\",\"example\":\"5m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\",\"within\"],\"example\":\"weekdays\",\"type\":\"string\"},\"within\":{\"description\":\"within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others\",\"example\":\"1h\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"check\":{\"$ref\":\"#/$defs/Check\",\"description\":\"Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none. Replaces the check; the fields left out take the defaults\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"default_tools\":{\"description\":\"kind=prompt: true to give the run the default set of built-in tools again, clearing tools\",\"type\":\"boolean\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"disallowed_tools\":{\"description\":\"kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"history\":{\"description\":\"How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default\",\"format\":\"int64\",\"maximum\":10000,\"minimum\":0,\"type\":\"integer\"},\"interruptible\":{\"description\":\"Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says\",\"type\":\"boolean\"},\"max_wait\":{\"description\":\"How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit; empty to clear\",\"example\":\"20m\",\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"no_check\":{\"description\":\"true to run the job without a check, clearing check\",\"type\":\"boolean\"},\"no_retry\":{\"description\":\"true to run a failed run no more again, clearing retry\",\"type\":\"boolean\"},\"notify\":{\"description\":\"Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default\",\"type\":\"boolean\"},\"notify_command\":{\"description\":\"A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml; empty to clear\",\"example\":\"~/bin/notify-slack.sh\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"retry\":{\"$ref\":\"#/$defs/Retry\",\"description\":\"Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done. Replaces the retry; the fields left out take the defaults\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"stop_grace\":{\"description\":\"How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default; empty for the default\",\"example\":\"30s\",\"type\":\"string\"},\"tags\":{\"description\":\"Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs. Replaces the list; an empty list clears it\",\"example\":[\"backup\",\"example\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"tools\":{\"description\":\"kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set. Replaces the list; [] for none\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1796(),
 			declarations.field1797(),
 			declarations.field1798(),
 			declarations.field1799(),
@@ -27883,20 +27898,21 @@ func (declarations registryDeclarations) metadata1795() *genregistry.ToolTypeMet
 			declarations.field1853(),
 			declarations.field1854(),
 			declarations.field1855(),
+			declarations.field1856(),
 		},
 	}
 }
 
-// field1796 constructs one generated field declaration.
-func (registryDeclarations) field1796() *genregistry.ToolFieldMetadata {
+// field1797 constructs one generated field declaration.
+func (registryDeclarations) field1797() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1797 constructs one generated field declaration.
-func (registryDeclarations) field1797() *genregistry.ToolFieldMetadata {
+// field1798 constructs one generated field declaration.
+func (registryDeclarations) field1798() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -27908,8 +27924,8 @@ func (registryDeclarations) field1797() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1798 constructs one generated field declaration.
-func (registryDeclarations) field1798() *genregistry.ToolFieldMetadata {
+// field1799 constructs one generated field declaration.
+func (registryDeclarations) field1799() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)"
 	return &genregistry.ToolFieldMetadata{
@@ -27921,8 +27937,8 @@ func (registryDeclarations) field1798() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1799 constructs one generated field declaration.
-func (registryDeclarations) field1799() *genregistry.ToolFieldMetadata {
+// field1800 constructs one generated field declaration.
+func (registryDeclarations) field1800() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What the job does, shown in the dashboard"
 	return &genregistry.ToolFieldMetadata{
@@ -27934,8 +27950,8 @@ func (registryDeclarations) field1799() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1800 constructs one generated field declaration.
-func (registryDeclarations) field1800() *genregistry.ToolFieldMetadata {
+// field1801 constructs one generated field declaration.
+func (registryDeclarations) field1801() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
 	return &genregistry.ToolFieldMetadata{
@@ -27947,8 +27963,8 @@ func (registryDeclarations) field1800() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1801 constructs one generated field declaration.
-func (registryDeclarations) field1801() *genregistry.ToolFieldMetadata {
+// field1802 constructs one generated field declaration.
+func (registryDeclarations) field1802() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)"
 	return &genregistry.ToolFieldMetadata{
@@ -27961,8 +27977,8 @@ func (registryDeclarations) field1801() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1802 constructs one generated field declaration.
-func (registryDeclarations) field1802() *genregistry.ToolFieldMetadata {
+// field1803 constructs one generated field declaration.
+func (registryDeclarations) field1803() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
 	return &genregistry.ToolFieldMetadata{
@@ -27975,29 +27991,14 @@ func (registryDeclarations) field1802() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1803 constructs one generated field declaration.
-func (registryDeclarations) field1803() *genregistry.ToolFieldMetadata {
+// field1804 constructs one generated field declaration.
+func (registryDeclarations) field1804() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
 			{Segment: genregistry.NewToolFieldSegmentField("at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1804 constructs one generated field declaration.
-func (registryDeclarations) field1804() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -28006,6 +28007,21 @@ func (registryDeclarations) field1804() *genregistry.ToolFieldMetadata {
 
 // field1805 constructs one generated field declaration.
 func (registryDeclarations) field1805() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1806 constructs one generated field declaration.
+func (registryDeclarations) field1806() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -28018,8 +28034,8 @@ func (registryDeclarations) field1805() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1806 constructs one generated field declaration.
-func (registryDeclarations) field1806() *genregistry.ToolFieldMetadata {
+// field1807 constructs one generated field declaration.
+func (registryDeclarations) field1807() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -28033,8 +28049,8 @@ func (registryDeclarations) field1806() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1807 constructs one generated field declaration.
-func (registryDeclarations) field1807() *genregistry.ToolFieldMetadata {
+// field1808 constructs one generated field declaration.
+func (registryDeclarations) field1808() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "monthly: day of the month; months without that day are skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -28047,8 +28063,8 @@ func (registryDeclarations) field1807() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1808 constructs one generated field declaration.
-func (registryDeclarations) field1808() *genregistry.ToolFieldMetadata {
+// field1809 constructs one generated field declaration.
+func (registryDeclarations) field1809() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
 	return &genregistry.ToolFieldMetadata{
@@ -28061,8 +28077,8 @@ func (registryDeclarations) field1808() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1809 constructs one generated field declaration.
-func (registryDeclarations) field1809() *genregistry.ToolFieldMetadata {
+// field1810 constructs one generated field declaration.
+func (registryDeclarations) field1810() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)"
 	return &genregistry.ToolFieldMetadata{
@@ -28075,8 +28091,8 @@ func (registryDeclarations) field1809() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1810 constructs one generated field declaration.
-func (registryDeclarations) field1810() *genregistry.ToolFieldMetadata {
+// field1811 constructs one generated field declaration.
+func (registryDeclarations) field1811() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others"
 	return &genregistry.ToolFieldMetadata{
@@ -28089,8 +28105,8 @@ func (registryDeclarations) field1810() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1811 constructs one generated field declaration.
-func (registryDeclarations) field1811() *genregistry.ToolFieldMetadata {
+// field1812 constructs one generated field declaration.
+func (registryDeclarations) field1812() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: the next run is not queued before this long after the anchor; half of within by default"
 	return &genregistry.ToolFieldMetadata{
@@ -28103,8 +28119,8 @@ func (registryDeclarations) field1811() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1812 constructs one generated field declaration.
-func (registryDeclarations) field1812() *genregistry.ToolFieldMetadata {
+// field1813 constructs one generated field declaration.
+func (registryDeclarations) field1813() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)"
 	return &genregistry.ToolFieldMetadata{
@@ -28117,8 +28133,8 @@ func (registryDeclarations) field1812() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1813 constructs one generated field declaration.
-func (registryDeclarations) field1813() *genregistry.ToolFieldMetadata {
+// field1814 constructs one generated field declaration.
+func (registryDeclarations) field1814() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within"
 	return &genregistry.ToolFieldMetadata{
@@ -28131,8 +28147,8 @@ func (registryDeclarations) field1813() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1814 constructs one generated field declaration.
-func (registryDeclarations) field1814() *genregistry.ToolFieldMetadata {
+// field1815 constructs one generated field declaration.
+func (registryDeclarations) field1815() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
 	return &genregistry.ToolFieldMetadata{
@@ -28144,8 +28160,8 @@ func (registryDeclarations) field1814() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1815 constructs one generated field declaration.
-func (registryDeclarations) field1815() *genregistry.ToolFieldMetadata {
+// field1816 constructs one generated field declaration.
+func (registryDeclarations) field1816() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
 	return &genregistry.ToolFieldMetadata{
@@ -28157,8 +28173,8 @@ func (registryDeclarations) field1815() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1816 constructs one generated field declaration.
-func (registryDeclarations) field1816() *genregistry.ToolFieldMetadata {
+// field1817 constructs one generated field declaration.
+func (registryDeclarations) field1817() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Absolute path of the working directory"
 	return &genregistry.ToolFieldMetadata{
@@ -28170,27 +28186,13 @@ func (registryDeclarations) field1816() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1817 constructs one generated field declaration.
-func (registryDeclarations) field1817() *genregistry.ToolFieldMetadata {
+// field1818 constructs one generated field declaration.
+func (registryDeclarations) field1818() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1818 constructs one generated field declaration.
-func (registryDeclarations) field1818() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -28199,11 +28201,12 @@ func (registryDeclarations) field1818() *genregistry.ToolFieldMetadata {
 
 // field1819 constructs one generated field declaration.
 func (registryDeclarations) field1819() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an empty list clears it"
+	registryText1 := "string"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -28212,6 +28215,19 @@ func (registryDeclarations) field1819() *genregistry.ToolFieldMetadata {
 
 // field1820 constructs one generated field declaration.
 func (registryDeclarations) field1820() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an empty list clears it"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1821 constructs one generated field declaration.
+func (registryDeclarations) field1821() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -28224,8 +28240,8 @@ func (registryDeclarations) field1820() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1821 constructs one generated field declaration.
-func (registryDeclarations) field1821() *genregistry.ToolFieldMetadata {
+// field1822 constructs one generated field declaration.
+func (registryDeclarations) field1822() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set. Replaces the list; [] for none"
 	return &genregistry.ToolFieldMetadata{
@@ -28237,8 +28253,8 @@ func (registryDeclarations) field1821() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1822 constructs one generated field declaration.
-func (registryDeclarations) field1822() *genregistry.ToolFieldMetadata {
+// field1823 constructs one generated field declaration.
+func (registryDeclarations) field1823() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set. Replaces the list; [] for none"
 	return &genregistry.ToolFieldMetadata{
@@ -28251,8 +28267,8 @@ func (registryDeclarations) field1822() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1823 constructs one generated field declaration.
-func (registryDeclarations) field1823() *genregistry.ToolFieldMetadata {
+// field1824 constructs one generated field declaration.
+func (registryDeclarations) field1824() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "kind=prompt: true to give the run the default set of built-in tools again, clearing tools"
 	return &genregistry.ToolFieldMetadata{
@@ -28264,8 +28280,8 @@ func (registryDeclarations) field1823() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1824 constructs one generated field declaration.
-func (registryDeclarations) field1824() *genregistry.ToolFieldMetadata {
+// field1825 constructs one generated field declaration.
+func (registryDeclarations) field1825() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear"
 	return &genregistry.ToolFieldMetadata{
@@ -28277,8 +28293,8 @@ func (registryDeclarations) field1824() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1825 constructs one generated field declaration.
-func (registryDeclarations) field1825() *genregistry.ToolFieldMetadata {
+// field1826 constructs one generated field declaration.
+func (registryDeclarations) field1826() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --model; omit for the default; empty to clear"
 	return &genregistry.ToolFieldMetadata{
@@ -28290,8 +28306,8 @@ func (registryDeclarations) field1825() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1826 constructs one generated field declaration.
-func (registryDeclarations) field1826() *genregistry.ToolFieldMetadata {
+// field1827 constructs one generated field declaration.
+func (registryDeclarations) field1827() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Stop the run after this many minutes"
 	return &genregistry.ToolFieldMetadata{
@@ -28303,8 +28319,8 @@ func (registryDeclarations) field1826() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1827 constructs one generated field declaration.
-func (registryDeclarations) field1827() *genregistry.ToolFieldMetadata {
+// field1828 constructs one generated field declaration.
+func (registryDeclarations) field1828() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
 	return &genregistry.ToolFieldMetadata{
@@ -28316,8 +28332,8 @@ func (registryDeclarations) field1827() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1828 constructs one generated field declaration.
-func (registryDeclarations) field1828() *genregistry.ToolFieldMetadata {
+// field1829 constructs one generated field declaration.
+func (registryDeclarations) field1829() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups"
 	return &genregistry.ToolFieldMetadata{
@@ -28329,8 +28345,8 @@ func (registryDeclarations) field1828() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1829 constructs one generated field declaration.
-func (registryDeclarations) field1829() *genregistry.ToolFieldMetadata {
+// field1830 constructs one generated field declaration.
+func (registryDeclarations) field1830() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups"
 	return &genregistry.ToolFieldMetadata{
@@ -28343,8 +28359,8 @@ func (registryDeclarations) field1829() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1830 constructs one generated field declaration.
-func (registryDeclarations) field1830() *genregistry.ToolFieldMetadata {
+// field1831 constructs one generated field declaration.
+func (registryDeclarations) field1831() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
 	return &genregistry.ToolFieldMetadata{
@@ -28356,8 +28372,8 @@ func (registryDeclarations) field1830() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1831 constructs one generated field declaration.
-func (registryDeclarations) field1831() *genregistry.ToolFieldMetadata {
+// field1832 constructs one generated field declaration.
+func (registryDeclarations) field1832() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -28369,8 +28385,8 @@ func (registryDeclarations) field1831() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1832 constructs one generated field declaration.
-func (registryDeclarations) field1832() *genregistry.ToolFieldMetadata {
+// field1833 constructs one generated field declaration.
+func (registryDeclarations) field1833() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -28383,8 +28399,8 @@ func (registryDeclarations) field1832() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1833 constructs one generated field declaration.
-func (registryDeclarations) field1833() *genregistry.ToolFieldMetadata {
+// field1834 constructs one generated field declaration.
+func (registryDeclarations) field1834() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit; empty to clear"
 	return &genregistry.ToolFieldMetadata{
@@ -28396,8 +28412,8 @@ func (registryDeclarations) field1833() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1834 constructs one generated field declaration.
-func (registryDeclarations) field1834() *genregistry.ToolFieldMetadata {
+// field1835 constructs one generated field declaration.
+func (registryDeclarations) field1835() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says"
 	return &genregistry.ToolFieldMetadata{
@@ -28409,8 +28425,8 @@ func (registryDeclarations) field1834() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1835 constructs one generated field declaration.
-func (registryDeclarations) field1835() *genregistry.ToolFieldMetadata {
+// field1836 constructs one generated field declaration.
+func (registryDeclarations) field1836() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default; empty for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -28422,8 +28438,8 @@ func (registryDeclarations) field1835() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1836 constructs one generated field declaration.
-func (registryDeclarations) field1836() *genregistry.ToolFieldMetadata {
+// field1837 constructs one generated field declaration.
+func (registryDeclarations) field1837() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -28435,8 +28451,8 @@ func (registryDeclarations) field1836() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1837 constructs one generated field declaration.
-func (registryDeclarations) field1837() *genregistry.ToolFieldMetadata {
+// field1838 constructs one generated field declaration.
+func (registryDeclarations) field1838() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default"
 	return &genregistry.ToolFieldMetadata{
@@ -28448,8 +28464,8 @@ func (registryDeclarations) field1837() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1838 constructs one generated field declaration.
-func (registryDeclarations) field1838() *genregistry.ToolFieldMetadata {
+// field1839 constructs one generated field declaration.
+func (registryDeclarations) field1839() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml; empty to clear"
 	return &genregistry.ToolFieldMetadata{
@@ -28461,8 +28477,8 @@ func (registryDeclarations) field1838() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1839 constructs one generated field declaration.
-func (registryDeclarations) field1839() *genregistry.ToolFieldMetadata {
+// field1840 constructs one generated field declaration.
+func (registryDeclarations) field1840() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done. Replaces the retry; the fields left out take the defaults"
 	return &genregistry.ToolFieldMetadata{
@@ -28474,8 +28490,8 @@ func (registryDeclarations) field1839() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1840 constructs one generated field declaration.
-func (registryDeclarations) field1840() *genregistry.ToolFieldMetadata {
+// field1841 constructs one generated field declaration.
+func (registryDeclarations) field1841() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Runs in all, the first one too, from 2 to 10; 3 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -28488,8 +28504,8 @@ func (registryDeclarations) field1840() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1841 constructs one generated field declaration.
-func (registryDeclarations) field1841() *genregistry.ToolFieldMetadata {
+// field1842 constructs one generated field declaration.
+func (registryDeclarations) field1842() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once"
 	return &genregistry.ToolFieldMetadata{
@@ -28502,8 +28518,8 @@ func (registryDeclarations) field1841() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1842 constructs one generated field declaration.
-func (registryDeclarations) field1842() *genregistry.ToolFieldMetadata {
+// field1843 constructs one generated field declaration.
+func (registryDeclarations) field1843() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
 	return &genregistry.ToolFieldMetadata{
@@ -28516,8 +28532,8 @@ func (registryDeclarations) field1842() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1843 constructs one generated field declaration.
-func (registryDeclarations) field1843() *genregistry.ToolFieldMetadata {
+// field1844 constructs one generated field declaration.
+func (registryDeclarations) field1844() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
 	return &genregistry.ToolFieldMetadata{
@@ -28531,8 +28547,8 @@ func (registryDeclarations) field1843() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1844 constructs one generated field declaration.
-func (registryDeclarations) field1844() *genregistry.ToolFieldMetadata {
+// field1845 constructs one generated field declaration.
+func (registryDeclarations) field1845() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "true to run a failed run no more again, clearing retry"
 	return &genregistry.ToolFieldMetadata{
@@ -28544,8 +28560,8 @@ func (registryDeclarations) field1844() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1845 constructs one generated field declaration.
-func (registryDeclarations) field1845() *genregistry.ToolFieldMetadata {
+// field1846 constructs one generated field declaration.
+func (registryDeclarations) field1846() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -28557,8 +28573,8 @@ func (registryDeclarations) field1845() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1846 constructs one generated field declaration.
-func (registryDeclarations) field1846() *genregistry.ToolFieldMetadata {
+// field1847 constructs one generated field declaration.
+func (registryDeclarations) field1847() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -28571,8 +28587,8 @@ func (registryDeclarations) field1846() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1847 constructs one generated field declaration.
-func (registryDeclarations) field1847() *genregistry.ToolFieldMetadata {
+// field1848 constructs one generated field declaration.
+func (registryDeclarations) field1848() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none. Replaces the check; the fields left out take the defaults"
 	return &genregistry.ToolFieldMetadata{
@@ -28584,8 +28600,8 @@ func (registryDeclarations) field1847() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1848 constructs one generated field declaration.
-func (registryDeclarations) field1848() *genregistry.ToolFieldMetadata {
+// field1849 constructs one generated field declaration.
+func (registryDeclarations) field1849() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash"
 	return &genregistry.ToolFieldMetadata{
@@ -28598,8 +28614,8 @@ func (registryDeclarations) field1848() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1849 constructs one generated field declaration.
-func (registryDeclarations) field1849() *genregistry.ToolFieldMetadata {
+// field1850 constructs one generated field declaration.
+func (registryDeclarations) field1850() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long the command may take, such as 30s; from 1s to 1h, 1m by default"
 	return &genregistry.ToolFieldMetadata{
@@ -28612,8 +28628,8 @@ func (registryDeclarations) field1849() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1850 constructs one generated field declaration.
-func (registryDeclarations) field1850() *genregistry.ToolFieldMetadata {
+// field1851 constructs one generated field declaration.
+func (registryDeclarations) field1851() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Leave out the items done (a run with them succeeded) and dead; true by default"
 	return &genregistry.ToolFieldMetadata{
@@ -28626,8 +28642,8 @@ func (registryDeclarations) field1850() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1851 constructs one generated field declaration.
-func (registryDeclarations) field1851() *genregistry.ToolFieldMetadata {
+// field1852 constructs one generated field declaration.
+func (registryDeclarations) field1852() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -28640,8 +28656,8 @@ func (registryDeclarations) field1851() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1852 constructs one generated field declaration.
-func (registryDeclarations) field1852() *genregistry.ToolFieldMetadata {
+// field1853 constructs one generated field declaration.
+func (registryDeclarations) field1853() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run"
 	return &genregistry.ToolFieldMetadata{
@@ -28654,8 +28670,8 @@ func (registryDeclarations) field1852() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1853 constructs one generated field declaration.
-func (registryDeclarations) field1853() *genregistry.ToolFieldMetadata {
+// field1854 constructs one generated field declaration.
+func (registryDeclarations) field1854() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -28668,8 +28684,8 @@ func (registryDeclarations) field1853() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1854 constructs one generated field declaration.
-func (registryDeclarations) field1854() *genregistry.ToolFieldMetadata {
+// field1855 constructs one generated field declaration.
+func (registryDeclarations) field1855() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only"
 	return &genregistry.ToolFieldMetadata{
@@ -28682,8 +28698,8 @@ func (registryDeclarations) field1854() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1855 constructs one generated field declaration.
-func (registryDeclarations) field1855() *genregistry.ToolFieldMetadata {
+// field1856 constructs one generated field declaration.
+func (registryDeclarations) field1856() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "true to run the job without a check, clearing check"
 	return &genregistry.ToolFieldMetadata{
@@ -28695,14 +28711,13 @@ func (registryDeclarations) field1855() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata1856 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata1856() *genregistry.ToolTypeMetadata {
+// metadata1857 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata1857() *genregistry.ToolTypeMetadata {
 	registryText1 := "UpdateJobResult"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Check\":{\"additionalProperties\":false,\"properties\":{\"command\":{\"description\":\"Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\\\"Bash(gh pr view:*)\\\", \\\"Bash(gh pr diff:*)\\\", \\\"mcp__ebira__create_ai_note\\\"], and no unrestricted Bash\",\"type\":\"string\"},\"dedupe\":{\"description\":\"Leave out the items done (a run with them succeeded) and dead; true by default\",\"type\":\"boolean\"},\"dedupe_ttl_days\":{\"description\":\"Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_item_attempts\":{\"description\":\"Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_items\":{\"description\":\"Items a run takes, from 1 to 100, 10 by default; the others wait for the next run\",\"format\":\"int64\",\"type\":\"integer\"},\"mode\":{\"description\":\"batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only\",\"enum\":[\"batch\",\"per_item\"],\"type\":\"string\"},\"timeout\":{\"description\":\"How long the command may take, such as 30s; from 1s to 1h, 1m by default\",\"type\":\"string\"}},\"required\":[\"command\"],\"title\":\"Check\",\"type\":\"object\"},\"JobUsage\":{\"additionalProperties\":false,\"properties\":{\"cost_usd_24h\":{\"description\":\"kind=prompt: what they cost in the last 24 hours, as claude reports it\",\"format\":\"double\",\"type\":\"number\"},\"cost_usd_7d\":{\"description\":\"kind=prompt: what they cost in the last 7 days\",\"format\":\"double\",\"type\":\"number\"},\"runs_24h\":{\"description\":\"Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none\",\"format\":\"int64\",\"type\":\"integer\"},\"runs_7d\":{\"description\":\"The same in the last 7 days\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"runs_24h\",\"runs_7d\",\"cost_usd_24h\",\"cost_usd_7d\"],\"title\":\"JobUsage\",\"type\":\"object\"},\"QueueWait\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"retry: the attempt the run is\",\"format\":\"int64\",\"type\":\"integer\"},\"group\":{\"description\":\"The group it waits for; absent for blackout, retry and running\",\"type\":\"string\"},\"kind\":{\"description\":\"Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)\",\"enum\":[\"slots\",\"min_gap\",\"cooldown\",\"behind\",\"too_heavy\",\"undefined\",\"blackout\",\"retry\",\"running\"],\"type\":\"string\"},\"max\":{\"description\":\"slots, too_heavy: the slots of the group\",\"format\":\"int64\",\"type\":\"integer\"},\"max_attempts\":{\"description\":\"retry: the attempts the job makes at most\",\"format\":\"int64\",\"type\":\"integer\"},\"until\":{\"description\":\"min_gap, cooldown, blackout, retry: when the wait is over\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"used\":{\"description\":\"slots: the slots in use in the group\",\"format\":\"int64\",\"type\":\"integer\"},\"weight\":{\"description\":\"too_heavy: the slots the job takes\",\"format\":\"int64\",\"type\":\"integer\"}},\"required\":[\"kind\"],\"title\":\"QueueWait\",\"type\":\"object\"},\"Retry\":{\"additionalProperties\":false,\"properties\":{\"backoff\":{\"description\":\"The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once\",\"example\":\"1m\",\"type\":\"string\"},\"max_attempts\":{\"description\":\"Runs in all, the first one too, from 2 to 10; 3 by default\",\"format\":\"int64\",\"maximum\":10,\"minimum\":2,\"type\":\"integer\"},\"on\":{\"description\":\"The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again\",\"items\":{\"enum\":[\"failed\",\"timeout\",\"aborted\"],\"type\":\"string\"},\"type\":\"array\"}},\"title\":\"Retry\",\"type\":\"object\"},\"Run\":{\"additionalProperties\":false,\"properties\":{\"attempt\":{\"description\":\"1 for a run; 2 and on for its runs again (trigger retry)\",\"format\":\"int64\",\"type\":\"integer\"},\"cost_usd\":{\"description\":\"kind=prompt: what the run cost, as claude reports it\",\"format\":\"double\",\"type\":\"number\"},\"denied_tools\":{\"description\":\"kind=prompt: the tools that asked for permission and were denied\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"duration_sec\":{\"description\":\"How long the run took, or has taken so far, in seconds\",\"format\":\"int64\",\"type\":\"integer\"},\"error\":{\"description\":\"Why the run failed or was skipped\",\"type\":\"string\"},\"error_kind\":{\"description\":\"Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)\",\"enum\":[\"transient\",\"permanent\",\"config\"],\"type\":\"string\"},\"exit_code\":{\"description\":\"Exit code of the process; absent when it did not run\",\"format\":\"int64\",\"type\":\"integer\"},\"finished_at\":{\"description\":\"When the run finished; absent while it is running\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"id\":{\"description\":\"Run ID\",\"format\":\"int64\",\"type\":\"integer\"},\"input_saved\":{\"description\":\"Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot\",\"type\":\"boolean\"},\"items\":{\"description\":\"How many items of the check the run took; absent for a job without a check\",\"format\":\"int64\",\"type\":\"integer\"},\"not_before\":{\"description\":\"A queued run again does not start before this time\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"num_turns\":{\"description\":\"kind=prompt: the turns the run took\",\"format\":\"int64\",\"type\":\"integer\"},\"queued_at\":{\"description\":\"When the run was queued; absent for a run that started at once\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"rerun_of\":{\"description\":\"The past run a rerun repeats\",\"format\":\"int64\",\"type\":\"integer\"},\"retry_of\":{\"description\":\"The first run of the attempts of a run again; absent for a first run\",\"format\":\"int64\",\"type\":\"integer\"},\"started_at\":{\"description\":\"When the run started, or for a queued run when it was queued\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"status\":{\"description\":\"queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)\",\"enum\":[\"queued\",\"pending\",\"running\",\"success\",\"failed\",\"timeout\",\"skipped\",\"aborted\",\"stopped\",\"denied\",\"no_items\"],\"type\":\"string\"},\"trigger\":{\"description\":\"What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)\",\"enum\":[\"schedule\",\"catchup\",\"manual\",\"retry\",\"rerun\"],\"type\":\"string\"}},\"required\":[\"id\",\"trigger\",\"input_saved\",\"attempt\",\"status\",\"started_at\",\"duration_sec\"],\"title\":\"Run\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"anchor\":{\"description\":\"within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)\",\"enum\":[\"success\",\"start\"],\"type\":\"string\"},\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"min_interval\":{\"description\":\"within: the next run is not queued before this long after the anchor; half of within by default\",\"example\":\"40m\",\"type\":\"string\"},\"retry_after\":{\"description\":\"within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within\",\"example\":\"5m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\",\"within\"],\"example\":\"weekdays\",\"type\":\"string\"},\"within\":{\"description\":\"within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others\",\"example\":\"1h\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"check\":{\"$ref\":\"#/$defs/Check\",\"description\":\"Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"consecutive_failures\":{\"description\":\"Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it\",\"format\":\"int64\",\"type\":\"integer\"},\"created_at\":{\"description\":\"When the job was created\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"deadline\":{\"description\":\"within: when the next run is due, Within after the anchor; past it, the job is overdue\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"default_tools\":{\"description\":\"kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job\",\"type\":\"boolean\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"disallowed_tools\":{\"description\":\"kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"enabled\":{\"description\":\"Whether the job runs on schedule; false while paused\",\"type\":\"boolean\"},\"file_error\":{\"description\":\"Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed\",\"type\":\"string\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"history\":{\"description\":\"How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise\",\"format\":\"int64\",\"maximum\":10000,\"minimum\":1,\"type\":\"integer\"},\"interruptible\":{\"description\":\"Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says\",\"type\":\"boolean\"},\"kind\":{\"description\":\"prompt runs the prompt with the claude CLI (claude -p); command runs a shell command\",\"enum\":[\"prompt\",\"command\"],\"type\":\"string\"},\"last_run\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run that was not skipped; absent when the job never ran\"},\"last_success\":{\"$ref\":\"#/$defs/Run\",\"description\":\"The latest run that succeeded; absent when none did\"},\"max_wait\":{\"description\":\"How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit\",\"example\":\"20m\",\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default\",\"type\":\"string\"},\"name\":{\"description\":\"Unique job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"next_run_at\":{\"description\":\"When the job runs next; absent while paused\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"next_runs\":{\"description\":\"The next run times on schedule, up to 3; absent while paused\",\"items\":{\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"type\":\"array\"},\"notify\":{\"description\":\"Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default\",\"type\":\"boolean\"},\"notify_command\":{\"description\":\"A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml\",\"example\":\"~/bin/notify-slack.sh\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"queue_deadline\":{\"description\":\"When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"queue_reason\":{\"description\":\"Why its queued run waits, while one does\",\"example\":\"group example-api: 1 of 1 slots in use\",\"type\":\"string\"},\"queue_wait\":{\"$ref\":\"#/$defs/QueueWait\",\"description\":\"Why its queued run waits, in fields, while one does\"},\"recent_runs\":{\"description\":\"The latest runs, up to 5, oldest first; skipped and queued runs are left out\",\"items\":{\"$ref\":\"#/$defs/Run\"},\"type\":\"array\"},\"retry\":{\"$ref\":\"#/$defs/Retry\",\"description\":\"Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"schedule_source\":{\"description\":\"The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields\",\"example\":\"0 9 * * 1-5\",\"type\":\"string\"},\"schedule_text\":{\"description\":\"The schedule in words, such as 'weekdays at 9:00'\",\"example\":\"weekdays at 9:00\",\"type\":\"string\"},\"state\":{\"description\":\"Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before\",\"enum\":[\"failing\",\"overdue\",\"stopped\",\"running\",\"queued\",\"ok\",\"idle\",\"paused\",\"done\"],\"type\":\"string\"},\"stop_grace\":{\"description\":\"How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default\",\"example\":\"30s\",\"type\":\"string\"},\"tags\":{\"description\":\"Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs\",\"example\":[\"backup\",\"example\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"type\":\"integer\"},\"tools\":{\"description\":\"kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"updated_at\":{\"description\":\"When the definition of the job last changed\",\"example\":\"2026-11-26T09:00:00+09:00\",\"format\":\"date-time\",\"type\":\"string\"},\"usage\":{\"$ref\":\"#/$defs/JobUsage\",\"description\":\"How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not\"},\"version\":{\"description\":\"Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read\",\"type\":\"string\"},\"warnings\":{\"description\":\"What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\",\"schedule\",\"kind\",\"workdir\",\"schedule_text\",\"timeout_minutes\",\"catch_up\",\"weight\",\"enabled\",\"state\",\"recent_runs\",\"consecutive_failures\",\"created_at\",\"updated_at\",\"version\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field1857(),
 			declarations.field1858(),
 			declarations.field1859(),
 			declarations.field1860(),
@@ -28855,20 +28870,21 @@ func (declarations registryDeclarations) metadata1856() *genregistry.ToolTypeMet
 			declarations.field2007(),
 			declarations.field2008(),
 			declarations.field2009(),
+			declarations.field2010(),
 		},
 	}
 }
 
-// field1857 constructs one generated field declaration.
-func (registryDeclarations) field1857() *genregistry.ToolFieldMetadata {
+// field1858 constructs one generated field declaration.
+func (registryDeclarations) field1858() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field1858 constructs one generated field declaration.
-func (registryDeclarations) field1858() *genregistry.ToolFieldMetadata {
+// field1859 constructs one generated field declaration.
+func (registryDeclarations) field1859() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Unique job name"
 	return &genregistry.ToolFieldMetadata{
@@ -28880,8 +28896,8 @@ func (registryDeclarations) field1858() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1859 constructs one generated field declaration.
-func (registryDeclarations) field1859() *genregistry.ToolFieldMetadata {
+// field1860 constructs one generated field declaration.
+func (registryDeclarations) field1860() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What the job does, shown in the dashboard"
 	return &genregistry.ToolFieldMetadata{
@@ -28893,8 +28909,8 @@ func (registryDeclarations) field1859() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1860 constructs one generated field declaration.
-func (registryDeclarations) field1860() *genregistry.ToolFieldMetadata {
+// field1861 constructs one generated field declaration.
+func (registryDeclarations) field1861() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
 	return &genregistry.ToolFieldMetadata{
@@ -28906,8 +28922,8 @@ func (registryDeclarations) field1860() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1861 constructs one generated field declaration.
-func (registryDeclarations) field1861() *genregistry.ToolFieldMetadata {
+// field1862 constructs one generated field declaration.
+func (registryDeclarations) field1862() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)"
 	return &genregistry.ToolFieldMetadata{
@@ -28920,8 +28936,8 @@ func (registryDeclarations) field1861() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1862 constructs one generated field declaration.
-func (registryDeclarations) field1862() *genregistry.ToolFieldMetadata {
+// field1863 constructs one generated field declaration.
+func (registryDeclarations) field1863() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
 	return &genregistry.ToolFieldMetadata{
@@ -28934,29 +28950,14 @@ func (registryDeclarations) field1862() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1863 constructs one generated field declaration.
-func (registryDeclarations) field1863() *genregistry.ToolFieldMetadata {
+// field1864 constructs one generated field declaration.
+func (registryDeclarations) field1864() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
 			{Segment: genregistry.NewToolFieldSegmentField("at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1864 constructs one generated field declaration.
-func (registryDeclarations) field1864() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -28965,6 +28966,21 @@ func (registryDeclarations) field1864() *genregistry.ToolFieldMetadata {
 
 // field1865 constructs one generated field declaration.
 func (registryDeclarations) field1865() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1866 constructs one generated field declaration.
+func (registryDeclarations) field1866() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -28977,8 +28993,8 @@ func (registryDeclarations) field1865() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1866 constructs one generated field declaration.
-func (registryDeclarations) field1866() *genregistry.ToolFieldMetadata {
+// field1867 constructs one generated field declaration.
+func (registryDeclarations) field1867() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -28992,8 +29008,8 @@ func (registryDeclarations) field1866() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1867 constructs one generated field declaration.
-func (registryDeclarations) field1867() *genregistry.ToolFieldMetadata {
+// field1868 constructs one generated field declaration.
+func (registryDeclarations) field1868() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "monthly: day of the month; months without that day are skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -29006,8 +29022,8 @@ func (registryDeclarations) field1867() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1868 constructs one generated field declaration.
-func (registryDeclarations) field1868() *genregistry.ToolFieldMetadata {
+// field1869 constructs one generated field declaration.
+func (registryDeclarations) field1869() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
 	return &genregistry.ToolFieldMetadata{
@@ -29020,8 +29036,8 @@ func (registryDeclarations) field1868() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1869 constructs one generated field declaration.
-func (registryDeclarations) field1869() *genregistry.ToolFieldMetadata {
+// field1870 constructs one generated field declaration.
+func (registryDeclarations) field1870() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)"
 	return &genregistry.ToolFieldMetadata{
@@ -29034,8 +29050,8 @@ func (registryDeclarations) field1869() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1870 constructs one generated field declaration.
-func (registryDeclarations) field1870() *genregistry.ToolFieldMetadata {
+// field1871 constructs one generated field declaration.
+func (registryDeclarations) field1871() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others"
 	return &genregistry.ToolFieldMetadata{
@@ -29048,8 +29064,8 @@ func (registryDeclarations) field1870() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1871 constructs one generated field declaration.
-func (registryDeclarations) field1871() *genregistry.ToolFieldMetadata {
+// field1872 constructs one generated field declaration.
+func (registryDeclarations) field1872() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: the next run is not queued before this long after the anchor; half of within by default"
 	return &genregistry.ToolFieldMetadata{
@@ -29062,8 +29078,8 @@ func (registryDeclarations) field1871() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1872 constructs one generated field declaration.
-func (registryDeclarations) field1872() *genregistry.ToolFieldMetadata {
+// field1873 constructs one generated field declaration.
+func (registryDeclarations) field1873() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)"
 	return &genregistry.ToolFieldMetadata{
@@ -29076,8 +29092,8 @@ func (registryDeclarations) field1872() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1873 constructs one generated field declaration.
-func (registryDeclarations) field1873() *genregistry.ToolFieldMetadata {
+// field1874 constructs one generated field declaration.
+func (registryDeclarations) field1874() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within"
 	return &genregistry.ToolFieldMetadata{
@@ -29090,8 +29106,8 @@ func (registryDeclarations) field1873() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1874 constructs one generated field declaration.
-func (registryDeclarations) field1874() *genregistry.ToolFieldMetadata {
+// field1875 constructs one generated field declaration.
+func (registryDeclarations) field1875() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "prompt runs the prompt with the claude CLI (claude -p); command runs a shell command"
 	return &genregistry.ToolFieldMetadata{
@@ -29103,8 +29119,8 @@ func (registryDeclarations) field1874() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1875 constructs one generated field declaration.
-func (registryDeclarations) field1875() *genregistry.ToolFieldMetadata {
+// field1876 constructs one generated field declaration.
+func (registryDeclarations) field1876() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
 	return &genregistry.ToolFieldMetadata{
@@ -29116,8 +29132,8 @@ func (registryDeclarations) field1875() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1876 constructs one generated field declaration.
-func (registryDeclarations) field1876() *genregistry.ToolFieldMetadata {
+// field1877 constructs one generated field declaration.
+func (registryDeclarations) field1877() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
 	return &genregistry.ToolFieldMetadata{
@@ -29129,8 +29145,8 @@ func (registryDeclarations) field1876() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1877 constructs one generated field declaration.
-func (registryDeclarations) field1877() *genregistry.ToolFieldMetadata {
+// field1878 constructs one generated field declaration.
+func (registryDeclarations) field1878() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Absolute path of the working directory"
 	return &genregistry.ToolFieldMetadata{
@@ -29142,27 +29158,13 @@ func (registryDeclarations) field1877() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1878 constructs one generated field declaration.
-func (registryDeclarations) field1878() *genregistry.ToolFieldMetadata {
+// field1879 constructs one generated field declaration.
+func (registryDeclarations) field1879() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1879 constructs one generated field declaration.
-func (registryDeclarations) field1879() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -29171,11 +29173,12 @@ func (registryDeclarations) field1879() *genregistry.ToolFieldMetadata {
 
 // field1880 constructs one generated field declaration.
 func (registryDeclarations) field1880() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
+	registryText1 := "string"
+	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*))"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("tools")},
+			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -29184,6 +29187,19 @@ func (registryDeclarations) field1880() *genregistry.ToolFieldMetadata {
 
 // field1881 constructs one generated field declaration.
 func (registryDeclarations) field1881() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("tools")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1882 constructs one generated field declaration.
+func (registryDeclarations) field1882() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set"
 	return &genregistry.ToolFieldMetadata{
@@ -29196,8 +29212,8 @@ func (registryDeclarations) field1881() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1882 constructs one generated field declaration.
-func (registryDeclarations) field1882() *genregistry.ToolFieldMetadata {
+// field1883 constructs one generated field declaration.
+func (registryDeclarations) field1883() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that"
 	return &genregistry.ToolFieldMetadata{
@@ -29209,8 +29225,8 @@ func (registryDeclarations) field1882() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1883 constructs one generated field declaration.
-func (registryDeclarations) field1883() *genregistry.ToolFieldMetadata {
+// field1884 constructs one generated field declaration.
+func (registryDeclarations) field1884() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that"
 	return &genregistry.ToolFieldMetadata{
@@ -29223,8 +29239,8 @@ func (registryDeclarations) field1883() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1884 constructs one generated field declaration.
-func (registryDeclarations) field1884() *genregistry.ToolFieldMetadata {
+// field1885 constructs one generated field declaration.
+func (registryDeclarations) field1885() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -29236,8 +29252,8 @@ func (registryDeclarations) field1884() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1885 constructs one generated field declaration.
-func (registryDeclarations) field1885() *genregistry.ToolFieldMetadata {
+// field1886 constructs one generated field declaration.
+func (registryDeclarations) field1886() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --model; omit for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -29249,27 +29265,13 @@ func (registryDeclarations) field1885() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1886 constructs one generated field declaration.
-func (registryDeclarations) field1886() *genregistry.ToolFieldMetadata {
+// field1887 constructs one generated field declaration.
+func (registryDeclarations) field1887() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("groups")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1887 constructs one generated field declaration.
-func (registryDeclarations) field1887() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("groups")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -29278,6 +29280,20 @@ func (registryDeclarations) field1887() *genregistry.ToolFieldMetadata {
 
 // field1888 constructs one generated field declaration.
 func (registryDeclarations) field1888() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("groups")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1889 constructs one generated field declaration.
+func (registryDeclarations) field1889() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs"
 	return &genregistry.ToolFieldMetadata{
@@ -29289,8 +29305,8 @@ func (registryDeclarations) field1888() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1889 constructs one generated field declaration.
-func (registryDeclarations) field1889() *genregistry.ToolFieldMetadata {
+// field1890 constructs one generated field declaration.
+func (registryDeclarations) field1890() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs"
 	return &genregistry.ToolFieldMetadata{
@@ -29303,8 +29319,8 @@ func (registryDeclarations) field1889() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1890 constructs one generated field declaration.
-func (registryDeclarations) field1890() *genregistry.ToolFieldMetadata {
+// field1891 constructs one generated field declaration.
+func (registryDeclarations) field1891() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit"
 	return &genregistry.ToolFieldMetadata{
@@ -29316,8 +29332,8 @@ func (registryDeclarations) field1890() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1891 constructs one generated field declaration.
-func (registryDeclarations) field1891() *genregistry.ToolFieldMetadata {
+// field1892 constructs one generated field declaration.
+func (registryDeclarations) field1892() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says"
 	return &genregistry.ToolFieldMetadata{
@@ -29329,8 +29345,8 @@ func (registryDeclarations) field1891() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1892 constructs one generated field declaration.
-func (registryDeclarations) field1892() *genregistry.ToolFieldMetadata {
+// field1893 constructs one generated field declaration.
+func (registryDeclarations) field1893() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default"
 	return &genregistry.ToolFieldMetadata{
@@ -29342,8 +29358,8 @@ func (registryDeclarations) field1892() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1893 constructs one generated field declaration.
-func (registryDeclarations) field1893() *genregistry.ToolFieldMetadata {
+// field1894 constructs one generated field declaration.
+func (registryDeclarations) field1894() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise"
 	return &genregistry.ToolFieldMetadata{
@@ -29355,8 +29371,8 @@ func (registryDeclarations) field1893() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1894 constructs one generated field declaration.
-func (registryDeclarations) field1894() *genregistry.ToolFieldMetadata {
+// field1895 constructs one generated field declaration.
+func (registryDeclarations) field1895() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default"
 	return &genregistry.ToolFieldMetadata{
@@ -29368,8 +29384,8 @@ func (registryDeclarations) field1894() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1895 constructs one generated field declaration.
-func (registryDeclarations) field1895() *genregistry.ToolFieldMetadata {
+// field1896 constructs one generated field declaration.
+func (registryDeclarations) field1896() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done"
 	return &genregistry.ToolFieldMetadata{
@@ -29381,8 +29397,8 @@ func (registryDeclarations) field1895() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1896 constructs one generated field declaration.
-func (registryDeclarations) field1896() *genregistry.ToolFieldMetadata {
+// field1897 constructs one generated field declaration.
+func (registryDeclarations) field1897() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Runs in all, the first one too, from 2 to 10; 3 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -29395,8 +29411,8 @@ func (registryDeclarations) field1896() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1897 constructs one generated field declaration.
-func (registryDeclarations) field1897() *genregistry.ToolFieldMetadata {
+// field1898 constructs one generated field declaration.
+func (registryDeclarations) field1898() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once"
 	return &genregistry.ToolFieldMetadata{
@@ -29409,29 +29425,14 @@ func (registryDeclarations) field1897() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1898 constructs one generated field declaration.
-func (registryDeclarations) field1898() *genregistry.ToolFieldMetadata {
+// field1899 constructs one generated field declaration.
+func (registryDeclarations) field1899() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("retry")},
 			{Segment: genregistry.NewToolFieldSegmentField("on")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field1899 constructs one generated field declaration.
-func (registryDeclarations) field1899() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("retry")},
-			{Segment: genregistry.NewToolFieldSegmentField("on")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -29440,6 +29441,21 @@ func (registryDeclarations) field1899() *genregistry.ToolFieldMetadata {
 
 // field1900 constructs one generated field declaration.
 func (registryDeclarations) field1900() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("retry")},
+			{Segment: genregistry.NewToolFieldSegmentField("on")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field1901 constructs one generated field declaration.
+func (registryDeclarations) field1901() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too"
 	return &genregistry.ToolFieldMetadata{
@@ -29451,8 +29467,8 @@ func (registryDeclarations) field1900() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1901 constructs one generated field declaration.
-func (registryDeclarations) field1901() *genregistry.ToolFieldMetadata {
+// field1902 constructs one generated field declaration.
+func (registryDeclarations) field1902() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. In the time zone of the schedule of the job; the windows of its groups count too"
 	return &genregistry.ToolFieldMetadata{
@@ -29465,8 +29481,8 @@ func (registryDeclarations) field1901() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1902 constructs one generated field declaration.
-func (registryDeclarations) field1902() *genregistry.ToolFieldMetadata {
+// field1903 constructs one generated field declaration.
+func (registryDeclarations) field1903() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none"
 	return &genregistry.ToolFieldMetadata{
@@ -29478,8 +29494,8 @@ func (registryDeclarations) field1902() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1903 constructs one generated field declaration.
-func (registryDeclarations) field1903() *genregistry.ToolFieldMetadata {
+// field1904 constructs one generated field declaration.
+func (registryDeclarations) field1904() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash"
 	return &genregistry.ToolFieldMetadata{
@@ -29492,8 +29508,8 @@ func (registryDeclarations) field1903() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1904 constructs one generated field declaration.
-func (registryDeclarations) field1904() *genregistry.ToolFieldMetadata {
+// field1905 constructs one generated field declaration.
+func (registryDeclarations) field1905() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long the command may take, such as 30s; from 1s to 1h, 1m by default"
 	return &genregistry.ToolFieldMetadata{
@@ -29506,8 +29522,8 @@ func (registryDeclarations) field1904() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1905 constructs one generated field declaration.
-func (registryDeclarations) field1905() *genregistry.ToolFieldMetadata {
+// field1906 constructs one generated field declaration.
+func (registryDeclarations) field1906() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Leave out the items done (a run with them succeeded) and dead; true by default"
 	return &genregistry.ToolFieldMetadata{
@@ -29520,8 +29536,8 @@ func (registryDeclarations) field1905() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1906 constructs one generated field declaration.
-func (registryDeclarations) field1906() *genregistry.ToolFieldMetadata {
+// field1907 constructs one generated field declaration.
+func (registryDeclarations) field1907() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -29534,8 +29550,8 @@ func (registryDeclarations) field1906() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1907 constructs one generated field declaration.
-func (registryDeclarations) field1907() *genregistry.ToolFieldMetadata {
+// field1908 constructs one generated field declaration.
+func (registryDeclarations) field1908() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run"
 	return &genregistry.ToolFieldMetadata{
@@ -29548,8 +29564,8 @@ func (registryDeclarations) field1907() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1908 constructs one generated field declaration.
-func (registryDeclarations) field1908() *genregistry.ToolFieldMetadata {
+// field1909 constructs one generated field declaration.
+func (registryDeclarations) field1909() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -29562,8 +29578,8 @@ func (registryDeclarations) field1908() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1909 constructs one generated field declaration.
-func (registryDeclarations) field1909() *genregistry.ToolFieldMetadata {
+// field1910 constructs one generated field declaration.
+func (registryDeclarations) field1910() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only"
 	return &genregistry.ToolFieldMetadata{
@@ -29576,8 +29592,8 @@ func (registryDeclarations) field1909() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1910 constructs one generated field declaration.
-func (registryDeclarations) field1910() *genregistry.ToolFieldMetadata {
+// field1911 constructs one generated field declaration.
+func (registryDeclarations) field1911() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml"
 	return &genregistry.ToolFieldMetadata{
@@ -29589,8 +29605,8 @@ func (registryDeclarations) field1910() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1911 constructs one generated field declaration.
-func (registryDeclarations) field1911() *genregistry.ToolFieldMetadata {
+// field1912 constructs one generated field declaration.
+func (registryDeclarations) field1912() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The schedule in words, such as 'weekdays at 9:00'"
 	return &genregistry.ToolFieldMetadata{
@@ -29602,8 +29618,8 @@ func (registryDeclarations) field1911() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1912 constructs one generated field declaration.
-func (registryDeclarations) field1912() *genregistry.ToolFieldMetadata {
+// field1913 constructs one generated field declaration.
+func (registryDeclarations) field1913() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The schedule as the job file writes it, when the file gives a string such as a cron expression rather than a type and its fields"
 	return &genregistry.ToolFieldMetadata{
@@ -29615,8 +29631,8 @@ func (registryDeclarations) field1912() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1913 constructs one generated field declaration.
-func (registryDeclarations) field1913() *genregistry.ToolFieldMetadata {
+// field1914 constructs one generated field declaration.
+func (registryDeclarations) field1914() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The next run times on schedule, up to 3; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -29628,8 +29644,8 @@ func (registryDeclarations) field1913() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1914 constructs one generated field declaration.
-func (registryDeclarations) field1914() *genregistry.ToolFieldMetadata {
+// field1915 constructs one generated field declaration.
+func (registryDeclarations) field1915() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The next run times on schedule, up to 3; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -29642,8 +29658,8 @@ func (registryDeclarations) field1914() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1915 constructs one generated field declaration.
-func (registryDeclarations) field1915() *genregistry.ToolFieldMetadata {
+// field1916 constructs one generated field declaration.
+func (registryDeclarations) field1916() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Stop the run after this many minutes"
 	return &genregistry.ToolFieldMetadata{
@@ -29655,8 +29671,8 @@ func (registryDeclarations) field1915() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1916 constructs one generated field declaration.
-func (registryDeclarations) field1916() *genregistry.ToolFieldMetadata {
+// field1917 constructs one generated field declaration.
+func (registryDeclarations) field1917() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
 	return &genregistry.ToolFieldMetadata{
@@ -29668,8 +29684,8 @@ func (registryDeclarations) field1916() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1917 constructs one generated field declaration.
-func (registryDeclarations) field1917() *genregistry.ToolFieldMetadata {
+// field1918 constructs one generated field declaration.
+func (registryDeclarations) field1918() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
 	return &genregistry.ToolFieldMetadata{
@@ -29681,8 +29697,8 @@ func (registryDeclarations) field1917() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1918 constructs one generated field declaration.
-func (registryDeclarations) field1918() *genregistry.ToolFieldMetadata {
+// field1919 constructs one generated field declaration.
+func (registryDeclarations) field1919() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "kind=prompt: whether the run has the default set of built-in tools; when false, tools lists the only ones it has (none when absent). Absent for a command job"
 	return &genregistry.ToolFieldMetadata{
@@ -29694,8 +29710,8 @@ func (registryDeclarations) field1918() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1919 constructs one generated field declaration.
-func (registryDeclarations) field1919() *genregistry.ToolFieldMetadata {
+// field1920 constructs one generated field declaration.
+func (registryDeclarations) field1920() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why its queued run waits, while one does"
 	return &genregistry.ToolFieldMetadata{
@@ -29707,8 +29723,8 @@ func (registryDeclarations) field1919() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1920 constructs one generated field declaration.
-func (registryDeclarations) field1920() *genregistry.ToolFieldMetadata {
+// field1921 constructs one generated field declaration.
+func (registryDeclarations) field1921() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Why its queued run waits, in fields, while one does"
 	return &genregistry.ToolFieldMetadata{
@@ -29720,8 +29736,8 @@ func (registryDeclarations) field1920() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1921 constructs one generated field declaration.
-func (registryDeclarations) field1921() *genregistry.ToolFieldMetadata {
+// field1922 constructs one generated field declaration.
+func (registryDeclarations) field1922() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)"
 	return &genregistry.ToolFieldMetadata{
@@ -29734,8 +29750,8 @@ func (registryDeclarations) field1921() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1922 constructs one generated field declaration.
-func (registryDeclarations) field1922() *genregistry.ToolFieldMetadata {
+// field1923 constructs one generated field declaration.
+func (registryDeclarations) field1923() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The group it waits for; absent for blackout, retry and running"
 	return &genregistry.ToolFieldMetadata{
@@ -29748,8 +29764,8 @@ func (registryDeclarations) field1922() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1923 constructs one generated field declaration.
-func (registryDeclarations) field1923() *genregistry.ToolFieldMetadata {
+// field1924 constructs one generated field declaration.
+func (registryDeclarations) field1924() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "slots: the slots in use in the group"
 	return &genregistry.ToolFieldMetadata{
@@ -29762,8 +29778,8 @@ func (registryDeclarations) field1923() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1924 constructs one generated field declaration.
-func (registryDeclarations) field1924() *genregistry.ToolFieldMetadata {
+// field1925 constructs one generated field declaration.
+func (registryDeclarations) field1925() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "slots, too_heavy: the slots of the group"
 	return &genregistry.ToolFieldMetadata{
@@ -29776,8 +29792,8 @@ func (registryDeclarations) field1924() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1925 constructs one generated field declaration.
-func (registryDeclarations) field1925() *genregistry.ToolFieldMetadata {
+// field1926 constructs one generated field declaration.
+func (registryDeclarations) field1926() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "too_heavy: the slots the job takes"
 	return &genregistry.ToolFieldMetadata{
@@ -29790,8 +29806,8 @@ func (registryDeclarations) field1925() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1926 constructs one generated field declaration.
-func (registryDeclarations) field1926() *genregistry.ToolFieldMetadata {
+// field1927 constructs one generated field declaration.
+func (registryDeclarations) field1927() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "retry: the attempt the run is"
 	return &genregistry.ToolFieldMetadata{
@@ -29804,8 +29820,8 @@ func (registryDeclarations) field1926() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1927 constructs one generated field declaration.
-func (registryDeclarations) field1927() *genregistry.ToolFieldMetadata {
+// field1928 constructs one generated field declaration.
+func (registryDeclarations) field1928() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "retry: the attempts the job makes at most"
 	return &genregistry.ToolFieldMetadata{
@@ -29818,8 +29834,8 @@ func (registryDeclarations) field1927() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1928 constructs one generated field declaration.
-func (registryDeclarations) field1928() *genregistry.ToolFieldMetadata {
+// field1929 constructs one generated field declaration.
+func (registryDeclarations) field1929() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "min_gap, cooldown, blackout, retry: when the wait is over"
 	return &genregistry.ToolFieldMetadata{
@@ -29832,8 +29848,8 @@ func (registryDeclarations) field1928() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1929 constructs one generated field declaration.
-func (registryDeclarations) field1929() *genregistry.ToolFieldMetadata {
+// field1930 constructs one generated field declaration.
+func (registryDeclarations) field1930() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)"
 	return &genregistry.ToolFieldMetadata{
@@ -29845,8 +29861,8 @@ func (registryDeclarations) field1929() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1930 constructs one generated field declaration.
-func (registryDeclarations) field1930() *genregistry.ToolFieldMetadata {
+// field1931 constructs one generated field declaration.
+func (registryDeclarations) field1931() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: when the next run is due, Within after the anchor; past it, the job is overdue"
 	return &genregistry.ToolFieldMetadata{
@@ -29858,8 +29874,8 @@ func (registryDeclarations) field1930() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1931 constructs one generated field declaration.
-func (registryDeclarations) field1931() *genregistry.ToolFieldMetadata {
+// field1932 constructs one generated field declaration.
+func (registryDeclarations) field1932() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the job runs on schedule; false while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -29871,8 +29887,8 @@ func (registryDeclarations) field1931() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1932 constructs one generated field declaration.
-func (registryDeclarations) field1932() *genregistry.ToolFieldMetadata {
+// field1933 constructs one generated field declaration.
+func (registryDeclarations) field1933() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before"
 	return &genregistry.ToolFieldMetadata{
@@ -29884,8 +29900,8 @@ func (registryDeclarations) field1932() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1933 constructs one generated field declaration.
-func (registryDeclarations) field1933() *genregistry.ToolFieldMetadata {
+// field1934 constructs one generated field declaration.
+func (registryDeclarations) field1934() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The latest runs, up to 5, oldest first; skipped and queued runs are left out"
 	return &genregistry.ToolFieldMetadata{
@@ -29897,8 +29913,8 @@ func (registryDeclarations) field1933() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1934 constructs one generated field declaration.
-func (registryDeclarations) field1934() *genregistry.ToolFieldMetadata {
+// field1935 constructs one generated field declaration.
+func (registryDeclarations) field1935() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest runs, up to 5, oldest first; skipped and queued runs are left out"
 	return &genregistry.ToolFieldMetadata{
@@ -29911,8 +29927,8 @@ func (registryDeclarations) field1934() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1935 constructs one generated field declaration.
-func (registryDeclarations) field1935() *genregistry.ToolFieldMetadata {
+// field1936 constructs one generated field declaration.
+func (registryDeclarations) field1936() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -29926,8 +29942,8 @@ func (registryDeclarations) field1935() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1936 constructs one generated field declaration.
-func (registryDeclarations) field1936() *genregistry.ToolFieldMetadata {
+// field1937 constructs one generated field declaration.
+func (registryDeclarations) field1937() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -29941,8 +29957,8 @@ func (registryDeclarations) field1936() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1937 constructs one generated field declaration.
-func (registryDeclarations) field1937() *genregistry.ToolFieldMetadata {
+// field1938 constructs one generated field declaration.
+func (registryDeclarations) field1938() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -29956,8 +29972,8 @@ func (registryDeclarations) field1937() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1938 constructs one generated field declaration.
-func (registryDeclarations) field1938() *genregistry.ToolFieldMetadata {
+// field1939 constructs one generated field declaration.
+func (registryDeclarations) field1939() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -29971,8 +29987,8 @@ func (registryDeclarations) field1938() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1939 constructs one generated field declaration.
-func (registryDeclarations) field1939() *genregistry.ToolFieldMetadata {
+// field1940 constructs one generated field declaration.
+func (registryDeclarations) field1940() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -29986,8 +30002,8 @@ func (registryDeclarations) field1939() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1940 constructs one generated field declaration.
-func (registryDeclarations) field1940() *genregistry.ToolFieldMetadata {
+// field1941 constructs one generated field declaration.
+func (registryDeclarations) field1941() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -30001,8 +30017,8 @@ func (registryDeclarations) field1940() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1941 constructs one generated field declaration.
-func (registryDeclarations) field1941() *genregistry.ToolFieldMetadata {
+// field1942 constructs one generated field declaration.
+func (registryDeclarations) field1942() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -30016,8 +30032,8 @@ func (registryDeclarations) field1941() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1942 constructs one generated field declaration.
-func (registryDeclarations) field1942() *genregistry.ToolFieldMetadata {
+// field1943 constructs one generated field declaration.
+func (registryDeclarations) field1943() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -30031,8 +30047,8 @@ func (registryDeclarations) field1942() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1943 constructs one generated field declaration.
-func (registryDeclarations) field1943() *genregistry.ToolFieldMetadata {
+// field1944 constructs one generated field declaration.
+func (registryDeclarations) field1944() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -30046,8 +30062,8 @@ func (registryDeclarations) field1943() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1944 constructs one generated field declaration.
-func (registryDeclarations) field1944() *genregistry.ToolFieldMetadata {
+// field1945 constructs one generated field declaration.
+func (registryDeclarations) field1945() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -30061,8 +30077,8 @@ func (registryDeclarations) field1944() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1945 constructs one generated field declaration.
-func (registryDeclarations) field1945() *genregistry.ToolFieldMetadata {
+// field1946 constructs one generated field declaration.
+func (registryDeclarations) field1946() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -30076,8 +30092,8 @@ func (registryDeclarations) field1945() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1946 constructs one generated field declaration.
-func (registryDeclarations) field1946() *genregistry.ToolFieldMetadata {
+// field1947 constructs one generated field declaration.
+func (registryDeclarations) field1947() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -30091,8 +30107,8 @@ func (registryDeclarations) field1946() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1947 constructs one generated field declaration.
-func (registryDeclarations) field1947() *genregistry.ToolFieldMetadata {
+// field1948 constructs one generated field declaration.
+func (registryDeclarations) field1948() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -30106,8 +30122,8 @@ func (registryDeclarations) field1947() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1948 constructs one generated field declaration.
-func (registryDeclarations) field1948() *genregistry.ToolFieldMetadata {
+// field1949 constructs one generated field declaration.
+func (registryDeclarations) field1949() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -30122,8 +30138,8 @@ func (registryDeclarations) field1948() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1949 constructs one generated field declaration.
-func (registryDeclarations) field1949() *genregistry.ToolFieldMetadata {
+// field1950 constructs one generated field declaration.
+func (registryDeclarations) field1950() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -30137,8 +30153,8 @@ func (registryDeclarations) field1949() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1950 constructs one generated field declaration.
-func (registryDeclarations) field1950() *genregistry.ToolFieldMetadata {
+// field1951 constructs one generated field declaration.
+func (registryDeclarations) field1951() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -30152,8 +30168,8 @@ func (registryDeclarations) field1950() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1951 constructs one generated field declaration.
-func (registryDeclarations) field1951() *genregistry.ToolFieldMetadata {
+// field1952 constructs one generated field declaration.
+func (registryDeclarations) field1952() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -30167,8 +30183,8 @@ func (registryDeclarations) field1951() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1952 constructs one generated field declaration.
-func (registryDeclarations) field1952() *genregistry.ToolFieldMetadata {
+// field1953 constructs one generated field declaration.
+func (registryDeclarations) field1953() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -30182,8 +30198,8 @@ func (registryDeclarations) field1952() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1953 constructs one generated field declaration.
-func (registryDeclarations) field1953() *genregistry.ToolFieldMetadata {
+// field1954 constructs one generated field declaration.
+func (registryDeclarations) field1954() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -30197,8 +30213,8 @@ func (registryDeclarations) field1953() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1954 constructs one generated field declaration.
-func (registryDeclarations) field1954() *genregistry.ToolFieldMetadata {
+// field1955 constructs one generated field declaration.
+func (registryDeclarations) field1955() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -30212,8 +30228,8 @@ func (registryDeclarations) field1954() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1955 constructs one generated field declaration.
-func (registryDeclarations) field1955() *genregistry.ToolFieldMetadata {
+// field1956 constructs one generated field declaration.
+func (registryDeclarations) field1956() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest run that succeeded; absent when none did"
 	return &genregistry.ToolFieldMetadata{
@@ -30225,8 +30241,8 @@ func (registryDeclarations) field1955() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1956 constructs one generated field declaration.
-func (registryDeclarations) field1956() *genregistry.ToolFieldMetadata {
+// field1957 constructs one generated field declaration.
+func (registryDeclarations) field1957() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -30239,8 +30255,8 @@ func (registryDeclarations) field1956() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1957 constructs one generated field declaration.
-func (registryDeclarations) field1957() *genregistry.ToolFieldMetadata {
+// field1958 constructs one generated field declaration.
+func (registryDeclarations) field1958() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -30253,8 +30269,8 @@ func (registryDeclarations) field1957() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1958 constructs one generated field declaration.
-func (registryDeclarations) field1958() *genregistry.ToolFieldMetadata {
+// field1959 constructs one generated field declaration.
+func (registryDeclarations) field1959() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -30267,8 +30283,8 @@ func (registryDeclarations) field1958() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1959 constructs one generated field declaration.
-func (registryDeclarations) field1959() *genregistry.ToolFieldMetadata {
+// field1960 constructs one generated field declaration.
+func (registryDeclarations) field1960() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -30281,8 +30297,8 @@ func (registryDeclarations) field1959() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1960 constructs one generated field declaration.
-func (registryDeclarations) field1960() *genregistry.ToolFieldMetadata {
+// field1961 constructs one generated field declaration.
+func (registryDeclarations) field1961() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -30295,8 +30311,8 @@ func (registryDeclarations) field1960() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1961 constructs one generated field declaration.
-func (registryDeclarations) field1961() *genregistry.ToolFieldMetadata {
+// field1962 constructs one generated field declaration.
+func (registryDeclarations) field1962() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -30309,8 +30325,8 @@ func (registryDeclarations) field1961() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1962 constructs one generated field declaration.
-func (registryDeclarations) field1962() *genregistry.ToolFieldMetadata {
+// field1963 constructs one generated field declaration.
+func (registryDeclarations) field1963() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -30323,8 +30339,8 @@ func (registryDeclarations) field1962() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1963 constructs one generated field declaration.
-func (registryDeclarations) field1963() *genregistry.ToolFieldMetadata {
+// field1964 constructs one generated field declaration.
+func (registryDeclarations) field1964() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -30337,8 +30353,8 @@ func (registryDeclarations) field1963() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1964 constructs one generated field declaration.
-func (registryDeclarations) field1964() *genregistry.ToolFieldMetadata {
+// field1965 constructs one generated field declaration.
+func (registryDeclarations) field1965() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -30351,8 +30367,8 @@ func (registryDeclarations) field1964() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1965 constructs one generated field declaration.
-func (registryDeclarations) field1965() *genregistry.ToolFieldMetadata {
+// field1966 constructs one generated field declaration.
+func (registryDeclarations) field1966() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -30365,8 +30381,8 @@ func (registryDeclarations) field1965() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1966 constructs one generated field declaration.
-func (registryDeclarations) field1966() *genregistry.ToolFieldMetadata {
+// field1967 constructs one generated field declaration.
+func (registryDeclarations) field1967() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -30379,8 +30395,8 @@ func (registryDeclarations) field1966() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1967 constructs one generated field declaration.
-func (registryDeclarations) field1967() *genregistry.ToolFieldMetadata {
+// field1968 constructs one generated field declaration.
+func (registryDeclarations) field1968() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -30393,8 +30409,8 @@ func (registryDeclarations) field1967() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1968 constructs one generated field declaration.
-func (registryDeclarations) field1968() *genregistry.ToolFieldMetadata {
+// field1969 constructs one generated field declaration.
+func (registryDeclarations) field1969() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -30407,8 +30423,8 @@ func (registryDeclarations) field1968() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1969 constructs one generated field declaration.
-func (registryDeclarations) field1969() *genregistry.ToolFieldMetadata {
+// field1970 constructs one generated field declaration.
+func (registryDeclarations) field1970() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -30422,8 +30438,8 @@ func (registryDeclarations) field1969() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1970 constructs one generated field declaration.
-func (registryDeclarations) field1970() *genregistry.ToolFieldMetadata {
+// field1971 constructs one generated field declaration.
+func (registryDeclarations) field1971() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -30436,8 +30452,8 @@ func (registryDeclarations) field1970() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1971 constructs one generated field declaration.
-func (registryDeclarations) field1971() *genregistry.ToolFieldMetadata {
+// field1972 constructs one generated field declaration.
+func (registryDeclarations) field1972() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -30450,8 +30466,8 @@ func (registryDeclarations) field1971() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1972 constructs one generated field declaration.
-func (registryDeclarations) field1972() *genregistry.ToolFieldMetadata {
+// field1973 constructs one generated field declaration.
+func (registryDeclarations) field1973() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -30464,8 +30480,8 @@ func (registryDeclarations) field1972() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1973 constructs one generated field declaration.
-func (registryDeclarations) field1973() *genregistry.ToolFieldMetadata {
+// field1974 constructs one generated field declaration.
+func (registryDeclarations) field1974() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -30478,8 +30494,8 @@ func (registryDeclarations) field1973() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1974 constructs one generated field declaration.
-func (registryDeclarations) field1974() *genregistry.ToolFieldMetadata {
+// field1975 constructs one generated field declaration.
+func (registryDeclarations) field1975() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -30492,8 +30508,8 @@ func (registryDeclarations) field1974() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1975 constructs one generated field declaration.
-func (registryDeclarations) field1975() *genregistry.ToolFieldMetadata {
+// field1976 constructs one generated field declaration.
+func (registryDeclarations) field1976() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -30506,8 +30522,8 @@ func (registryDeclarations) field1975() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1976 constructs one generated field declaration.
-func (registryDeclarations) field1976() *genregistry.ToolFieldMetadata {
+// field1977 constructs one generated field declaration.
+func (registryDeclarations) field1977() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not"
 	return &genregistry.ToolFieldMetadata{
@@ -30519,8 +30535,8 @@ func (registryDeclarations) field1976() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1977 constructs one generated field declaration.
-func (registryDeclarations) field1977() *genregistry.ToolFieldMetadata {
+// field1978 constructs one generated field declaration.
+func (registryDeclarations) field1978() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Processes of the job started in the last 24 hours: a run counts one, a run of a check of mode per_item one for each item it ran; a run whose check found nothing or failed counts none"
 	return &genregistry.ToolFieldMetadata{
@@ -30533,8 +30549,8 @@ func (registryDeclarations) field1977() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1978 constructs one generated field declaration.
-func (registryDeclarations) field1978() *genregistry.ToolFieldMetadata {
+// field1979 constructs one generated field declaration.
+func (registryDeclarations) field1979() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The same in the last 7 days"
 	return &genregistry.ToolFieldMetadata{
@@ -30547,8 +30563,8 @@ func (registryDeclarations) field1978() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1979 constructs one generated field declaration.
-func (registryDeclarations) field1979() *genregistry.ToolFieldMetadata {
+// field1980 constructs one generated field declaration.
+func (registryDeclarations) field1980() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what they cost in the last 24 hours, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -30561,8 +30577,8 @@ func (registryDeclarations) field1979() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1980 constructs one generated field declaration.
-func (registryDeclarations) field1980() *genregistry.ToolFieldMetadata {
+// field1981 constructs one generated field declaration.
+func (registryDeclarations) field1981() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what they cost in the last 7 days"
 	return &genregistry.ToolFieldMetadata{
@@ -30575,8 +30591,8 @@ func (registryDeclarations) field1980() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1981 constructs one generated field declaration.
-func (registryDeclarations) field1981() *genregistry.ToolFieldMetadata {
+// field1982 constructs one generated field declaration.
+func (registryDeclarations) field1982() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same"
 	return &genregistry.ToolFieldMetadata{
@@ -30588,8 +30604,8 @@ func (registryDeclarations) field1981() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1982 constructs one generated field declaration.
-func (registryDeclarations) field1982() *genregistry.ToolFieldMetadata {
+// field1983 constructs one generated field declaration.
+func (registryDeclarations) field1983() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What may be wrong with the definition of the job, such as a prompt job that takes items from outside with unrestricted Bash; it is saved all the same"
 	return &genregistry.ToolFieldMetadata{
@@ -30602,8 +30618,8 @@ func (registryDeclarations) field1982() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1983 constructs one generated field declaration.
-func (registryDeclarations) field1983() *genregistry.ToolFieldMetadata {
+// field1984 constructs one generated field declaration.
+func (registryDeclarations) field1984() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Runs that failed or timed out since the latest success (or ever, when none succeeded); runs stopped, aborted or skipped neither count nor reset it"
 	return &genregistry.ToolFieldMetadata{
@@ -30615,8 +30631,8 @@ func (registryDeclarations) field1983() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1984 constructs one generated field declaration.
-func (registryDeclarations) field1984() *genregistry.ToolFieldMetadata {
+// field1985 constructs one generated field declaration.
+func (registryDeclarations) field1985() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the job runs next; absent while paused"
 	return &genregistry.ToolFieldMetadata{
@@ -30628,8 +30644,8 @@ func (registryDeclarations) field1984() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1985 constructs one generated field declaration.
-func (registryDeclarations) field1985() *genregistry.ToolFieldMetadata {
+// field1986 constructs one generated field declaration.
+func (registryDeclarations) field1986() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "The latest run that was not skipped; absent when the job never ran"
 	return &genregistry.ToolFieldMetadata{
@@ -30641,8 +30657,8 @@ func (registryDeclarations) field1985() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1986 constructs one generated field declaration.
-func (registryDeclarations) field1986() *genregistry.ToolFieldMetadata {
+// field1987 constructs one generated field declaration.
+func (registryDeclarations) field1987() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Run ID"
 	return &genregistry.ToolFieldMetadata{
@@ -30655,8 +30671,8 @@ func (registryDeclarations) field1986() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1987 constructs one generated field declaration.
-func (registryDeclarations) field1987() *genregistry.ToolFieldMetadata {
+// field1988 constructs one generated field declaration.
+func (registryDeclarations) field1988() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What started the run: schedule, catchup (a run missed while the machine slept or the daemon was down), manual, retry (a run again of a failed run, by the retry of the job) or rerun (a past run run again by hand, with its input)"
 	return &genregistry.ToolFieldMetadata{
@@ -30669,8 +30685,8 @@ func (registryDeclarations) field1987() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1988 constructs one generated field declaration.
-func (registryDeclarations) field1988() *genregistry.ToolFieldMetadata {
+// field1989 constructs one generated field declaration.
+func (registryDeclarations) field1989() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The past run a rerun repeats"
 	return &genregistry.ToolFieldMetadata{
@@ -30683,8 +30699,8 @@ func (registryDeclarations) field1988() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1989 constructs one generated field declaration.
-func (registryDeclarations) field1989() *genregistry.ToolFieldMetadata {
+// field1990 constructs one generated field declaration.
+func (registryDeclarations) field1990() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether the input of the run (its prompt or command, workdir, tools, model, timeout) was saved: a run with it can be rerun; one that ran before acron saved inputs cannot"
 	return &genregistry.ToolFieldMetadata{
@@ -30697,8 +30713,8 @@ func (registryDeclarations) field1989() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1990 constructs one generated field declaration.
-func (registryDeclarations) field1990() *genregistry.ToolFieldMetadata {
+// field1991 constructs one generated field declaration.
+func (registryDeclarations) field1991() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "1 for a run; 2 and on for its runs again (trigger retry)"
 	return &genregistry.ToolFieldMetadata{
@@ -30711,8 +30727,8 @@ func (registryDeclarations) field1990() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1991 constructs one generated field declaration.
-func (registryDeclarations) field1991() *genregistry.ToolFieldMetadata {
+// field1992 constructs one generated field declaration.
+func (registryDeclarations) field1992() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "The first run of the attempts of a run again; absent for a first run"
 	return &genregistry.ToolFieldMetadata{
@@ -30725,8 +30741,8 @@ func (registryDeclarations) field1991() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1992 constructs one generated field declaration.
-func (registryDeclarations) field1992() *genregistry.ToolFieldMetadata {
+// field1993 constructs one generated field declaration.
+func (registryDeclarations) field1993() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A queued run again does not start before this time"
 	return &genregistry.ToolFieldMetadata{
@@ -30739,8 +30755,8 @@ func (registryDeclarations) field1992() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1993 constructs one generated field declaration.
-func (registryDeclarations) field1993() *genregistry.ToolFieldMetadata {
+// field1994 constructs one generated field declaration.
+func (registryDeclarations) field1994() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "queued (waiting for slots of its groups); pending (recorded, process not started yet); running; success; failed (non-zero exit or could not start); timeout; skipped (not started: the previous run was still running, or it was missed with catch_up=skip); aborted (the daemon stopped before or while it ran); stopped (stopped on purpose, by cancel_job or a pause with stop_running); denied (a prompt run finished, but a tool it asked for was denied: see denied_tools and allowed_tools); no_items (the check of the job found nothing new to do, so the job did not run)"
 	return &genregistry.ToolFieldMetadata{
@@ -30753,8 +30769,8 @@ func (registryDeclarations) field1993() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1994 constructs one generated field declaration.
-func (registryDeclarations) field1994() *genregistry.ToolFieldMetadata {
+// field1995 constructs one generated field declaration.
+func (registryDeclarations) field1995() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many items of the check the run took; absent for a job without a check"
 	return &genregistry.ToolFieldMetadata{
@@ -30767,8 +30783,8 @@ func (registryDeclarations) field1994() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1995 constructs one generated field declaration.
-func (registryDeclarations) field1995() *genregistry.ToolFieldMetadata {
+// field1996 constructs one generated field declaration.
+func (registryDeclarations) field1996() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why a run failed, when it is known: transient (may go away by itself, such as a busy API), permanent (will not, such as a wrong model or not logged in) or config (the job needs a change, such as a denied tool)"
 	return &genregistry.ToolFieldMetadata{
@@ -30781,8 +30797,8 @@ func (registryDeclarations) field1995() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1996 constructs one generated field declaration.
-func (registryDeclarations) field1996() *genregistry.ToolFieldMetadata {
+// field1997 constructs one generated field declaration.
+func (registryDeclarations) field1997() *genregistry.ToolFieldMetadata {
 	registryText1 := "number"
 	registryText2 := "kind=prompt: what the run cost, as claude reports it"
 	return &genregistry.ToolFieldMetadata{
@@ -30795,8 +30811,8 @@ func (registryDeclarations) field1996() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1997 constructs one generated field declaration.
-func (registryDeclarations) field1997() *genregistry.ToolFieldMetadata {
+// field1998 constructs one generated field declaration.
+func (registryDeclarations) field1998() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "kind=prompt: the turns the run took"
 	return &genregistry.ToolFieldMetadata{
@@ -30809,8 +30825,8 @@ func (registryDeclarations) field1997() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1998 constructs one generated field declaration.
-func (registryDeclarations) field1998() *genregistry.ToolFieldMetadata {
+// field1999 constructs one generated field declaration.
+func (registryDeclarations) field1999() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -30823,8 +30839,8 @@ func (registryDeclarations) field1998() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field1999 constructs one generated field declaration.
-func (registryDeclarations) field1999() *genregistry.ToolFieldMetadata {
+// field2000 constructs one generated field declaration.
+func (registryDeclarations) field2000() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the tools that asked for permission and were denied"
 	return &genregistry.ToolFieldMetadata{
@@ -30838,8 +30854,8 @@ func (registryDeclarations) field1999() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2000 constructs one generated field declaration.
-func (registryDeclarations) field2000() *genregistry.ToolFieldMetadata {
+// field2001 constructs one generated field declaration.
+func (registryDeclarations) field2001() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run was queued; absent for a run that started at once"
 	return &genregistry.ToolFieldMetadata{
@@ -30852,8 +30868,8 @@ func (registryDeclarations) field2000() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2001 constructs one generated field declaration.
-func (registryDeclarations) field2001() *genregistry.ToolFieldMetadata {
+// field2002 constructs one generated field declaration.
+func (registryDeclarations) field2002() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run started, or for a queued run when it was queued"
 	return &genregistry.ToolFieldMetadata{
@@ -30866,8 +30882,8 @@ func (registryDeclarations) field2001() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2002 constructs one generated field declaration.
-func (registryDeclarations) field2002() *genregistry.ToolFieldMetadata {
+// field2003 constructs one generated field declaration.
+func (registryDeclarations) field2003() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the run finished; absent while it is running"
 	return &genregistry.ToolFieldMetadata{
@@ -30880,8 +30896,8 @@ func (registryDeclarations) field2002() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2003 constructs one generated field declaration.
-func (registryDeclarations) field2003() *genregistry.ToolFieldMetadata {
+// field2004 constructs one generated field declaration.
+func (registryDeclarations) field2004() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How long the run took, or has taken so far, in seconds"
 	return &genregistry.ToolFieldMetadata{
@@ -30894,8 +30910,8 @@ func (registryDeclarations) field2003() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2004 constructs one generated field declaration.
-func (registryDeclarations) field2004() *genregistry.ToolFieldMetadata {
+// field2005 constructs one generated field declaration.
+func (registryDeclarations) field2005() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Exit code of the process; absent when it did not run"
 	return &genregistry.ToolFieldMetadata{
@@ -30908,8 +30924,8 @@ func (registryDeclarations) field2004() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2005 constructs one generated field declaration.
-func (registryDeclarations) field2005() *genregistry.ToolFieldMetadata {
+// field2006 constructs one generated field declaration.
+func (registryDeclarations) field2006() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the run failed or was skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -30922,8 +30938,8 @@ func (registryDeclarations) field2005() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2006 constructs one generated field declaration.
-func (registryDeclarations) field2006() *genregistry.ToolFieldMetadata {
+// field2007 constructs one generated field declaration.
+func (registryDeclarations) field2007() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the job was created"
 	return &genregistry.ToolFieldMetadata{
@@ -30935,8 +30951,8 @@ func (registryDeclarations) field2006() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2007 constructs one generated field declaration.
-func (registryDeclarations) field2007() *genregistry.ToolFieldMetadata {
+// field2008 constructs one generated field declaration.
+func (registryDeclarations) field2008() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "When the definition of the job last changed"
 	return &genregistry.ToolFieldMetadata{
@@ -30948,8 +30964,8 @@ func (registryDeclarations) field2007() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2008 constructs one generated field declaration.
-func (registryDeclarations) field2008() *genregistry.ToolFieldMetadata {
+// field2009 constructs one generated field declaration.
+func (registryDeclarations) field2009() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Version of the definition of the job; it changes whenever the definition changes, also by an edit of its file. Give it to update to make sure the change is based on what was read"
 	return &genregistry.ToolFieldMetadata{
@@ -30961,8 +30977,8 @@ func (registryDeclarations) field2008() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2009 constructs one generated field declaration.
-func (registryDeclarations) field2009() *genregistry.ToolFieldMetadata {
+// field2010 constructs one generated field declaration.
+func (registryDeclarations) field2010() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Why the job file, as it is now, cannot be used; the job runs with its last good definition until the file is fixed"
 	return &genregistry.ToolFieldMetadata{
@@ -30974,14 +30990,13 @@ func (registryDeclarations) field2009() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// metadata2010 constructs one generated metadata declaration.
-func (declarations registryDeclarations) metadata2010() *genregistry.ToolTypeMetadata {
+// metadata2011 constructs one generated metadata declaration.
+func (declarations registryDeclarations) metadata2011() *genregistry.ToolTypeMetadata {
 	registryText1 := "UpdateJobPayload"
 	return &genregistry.ToolTypeMetadata{
 		Name:                     &registryText1,
 		SchemaWithoutRootExample: []byte("{\"$defs\":{\"Check\":{\"additionalProperties\":false,\"properties\":{\"command\":{\"description\":\"Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\\\"Bash(gh pr view:*)\\\", \\\"Bash(gh pr diff:*)\\\", \\\"mcp__ebira__create_ai_note\\\"], and no unrestricted Bash\",\"type\":\"string\"},\"dedupe\":{\"description\":\"Leave out the items done (a run with them succeeded) and dead; true by default\",\"type\":\"boolean\"},\"dedupe_ttl_days\":{\"description\":\"Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_item_attempts\":{\"description\":\"Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default\",\"format\":\"int64\",\"type\":\"integer\"},\"max_items\":{\"description\":\"Items a run takes, from 1 to 100, 10 by default; the others wait for the next run\",\"format\":\"int64\",\"type\":\"integer\"},\"mode\":{\"description\":\"batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only\",\"enum\":[\"batch\",\"per_item\"],\"type\":\"string\"},\"timeout\":{\"description\":\"How long the command may take, such as 30s; from 1s to 1h, 1m by default\",\"type\":\"string\"}},\"required\":[\"command\"],\"title\":\"Check\",\"type\":\"object\"},\"Retry\":{\"additionalProperties\":false,\"properties\":{\"backoff\":{\"description\":\"The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once\",\"example\":\"1m\",\"type\":\"string\"},\"max_attempts\":{\"description\":\"Runs in all, the first one too, from 2 to 10; 3 by default\",\"format\":\"int64\",\"maximum\":10,\"minimum\":2,\"type\":\"integer\"},\"on\":{\"description\":\"The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again\",\"items\":{\"enum\":[\"failed\",\"timeout\",\"aborted\"],\"type\":\"string\"},\"type\":\"array\"}},\"title\":\"Retry\",\"type\":\"object\"},\"Schedule\":{\"additionalProperties\":false,\"properties\":{\"anchor\":{\"description\":\"within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)\",\"enum\":[\"success\",\"start\"],\"type\":\"string\"},\"at\":{\"description\":\"daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM\",\"example\":[\"09:00\",\"18:00\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"day\":{\"description\":\"monthly: day of the month; months without that day are skipped\",\"example\":1,\"format\":\"int64\",\"maximum\":31,\"minimum\":1,\"type\":\"integer\"},\"days\":{\"description\":\"weekly: days of the week\",\"example\":[\"mon\",\"thu\"],\"items\":{\"enum\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"type\":\"string\"},\"type\":\"array\"},\"expr\":{\"description\":\"cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m\",\"example\":\"0 9 1-7 * 1\",\"type\":\"string\"},\"interval\":{\"description\":\"every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run\",\"example\":\"30m\",\"type\":\"string\"},\"min_interval\":{\"description\":\"within: the next run is not queued before this long after the anchor; half of within by default\",\"example\":\"40m\",\"type\":\"string\"},\"retry_after\":{\"description\":\"within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within\",\"example\":\"5m\",\"type\":\"string\"},\"timezone\":{\"description\":\"IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)\",\"example\":\"Asia/Tokyo\",\"type\":\"string\"},\"type\":{\"description\":\"every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)\",\"enum\":[\"every\",\"daily\",\"weekdays\",\"weekly\",\"monthly\",\"once\",\"cron\",\"within\"],\"example\":\"weekdays\",\"type\":\"string\"},\"within\":{\"description\":\"within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others\",\"example\":\"1h\",\"type\":\"string\"}},\"required\":[\"type\"],\"title\":\"Schedule\",\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"allowed_tools\":{\"description\":\"kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it\",\"example\":[\"Read\",\"Bash(git log:*)\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"blackout\":{\"description\":\"Windows in which no run starts, such as [\\\"02:00-04:00\\\", \\\"mon-fri 12:00-13:00\\\", \\\"23:00-01:00\\\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"catch_up\":{\"description\":\"What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them\",\"enum\":[\"once\",\"skip\"],\"type\":\"string\"},\"check\":{\"$ref\":\"#/$defs/Check\",\"description\":\"Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none. Replaces the check; the fields left out take the defaults\"},\"command\":{\"description\":\"Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)\",\"type\":\"string\"},\"default_tools\":{\"description\":\"kind=prompt: true to give the run the default set of built-in tools again, clearing tools\",\"type\":\"boolean\"},\"description\":{\"description\":\"What the job does, shown in the dashboard\",\"type\":\"string\"},\"disallowed_tools\":{\"description\":\"kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an empty list clears it\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"groups\":{\"description\":\"Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups\",\"items\":{\"example\":\"example-api\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"type\":\"array\"},\"history\":{\"description\":\"How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default\",\"format\":\"int64\",\"maximum\":10000,\"minimum\":0,\"type\":\"integer\"},\"interruptible\":{\"description\":\"Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says\",\"type\":\"boolean\"},\"max_wait\":{\"description\":\"How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit; empty to clear\",\"example\":\"20m\",\"type\":\"string\"},\"model\":{\"description\":\"kind=prompt: claude --model; omit for the default; empty to clear\",\"type\":\"string\"},\"name\":{\"description\":\"Job name\",\"example\":\"daily-report\",\"pattern\":\"^[a-z0-9][a-z0-9_-]{0,63}$\",\"type\":\"string\"},\"no_check\":{\"description\":\"true to run the job without a check, clearing check\",\"type\":\"boolean\"},\"no_retry\":{\"description\":\"true to run a failed run no more again, clearing retry\",\"type\":\"boolean\"},\"notify\":{\"description\":\"Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default\",\"type\":\"boolean\"},\"notify_command\":{\"description\":\"A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml; empty to clear\",\"example\":\"~/bin/notify-slack.sh\",\"type\":\"string\"},\"permission_mode\":{\"description\":\"kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear\",\"type\":\"string\"},\"prompt\":{\"description\":\"Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result\",\"type\":\"string\"},\"retry\":{\"$ref\":\"#/$defs/Retry\",\"description\":\"Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done. Replaces the retry; the fields left out take the defaults\"},\"schedule\":{\"$ref\":\"#/$defs/Schedule\",\"description\":\"When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job\"},\"stop_grace\":{\"description\":\"How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default; empty for the default\",\"example\":\"30s\",\"type\":\"string\"},\"tags\":{\"description\":\"Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs. Replaces the list; an empty list clears it\",\"example\":[\"backup\",\"example\"],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"timeout_minutes\":{\"description\":\"Stop the run after this many minutes\",\"format\":\"int64\",\"maximum\":1440,\"minimum\":1,\"type\":\"integer\"},\"tools\":{\"description\":\"kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set. Replaces the list; [] for none\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"version\":{\"description\":\"The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)\",\"type\":\"string\"},\"weight\":{\"description\":\"Number of slots a run takes in each group of the job; give a heavy job more\",\"format\":\"int64\",\"minimum\":1,\"type\":\"integer\"},\"workdir\":{\"description\":\"Absolute path of the working directory\",\"example\":\"/Users/me/src/project\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}"),
 		Fields: []*genregistry.ToolFieldMetadata{
-			declarations.field2011(),
 			declarations.field2012(),
 			declarations.field2013(),
 			declarations.field2014(),
@@ -31041,20 +31056,21 @@ func (declarations registryDeclarations) metadata2010() *genregistry.ToolTypeMet
 			declarations.field2068(),
 			declarations.field2069(),
 			declarations.field2070(),
+			declarations.field2071(),
 		},
 	}
 }
 
-// field2011 constructs one generated field declaration.
-func (registryDeclarations) field2011() *genregistry.ToolFieldMetadata {
+// field2012 constructs one generated field declaration.
+func (registryDeclarations) field2012() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	return &genregistry.ToolFieldMetadata{
 		JSONType: &registryText1,
 	}
 }
 
-// field2012 constructs one generated field declaration.
-func (registryDeclarations) field2012() *genregistry.ToolFieldMetadata {
+// field2013 constructs one generated field declaration.
+func (registryDeclarations) field2013() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Job name"
 	return &genregistry.ToolFieldMetadata{
@@ -31066,8 +31082,8 @@ func (registryDeclarations) field2012() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2013 constructs one generated field declaration.
-func (registryDeclarations) field2013() *genregistry.ToolFieldMetadata {
+// field2014 constructs one generated field declaration.
+func (registryDeclarations) field2014() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The version of the job that the change is based on, from get_job; with it, the update fails with conflict when the job changed since it was read (e.g. its file was edited)"
 	return &genregistry.ToolFieldMetadata{
@@ -31079,8 +31095,8 @@ func (registryDeclarations) field2013() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2014 constructs one generated field declaration.
-func (registryDeclarations) field2014() *genregistry.ToolFieldMetadata {
+// field2015 constructs one generated field declaration.
+func (registryDeclarations) field2015() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What the job does, shown in the dashboard"
 	return &genregistry.ToolFieldMetadata{
@@ -31092,8 +31108,8 @@ func (registryDeclarations) field2014() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2015 constructs one generated field declaration.
-func (registryDeclarations) field2015() *genregistry.ToolFieldMetadata {
+// field2016 constructs one generated field declaration.
+func (registryDeclarations) field2016() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "When the job runs, as a type and its fields: {type: weekdays, at: [09:00]} runs Monday to Friday at 9:00. A once schedule runs one time: the job is then paused and kept with its runs, so it can be run again with run_job, or given a new time with update_job and then resume_job"
 	return &genregistry.ToolFieldMetadata{
@@ -31105,8 +31121,8 @@ func (registryDeclarations) field2015() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2016 constructs one generated field declaration.
-func (registryDeclarations) field2016() *genregistry.ToolFieldMetadata {
+// field2017 constructs one generated field declaration.
+func (registryDeclarations) field2017() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: every interval; daily: every day at the times; weekdays: Monday to Friday at the times; weekly: on the days at the times; monthly: on the day of the month at the times; once: one time; cron: a cron expression, for what the others cannot say; within: within a time of the last success, when the exact time does not matter (it spreads the load)"
 	return &genregistry.ToolFieldMetadata{
@@ -31119,8 +31135,8 @@ func (registryDeclarations) field2016() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2017 constructs one generated field declaration.
-func (registryDeclarations) field2017() *genregistry.ToolFieldMetadata {
+// field2018 constructs one generated field declaration.
+func (registryDeclarations) field2018() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "every: whole minutes from 1m to 24h, such as 30m, 2h or 1h30m. An interval that divides a day runs at its multiples from midnight (30m at :00 and :30); another runs that long after the previous run"
 	return &genregistry.ToolFieldMetadata{
@@ -31133,29 +31149,14 @@ func (registryDeclarations) field2017() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2018 constructs one generated field declaration.
-func (registryDeclarations) field2018() *genregistry.ToolFieldMetadata {
+// field2019 constructs one generated field declaration.
+func (registryDeclarations) field2019() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
 			{Segment: genregistry.NewToolFieldSegmentField("at")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field2019 constructs one generated field declaration.
-func (registryDeclarations) field2019() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
-			{Segment: genregistry.NewToolFieldSegmentField("at")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -31164,6 +31165,21 @@ func (registryDeclarations) field2019() *genregistry.ToolFieldMetadata {
 
 // field2020 constructs one generated field declaration.
 func (registryDeclarations) field2020() *genregistry.ToolFieldMetadata {
+	registryText1 := "string"
+	registryText2 := "daily, weekdays, weekly, monthly: times of day as HH:MM; once: one date and time as YYYY-MM-DDTHH:MM"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("schedule")},
+			{Segment: genregistry.NewToolFieldSegmentField("at")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field2021 constructs one generated field declaration.
+func (registryDeclarations) field2021() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -31176,8 +31192,8 @@ func (registryDeclarations) field2020() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2021 constructs one generated field declaration.
-func (registryDeclarations) field2021() *genregistry.ToolFieldMetadata {
+// field2022 constructs one generated field declaration.
+func (registryDeclarations) field2022() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "weekly: days of the week"
 	return &genregistry.ToolFieldMetadata{
@@ -31191,8 +31207,8 @@ func (registryDeclarations) field2021() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2022 constructs one generated field declaration.
-func (registryDeclarations) field2022() *genregistry.ToolFieldMetadata {
+// field2023 constructs one generated field declaration.
+func (registryDeclarations) field2023() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "monthly: day of the month; months without that day are skipped"
 	return &genregistry.ToolFieldMetadata{
@@ -31205,8 +31221,8 @@ func (registryDeclarations) field2022() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2023 constructs one generated field declaration.
-func (registryDeclarations) field2023() *genregistry.ToolFieldMetadata {
+// field2024 constructs one generated field declaration.
+func (registryDeclarations) field2024() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "cron: 5 fields (minute hour day-of-month month day-of-week) or a descriptor such as @every 45m"
 	return &genregistry.ToolFieldMetadata{
@@ -31219,8 +31235,8 @@ func (registryDeclarations) field2023() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2024 constructs one generated field declaration.
-func (registryDeclarations) field2024() *genregistry.ToolFieldMetadata {
+// field2025 constructs one generated field declaration.
+func (registryDeclarations) field2025() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "IANA time zone of the times, such as Asia/Tokyo; omit for the time zone of acron (timezone in ~/.acron/config.yaml)"
 	return &genregistry.ToolFieldMetadata{
@@ -31233,8 +31249,8 @@ func (registryDeclarations) field2024() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2025 constructs one generated field declaration.
-func (registryDeclarations) field2025() *genregistry.ToolFieldMetadata {
+// field2026 constructs one generated field declaration.
+func (registryDeclarations) field2026() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: the next run is due this long after the anchor, in whole minutes from 1m to 168h, such as 1h; past it, the job is overdue and its run starts before the others"
 	return &genregistry.ToolFieldMetadata{
@@ -31247,8 +31263,8 @@ func (registryDeclarations) field2025() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2026 constructs one generated field declaration.
-func (registryDeclarations) field2026() *genregistry.ToolFieldMetadata {
+// field2027 constructs one generated field declaration.
+func (registryDeclarations) field2027() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: the next run is not queued before this long after the anchor; half of within by default"
 	return &genregistry.ToolFieldMetadata{
@@ -31261,8 +31277,8 @@ func (registryDeclarations) field2026() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2027 constructs one generated field declaration.
-func (registryDeclarations) field2027() *genregistry.ToolFieldMetadata {
+// field2028 constructs one generated field declaration.
+func (registryDeclarations) field2028() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: what the times count from: success (the end of the last success; the default) or start (the start of the last run that succeeded or failed)"
 	return &genregistry.ToolFieldMetadata{
@@ -31275,8 +31291,8 @@ func (registryDeclarations) field2027() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2028 constructs one generated field declaration.
-func (registryDeclarations) field2028() *genregistry.ToolFieldMetadata {
+// field2029 constructs one generated field declaration.
+func (registryDeclarations) field2029() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "within: a run that failed is run again this long after it ended, 5m by default; past the deadline, the wait doubles with each failure, up to within. A failure that another run cannot fix (a denied tool, a permanent error) waits within"
 	return &genregistry.ToolFieldMetadata{
@@ -31289,8 +31305,8 @@ func (registryDeclarations) field2028() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2029 constructs one generated field declaration.
-func (registryDeclarations) field2029() *genregistry.ToolFieldMetadata {
+// field2030 constructs one generated field declaration.
+func (registryDeclarations) field2030() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Prompt for kind=prompt. It runs unattended in a new session, so make it self-contained: say what to do, where, and where to write the result"
 	return &genregistry.ToolFieldMetadata{
@@ -31302,8 +31318,8 @@ func (registryDeclarations) field2029() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2030 constructs one generated field declaration.
-func (registryDeclarations) field2030() *genregistry.ToolFieldMetadata {
+// field2031 constructs one generated field declaration.
+func (registryDeclarations) field2031() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command for kind=command (/bin/sh -c, or cmd /C on Windows)"
 	return &genregistry.ToolFieldMetadata{
@@ -31315,8 +31331,8 @@ func (registryDeclarations) field2030() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2031 constructs one generated field declaration.
-func (registryDeclarations) field2031() *genregistry.ToolFieldMetadata {
+// field2032 constructs one generated field declaration.
+func (registryDeclarations) field2032() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Absolute path of the working directory"
 	return &genregistry.ToolFieldMetadata{
@@ -31328,27 +31344,13 @@ func (registryDeclarations) field2031() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2032 constructs one generated field declaration.
-func (registryDeclarations) field2032() *genregistry.ToolFieldMetadata {
+// field2033 constructs one generated field declaration.
+func (registryDeclarations) field2033() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
 			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
-		},
-		JSONType:    &registryText1,
-		Description: &registryText2,
-	}
-}
-
-// field2033 constructs one generated field declaration.
-func (registryDeclarations) field2033() *genregistry.ToolFieldMetadata {
-	registryText1 := "string"
-	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it"
-	return &genregistry.ToolFieldMetadata{
-		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
-			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -31357,11 +31359,12 @@ func (registryDeclarations) field2033() *genregistry.ToolFieldMetadata {
 
 // field2034 constructs one generated field declaration.
 func (registryDeclarations) field2034() *genregistry.ToolFieldMetadata {
-	registryText1 := "array"
-	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an empty list clears it"
+	registryText1 := "string"
+	registryText2 := "kind=prompt: tools the run may use without asking, as for claude --allowedTools (e.g. Read, Edit, Bash(git log:*)). Nobody can answer permission prompts in an unattended run, so a tool that asks and is not listed here is denied, and the run is recorded as denied. This adds to what Claude Code allows anyway (read-only commands, its settings); it does not limit the run: use disallowed_tools or tools for that. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
 		Path: []*genregistry.ToolFieldPathSegment{
-			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentField("allowed_tools")},
+			{Segment: genregistry.NewToolFieldSegmentElement(&genregistry.ToolCollectionElement{})},
 		},
 		JSONType:    &registryText1,
 		Description: &registryText2,
@@ -31370,6 +31373,19 @@ func (registryDeclarations) field2034() *genregistry.ToolFieldMetadata {
 
 // field2035 constructs one generated field declaration.
 func (registryDeclarations) field2035() *genregistry.ToolFieldMetadata {
+	registryText1 := "array"
+	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an empty list clears it"
+	return &genregistry.ToolFieldMetadata{
+		Path: []*genregistry.ToolFieldPathSegment{
+			{Segment: genregistry.NewToolFieldSegmentField("disallowed_tools")},
+		},
+		JSONType:    &registryText1,
+		Description: &registryText2,
+	}
+}
+
+// field2036 constructs one generated field declaration.
+func (registryDeclarations) field2036() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: tools the run cannot use at all, as for claude --disallowedTools (e.g. Bash, Edit, Bash(git push:*)). Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -31382,8 +31398,8 @@ func (registryDeclarations) field2035() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2036 constructs one generated field declaration.
-func (registryDeclarations) field2036() *genregistry.ToolFieldMetadata {
+// field2037 constructs one generated field declaration.
+func (registryDeclarations) field2037() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set. Replaces the list; [] for none"
 	return &genregistry.ToolFieldMetadata{
@@ -31395,8 +31411,8 @@ func (registryDeclarations) field2036() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2037 constructs one generated field declaration.
-func (registryDeclarations) field2037() *genregistry.ToolFieldMetadata {
+// field2038 constructs one generated field declaration.
+func (registryDeclarations) field2038() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: the only built-in tools the run has, as for claude --tools (e.g. Read, Grep); an empty list for none (MCP tools only). Omit for the default set. Replaces the list; [] for none"
 	return &genregistry.ToolFieldMetadata{
@@ -31409,8 +31425,8 @@ func (registryDeclarations) field2037() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2038 constructs one generated field declaration.
-func (registryDeclarations) field2038() *genregistry.ToolFieldMetadata {
+// field2039 constructs one generated field declaration.
+func (registryDeclarations) field2039() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "kind=prompt: true to give the run the default set of built-in tools again, clearing tools"
 	return &genregistry.ToolFieldMetadata{
@@ -31422,8 +31438,8 @@ func (registryDeclarations) field2038() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2039 constructs one generated field declaration.
-func (registryDeclarations) field2039() *genregistry.ToolFieldMetadata {
+// field2040 constructs one generated field declaration.
+func (registryDeclarations) field2040() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --permission-mode (default, acceptEdits, plan, ...); omit for the default; empty to clear"
 	return &genregistry.ToolFieldMetadata{
@@ -31435,8 +31451,8 @@ func (registryDeclarations) field2039() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2040 constructs one generated field declaration.
-func (registryDeclarations) field2040() *genregistry.ToolFieldMetadata {
+// field2041 constructs one generated field declaration.
+func (registryDeclarations) field2041() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "kind=prompt: claude --model; omit for the default; empty to clear"
 	return &genregistry.ToolFieldMetadata{
@@ -31448,8 +31464,8 @@ func (registryDeclarations) field2040() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2041 constructs one generated field declaration.
-func (registryDeclarations) field2041() *genregistry.ToolFieldMetadata {
+// field2042 constructs one generated field declaration.
+func (registryDeclarations) field2042() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Stop the run after this many minutes"
 	return &genregistry.ToolFieldMetadata{
@@ -31461,8 +31477,8 @@ func (registryDeclarations) field2041() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2042 constructs one generated field declaration.
-func (registryDeclarations) field2042() *genregistry.ToolFieldMetadata {
+// field2043 constructs one generated field declaration.
+func (registryDeclarations) field2043() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "What to do with runs missed while the machine slept or the daemon was down: once runs once on recovery, skip skips them"
 	return &genregistry.ToolFieldMetadata{
@@ -31474,8 +31490,8 @@ func (registryDeclarations) field2042() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2043 constructs one generated field declaration.
-func (registryDeclarations) field2043() *genregistry.ToolFieldMetadata {
+// field2044 constructs one generated field declaration.
+func (registryDeclarations) field2044() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups"
 	return &genregistry.ToolFieldMetadata{
@@ -31487,8 +31503,8 @@ func (registryDeclarations) field2043() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2044 constructs one generated field declaration.
-func (registryDeclarations) field2044() *genregistry.ToolFieldMetadata {
+// field2045 constructs one generated field declaration.
+func (registryDeclarations) field2045() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Groups the job is in, e.g. the server it calls: a run waits until it can take weight slots in each of them. Replaces the list; an empty list takes the job out of all groups"
 	return &genregistry.ToolFieldMetadata{
@@ -31501,8 +31517,8 @@ func (registryDeclarations) field2044() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2045 constructs one generated field declaration.
-func (registryDeclarations) field2045() *genregistry.ToolFieldMetadata {
+// field2046 constructs one generated field declaration.
+func (registryDeclarations) field2046() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Number of slots a run takes in each group of the job; give a heavy job more"
 	return &genregistry.ToolFieldMetadata{
@@ -31514,8 +31530,8 @@ func (registryDeclarations) field2045() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2046 constructs one generated field declaration.
-func (registryDeclarations) field2046() *genregistry.ToolFieldMetadata {
+// field2047 constructs one generated field declaration.
+func (registryDeclarations) field2047() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -31527,8 +31543,8 @@ func (registryDeclarations) field2046() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2047 constructs one generated field declaration.
-func (registryDeclarations) field2047() *genregistry.ToolFieldMetadata {
+// field2048 constructs one generated field declaration.
+func (registryDeclarations) field2048() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Labels to find the job by, such as backup or a project; each 1 to 64 characters of any script, without spaces or commas. They do not change how the job runs. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -31541,8 +31557,8 @@ func (registryDeclarations) field2047() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2048 constructs one generated field declaration.
-func (registryDeclarations) field2048() *genregistry.ToolFieldMetadata {
+// field2049 constructs one generated field declaration.
+func (registryDeclarations) field2049() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long a run may wait for the slots of its groups, such as 20m; past it, the run is skipped. Runs with the nearest end of max_wait start first. Omit for no limit; empty to clear"
 	return &genregistry.ToolFieldMetadata{
@@ -31554,8 +31570,8 @@ func (registryDeclarations) field2048() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2049 constructs one generated field declaration.
-func (registryDeclarations) field2049() *genregistry.ToolFieldMetadata {
+// field2050 constructs one generated field declaration.
+func (registryDeclarations) field2050() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether a pause with stop_running may stop its running run (SIGTERM, then SIGKILL after stop_grace); false by default, so that a pause lets a run end. cancel_job stops a run whatever this says"
 	return &genregistry.ToolFieldMetadata{
@@ -31567,8 +31583,8 @@ func (registryDeclarations) field2049() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2050 constructs one generated field declaration.
-func (registryDeclarations) field2050() *genregistry.ToolFieldMetadata {
+// field2051 constructs one generated field declaration.
+func (registryDeclarations) field2051() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default; empty for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -31580,8 +31596,8 @@ func (registryDeclarations) field2050() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2051 constructs one generated field declaration.
-func (registryDeclarations) field2051() *genregistry.ToolFieldMetadata {
+// field2052 constructs one generated field declaration.
+func (registryDeclarations) field2052() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default"
 	return &genregistry.ToolFieldMetadata{
@@ -31593,8 +31609,8 @@ func (registryDeclarations) field2051() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2052 constructs one generated field declaration.
-func (registryDeclarations) field2052() *genregistry.ToolFieldMetadata {
+// field2053 constructs one generated field declaration.
+func (registryDeclarations) field2053() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default"
 	return &genregistry.ToolFieldMetadata{
@@ -31606,8 +31622,8 @@ func (registryDeclarations) field2052() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2053 constructs one generated field declaration.
-func (registryDeclarations) field2053() *genregistry.ToolFieldMetadata {
+// field2054 constructs one generated field declaration.
+func (registryDeclarations) field2054() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml; empty to clear"
 	return &genregistry.ToolFieldMetadata{
@@ -31619,8 +31635,8 @@ func (registryDeclarations) field2053() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2054 constructs one generated field declaration.
-func (registryDeclarations) field2054() *genregistry.ToolFieldMetadata {
+// field2055 constructs one generated field declaration.
+func (registryDeclarations) field2055() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done. Replaces the retry; the fields left out take the defaults"
 	return &genregistry.ToolFieldMetadata{
@@ -31632,8 +31648,8 @@ func (registryDeclarations) field2054() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2055 constructs one generated field declaration.
-func (registryDeclarations) field2055() *genregistry.ToolFieldMetadata {
+// field2056 constructs one generated field declaration.
+func (registryDeclarations) field2056() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Runs in all, the first one too, from 2 to 10; 3 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -31646,8 +31662,8 @@ func (registryDeclarations) field2055() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2056 constructs one generated field declaration.
-func (registryDeclarations) field2056() *genregistry.ToolFieldMetadata {
+// field2057 constructs one generated field declaration.
+func (registryDeclarations) field2057() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The wait after the first run that failed, such as 1m (from 10s to 30m, 1m by default); it doubles after each attempt, up to 30m, plus up to a tenth so that many runs do not start at once"
 	return &genregistry.ToolFieldMetadata{
@@ -31660,8 +31676,8 @@ func (registryDeclarations) field2056() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2057 constructs one generated field declaration.
-func (registryDeclarations) field2057() *genregistry.ToolFieldMetadata {
+// field2058 constructs one generated field declaration.
+func (registryDeclarations) field2058() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
 	return &genregistry.ToolFieldMetadata{
@@ -31674,8 +31690,8 @@ func (registryDeclarations) field2057() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2058 constructs one generated field declaration.
-func (registryDeclarations) field2058() *genregistry.ToolFieldMetadata {
+// field2059 constructs one generated field declaration.
+func (registryDeclarations) field2059() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "The runs to run again: failed (the default), timeout, aborted (the daemon stopped while it ran: it may have done some of its work). A prompt run that failed for good (error_kind permanent or config) or was denied is not run again"
 	return &genregistry.ToolFieldMetadata{
@@ -31689,8 +31705,8 @@ func (registryDeclarations) field2058() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2059 constructs one generated field declaration.
-func (registryDeclarations) field2059() *genregistry.ToolFieldMetadata {
+// field2060 constructs one generated field declaration.
+func (registryDeclarations) field2060() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "true to run a failed run no more again, clearing retry"
 	return &genregistry.ToolFieldMetadata{
@@ -31702,8 +31718,8 @@ func (registryDeclarations) field2059() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2060 constructs one generated field declaration.
-func (registryDeclarations) field2060() *genregistry.ToolFieldMetadata {
+// field2061 constructs one generated field declaration.
+func (registryDeclarations) field2061() *genregistry.ToolFieldMetadata {
 	registryText1 := "array"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -31715,8 +31731,8 @@ func (registryDeclarations) field2060() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2061 constructs one generated field declaration.
-func (registryDeclarations) field2061() *genregistry.ToolFieldMetadata {
+// field2062 constructs one generated field declaration.
+func (registryDeclarations) field2062() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. Replaces the list; an empty list clears it"
 	return &genregistry.ToolFieldMetadata{
@@ -31729,8 +31745,8 @@ func (registryDeclarations) field2061() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2062 constructs one generated field declaration.
-func (registryDeclarations) field2062() *genregistry.ToolFieldMetadata {
+// field2063 constructs one generated field declaration.
+func (registryDeclarations) field2063() *genregistry.ToolFieldMetadata {
 	registryText1 := "object"
 	registryText2 := "Find what to do before each run: a command writes the items, one a line, and the job runs only with new ones (up to max_items), which it gets (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in ACRON_ITEMS_FILE). An item is done when a run with it succeeds, and dead after max_item_attempts failed runs. A run again or a rerun takes the same items without checking again. Omit for none. Replaces the check; the fields left out take the defaults"
 	return &genregistry.ToolFieldMetadata{
@@ -31742,8 +31758,8 @@ func (registryDeclarations) field2062() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2063 constructs one generated field declaration.
-func (registryDeclarations) field2063() *genregistry.ToolFieldMetadata {
+// field2064 constructs one generated field declaration.
+func (registryDeclarations) field2064() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "Shell command, run in the workdir before the job, that writes the items to do, one a line; the key of an item is before the first tab (the whole line without one), the rest is for the job. A run with no new items ends as no_items without running the job. It is run up to 3 times while it fails; it gets ACRON_STATE_DIR. The items are data from outside (titles of pull requests, say): keep the tools of a prompt job to reading and recording, such as allowed_tools [\"Bash(gh pr view:*)\", \"Bash(gh pr diff:*)\", \"mcp__ebira__create_ai_note\"], and no unrestricted Bash"
 	return &genregistry.ToolFieldMetadata{
@@ -31756,8 +31772,8 @@ func (registryDeclarations) field2063() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2064 constructs one generated field declaration.
-func (registryDeclarations) field2064() *genregistry.ToolFieldMetadata {
+// field2065 constructs one generated field declaration.
+func (registryDeclarations) field2065() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "How long the command may take, such as 30s; from 1s to 1h, 1m by default"
 	return &genregistry.ToolFieldMetadata{
@@ -31770,8 +31786,8 @@ func (registryDeclarations) field2064() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2065 constructs one generated field declaration.
-func (registryDeclarations) field2065() *genregistry.ToolFieldMetadata {
+// field2066 constructs one generated field declaration.
+func (registryDeclarations) field2066() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "Leave out the items done (a run with them succeeded) and dead; true by default"
 	return &genregistry.ToolFieldMetadata{
@@ -31784,8 +31800,8 @@ func (registryDeclarations) field2065() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2066 constructs one generated field declaration.
-func (registryDeclarations) field2066() *genregistry.ToolFieldMetadata {
+// field2067 constructs one generated field declaration.
+func (registryDeclarations) field2067() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Days an item is kept as done, after which it is new again if the command writes it; from 1 to 365, 30 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -31798,8 +31814,8 @@ func (registryDeclarations) field2066() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2067 constructs one generated field declaration.
-func (registryDeclarations) field2067() *genregistry.ToolFieldMetadata {
+// field2068 constructs one generated field declaration.
+func (registryDeclarations) field2068() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Items a run takes, from 1 to 100, 10 by default; the others wait for the next run"
 	return &genregistry.ToolFieldMetadata{
@@ -31812,8 +31828,8 @@ func (registryDeclarations) field2067() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2068 constructs one generated field declaration.
-func (registryDeclarations) field2068() *genregistry.ToolFieldMetadata {
+// field2069 constructs one generated field declaration.
+func (registryDeclarations) field2069() *genregistry.ToolFieldMetadata {
 	registryText1 := "integer"
 	registryText2 := "Failed runs after which an item is dead, left out until reset_items, from 1 to 10, 3 by default"
 	return &genregistry.ToolFieldMetadata{
@@ -31826,8 +31842,8 @@ func (registryDeclarations) field2068() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2069 constructs one generated field declaration.
-func (registryDeclarations) field2069() *genregistry.ToolFieldMetadata {
+// field2070 constructs one generated field declaration.
+func (registryDeclarations) field2070() *genregistry.ToolFieldMetadata {
 	registryText1 := "string"
 	registryText2 := "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only"
 	return &genregistry.ToolFieldMetadata{
@@ -31840,8 +31856,8 @@ func (registryDeclarations) field2069() *genregistry.ToolFieldMetadata {
 	}
 }
 
-// field2070 constructs one generated field declaration.
-func (registryDeclarations) field2070() *genregistry.ToolFieldMetadata {
+// field2071 constructs one generated field declaration.
+func (registryDeclarations) field2071() *genregistry.ToolFieldMetadata {
 	registryText1 := "boolean"
 	registryText2 := "true to run the job without a check, clearing check"
 	return &genregistry.ToolFieldMetadata{

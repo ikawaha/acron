@@ -4842,6 +4842,11 @@ var listQueueResultFields = []tools.FieldMetadata{
 		Description: "When the run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("on_deadline")},
+		JSONType:    "string",
+		Description: "What happens when the deadline passes: skip (the run is dropped; max_wait) or overdue (the run goes on waiting and the job is overdue; a within schedule); absent without a deadline",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("holds_back")},
 		JSONType:    "boolean",
 		Description: "Whether it keeps the later runs of its group waiting: its group is strict, or it waited so long in a backfill group that it is no longer overtaken",
@@ -19524,6 +19529,13 @@ func validateListQueueResultQueuedRunTransportJSONValue(path string, value any, 
 			); err != nil {
 				return err
 			}
+		case "on_deadline":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What happens when the deadline passes: skip (the run is dropped; max_wait) or overdue (the run goes on waiting and the job is overdue; a within schedule); absent without a deadline",
+			); err != nil {
+				return err
+			}
 		case "position":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -19579,6 +19591,7 @@ func validateListQueueResultQueuedRunTransportJSONValue(path string, value any, 
 				"groups",
 				"holds_back",
 				"job",
+				"on_deadline",
 				"position",
 				"queued_at",
 				"reason",
@@ -21079,15 +21092,16 @@ func encodeTagCountToTagCountTransport(v *TagCount) *toolhttp.TagCountTransport 
 }
 func decodeQueuedRunTransportToQueuedRun(v *toolhttp.QueuedRunTransport) *QueuedRun {
 	res := &QueuedRun{
-		Position:  *v.Position,
-		RunID:     *v.RunID,
-		Job:       *v.Job,
-		Trigger:   *v.Trigger,
-		QueuedAt:  *v.QueuedAt,
-		Weight:    *v.Weight,
-		Reason:    v.Reason,
-		Deadline:  v.Deadline,
-		HoldsBack: *v.HoldsBack,
+		Position:   *v.Position,
+		RunID:      *v.RunID,
+		Job:        *v.Job,
+		Trigger:    *v.Trigger,
+		QueuedAt:   *v.QueuedAt,
+		Weight:     *v.Weight,
+		Reason:     v.Reason,
+		Deadline:   v.Deadline,
+		OnDeadline: v.OnDeadline,
+		HoldsBack:  *v.HoldsBack,
 	}
 	res.Groups = make([]string, len(v.Groups))
 	for i, val := range v.Groups {
@@ -21117,15 +21131,16 @@ func decodeSlotRunTransportToSlotRun(v *toolhttp.SlotRunTransport) *SlotRun {
 }
 func encodeQueuedRunToQueuedRunTransport(v *QueuedRun) *toolhttp.QueuedRunTransport {
 	res := &toolhttp.QueuedRunTransport{
-		Position:  &v.Position,
-		RunID:     &v.RunID,
-		Job:       &v.Job,
-		Trigger:   &v.Trigger,
-		QueuedAt:  &v.QueuedAt,
-		Weight:    &v.Weight,
-		Reason:    v.Reason,
-		Deadline:  v.Deadline,
-		HoldsBack: &v.HoldsBack,
+		Position:   &v.Position,
+		RunID:      &v.RunID,
+		Job:        &v.Job,
+		Trigger:    &v.Trigger,
+		QueuedAt:   &v.QueuedAt,
+		Weight:     &v.Weight,
+		Reason:     v.Reason,
+		Deadline:   v.Deadline,
+		OnDeadline: v.OnDeadline,
+		HoldsBack:  &v.HoldsBack,
 	}
 	res.Groups = make([]string, len(v.Groups))
 	for i, val := range v.Groups {
