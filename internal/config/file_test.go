@@ -144,3 +144,34 @@ func TestNotify(t *testing.T) {
 		t.Error("repeat: often: no error")
 	}
 }
+
+func TestLang(t *testing.T) {
+	for _, tc := range []struct {
+		name, env, file, locale, want string
+		bad                           bool
+	}{
+		{name: "locale alone", locale: "ja_JP.UTF-8", want: "ja"},
+		{name: "no locale", want: "en"},
+		{name: "the file before the locale", file: "lang: ja\n", locale: "en_US.UTF-8", want: "ja"},
+		{name: "the file in capitals", file: "lang: EN\n", locale: "ja_JP.UTF-8", want: "en"},
+		{name: "ACRON_LANG before the file", env: "en", file: "lang: ja\n", want: "en"},
+		{name: "a language acron does not have", file: "lang: fr\n", locale: "ja_JP.UTF-8", want: "ja", bad: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("ACRON_LANG", tc.env)
+			t.Setenv("LC_ALL", "")
+			t.Setenv("LC_MESSAGES", "")
+			t.Setenv("LANG", tc.locale)
+			c := &Config{Home: t.TempDir()}
+			if tc.file != "" {
+				if err := os.WriteFile(c.FilePath(), []byte(tc.file), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			got, err := c.Lang()
+			if got != tc.want || (err != nil) != tc.bad {
+				t.Errorf("Lang() = %q, %v; want %q, error %v", got, err, tc.want, tc.bad)
+			}
+		})
+	}
+}

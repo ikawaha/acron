@@ -19,6 +19,7 @@ func (c *Config) FilePath() string { return filepath.Join(c.Home, "config.yaml")
 // file is what config.yaml holds.
 type file struct {
 	Timezone string     `yaml:"timezone"`
+	Lang     string     `yaml:"lang"`
 	History  int        `yaml:"history"`
 	Notify   notifyFile `yaml:"notify"`
 	Env      envFile    `yaml:"env"`
@@ -66,6 +67,29 @@ func (c *Config) Notify() (Notify, error) {
 	}
 	n.Command = strings.TrimSpace(f.Notify.Command)
 	return n, nil
+}
+
+// Lang tells the language of the texts the daemon writes, such as the
+// schedules in words and the reasons of the queue: ja or en. ACRON_LANG sets
+// it, then lang in config.yaml; otherwise it follows the locale (LC_ALL,
+// LC_MESSAGES, LANG), and is en for any but Japanese. A service of the OS
+// often has no locale, which lang in config.yaml stands in for.
+func (c *Config) Lang() (string, error) {
+	if l := envLang(); l != "" {
+		return l, nil
+	}
+	f, err := c.read()
+	if err != nil {
+		return localeLang(), err
+	}
+	switch l := strings.ToLower(strings.TrimSpace(f.Lang)); l {
+	case "ja", "en":
+		return l, nil
+	case "":
+		return localeLang(), nil
+	default:
+		return localeLang(), fmt.Errorf("%s: lang %q: give ja or en", c.FilePath(), f.Lang)
+	}
 }
 
 // read reads config.yaml; an empty file when there is none.
