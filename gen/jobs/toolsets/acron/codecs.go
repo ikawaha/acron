@@ -3844,7 +3844,7 @@ var listJobsPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sort")},
 		JSONType:    "string",
-		Description: "Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)",
+		Description: "Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("order")},
@@ -16229,7 +16229,7 @@ func validateListJobsPayloadJSONValue(path string, value any, description string
 		case "sort":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Order of the jobs: state (the ones that need attention first: failing, running, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)",
+				typed[key], "Order of the jobs: state (the ones that need attention first: failing, blocked, overdue, stopped, running, queued, ok, idle, paused, done; then by name), name, next_run (soonest first; jobs with no next run last) or last_run (latest first; jobs that never ran last)",
 			); err != nil {
 				return err
 			}

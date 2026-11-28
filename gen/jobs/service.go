@@ -771,9 +771,9 @@ type ListItemsResult struct {
 // ListPayload is the payload type of the jobs service list method.
 type ListPayload struct {
 	// Order of the jobs: state (the ones that need attention first: failing,
-	// running, ok, idle, paused, done; then by name), name, next_run (soonest
-	// first; jobs with no next run last) or last_run (latest first; jobs that
-	// never ran last)
+	// blocked, overdue, stopped, running, queued, ok, idle, paused, done; then by
+	// name), name, next_run (soonest first; jobs with no next run last) or
+	// last_run (latest first; jobs that never ran last)
 	Sort string
 	// asc or desc, to reverse the order of sort; by default the order described
 	// for sort
