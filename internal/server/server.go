@@ -61,6 +61,22 @@ type Sessions interface {
 // authenticated by the cookie, so that other sites cannot make the browser send them.
 const csrfHeader = "X-Acron-Request"
 
+// MaxBodyBytes is the largest body of a request to the daemon (a job with
+// its prompt, an MCP message).
+const MaxBodyBytes = 8 << 20
+
+// limitBody refuses to read more than MaxBodyBytes of a request body.
+func limitBody(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.ContentLength > MaxBodyBytes {
+			http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, MaxBodyBytes)
+		next.ServeHTTP(w, r)
+	})
+}
+
 // Server holds the handlers of the daemon: one for the TCP address (the
 // dashboard, and the API for clients with the token) and one for the socket
 // of the data directory (the CLI and the MCP relay of the same user).
@@ -127,7 +143,7 @@ func (s *Server) Handler() http.Handler {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		w.Write(appJS)
 	})
-	return guard(root, s.token, s.addr, s.session)
+	return guard(limitBody(root), s.token, s.addr, s.session)
 }
 
 // LastTCPMCP is when an MCP client last sent a request with the token to
@@ -156,7 +172,7 @@ func (s *Server) LocalHandler() http.Handler {
 		json.NewEncoder(w).Encode(map[string]any{"code": code, "expires_in": int(loginCodeTTL / time.Second)})
 	})
 	root.HandleFunc("DELETE /local/sessions", s.deleteSessions)
-	return root
+	return limitBody(root)
 }
 
 // guard refuses requests for other hosts and, but for the dashboard page,

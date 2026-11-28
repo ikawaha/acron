@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -334,5 +335,39 @@ func TestLocalHandler(t *testing.T) {
 	s.Handler().ServeHTTP(w, r)
 	if w.Code == http.StatusOK {
 		t.Error("the TCP address gave a code")
+	}
+}
+
+// A request body larger than MaxBodyBytes is refused, with or without its
+// length told.
+func TestLimitBody(t *testing.T) {
+	h := limitBody(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, err := io.ReadAll(r.Body); err != nil {
+			http.Error(w, err.Error(), http.StatusRequestEntityTooLarge)
+			return
+		}
+		w.WriteHeader(http.StatusTeapot)
+	}))
+	send := func(n int, chunked bool) int {
+		var body io.Reader = strings.NewReader(strings.Repeat("x", n))
+		if chunked {
+			body = io.MultiReader(body) // no length
+		}
+		r := httptest.NewRequest("POST", "/mcp", body)
+		if chunked {
+			r.ContentLength = -1
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	if got := send(MaxBodyBytes, false); got != http.StatusTeapot {
+		t.Errorf("at the limit: %d", got)
+	}
+	if got := send(MaxBodyBytes+1, false); got != http.StatusRequestEntityTooLarge {
+		t.Errorf("over the limit: %d", got)
+	}
+	if got := send(MaxBodyBytes+1, true); got != http.StatusRequestEntityTooLarge {
+		t.Errorf("over the limit, no length: %d", got)
 	}
 }

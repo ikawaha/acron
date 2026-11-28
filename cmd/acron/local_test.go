@@ -420,3 +420,20 @@ func TestMCPRelayEveryTool(t *testing.T) {
 		}
 	}
 }
+
+// The daemon listens only on the loopback interface.
+func TestLoopbackAddr(t *testing.T) {
+	for addr, ok := range map[string]bool{
+		"127.0.0.1:7319": true, "localhost:7319": true, "[::1]:7319": true, "127.0.0.2:7319": true,
+		"0.0.0.0:7319": false, ":7319": false, "192.168.1.10:7319": false, "[::]:7319": false, "example.com:7319": false, "7319": false,
+	} {
+		if err := loopbackAddr(addr); (err == nil) != ok {
+			t.Errorf("%s: %v", addr, err)
+		}
+	}
+	cfg := testConfig(t)
+	cfg.Addr = "0.0.0.0:7319"
+	if err := runDaemon(context.Background(), cfg, nil); err == nil || !strings.Contains(err.Error(), "loopback") {
+		t.Errorf("runDaemon on 0.0.0.0: %v", err)
+	}
+}
