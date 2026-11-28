@@ -236,6 +236,11 @@ func (r *Runner) command(ctx context.Context, j *store.Job) (*exec.Cmd, error) {
 	case store.KindCommand:
 		cmd = shell(ctx, j.Command)
 	case store.KindPrompt:
+		// The job was checked when it was saved, but the input of a rerun
+		// or a retry may be from before those checks.
+		if err := j.ValidAgentArgs(); err != nil {
+			return nil, err
+		}
 		bin := r.ClaudeBin
 		if bin == "" {
 			bin = "claude"

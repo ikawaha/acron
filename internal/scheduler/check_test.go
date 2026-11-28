@@ -14,10 +14,14 @@ import (
 )
 
 func TestParseItems(t *testing.T) {
-	got := ParseItems([]byte("a#1\tFix the parser\r\n\n  \nb#2\na#1\tagain\nc\t\n"))
-	want := []store.Item{{Key: "a#1", Line: "a#1\tFix the parser"}, {Key: "b#2", Line: "b#2"}, {Key: "c", Line: "c\t"}}
-	if !slices.Equal(got, want) {
-		t.Errorf("items %q", got)
+	got, bad := ParseItems([]byte("a#1\tFix the parser\r\n\n  \nb#2\na#1\tagain\nc\t\nd\x00e\tNUL\n\x1b[31mred\tescape\n\xff\tnot UTF-8\nf\tok \x1b in the line\n"))
+	want := []store.Item{{Key: "a#1", Line: "a#1\tFix the parser"}, {Key: "b#2", Line: "b#2"}, {Key: "c", Line: "c\t"}, {Key: "f", Line: "f\tok \x1b in the line"}}
+	if !slices.Equal(got, want) || bad != 3 {
+		t.Errorf("items %q, bad %d", got, bad)
+	}
+	long := strings.Repeat("k", MaxItemKey)
+	if got, bad := ParseItems([]byte(long + "\n" + long + "x\tlonger\n")); len(got) != 1 || got[0].Key != long || bad != 1 {
+		t.Errorf("long keys: %d items, bad %d", len(got), bad)
 	}
 }
 
@@ -231,5 +235,28 @@ func TestPerItem(t *testing.T) {
 	}
 	if seen, _ := st.SeenItems(ctx, j.ID); seen["b"].Status != store.ItemDone {
 		t.Errorf("b after the rerun: %+v", seen["b"])
+	}
+}
+
+// The settings of claude are checked again right before it starts: the input
+// of a rerun or a retry may be from before the checks on saving.
+func TestRunnerChecksAgentArgs(t *testing.T) {
+	skipOnWindows(t)
+	dir := t.TempDir()
+	marker := filepath.Join(dir, "started")
+	bin := filepath.Join(dir, "claude")
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\ntouch "+marker+"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	r := &Runner{LogDir: t.TempDir(), ClaudeBin: bin}
+	j := &store.Job{ID: 1, Name: "p", Kind: store.KindPrompt, Prompt: "hi", Workdir: dir, TimeoutSec: 60}
+	in := &store.Input{Kind: store.KindPrompt, Prompt: "hi", Workdir: dir, TimeoutSec: 60, Model: "--dangerously-skip-permissions"}
+	run := &store.Run{ID: 2, Input: in}
+	r.Run(context.Background(), in.With(j), run, nil)
+	if run.Status != store.StatusFailed || !strings.Contains(run.Error, "model") {
+		t.Errorf("run: %s %q", run.Status, run.Error)
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Error("claude started")
 	}
 }
