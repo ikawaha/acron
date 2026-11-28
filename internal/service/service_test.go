@@ -637,3 +637,48 @@ func TestWarningsAndUsage(t *testing.T) {
 		t.Errorf("usage in the list %+v", list.Jobs[0].Usage)
 	}
 }
+
+func TestHealth(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newTestService(t, time.Now())
+	kinds := func() []string {
+		t.Helper()
+		st, err := s.Status(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var k []string
+		for _, w := range st.Warnings {
+			k = append(k, w.Kind)
+		}
+		return k
+	}
+	// Just started: the scheduler has not looked yet, but that is no fault.
+	s.startedAt = time.Now()
+	if err := s.Health(ctx); err != nil || slices.Contains(kinds(), "scheduler_stalled") {
+		t.Errorf("just started: health %v, warnings %v", err, kinds())
+	}
+	// Started long ago, and the scheduler never looked: it is stuck.
+	s.startedAt = time.Now().Add(-StallAfter - time.Second)
+	if err := s.Health(ctx); err == nil || err.Error() != "scheduler_stalled" || !slices.Contains(kinds(), "scheduler_stalled") {
+		t.Errorf("stuck: health %v, warnings %v", err, kinds())
+	}
+	// Once the scheduler runs, it looks at once.
+	runCtx, stop := context.WithCancel(ctx)
+	done := make(chan error)
+	go func() { done <- s.sched.Run(runCtx) }()
+	t.Cleanup(func() { stop(); <-done })
+	deadline := time.Now().Add(5 * time.Second)
+	for s.sched.CheckedAt().IsZero() {
+		if time.Now().After(deadline) {
+			t.Fatal("the scheduler did not look at the jobs")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err := s.Health(ctx); err != nil || slices.Contains(kinds(), "scheduler_stalled") {
+		t.Errorf("running: health %v, warnings %v", err, kinds())
+	}
+	if st, _ := s.Status(ctx); st.SchedulerCheckedAt == nil {
+		t.Errorf("scheduler_checked_at is absent")
+	}
+}

@@ -147,6 +147,12 @@ func Open(path string) (*Store, error) {
 // Close closes the database.
 func (s *Store) Close() error { return s.db.Close() }
 
+// Ping tells whether the database answers a query.
+func (s *Store) Ping(ctx context.Context) error {
+	var n int
+	return s.db.QueryRowContext(ctx, `SELECT 1`).Scan(&n)
+}
+
 type scanner interface{ Scan(dest ...any) error }
 
 const runColumns = `id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path, queued_at,

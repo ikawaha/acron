@@ -225,7 +225,8 @@ type DaemonWarning struct {
 	// another process uses, and tries again every 30 seconds (the CLI and MCP work
 	// over the socket); mcp_over_tcp: an MCP client sent the token to the TCP
 	// address, as a registration of an older acron does (run `acron mcp -add`
-	// again)
+	// again); scheduler_stalled: the scheduler has not looked at the jobs for 2
+	// minutes or more, so no job starts (run `acron restart`)
 	Kind string
 	// What to do, in words
 	Message string
@@ -1217,6 +1218,10 @@ type Status struct {
 	// Number of runs that wait in the queue, those that cannot start too (see
 	// list_queue)
 	QueuedRuns int
+	// When the scheduler last looked at the due jobs and the queue, which it does
+	// at least every 30 seconds; absent before it did. Long past, the scheduler is
+	// stuck: warnings tells scheduler_stalled
+	SchedulerCheckedAt *string
 	// The runs that wait but cannot start until their job or group is changed, the
 	// oldest first
 	Blocked []*BlockedRun
@@ -1792,7 +1797,8 @@ type jsonDaemonWarningTransport struct {
 	// another process uses, and tries again every 30 seconds (the CLI and MCP work
 	// over the socket); mcp_over_tcp: an MCP client sent the token to the TCP
 	// address, as a registration of an older acron does (run `acron mcp -add`
-	// again)
+	// again); scheduler_stalled: the scheduler has not looked at the jobs for 2
+	// minutes or more, so no job starts (run `acron restart`)
 	Kind *string `json:"kind"`
 	// What to do, in words
 	Message *string `json:"message"`
@@ -1810,8 +1816,8 @@ func validatejsonDaemonWarningTransport(value *jsonDaemonWarningTransport) (err 
 		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
 	}
 	if value.Kind != nil {
-		if !(*value.Kind == "dashboard_unavailable" || *value.Kind == "mcp_over_tcp") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"dashboard_unavailable", "mcp_over_tcp"}))
+		if !(*value.Kind == "dashboard_unavailable" || *value.Kind == "mcp_over_tcp" || *value.Kind == "scheduler_stalled") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"dashboard_unavailable", "mcp_over_tcp", "scheduler_stalled"}))
 		}
 	}
 	return err
@@ -3591,6 +3597,10 @@ type jsonStatusTransport struct {
 	// Number of runs that wait in the queue, those that cannot start too (see
 	// list_queue)
 	QueuedRuns *statusIntTransport `json:"queued_runs"`
+	// When the scheduler last looked at the due jobs and the queue, which it does
+	// at least every 30 seconds; absent before it did. Long past, the scheduler is
+	// stuck: warnings tells scheduler_stalled
+	SchedulerCheckedAt *string `json:"scheduler_checked_at,omitempty"`
 	// The runs that wait but cannot start until their job or group is changed, the
 	// oldest first
 	Blocked []*jsonBlockedRunTransport `json:"blocked"`
@@ -3638,6 +3648,9 @@ func validatejsonStatusTransport(value *jsonStatusTransport) (err error) {
 	}
 	if value.StartedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *value.StartedAt, goa.FormatDateTime))
+	}
+	if value.SchedulerCheckedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.scheduler_checked_at", *value.SchedulerCheckedAt, goa.FormatDateTime))
 	}
 	for _, e := range value.Blocked {
 		if e != nil {
@@ -4024,8 +4037,8 @@ func validateBulkResultOriginal(value *BulkResult) (err error) {
 
 // validateDaemonWarningOriginal checks the original typed value before JSON conversion.
 func validateDaemonWarningOriginal(value *DaemonWarning) (err error) {
-	if !(value.Kind == "dashboard_unavailable" || value.Kind == "mcp_over_tcp") {
-		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.kind", value.Kind, []any{"dashboard_unavailable", "mcp_over_tcp"}))
+	if !(value.Kind == "dashboard_unavailable" || value.Kind == "mcp_over_tcp" || value.Kind == "scheduler_stalled") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.kind", value.Kind, []any{"dashboard_unavailable", "mcp_over_tcp", "scheduler_stalled"}))
 	}
 	return err
 }
@@ -4396,6 +4409,9 @@ func validateStatusOriginal(value *Status) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("blocked", "value"))
 	}
 	err = goa.MergeErrors(err, goa.ValidateFormat("value.started_at", value.StartedAt, goa.FormatDateTime))
+	if value.SchedulerCheckedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("value.scheduler_checked_at", *value.SchedulerCheckedAt, goa.FormatDateTime))
+	}
 	for _, e := range value.Blocked {
 		if e != nil {
 			if err2 := validateBlockedRunOriginal(e); err2 != nil {
@@ -8783,10 +8799,11 @@ func EncodeStatus(in *Status) ([]byte, error) {
 	var body *jsonStatusTransport
 	{
 		body = &jsonStatusTransport{
-			Version:   &in.Version,
-			StartedAt: &in.StartedAt,
-			Home:      &in.Home,
-			Timezone:  &in.Timezone,
+			Version:            &in.Version,
+			StartedAt:          &in.StartedAt,
+			Home:               &in.Home,
+			Timezone:           &in.Timezone,
+			SchedulerCheckedAt: in.SchedulerCheckedAt,
 		}
 		history := statusIntTransport(in.History)
 		body.History = &history
@@ -8847,10 +8864,11 @@ func ValidateStatusValue(in *Status) error {
 	var body *jsonStatusTransport
 	{
 		body = &jsonStatusTransport{
-			Version:   &in.Version,
-			StartedAt: &in.StartedAt,
-			Home:      &in.Home,
-			Timezone:  &in.Timezone,
+			Version:            &in.Version,
+			StartedAt:          &in.StartedAt,
+			Home:               &in.Home,
+			Timezone:           &in.Timezone,
+			SchedulerCheckedAt: in.SchedulerCheckedAt,
 		}
 		history := statusIntTransport(in.History)
 		body.History = &history
@@ -8915,16 +8933,17 @@ func DecodeStatus(data []byte) (out *Status, err error) {
 	}
 	{
 		out = &Status{
-			Version:    *body.Version,
-			StartedAt:  *body.StartedAt,
-			Home:       *body.Home,
-			History:    int(*body.History),
-			Timezone:   *body.Timezone,
-			Jobs:       int(*body.Jobs),
-			Running:    int(*body.Running),
-			Failing:    int(*body.Failing),
-			Paused:     int(*body.Paused),
-			QueuedRuns: int(*body.QueuedRuns),
+			Version:            *body.Version,
+			StartedAt:          *body.StartedAt,
+			Home:               *body.Home,
+			History:            int(*body.History),
+			Timezone:           *body.Timezone,
+			Jobs:               int(*body.Jobs),
+			Running:            int(*body.Running),
+			Failing:            int(*body.Failing),
+			Paused:             int(*body.Paused),
+			QueuedRuns:         int(*body.QueuedRuns),
+			SchedulerCheckedAt: body.SchedulerCheckedAt,
 		}
 		out.Blocked = make([]*BlockedRun, len(body.Blocked))
 		for i, val := range body.Blocked {
@@ -12179,7 +12198,7 @@ func validateDaemonWarningJSONValue(path string, value any, description string) 
 		case "kind":
 			if err := validateBlockedRunJSONValue2(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "dashboard_unavailable: the daemon cannot listen on its TCP address, which another process uses, and tries again every 30 seconds (the CLI and MCP work over the socket); mcp_over_tcp: an MCP client sent the token to the TCP address, as a registration of an older acron does (run `acron mcp -add` again)",
+				typed[key], "dashboard_unavailable: the daemon cannot listen on its TCP address, which another process uses, and tries again every 30 seconds (the CLI and MCP work over the socket); mcp_over_tcp: an MCP client sent the token to the TCP address, as a registration of an older acron does (run `acron mcp -add` again); scheduler_stalled: the scheduler has not looked at the jobs for 2 minutes or more, so no job starts (run `acron restart`)",
 			); err != nil {
 				return err
 			}
@@ -14937,6 +14956,13 @@ func validateStatusJSONValue(path string, value any, description string) error {
 			); err != nil {
 				return err
 			}
+		case "scheduler_checked_at":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the scheduler last looked at the due jobs and the queue, which it does at least every 30 seconds; absent before it did. Long past, the scheduler is stuck: warnings tells scheduler_stalled",
+			); err != nil {
+				return err
+			}
 		case "started_at":
 			if err := validateBlockedRunJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -14975,6 +15001,7 @@ func validateStatusJSONValue(path string, value any, description string) error {
 				"paused",
 				"queued_runs",
 				"running",
+				"scheduler_checked_at",
 				"started_at",
 				"timezone",
 				"version",
@@ -16984,6 +17011,11 @@ func checkStatusStatusValue(in *Status, field string, active map[any]bool) error
 		}
 		if !utf8.ValidString(string(in.Timezone)) {
 			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "timezone", false))
+		}
+		if in.SchedulerCheckedAt != nil {
+			if !utf8.ValidString(string(*in.SchedulerCheckedAt)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "scheduler_checked_at", false))
+			}
 		}
 		for index1, item1 := range in.Blocked {
 			_ = index1

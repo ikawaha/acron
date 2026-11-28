@@ -5,6 +5,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"runtime/debug"
@@ -27,7 +28,7 @@ var commands = map[string]command{
 	"stop":      {"stop the registered daemon", cmdService("stop")},
 	"restart":   {"restart the registered daemon", cmdService("restart")},
 	"ls":        {"list jobs: ls [-sort state|name|next_run|last_run] [-r] [-state failing,blocked,overdue,queued,...] [-tag a,b] [-group g] [-by group]", cmdList},
-	"status":    {"show the daemon status and list jobs", cmdStatus},
+	"status":    {"show the daemon status and list jobs; exits 1 when the daemon cannot be reached, 2 when it does not work (its scheduler is stuck)", cmdStatus},
 	"show":      {"show a job and its latest runs: show <name>", cmdShow},
 	"logs":      {"print the output of a run: logs <name> [-run <id>]", cmdLogs},
 	"run":       {"run a job now: run [-force] [-dry-run] <name>; -force starts it even if its groups have no free slots; -dry-run tells what a run would do, without running it", cmdAction("run")},
@@ -69,6 +70,10 @@ func main() {
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, "acron:", err)
+		var ee *exitError
+		if errors.As(err, &ee) {
+			os.Exit(ee.code)
+		}
 		os.Exit(1)
 	}
 }

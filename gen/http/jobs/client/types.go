@@ -1512,6 +1512,10 @@ type StatusResponseBody struct {
 	// Number of runs that wait in the queue, those that cannot start too (see
 	// list_queue)
 	QueuedRuns *int `form:"queued_runs,omitempty" json:"queued_runs,omitempty" xml:"queued_runs,omitempty"`
+	// When the scheduler last looked at the due jobs and the queue, which it does
+	// at least every 30 seconds; absent before it did. Long past, the scheduler is
+	// stuck: warnings tells scheduler_stalled
+	SchedulerCheckedAt *string `form:"scheduler_checked_at,omitempty" json:"scheduler_checked_at,omitempty" xml:"scheduler_checked_at,omitempty"`
 	// The runs that wait but cannot start until their job or group is changed, the
 	// oldest first
 	Blocked []*BlockedRunResponseBody `form:"blocked,omitempty" json:"blocked,omitempty" xml:"blocked,omitempty"`
@@ -2762,7 +2766,8 @@ type DaemonWarningResponseBody struct {
 	// another process uses, and tries again every 30 seconds (the CLI and MCP work
 	// over the socket); mcp_over_tcp: an MCP client sent the token to the TCP
 	// address, as a registration of an older acron does (run `acron mcp -add`
-	// again)
+	// again); scheduler_stalled: the scheduler has not looked at the jobs for 2
+	// minutes or more, so no job starts (run `acron restart`)
 	Kind *string `form:"kind,omitempty" json:"kind,omitempty" xml:"kind,omitempty"`
 	// What to do, in words
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
@@ -4571,16 +4576,17 @@ func NewPreviewScheduleBadRequest(body *PreviewScheduleBadRequestResponseBody) *
 // HTTP "OK" response.
 func NewStatusStatusOK(body *StatusResponseBody) *jobs.Status {
 	v := &jobs.Status{
-		Version:    *body.Version,
-		StartedAt:  *body.StartedAt,
-		Home:       *body.Home,
-		History:    *body.History,
-		Timezone:   *body.Timezone,
-		Jobs:       *body.Jobs,
-		Running:    *body.Running,
-		Failing:    *body.Failing,
-		Paused:     *body.Paused,
-		QueuedRuns: *body.QueuedRuns,
+		Version:            *body.Version,
+		StartedAt:          *body.StartedAt,
+		Home:               *body.Home,
+		History:            *body.History,
+		Timezone:           *body.Timezone,
+		Jobs:               *body.Jobs,
+		Running:            *body.Running,
+		Failing:            *body.Failing,
+		Paused:             *body.Paused,
+		QueuedRuns:         *body.QueuedRuns,
+		SchedulerCheckedAt: body.SchedulerCheckedAt,
 	}
 	v.Blocked = make([]*jobs.BlockedRun, len(body.Blocked))
 	for i, val := range body.Blocked {
@@ -5726,6 +5732,9 @@ func ValidateStatusResponseBody(body *StatusResponseBody) (err error) {
 	}
 	if body.StartedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *body.StartedAt, goa.FormatDateTime))
+	}
+	if body.SchedulerCheckedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.scheduler_checked_at", *body.SchedulerCheckedAt, goa.FormatDateTime))
 	}
 	for _, e := range body.Blocked {
 		if e != nil {
@@ -7844,8 +7853,8 @@ func ValidateDaemonWarningResponseBody(body *DaemonWarningResponseBody) (err err
 		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
 	}
 	if body.Kind != nil {
-		if !(*body.Kind == "dashboard_unavailable" || *body.Kind == "mcp_over_tcp") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"dashboard_unavailable", "mcp_over_tcp"}))
+		if !(*body.Kind == "dashboard_unavailable" || *body.Kind == "mcp_over_tcp" || *body.Kind == "scheduler_stalled") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"dashboard_unavailable", "mcp_over_tcp", "scheduler_stalled"}))
 		}
 	}
 	return
@@ -7861,8 +7870,8 @@ func validateDaemonWarningResponseBody(body *DaemonWarningResponseBody, path str
 		err = goa.MergeErrors(err, goa.MissingFieldError("message", path))
 	}
 	if body.Kind != nil {
-		if !(*body.Kind == "dashboard_unavailable" || *body.Kind == "mcp_over_tcp") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".kind", *body.Kind, []any{"dashboard_unavailable", "mcp_over_tcp"}))
+		if !(*body.Kind == "dashboard_unavailable" || *body.Kind == "mcp_over_tcp" || *body.Kind == "scheduler_stalled") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".kind", *body.Kind, []any{"dashboard_unavailable", "mcp_over_tcp", "scheduler_stalled"}))
 		}
 	}
 	return

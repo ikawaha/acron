@@ -203,6 +203,20 @@ func printFileErrors(errs []*genjobs.FileError) {
 	}
 }
 
+// unhealthy is the exit code of acron status when the daemon answers but
+// does not work: its scheduler is stuck, or it cannot answer the status
+// (its database). 1 is for a daemon that cannot be reached.
+const unhealthy = 2
+
+// exitError ends the command with code, after telling err.
+type exitError struct {
+	code int
+	err  error
+}
+
+func (e *exitError) Error() string { return e.err.Error() }
+func (e *exitError) Unwrap() error { return e.err }
+
 func cmdStatus(cfg *config.Config, _ []string) error {
 	c, err := newClient(cfg)
 	if err != nil {
@@ -210,7 +224,11 @@ func cmdStatus(cfg *config.Config, _ []string) error {
 	}
 	st, err := c.Status(context.Background())
 	if err != nil {
-		return explain(err)
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			return explain(err)
+		}
+		return &exitError{unhealthy, fmt.Errorf("the daemon answers, but cannot tell its status: %w", err)}
 	}
 	tz := st.Timezone
 	if tz == "" {
@@ -233,6 +251,11 @@ func cmdStatus(cfg *config.Config, _ []string) error {
 	}
 	printJobs(jobs)
 	printFileErrors(ferrs)
+	for _, w := range st.Warnings {
+		if w.Kind == "scheduler_stalled" {
+			return &exitError{unhealthy, errors.New("the scheduler is stuck: no job starts")}
+		}
+	}
 	return nil
 }
 

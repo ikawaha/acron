@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -369,5 +370,31 @@ func TestLimitBody(t *testing.T) {
 	}
 	if got := send(MaxBodyBytes+1, true); got != http.StatusRequestEntityTooLarge {
 		t.Errorf("over the limit, no length: %d", got)
+	}
+}
+
+func TestHealthz(t *testing.T) {
+	s, _ := newTestServer()
+	var health error
+	s.SetHealth(func(context.Context) error { return health })
+	for _, h := range []struct {
+		name string
+		h    http.Handler
+	}{{"tcp", s.Handler()}, {"socket", s.LocalHandler()}} {
+		health = nil
+		// No token and no session: it tells only whether the daemon works.
+		w := get(h.h, "GET", "/healthz", nil, nil)
+		if w.Code != http.StatusOK || strings.TrimSpace(w.Body.String()) != "ok" {
+			t.Errorf("%s: healthy = %d %q", h.name, w.Code, w.Body.String())
+		}
+		health = errors.New("scheduler_stalled")
+		w = get(h.h, "GET", "/healthz", nil, nil)
+		if w.Code != http.StatusServiceUnavailable || strings.TrimSpace(w.Body.String()) != "scheduler_stalled" {
+			t.Errorf("%s: stalled = %d %q", h.name, w.Code, w.Body.String())
+		}
+	}
+	// It is not a way around the token for the rest.
+	if w := get(s.Handler(), "GET", "/api/status", nil, nil); w.Code != http.StatusUnauthorized {
+		t.Errorf("status without the token = %d", w.Code)
 	}
 }

@@ -476,6 +476,9 @@ func (s *Service) Status(ctx context.Context) (*genjobs.Status, error) {
 	if s.warnings != nil {
 		warnings = s.warnings()
 	}
+	if s.stalled(time.Now()) {
+		warnings = append(warnings, &genjobs.DaemonWarning{Kind: "scheduler_stalled", Message: s.stalledText()})
+	}
 	q, err := s.ListQueue(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -484,19 +487,25 @@ func (s *Service) Status(ctx context.Context) (*genjobs.Status, error) {
 	for _, r := range q.Blocked {
 		blocked = append(blocked, &genjobs.BlockedRun{Job: r.Job, RunID: r.RunID, QueuedAt: r.QueuedAt, Wait: r.Wait, Reason: deref(r.Reason)})
 	}
+	var checked *string
+	if t := s.sched.CheckedAt(); !t.IsZero() {
+		v := formatTime(t)
+		checked = &v
+	}
 	return &genjobs.Status{
-		QueuedRuns: len(q.Queued) + len(q.Blocked),
-		Blocked:    blocked,
-		Warnings:   warnings,
-		Version:    s.version,
-		StartedAt:  formatTime(s.startedAt),
-		Home:       s.home,
-		Timezone:   s.timezone,
-		History:    s.history,
-		Jobs:       len(jobs),
-		Running:    c.Running,
-		Failing:    c.Failing,
-		Paused:     c.Paused,
+		SchedulerCheckedAt: checked,
+		QueuedRuns:         len(q.Queued) + len(q.Blocked),
+		Blocked:            blocked,
+		Warnings:           warnings,
+		Version:            s.version,
+		StartedAt:          formatTime(s.startedAt),
+		Home:               s.home,
+		Timezone:           s.timezone,
+		History:            s.history,
+		Jobs:               len(jobs),
+		Running:            c.Running,
+		Failing:            c.Failing,
+		Paused:             c.Paused,
 	}, nil
 }
 
@@ -635,4 +644,51 @@ func set(dst *string, src *string) {
 	if src != nil {
 		*dst = *src
 	}
+}
+
+// StallAfter is how long the scheduler may go without looking at the jobs
+// before it is told as stuck: it looks at least every 30 seconds while the
+// machine is awake.
+const StallAfter = 2 * time.Minute
+
+// stalled tells whether the scheduler has not looked at the jobs for
+// StallAfter at now; before it first did, counted from the start. Both
+// times keep their monotonic readings, so the sleep of the machine, in which
+// the scheduler does not look, is not counted.
+func (s *Service) stalled(now time.Time) bool {
+	t := s.sched.CheckedAt()
+	if t.IsZero() {
+		t = s.startedAt
+	}
+	return now.Sub(t) >= StallAfter
+}
+
+// stalledText tells that the scheduler is stuck, and what to do.
+func (s *Service) stalledText() string {
+	since := "it started"
+	if t := s.sched.CheckedAt(); !t.IsZero() {
+		since = formatTime(t)
+	}
+	if s.lang == "ja" {
+		if since == "it started" {
+			return "スケジューラが起動してから一度も判定していません。ジョブは起動しません。acron restart で再起動してください"
+		}
+		return "スケジューラが " + since + " から判定していません。ジョブは起動しません。acron restart で再起動してください"
+	}
+	return "the scheduler has not looked at the jobs since " + since + ", so no job starts: run acron restart"
+}
+
+// Health tells whether the daemon works: nil, or an error whose text is
+// database_unavailable (the database does not answer) or scheduler_stalled.
+// It tells nothing more, as anyone on the machine may ask (GET /healthz).
+func (s *Service) Health(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := s.store.Ping(ctx); err != nil {
+		return errors.New("database_unavailable")
+	}
+	if s.stalled(time.Now()) {
+		return errors.New("scheduler_stalled")
+	}
+	return nil
 }

@@ -1512,6 +1512,10 @@ type StatusResponseBody struct {
 	// Number of runs that wait in the queue, those that cannot start too (see
 	// list_queue)
 	QueuedRuns int `form:"queued_runs" json:"queued_runs" xml:"queued_runs"`
+	// When the scheduler last looked at the due jobs and the queue, which it does
+	// at least every 30 seconds; absent before it did. Long past, the scheduler is
+	// stuck: warnings tells scheduler_stalled
+	SchedulerCheckedAt *string `form:"scheduler_checked_at,omitempty" json:"scheduler_checked_at,omitempty" xml:"scheduler_checked_at,omitempty"`
 	// The runs that wait but cannot start until their job or group is changed, the
 	// oldest first
 	Blocked []*BlockedRunResponseBody `form:"blocked" json:"blocked" xml:"blocked"`
@@ -2762,7 +2766,8 @@ type DaemonWarningResponseBody struct {
 	// another process uses, and tries again every 30 seconds (the CLI and MCP work
 	// over the socket); mcp_over_tcp: an MCP client sent the token to the TCP
 	// address, as a registration of an older acron does (run `acron mcp -add`
-	// again)
+	// again); scheduler_stalled: the scheduler has not looked at the jobs for 2
+	// minutes or more, so no job starts (run `acron restart`)
 	Kind string `form:"kind" json:"kind" xml:"kind"`
 	// What to do, in words
 	Message string `form:"message" json:"message" xml:"message"`
@@ -3849,16 +3854,17 @@ func NewPreviewScheduleResponseBody(res *jobs.SchedulePreview) *PreviewScheduleR
 // "status" endpoint of the "jobs" service.
 func NewStatusResponseBody(res *jobs.Status) *StatusResponseBody {
 	body := &StatusResponseBody{
-		Version:    res.Version,
-		StartedAt:  res.StartedAt,
-		Home:       res.Home,
-		History:    res.History,
-		Timezone:   res.Timezone,
-		Jobs:       res.Jobs,
-		Running:    res.Running,
-		Failing:    res.Failing,
-		Paused:     res.Paused,
-		QueuedRuns: res.QueuedRuns,
+		Version:            res.Version,
+		StartedAt:          res.StartedAt,
+		Home:               res.Home,
+		History:            res.History,
+		Timezone:           res.Timezone,
+		Jobs:               res.Jobs,
+		Running:            res.Running,
+		Failing:            res.Failing,
+		Paused:             res.Paused,
+		QueuedRuns:         res.QueuedRuns,
+		SchedulerCheckedAt: res.SchedulerCheckedAt,
 	}
 	if res.Blocked != nil {
 		body.Blocked = make([]*BlockedRunResponseBody, len(res.Blocked))
