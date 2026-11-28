@@ -29,7 +29,7 @@ func UsageCommands() []string {
 
 // UsageExamples produces an example of a valid invocation of the CLI tool.
 func UsageExamples() string {
-	return os.Args[0] + " " + "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"overdue\",\n      \"failing\"\n   ]' --tag '[\n      \"Cum praesentium velit cupiditate.\",\n      \"Quia sit ut.\",\n      \"Ut dicta aliquam id qui sint excepturi.\",\n      \"Aut doloribus delectus dicta deserunt rerum.\"\n   ]' --group \"example-api\" --limit 176 --offset 8025835892780490091" + "\n" +
+	return os.Args[0] + " " + "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"queued\",\n      \"paused\"\n   ]' --tag '[\n      \"Cum praesentium velit cupiditate.\",\n      \"Quia sit ut.\",\n      \"Ut dicta aliquam id qui sint excepturi.\",\n      \"Aut doloribus delectus dicta deserunt rerum.\"\n   ]' --group \"example-api\" --limit 176 --offset 8025835892780490091" + "\n" +
 		""
 }
 
@@ -493,7 +493,7 @@ func jobsListUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"overdue\",\n      \"failing\"\n   ]' --tag '[\n      \"Cum praesentium velit cupiditate.\",\n      \"Quia sit ut.\",\n      \"Ut dicta aliquam id qui sint excepturi.\",\n      \"Aut doloribus delectus dicta deserunt rerum.\"\n   ]' --group \"example-api\" --limit 176 --offset 8025835892780490091")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list --sort \"name\" --order \"asc\" --state '[\n      \"queued\",\n      \"paused\"\n   ]' --tag '[\n      \"Cum praesentium velit cupiditate.\",\n      \"Quia sit ut.\",\n      \"Ut dicta aliquam id qui sint excepturi.\",\n      \"Aut doloribus delectus dicta deserunt rerum.\"\n   ]' --group \"example-api\" --limit 176 --offset 8025835892780490091")
 }
 
 func jobsGetUsage() {
@@ -625,7 +625,7 @@ func jobsPauseJobsUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs pause-jobs --body '{\n      \"all\": false,\n      \"group\": \"example-api\",\n      \"names\": [\n         \"daily-report\",\n         \"daily-report\"\n      ],\n      \"state\": [\n         \"overdue\",\n         \"stopped\"\n      ],\n      \"stop_running\": true,\n      \"tag\": [\n         \"Enim laborum.\",\n         \"Dolore et autem minus blanditiis animi.\",\n         \"Soluta eligendi possimus eligendi est ut dolores.\"\n      ]\n   }'")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs pause-jobs --body '{\n      \"all\": false,\n      \"group\": \"example-api\",\n      \"names\": [\n         \"daily-report\",\n         \"daily-report\"\n      ],\n      \"state\": [\n         \"queued\",\n         \"overdue\"\n      ],\n      \"stop_running\": true,\n      \"tag\": [\n         \"Enim laborum.\",\n         \"Dolore et autem minus blanditiis animi.\",\n         \"Soluta eligendi possimus eligendi est ut dolores.\"\n      ]\n   }'")
 }
 
 func jobsResumeJobsUsage() {
@@ -643,7 +643,7 @@ func jobsResumeJobsUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs resume-jobs --body '{\n      \"all\": true,\n      \"group\": \"example-api\",\n      \"names\": [\n         \"daily-report\",\n         \"daily-report\",\n         \"daily-report\",\n         \"daily-report\"\n      ],\n      \"state\": [\n         \"overdue\",\n         \"paused\",\n         \"failing\",\n         \"failing\"\n      ],\n      \"tag\": [\n         \"Perspiciatis perspiciatis rerum itaque et sunt eos.\",\n         \"Rerum ab esse a ea maiores.\",\n         \"Qui temporibus nemo molestias voluptates.\",\n         \"Expedita asperiores provident itaque neque sint sit.\"\n      ]\n   }'")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs resume-jobs --body '{\n      \"all\": true,\n      \"group\": \"example-api\",\n      \"names\": [\n         \"daily-report\",\n         \"daily-report\",\n         \"daily-report\",\n         \"daily-report\"\n      ],\n      \"state\": [\n         \"idle\",\n         \"idle\",\n         \"idle\",\n         \"done\"\n      ],\n      \"tag\": [\n         \"Perspiciatis perspiciatis rerum itaque et sunt eos.\",\n         \"Rerum ab esse a ea maiores.\",\n         \"Qui temporibus nemo molestias voluptates.\",\n         \"Expedita asperiores provident itaque neque sint sit.\"\n      ]\n   }'")
 }
 
 func jobsRunUsage() {

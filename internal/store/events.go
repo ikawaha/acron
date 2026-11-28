@@ -15,6 +15,7 @@ const (
 	EventStillFailing = "still_failing" // a job keeps failing (a reminder)
 	EventRecovered    = "recovered"     // a job that failed succeeded
 	EventFileError    = "file_error"    // a job or group file cannot be used
+	EventBlocked      = "blocked"       // a queued run cannot start until its job or group is fixed
 )
 
 // KeepEvents is how many events are kept.
@@ -166,4 +167,14 @@ func (s *Store) JobFailureState(ctx context.Context, jobID int64) (FailureState,
 func (s *Store) SetNotified(ctx context.Context, jobID int64, at *time.Time) error {
 	_, err := s.db.ExecContext(ctx, `UPDATE job_state SET notified_at=? WHERE id=?`, toNull(at), jobID)
 	return err
+}
+
+// HasRunEvent reports whether an event of the kind was recorded for the run.
+func (s *Store) HasRunEvent(ctx context.Context, runID int64, kind string) (bool, error) {
+	var one int
+	err := s.db.QueryRowContext(ctx, `SELECT 1 FROM events WHERE run_id=? AND kind=? LIMIT 1`, runID, kind).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
 }

@@ -47,11 +47,11 @@ func BuildListPayload(jobsListSort string, jobsListOrder *string, jobsListState 
 		if jobsListState != nil {
 			err = json.Unmarshal([]byte(*jobsListState), &state)
 			if err != nil {
-				return nil, fmt.Errorf("invalid JSON for state, \nerror: %s, \nexample of valid JSON:\n%s", err, "'[\n      \"overdue\",\n      \"failing\"\n   ]'")
+				return nil, fmt.Errorf("invalid JSON for state, \nerror: %s, \nexample of valid JSON:\n%s", err, "'[\n      \"queued\",\n      \"paused\"\n   ]'")
 			}
 			for _, e := range state {
-				if !(e == "failing" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-					err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+				if !(e == "failing" || e == "blocked" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+					err = goa.MergeErrors(err, goa.InvalidEnumValueError("state[*]", e, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 				}
 			}
 			if err != nil {
@@ -545,7 +545,7 @@ func BuildPauseJobsPayload(jobsPauseJobsBody *string) (*jobs.PauseJobsPayload, e
 		}
 		err = json.Unmarshal([]byte(*jobsPauseJobsBody), &body)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"all\": false,\n      \"group\": \"example-api\",\n      \"names\": [\n         \"daily-report\",\n         \"daily-report\"\n      ],\n      \"state\": [\n         \"overdue\",\n         \"stopped\"\n      ],\n      \"stop_running\": true,\n      \"tag\": [\n         \"Enim laborum.\",\n         \"Dolore et autem minus blanditiis animi.\",\n         \"Soluta eligendi possimus eligendi est ut dolores.\"\n      ]\n   }'")
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"all\": false,\n      \"group\": \"example-api\",\n      \"names\": [\n         \"daily-report\",\n         \"daily-report\"\n      ],\n      \"state\": [\n         \"queued\",\n         \"overdue\"\n      ],\n      \"stop_running\": true,\n      \"tag\": [\n         \"Enim laborum.\",\n         \"Dolore et autem minus blanditiis animi.\",\n         \"Soluta eligendi possimus eligendi est ut dolores.\"\n      ]\n   }'")
 		}
 	}
 	v := &jobs.PauseJobsPayload{
@@ -598,7 +598,7 @@ func BuildResumeJobsPayload(jobsResumeJobsBody *string) (*jobs.JobSelector, erro
 		}
 		err = json.Unmarshal([]byte(*jobsResumeJobsBody), &body)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"all\": true,\n      \"group\": \"example-api\",\n      \"names\": [\n         \"daily-report\",\n         \"daily-report\",\n         \"daily-report\",\n         \"daily-report\"\n      ],\n      \"state\": [\n         \"overdue\",\n         \"paused\",\n         \"failing\",\n         \"failing\"\n      ],\n      \"tag\": [\n         \"Perspiciatis perspiciatis rerum itaque et sunt eos.\",\n         \"Rerum ab esse a ea maiores.\",\n         \"Qui temporibus nemo molestias voluptates.\",\n         \"Expedita asperiores provident itaque neque sint sit.\"\n      ]\n   }'")
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"all\": true,\n      \"group\": \"example-api\",\n      \"names\": [\n         \"daily-report\",\n         \"daily-report\",\n         \"daily-report\",\n         \"daily-report\"\n      ],\n      \"state\": [\n         \"idle\",\n         \"idle\",\n         \"idle\",\n         \"done\"\n      ],\n      \"tag\": [\n         \"Perspiciatis perspiciatis rerum itaque et sunt eos.\",\n         \"Rerum ab esse a ea maiores.\",\n         \"Qui temporibus nemo molestias voluptates.\",\n         \"Expedita asperiores provident itaque neque sint sit.\"\n      ]\n   }'")
 		}
 	}
 	v := &jobs.JobSelector{

@@ -54,6 +54,7 @@
   .s-paused .dot { background: var(--pause); } .s-idle .dot { background: var(--idle); }
   .s-queued .dot { background: var(--queue); }
   .s-overdue .dot { background: transparent; border: 2px solid var(--fail); }
+  .s-blocked .dot { background: var(--fail); border-radius: 2px; }
   .col { display: grid; gap: 16px; align-content: start; min-width: 0; }
   .queue-reason { color: var(--queue); }
   .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
@@ -65,6 +66,9 @@
   .tag { font-size: 11px; padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--muted); }
   tr.section td { background: color-mix(in srgb, var(--text) 4%, transparent); font-size: 12px; color: var(--muted); padding: 6px 12px; cursor: default; }
   tr.section b { color: var(--text); }
+  tr.section button.fold { all: unset; cursor: pointer; display: block; width: 100%; }
+  tr.section button.fold:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
+  tr.section .caret { display: inline-block; width: 1.4em; font-size: 14px; line-height: 1; color: var(--text); }
   .s-done .dot { background: transparent; border: 2px solid var(--ok); }
   .nowrap { white-space: nowrap; }
   tr.done-row { opacity: .7; }
@@ -152,13 +156,16 @@
   .qchip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 8px 3px 3px; border-radius: 999px;
     border: 1px solid color-mix(in srgb, var(--queue) 45%, var(--line)); background: color-mix(in srgb, var(--queue) 8%, var(--panel)); }
   .qchip.holds { border-width: 2px; }
-  .qchip .qname { font-weight: 600; }
+  .qchip .qname { font-weight: 600; white-space: nowrap; }
+  .qchip > * { white-space: nowrap; }
   .qpos { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--queue); color: var(--bg); font-weight: 700; font-size: 11px; padding: 0 5px; }
   .wait-badge { font-size: 11px; padding: 0 6px; border-radius: 4px; background: color-mix(in srgb, var(--queue) 18%, transparent); color: var(--queue); white-space: nowrap; }
   .wait-badge.bad { background: color-mix(in srgb, var(--fail) 15%, transparent); color: var(--fail); }
   .qdeadline.soon { color: var(--fail); font-weight: 600; }
   .qchip.due { border-style: dashed; border-color: color-mix(in srgb, var(--queue) 30%, var(--line)); background: var(--panel); }
   .qchip.overdue { border-color: var(--fail); }
+  .qchip.blocked { border: 2px solid var(--fail); background: color-mix(in srgb, var(--fail) 8%, var(--panel)); padding-left: 10px; }
+  .panel-title.error { color: var(--fail); }
   .dl-badge { font-size: 11px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
   .dl-badge.soon { border-color: var(--fail); color: var(--fail); font-weight: 600; }
   .queue-page tbody tr { cursor: pointer; }

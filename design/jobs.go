@@ -224,7 +224,7 @@ var Job = Type("Job", func() {
 	Attribute("queue_deadline", String, "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)", timeDSL)
 	Attribute("deadline", String, "within: when the next run is due, Within after the anchor; past it, the job is overdue", timeDSL)
 	RequiredAttribute("enabled", Boolean, "Whether the job runs on schedule; false while paused")
-	RequiredAttribute("state", String, "Summary for the dashboard: running (now), queued (a run waits for slots of its groups), paused, failing (the last run did not succeed), overdue (a job with a within schedule past its deadline), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before", stateDSL)
+	RequiredAttribute("state", String, "Summary for the dashboard: running (now), blocked (a run waits but cannot start until the job or its group is changed: a group is not defined, or the job takes more slots than a group has), overdue (a job with a within schedule past its deadline that has not succeeded, also while its run waits in the queue), queued (a run waits, such as for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before", stateDSL)
 	RequiredAttribute("recent_runs", ArrayOf(Run), "The latest runs, up to 5, oldest first; skipped and queued runs are left out")
 	Attribute("last_success", Run, "The latest run that succeeded; absent when none did")
 	Attribute("usage", JobUsage, "How often the job started in the last 24 hours and 7 days, and what it cost; absent when it did not")
@@ -285,8 +285,8 @@ var BulkItem = Type("BulkItem", func() {
 
 var Event = Type("Event", func() {
 	RequiredAttribute("id", Int64, "Event ID, in order")
-	RequiredAttribute("kind", String, "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of) or file_error (a job or group file cannot be used)", func() {
-		Enum("failed", "still_failing", "recovered", "file_error")
+	RequiredAttribute("kind", String, "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why) or file_error (a job or group file cannot be used)", func() {
+		Enum("failed", "still_failing", "recovered", "blocked", "file_error")
 	})
 	RequiredAttribute("job", String, "The job, or the file for a file_error")
 	Attribute("run_id", Int64, "The run")
@@ -326,10 +326,11 @@ var FileError = Type("FileError", func() {
 
 var StateCounts = Type("StateCounts", func() {
 	RequiredAttribute("failing", Int, "Jobs whose last run did not succeed")
+	RequiredAttribute("blocked", Int, "Jobs whose run waits but cannot start until the job or its group is changed")
 	RequiredAttribute("overdue", Int, "Jobs with a within schedule past their deadline")
 	RequiredAttribute("stopped", Int, "Jobs whose last run was stopped on purpose")
 	RequiredAttribute("running", Int, "Jobs running now")
-	RequiredAttribute("queued", Int, "Jobs whose run waits for slots of its groups")
+	RequiredAttribute("queued", Int, "Jobs whose run waits, such as for slots of its groups, and is neither blocked nor overdue")
 	RequiredAttribute("ok", Int, "Jobs whose last run succeeded")
 	RequiredAttribute("idle", Int, "Jobs that never ran")
 	RequiredAttribute("paused", Int, "Paused jobs")
@@ -372,7 +373,7 @@ var QueueWait = Type("QueueWait", func() {
 
 // QueuedRun is a run that waits in the queue.
 var QueuedRun = Type("QueuedRun", func() {
-	RequiredAttribute("position", Int, "Its place in the queue, from 1: the order in which the scheduler looks at the runs, the nearest deadline first, then in the order they were queued")
+	RequiredAttribute("position", Int, "Its place in the queue, from 1: the order in which the scheduler looks at the runs, the nearest deadline first, then in the order they were queued. 0 for the runs in blocked, which take no place")
 	RequiredAttribute("run_id", Int64, "Run ID")
 	RequiredAttribute("job", String, "Job name")
 	RequiredAttribute("trigger", String, "What queued the run, as the trigger of a run tells")
@@ -400,7 +401,8 @@ var SlotRun = Type("SlotRun", func() {
 })
 
 var Queue = Type("Queue", func() {
-	RequiredAttribute("queued", ArrayOf(QueuedRun), "The runs that wait, in their order")
+	RequiredAttribute("queued", ArrayOf(QueuedRun), "The runs that wait and can start, in their order")
+	RequiredAttribute("blocked", ArrayOf(QueuedRun), "The runs that wait but cannot start until their job or group is changed (a group is not defined, or the job takes more slots than a group has), the oldest first")
 	RequiredAttribute("running", ArrayOf(SlotRun), "The runs running now, the earliest first")
 	RequiredAttribute("groups", ArrayOf(Group), "Groups, by name, with their slots")
 	RequiredAttribute("undefined", ArrayOf(String), "Groups that jobs are in but that are not defined: runs of those jobs wait until they are")
@@ -453,7 +455,19 @@ var Status = Type("Status", func() {
 	RequiredAttribute("running", Int, "Number of jobs running now")
 	RequiredAttribute("failing", Int, "Number of jobs whose last run did not succeed")
 	RequiredAttribute("paused", Int, "Number of paused jobs")
+	RequiredAttribute("queued_runs", Int, "Number of runs that wait in the queue, those that cannot start too (see list_queue)")
+	RequiredAttribute("blocked", ArrayOf(BlockedRun), "The runs that wait but cannot start until their job or group is changed, the oldest first")
 	Attribute("warnings", ArrayOf(DaemonWarning), "Things about the daemon to see to")
+})
+
+// BlockedRun is a queued run that cannot start until its job or group is
+// changed.
+var BlockedRun = Type("BlockedRun", func() {
+	RequiredAttribute("job", String, "Job name")
+	RequiredAttribute("run_id", Int64, "Run ID")
+	RequiredAttribute("queued_at", String, "When the run was queued", timeDSL)
+	RequiredAttribute("wait", QueueWait, "Why it cannot start: undefined (define the group, or fix the groups of the job) or too_heavy (lower the weight of the job, or raise max_concurrent of the group)")
+	RequiredAttribute("reason", String, "Why it cannot start, in words")
 })
 
 var DaemonWarning = Type("DaemonWarning", func() {
@@ -470,7 +484,7 @@ const mcpInstructions = `acron is the user's persistent job scheduler. Jobs run 
 When the user asks for a recurring or scheduled task, create it with create_job instead of the scheduling built into the client (such as CronCreate or /loop), which is lost when the session ends, unless the user asks for something that lasts only for this session.
 Jobs that use the same resource, such as one server, can be put in a group (create_group, then groups on the jobs): runs of the group take at most max_concurrent slots at a time, and the others wait in a queue.
 To pause or resume many jobs at once, such as all the jobs with a tag, use pause_jobs and resume_jobs with the filters of list_jobs.
-To tell why jobs do not start, use list_queue: the runs that wait, in their order, with why each waits, and the runs that take the slots.
+To tell why jobs do not start, use list_queue: the runs that wait, in their order, with why each waits, and the runs that take the slots. A job in state blocked waits for a group that is not defined, or takes more slots than its group has: it never starts until the job or the group is changed, so tell the user how to fix it.
 acron tells which jobs fail by their state (list_jobs with state failing), and records failures beginning, going on and over, and files that cannot be used, as events (list_events).
 For a task to do once at a later time ("check this tomorrow at 10"), create a job with a schedule of type once; it stays with its runs after it ran.
 When the exact time does not matter but the job should succeed regularly ("about once an hour"), use a schedule of type within: acron picks the time, which spreads the load, and the job is overdue (state overdue) when it did not succeed in time.

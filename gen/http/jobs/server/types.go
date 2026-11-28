@@ -542,12 +542,15 @@ type CreateResponseBody struct {
 	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State string `form:"state" json:"state" xml:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
@@ -705,12 +708,15 @@ type UpdateResponseBody struct {
 	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State string `form:"state" json:"state" xml:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
@@ -868,12 +874,15 @@ type PauseResponseBody struct {
 	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State string `form:"state" json:"state" xml:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
@@ -1031,12 +1040,15 @@ type ResumeResponseBody struct {
 	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State string `form:"state" json:"state" xml:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
@@ -1261,8 +1273,12 @@ type LogResponseBody struct {
 // ListQueueResponseBody is the type of the "jobs" service "list_queue"
 // endpoint HTTP response body.
 type ListQueueResponseBody struct {
-	// The runs that wait, in their order
+	// The runs that wait and can start, in their order
 	Queued []*QueuedRunResponseBody `form:"queued" json:"queued" xml:"queued"`
+	// The runs that wait but cannot start until their job or group is changed (a
+	// group is not defined, or the job takes more slots than a group has), the
+	// oldest first
+	Blocked []*QueuedRunResponseBody `form:"blocked" json:"blocked" xml:"blocked"`
 	// The runs running now, the earliest first
 	Running []*SlotRunResponseBody `form:"running" json:"running" xml:"running"`
 	// Groups, by name, with their slots
@@ -1484,6 +1500,12 @@ type StatusResponseBody struct {
 	Failing int `form:"failing" json:"failing" xml:"failing"`
 	// Number of paused jobs
 	Paused int `form:"paused" json:"paused" xml:"paused"`
+	// Number of runs that wait in the queue, those that cannot start too (see
+	// list_queue)
+	QueuedRuns int `form:"queued_runs" json:"queued_runs" xml:"queued_runs"`
+	// The runs that wait but cannot start until their job or group is changed, the
+	// oldest first
+	Blocked []*BlockedRunResponseBody `form:"blocked" json:"blocked" xml:"blocked"`
 	// Things about the daemon to see to
 	Warnings []*DaemonWarningResponseBody `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 }
@@ -2207,12 +2229,15 @@ type JobResponseBody struct {
 	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 	// Whether the job runs on schedule; false while paused
 	Enabled bool `form:"enabled" json:"enabled" xml:"enabled"`
-	// Summary for the dashboard: running (now), queued (a run waits for slots of
-	// its groups), paused, failing (the last run did not succeed), overdue (a job
-	// with a within schedule past its deadline), stopped (the last run was stopped
-	// on purpose, by cancel_job or a pause), ok (the last run succeeded), idle
-	// (never ran) or done (a job with a once schedule whose last run succeeded);
-	// see recent_runs and last_success for the runs before
+	// Summary for the dashboard: running (now), blocked (a run waits but cannot
+	// start until the job or its group is changed: a group is not defined, or the
+	// job takes more slots than a group has), overdue (a job with a within
+	// schedule past its deadline that has not succeeded, also while its run waits
+	// in the queue), queued (a run waits, such as for slots of its groups),
+	// paused, failing (the last run did not succeed), stopped (the last run was
+	// stopped on purpose, by cancel_job or a pause), ok (the last run succeeded),
+	// idle (never ran) or done (a job with a once schedule whose last run
+	// succeeded); see recent_runs and last_success for the runs before
 	State string `form:"state" json:"state" xml:"state"`
 	// The latest runs, up to 5, oldest first; skipped and queued runs are left out
 	RecentRuns []*RunResponseBody `form:"recent_runs" json:"recent_runs" xml:"recent_runs"`
@@ -2433,13 +2458,16 @@ type JobUsageResponseBody struct {
 type StateCountsResponseBody struct {
 	// Jobs whose last run did not succeed
 	Failing int `form:"failing" json:"failing" xml:"failing"`
+	// Jobs whose run waits but cannot start until the job or its group is changed
+	Blocked int `form:"blocked" json:"blocked" xml:"blocked"`
 	// Jobs with a within schedule past their deadline
 	Overdue int `form:"overdue" json:"overdue" xml:"overdue"`
 	// Jobs whose last run was stopped on purpose
 	Stopped int `form:"stopped" json:"stopped" xml:"stopped"`
 	// Jobs running now
 	Running int `form:"running" json:"running" xml:"running"`
-	// Jobs whose run waits for slots of its groups
+	// Jobs whose run waits, such as for slots of its groups, and is neither
+	// blocked nor overdue
 	Queued int `form:"queued" json:"queued" xml:"queued"`
 	// Jobs whose last run succeeded
 	OK int `form:"ok" json:"ok" xml:"ok"`
@@ -2570,7 +2598,8 @@ type RunInputResponseBody struct {
 // QueuedRunResponseBody is used to define fields on response body types.
 type QueuedRunResponseBody struct {
 	// Its place in the queue, from 1: the order in which the scheduler looks at
-	// the runs, the nearest deadline first, then in the order they were queued
+	// the runs, the nearest deadline first, then in the order they were queued. 0
+	// for the runs in blocked, which take no place
 	Position int `form:"position" json:"position" xml:"position"`
 	// Run ID
 	RunID int64 `form:"run_id" json:"run_id" xml:"run_id"`
@@ -2675,8 +2704,9 @@ type EventResponseBody struct {
 	// Event ID, in order
 	ID int64 `form:"id" json:"id" xml:"id"`
 	// failed (a job began to fail), still_failing (it keeps failing), recovered
-	// (it succeeded after failures that were told of) or file_error (a job or
-	// group file cannot be used)
+	// (it succeeded after failures that were told of), blocked (a run of the job
+	// waits but cannot start until the job or its group is changed; error tells
+	// why) or file_error (a job or group file cannot be used)
 	Kind string `form:"kind" json:"kind" xml:"kind"`
 	// The job, or the file for a file_error
 	Job string `form:"job" json:"job" xml:"job"`
@@ -2695,6 +2725,22 @@ type EventResponseBody struct {
 	At string `form:"at" json:"at" xml:"at"`
 	// The event in a line, in the language of the daemon, without the error
 	Text string `form:"text" json:"text" xml:"text"`
+}
+
+// BlockedRunResponseBody is used to define fields on response body types.
+type BlockedRunResponseBody struct {
+	// Job name
+	Job string `form:"job" json:"job" xml:"job"`
+	// Run ID
+	RunID int64 `form:"run_id" json:"run_id" xml:"run_id"`
+	// When the run was queued
+	QueuedAt string `form:"queued_at" json:"queued_at" xml:"queued_at"`
+	// Why it cannot start: undefined (define the group, or fix the groups of the
+	// job) or too_heavy (lower the weight of the job, or raise max_concurrent of
+	// the group)
+	Wait *QueueWaitResponseBody `form:"wait" json:"wait" xml:"wait"`
+	// Why it cannot start, in words
+	Reason string `form:"reason" json:"reason" xml:"reason"`
 }
 
 // DaemonWarningResponseBody is used to define fields on response body types.
@@ -3540,6 +3586,18 @@ func NewListQueueResponseBody(res *jobs.Queue) *ListQueueResponseBody {
 	} else {
 		body.Queued = []*QueuedRunResponseBody{}
 	}
+	if res.Blocked != nil {
+		body.Blocked = make([]*QueuedRunResponseBody, len(res.Blocked))
+		for i, val := range res.Blocked {
+			if val == nil {
+				body.Blocked[i] = nil
+				continue
+			}
+			body.Blocked[i] = marshalJobsQueuedRunToQueuedRunResponseBody(val)
+		}
+	} else {
+		body.Blocked = []*QueuedRunResponseBody{}
+	}
 	if res.Running != nil {
 		body.Running = make([]*SlotRunResponseBody, len(res.Running))
 		for i, val := range res.Running {
@@ -3776,15 +3834,28 @@ func NewPreviewScheduleResponseBody(res *jobs.SchedulePreview) *PreviewScheduleR
 // "status" endpoint of the "jobs" service.
 func NewStatusResponseBody(res *jobs.Status) *StatusResponseBody {
 	body := &StatusResponseBody{
-		Version:   res.Version,
-		StartedAt: res.StartedAt,
-		Home:      res.Home,
-		History:   res.History,
-		Timezone:  res.Timezone,
-		Jobs:      res.Jobs,
-		Running:   res.Running,
-		Failing:   res.Failing,
-		Paused:    res.Paused,
+		Version:    res.Version,
+		StartedAt:  res.StartedAt,
+		Home:       res.Home,
+		History:    res.History,
+		Timezone:   res.Timezone,
+		Jobs:       res.Jobs,
+		Running:    res.Running,
+		Failing:    res.Failing,
+		Paused:     res.Paused,
+		QueuedRuns: res.QueuedRuns,
+	}
+	if res.Blocked != nil {
+		body.Blocked = make([]*BlockedRunResponseBody, len(res.Blocked))
+		for i, val := range res.Blocked {
+			if val == nil {
+				body.Blocked[i] = nil
+				continue
+			}
+			body.Blocked[i] = marshalJobsBlockedRunToBlockedRunResponseBody(val)
+		}
+	} else {
+		body.Blocked = []*BlockedRunResponseBody{}
 	}
 	if res.Warnings != nil {
 		body.Warnings = make([]*DaemonWarningResponseBody, len(res.Warnings))
@@ -4852,8 +4923,8 @@ func ValidatePauseJobsRequestBody(body *PauseJobsRequestBody) (err error) {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *body.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
 	for _, e := range body.State {
-		if !(e == "failing" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(e == "failing" || e == "blocked" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	return
@@ -4869,8 +4940,8 @@ func ValidateResumeJobsRequestBody(body *ResumeJobsRequestBody) (err error) {
 		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *body.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
 	}
 	for _, e := range body.State {
-		if !(e == "failing" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		if !(e == "failing" || e == "blocked" || e == "overdue" || e == "stopped" || e == "running" || e == "queued" || e == "ok" || e == "idle" || e == "paused" || e == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state[*]", e, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
 		}
 	}
 	return

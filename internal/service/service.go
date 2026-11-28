@@ -152,7 +152,7 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		return nil, err
 	}
 	s.sched.Wake()
-	return s.toJob(j, nil, nil, nil), nil
+	return s.toJob(j, nil, nil, nil, nil), nil
 }
 
 // Update changes some fields of a job.
@@ -476,17 +476,27 @@ func (s *Service) Status(ctx context.Context) (*genjobs.Status, error) {
 	if s.warnings != nil {
 		warnings = s.warnings()
 	}
+	q, err := s.ListQueue(ctx)
+	if err != nil {
+		return nil, err
+	}
+	blocked := make([]*genjobs.BlockedRun, 0, len(q.Blocked))
+	for _, r := range q.Blocked {
+		blocked = append(blocked, &genjobs.BlockedRun{Job: r.Job, RunID: r.RunID, QueuedAt: r.QueuedAt, Wait: r.Wait, Reason: deref(r.Reason)})
+	}
 	return &genjobs.Status{
-		Warnings:  warnings,
-		Version:   s.version,
-		StartedAt: formatTime(s.startedAt),
-		Home:      s.home,
-		Timezone:  s.timezone,
-		History:   s.history,
-		Jobs:      len(jobs),
-		Running:   c.Running,
-		Failing:   c.Failing,
-		Paused:    c.Paused,
+		QueuedRuns: len(q.Queued) + len(q.Blocked),
+		Blocked:    blocked,
+		Warnings:   warnings,
+		Version:    s.version,
+		StartedAt:  formatTime(s.startedAt),
+		Home:       s.home,
+		Timezone:   s.timezone,
+		History:    s.history,
+		Jobs:       len(jobs),
+		Running:    c.Running,
+		Failing:    c.Failing,
+		Paused:     c.Paused,
 	}, nil
 }
 
@@ -559,7 +569,7 @@ func (s *Service) withLastRun(ctx context.Context, j *store.Job) (*genjobs.Job, 
 	if err != nil {
 		return nil, err
 	}
-	res := s.toJob(j, last, sum, ferrs)
+	res := s.toJob(j, last, sum, ferrs, nil)
 	res.Usage = toUsage(usages[j.ID])
 	return res, nil
 }

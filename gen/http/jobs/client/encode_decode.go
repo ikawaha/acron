@@ -2819,6 +2819,7 @@ func unmarshalJobUsageResponseBodyToJobsJobUsage(v *JobUsageResponseBody) *jobs.
 func unmarshalStateCountsResponseBodyToJobsStateCounts(v *StateCountsResponseBody) *jobs.StateCounts {
 	res := &jobs.StateCounts{
 		Failing: *v.Failing,
+		Blocked: *v.Blocked,
 		Overdue: *v.Overdue,
 		Stopped: *v.Stopped,
 		Running: *v.Running,
@@ -3181,6 +3182,20 @@ func unmarshalEventResponseBodyToJobsEvent(v *EventResponseBody) *jobs.Event {
 		At:        *v.At,
 		Text:      *v.Text,
 	}
+
+	return res
+}
+
+// unmarshalBlockedRunResponseBodyToJobsBlockedRun builds a value of type
+// *jobs.BlockedRun from a value of type *BlockedRunResponseBody.
+func unmarshalBlockedRunResponseBodyToJobsBlockedRun(v *BlockedRunResponseBody) *jobs.BlockedRun {
+	res := &jobs.BlockedRun{
+		Job:      *v.Job,
+		RunID:    *v.RunID,
+		QueuedAt: *v.QueuedAt,
+		Reason:   *v.Reason,
+	}
+	res.Wait = unmarshalQueueWaitResponseBodyToJobsQueueWait(v.Wait)
 
 	return res
 }

@@ -35,6 +35,11 @@ type Wait struct {
 	HoldsBack bool
 }
 
+// Blocked reports whether the wait does not end by itself: a group of the
+// job is not defined, or the job takes more slots than a group has. The
+// run waits until the job or the group is changed.
+func (w Wait) Blocked() bool { return w.Kind == WaitUndefined || w.Kind == WaitTooHeavy }
+
 // Text tells the reason in words, in lang ("ja" or "en"; others are taken
 // as "en"). It is empty for a Wait of no Kind.
 func (w Wait) Text(lang string) string {
