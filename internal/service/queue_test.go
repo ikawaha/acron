@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -41,7 +42,7 @@ func TestListQueue(t *testing.T) {
 		spec("a", "while [ ! -f go ]; do sleep 0.02; done", "api"),
 		withMaxWait(spec("b", "true", "api"), "20m"),
 		spec("c", "true", "nope"),
-		spec("d", "true", "api"),
+		withTags(spec("d", "true", "api"), "x"),
 	} {
 		if _, err := s.Create(ctx, sp); err != nil {
 			t.Fatal(err)
@@ -59,7 +60,7 @@ func TestListQueue(t *testing.T) {
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		var err error
-		if q, err = s.ListQueue(ctx); err != nil {
+		if q, err = s.ListQueue(ctx, nil); err != nil {
 			t.Fatal(err)
 		}
 		if len(q.Queued) == 2 && len(q.Blocked) == 1 && q.Queued[1].Wait != nil && q.Blocked[0].Wait != nil {
@@ -149,6 +150,49 @@ func TestListQueue(t *testing.T) {
 		t.Errorf("undefined = %v", q.Undefined)
 	}
 
+	// Filtered, it lists the runs of the jobs that match, at their places in
+	// the whole queue, and their groups.
+	type view struct {
+		queued, blocked, running, groups, undefined []string
+	}
+	viewOf := func(p *genjobs.ListQueuePayload) view {
+		t.Helper()
+		q, err := s.ListQueue(ctx, p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v := view{[]string{}, []string{}, []string{}, []string{}, q.Undefined}
+		for _, r := range q.Queued {
+			v.queued = append(v.queued, fmt.Sprintf("%d:%s", r.Position, r.Job))
+		}
+		for _, r := range q.Blocked {
+			v.blocked = append(v.blocked, r.Job)
+		}
+		for _, r := range q.Running {
+			v.running = append(v.running, r.Job)
+		}
+		for _, g := range q.Groups {
+			v.groups = append(v.groups, fmt.Sprintf("%s:%d", g.Name, g.InUse))
+		}
+		return v
+	}
+	for _, tc := range []struct {
+		p    *genjobs.ListQueuePayload
+		want view
+	}{
+		{&genjobs.ListQueuePayload{Group: ptr("api")}, view{[]string{"1:b", "2:d"}, []string{}, []string{"a"}, []string{"api:1"}, []string{}}},
+		{&genjobs.ListQueuePayload{Group: ptr("nope")}, view{[]string{}, []string{"c"}, []string{}, []string{}, []string{"nope"}}},
+		// d is second in the queue; a, which it waits for, is not listed, but
+		// the slot it takes is counted.
+		{&genjobs.ListQueuePayload{Tag: []string{"x"}}, view{[]string{"2:d"}, []string{}, []string{}, []string{"api:1"}, []string{}}},
+		{&genjobs.ListQueuePayload{Tag: []string{"x", "y"}}, view{[]string{}, []string{}, []string{}, []string{}, []string{}}},
+	} {
+		got := viewOf(tc.p)
+		if fmt.Sprint(got) != fmt.Sprint(tc.want) {
+			t.Errorf("list_queue tag %v group %v = %+v, want %+v", tc.p.Tag, tc.p.Group, got, tc.want)
+		}
+	}
+
 	// The job tells the same, in fields.
 	job, err := s.Get(ctx, &genjobs.GetPayload{Name: "b", Runs: 1})
 	if err != nil {
@@ -164,6 +208,11 @@ func TestListQueue(t *testing.T) {
 	if job.Job.QueueWait != nil {
 		t.Errorf("queue_wait of a running job = %+v", job.Job.QueueWait)
 	}
+}
+
+func withTags(sp *genjobs.JobSpec, tags ...string) *genjobs.JobSpec {
+	sp.Tags = tags
+	return sp
 }
 
 func withMaxWait(sp *genjobs.JobSpec, d string) *genjobs.JobSpec {

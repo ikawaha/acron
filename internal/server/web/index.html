@@ -153,6 +153,7 @@
   .slots.plain { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
   .slot { display: grid; gap: 2px; text-align: left; min-height: 46px; padding: 6px 8px; border-radius: 6px; font-size: 12px; min-width: 0; overflow: hidden; }
   .slot.used { border: 1px solid color-mix(in srgb, var(--run) 50%, var(--line)); background: color-mix(in srgb, var(--run) 12%, var(--panel)); cursor: pointer; }
+  .slot.other { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--muted); place-content: center; text-align: center; }
   .slot.free { border: 1px dashed var(--line); color: var(--muted); place-content: center; text-align: center; }
   .slot .qname { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .slot .bar { display: block; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }

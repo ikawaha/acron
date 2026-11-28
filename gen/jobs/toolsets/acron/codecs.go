@@ -4736,6 +4736,21 @@ var listQueuePayloadFields = []tools.FieldMetadata{
 	{
 		JSONType: "object",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tag")},
+		JSONType:    "array",
+		Description: "List only the runs of the jobs that have all these tags",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("tag"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "List only the runs of the jobs that have all these tags",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("group")},
+		JSONType:    "string",
+		Description: "List only the runs of the jobs in this group",
+	},
 }
 var listQueueResultFields = []tools.FieldMetadata{
 	{
@@ -5024,12 +5039,12 @@ var listQueueResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("groups")},
 		JSONType:    "array",
-		Description: "Groups, by name, with their slots",
+		Description: "Groups, by name, with their slots; with tag or group, only the groups of the jobs that match, whose slots in use and waiting count the runs of all jobs",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}},
 		JSONType:    "object",
-		Description: "Groups, by name, with their slots",
+		Description: "Groups, by name, with their slots; with tag or group, only the groups of the jobs that match, whose slots in use and waiting count the runs of all jobs",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("name")},
@@ -5129,12 +5144,12 @@ var listQueueResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("undefined")},
 		JSONType:    "array",
-		Description: "Groups that jobs are in but that are not defined: runs of those jobs wait until they are",
+		Description: "Groups that jobs are in but that are not defined: runs of those jobs wait until they are; with tag or group, only those of the jobs that match",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("undefined"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Groups that jobs are in but that are not defined: runs of those jobs wait until they are",
+		Description: "Groups that jobs are in but that are not defined: runs of those jobs wait until they are; with tag or group, only those of the jobs that match",
 	},
 }
 var pauseJobPayloadFields = []tools.FieldMetadata{
@@ -10298,6 +10313,23 @@ func enrichListJobsResultValidationError(err error) error {
 	}
 	return tools.NewValidationError(ve.Error(), issues, m)
 }
+func enrichListQueuePayloadValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(listQueuePayloadFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
 func enrichListQueueResultValidationError(err error) error {
 	var ve *tools.ValidationError
 	if !errors.As(err, &ve) {
@@ -13253,7 +13285,7 @@ func UnmarshalListGroupsPayload(data []byte) (*ListGroupsPayload, error) {
 		return v, nil
 	}
 	var tv toolhttp.ListGroupsPayloadTransport
-	if err := validateListQueuePayloadJSON(data); err != nil {
+	if err := validateListGroupsPayloadJSON(data); err != nil {
 		return nil, invalidListGroupsPayloadFieldTypeError(err)
 	}
 	if err := json.Unmarshal(data, &tv); err != nil {
@@ -13604,15 +13636,22 @@ func MarshalListQueuePayload(v *ListQueuePayload) ([]byte, error) {
 	in := v
 	_ = in
 	var out *toolhttp.ListQueuePayloadTransport
-	out = &toolhttp.ListQueuePayloadTransport{}
+	out = &toolhttp.ListQueuePayloadTransport{
+		Group: in.Group,
+	}
+	if in.Tag != nil {
+		out.Tag = make([]string, len(in.Tag))
+		for i, val := range in.Tag {
+			out.Tag[i] = val
+		}
+	}
 	return json.Marshal(out)
 }
 
 // UnmarshalListQueuePayload deserializes JSON into *ListQueuePayload.
 func UnmarshalListQueuePayload(data []byte) (*ListQueuePayload, error) {
 	if len(data) == 0 {
-		var v *ListQueuePayload
-		return v, nil
+		return nil, fmt.Errorf("listQueuePayload JSON is empty")
 	}
 	var tv toolhttp.ListQueuePayloadTransport
 	if err := validateListQueuePayloadJSON(data); err != nil {
@@ -13621,10 +13660,23 @@ func UnmarshalListQueuePayload(data []byte) (*ListQueuePayload, error) {
 	if err := json.Unmarshal(data, &tv); err != nil {
 		return nil, invalidListQueuePayloadFieldTypeError(err)
 	}
+	if err := toolhttp.ValidateListQueuePayloadTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichListQueuePayloadValidationError(err)
+		return nil, err
+	}
 	in := &tv
 	_ = in
 	var out *ListQueuePayload
-	out = &ListQueuePayload{}
+	out = &ListQueuePayload{
+		Group: in.Group,
+	}
+	if in.Tag != nil {
+		out.Tag = make([]string, len(in.Tag))
+		for i, val := range in.Tag {
+			out.Tag[i] = val
+		}
+	}
 	return out, nil
 }
 
@@ -15778,6 +15830,16 @@ func validateListQueueResultJSON(data []byte) error {
 		return err
 	}
 	return validateListQueueResultJSONValue("", root, "")
+}
+
+// validateListGroupsPayloadJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateListGroupsPayloadJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateListGroupsPayloadJSONValue("", root, "")
 }
 
 // validateListGroupsResultJSON parses one JSON document and checks the exact value
@@ -19354,8 +19416,25 @@ func validateListQueuePayloadJSONValue(path string, value any, description strin
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "group":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "List only the runs of the jobs in this group",
+			); err != nil {
+				return err
+			}
+		case "tag":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "List only the runs of the jobs that have all these tags",
+			); err != nil {
+				return err
+			}
 		default:
-			return unknownJSONFieldError(path, key, []string{})
+			return unknownJSONFieldError(path, key, []string{
+				"group",
+				"tag",
+			})
 		}
 	}
 	return nil
@@ -19391,7 +19470,7 @@ func validateListQueueResultJSONValue(path string, value any, description string
 		case "groups":
 			if err := validateListQueueResultRootGroupsJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Groups, by name, with their slots",
+				typed[key], "Groups, by name, with their slots; with tag or group, only the groups of the jobs that match, whose slots in use and waiting count the runs of all jobs",
 			); err != nil {
 				return err
 			}
@@ -19412,7 +19491,7 @@ func validateListQueueResultJSONValue(path string, value any, description string
 		case "undefined":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Groups that jobs are in but that are not defined: runs of those jobs wait until they are",
+				typed[key], "Groups that jobs are in but that are not defined: runs of those jobs wait until they are; with tag or group, only those of the jobs that match",
 			); err != nil {
 				return err
 			}
@@ -19860,6 +19939,33 @@ func validateListQueueResultSlotRunTransportJSONValue(path string, value any, de
 				"trigger",
 				"weight",
 			})
+		}
+	}
+	return nil
+}
+
+// validateListGroupsPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListGroupsPayloadJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		default:
+			return unknownJSONFieldError(path, key, []string{})
 		}
 	}
 	return nil

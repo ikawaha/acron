@@ -525,10 +525,15 @@ func (c *Client) Log() goa.Endpoint {
 // list_queue server.
 func (c *Client) ListQueue() goa.Endpoint {
 	var (
+		encodeRequest  = EncodeListQueueRequest(c.encoder)
 		decodeResponse = DecodeListQueueResponse(c.decoder, c.RestoreResponseBody)
 	)
 	return func(ctx context.Context, v any) (any, error) {
 		req, err := c.BuildListQueueRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
 		if err != nil {
 			return nil, err
 		}

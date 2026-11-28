@@ -659,6 +659,14 @@ func ValidateListJobsResultTransport(body *ListJobsResultTransport) (err error) 
 	return
 }
 
+// ValidateListQueuePayloadTransport runs the validations defined on ListQueuePayloadTransport.
+func ValidateListQueuePayloadTransport(body *ListQueuePayloadTransport) (err error) {
+	if body.Group != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.group", *body.Group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+	}
+	return
+}
+
 // ValidateListQueueResultTransport runs the validations defined on ListQueueResultTransport.
 func ValidateListQueueResultTransport(body *ListQueueResultTransport) (err error) {
 	if body.Queued == nil {

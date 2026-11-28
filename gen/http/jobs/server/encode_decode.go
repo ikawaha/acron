@@ -1341,6 +1341,34 @@ func EncodeListQueueResponse(encoder func(context.Context, http.ResponseWriter) 
 	}
 }
 
+// DecodeListQueueRequest returns a decoder for requests sent to the jobs
+// list_queue endpoint.
+func DecodeListQueueRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.ListQueuePayload, error) {
+	return func(r *http.Request) (*jobs.ListQueuePayload, error) {
+		var payload *jobs.ListQueuePayload
+		var (
+			tag   []string
+			group *string
+			err   error
+		)
+		qp := r.URL.Query()
+		tag = qp["tag"]
+		groupRaw := qp.Get("group")
+		if groupRaw != "" {
+			group = &groupRaw
+		}
+		if group != nil {
+			err = goa.MergeErrors(err, goa.ValidatePattern("group", *group, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+		}
+		if err != nil {
+			return payload, err
+		}
+		payload = NewListQueuePayload(tag, group)
+
+		return payload, nil
+	}
+}
+
 // EncodeListGroupsResponse returns an encoder for responses returned by the
 // jobs list_groups endpoint.
 func EncodeListGroupsResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {

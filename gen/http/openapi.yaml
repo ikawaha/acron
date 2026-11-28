@@ -1131,6 +1131,21 @@ paths:
             summary: list_queue jobs
             description: List the runs that wait in the queue, in their order, with why each waits, and the runs that take slots now.
             operationId: jobs#list_queue
+            parameters:
+                - name: tag
+                  in: query
+                  description: List only the runs of the jobs that have all these tags
+                  required: false
+                  type: array
+                  items:
+                    type: string
+                  collectionFormat: multi
+                - name: group
+                  in: query
+                  description: List only the runs of the jobs in this group
+                  required: false
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
             responses:
                 "200":
                     description: OK response.
@@ -8168,7 +8183,7 @@ definitions:
                 type: array
                 items:
                     $ref: '#/definitions/Group'
-                description: Groups, by name, with their slots
+                description: Groups, by name, with their slots; with tag or group, only the groups of the jobs that match, whose slots in use and waiting count the runs of all jobs
                 example:
                     - blackout:
                         - Est eos et.
@@ -8341,7 +8356,7 @@ definitions:
                 items:
                     type: string
                     example: Enim fugit nihil id nisi soluta.
-                description: 'Groups that jobs are in but that are not defined: runs of those jobs wait until they are'
+                description: 'Groups that jobs are in but that are not defined: runs of those jobs wait until they are; with tag or group, only those of the jobs that match'
                 example:
                     - Enim fugit nihil id nisi soluta.
                     - Adipisci cumque aut in unde.

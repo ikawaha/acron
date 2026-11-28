@@ -875,6 +875,36 @@ func BuildLogPayload(jobsLogName *string, jobsLogRun *string, jobsLogTail string
 	return v, nil
 }
 
+// BuildListQueuePayload builds the payload for the jobs list_queue endpoint
+// from CLI flags.
+func BuildListQueuePayload(jobsListQueueTag *string, jobsListQueueGroup *string) (*jobs.ListQueuePayload, error) {
+	var err error
+	var tag []string
+	{
+		if jobsListQueueTag != nil {
+			err = json.Unmarshal([]byte(*jobsListQueueTag), &tag)
+			if err != nil {
+				return nil, fmt.Errorf("invalid JSON for tag, \nerror: %s, \nexample of valid JSON:\n%s", err, "'[\n      \"Dolores aspernatur.\",\n      \"At voluptatum omnis reiciendis ad.\",\n      \"Sed rerum error architecto.\",\n      \"Iure eos quisquam.\"\n   ]'")
+			}
+		}
+	}
+	var group *string
+	{
+		if jobsListQueueGroup != nil {
+			group = jobsListQueueGroup
+			err = goa.MergeErrors(err, goa.ValidatePattern("group", *jobsListQueueGroup, "^[a-z0-9][a-z0-9_-]{0,63}$"))
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	v := &jobs.ListQueuePayload{}
+	v.Tag = tag
+	v.Group = group
+
+	return v, nil
+}
+
 // BuildGetGroupPayload builds the payload for the jobs get_group endpoint from
 // CLI flags.
 func BuildGetGroupPayload(jobsGetGroupName *string) (*jobs.GetGroupPayload, error) {

@@ -1281,10 +1281,11 @@ type ListQueueResponseBody struct {
 	Blocked []*QueuedRunResponseBody `form:"blocked,omitempty" json:"blocked,omitempty" xml:"blocked,omitempty"`
 	// The runs running now, the earliest first
 	Running []*SlotRunResponseBody `form:"running,omitempty" json:"running,omitempty" xml:"running,omitempty"`
-	// Groups, by name, with their slots
+	// Groups, by name, with their slots; with tag or group, only the groups of the
+	// jobs that match, whose slots in use and waiting count the runs of all jobs
 	Groups []*GroupResponseBody `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
 	// Groups that jobs are in but that are not defined: runs of those jobs wait
-	// until they are
+	// until they are; with tag or group, only those of the jobs that match
 	Undefined []string `form:"undefined,omitempty" json:"undefined,omitempty" xml:"undefined,omitempty"`
 }
 

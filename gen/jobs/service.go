@@ -72,7 +72,7 @@ type Service interface {
 	Log(context.Context, *LogPayload) (res *RunLog, err error)
 	// List the runs that wait in the queue, in their order, with why each waits,
 	// and the runs that take slots now.
-	ListQueue(context.Context) (res *Queue, err error)
+	ListQueue(context.Context, *ListQueuePayload) (res *Queue, err error)
 	// List the groups of jobs with the slots in use and the jobs that wait.
 	ListGroups(context.Context) (res *GroupList, err error)
 	// Get a group of jobs.
@@ -790,6 +790,14 @@ type ListPayload struct {
 	Offset int
 }
 
+// ListQueuePayload is the payload type of the jobs service list_queue method.
+type ListQueuePayload struct {
+	// List only the runs of the jobs that have all these tags
+	Tag []string
+	// List only the runs of the jobs in this group
+	Group *string
+}
+
 // LogPayload is the payload type of the jobs service log method.
 type LogPayload struct {
 	// Job name
@@ -837,10 +845,11 @@ type Queue struct {
 	Blocked []*QueuedRun
 	// The runs running now, the earliest first
 	Running []*SlotRun
-	// Groups, by name, with their slots
+	// Groups, by name, with their slots; with tag or group, only the groups of the
+	// jobs that match, whose slots in use and waiting count the runs of all jobs
 	Groups []*Group
 	// Groups that jobs are in but that are not defined: runs of those jobs wait
-	// until they are
+	// until they are; with tag or group, only those of the jobs that match
 	Undefined []string
 }
 
@@ -2833,10 +2842,11 @@ type jsonQueueTransport struct {
 	Blocked []*jsonQueuedRunTransport `json:"blocked"`
 	// The runs running now, the earliest first
 	Running []*jsonSlotRunTransport `json:"running"`
-	// Groups, by name, with their slots
+	// Groups, by name, with their slots; with tag or group, only the groups of the
+	// jobs that match, whose slots in use and waiting count the runs of all jobs
 	Groups []*jsonGroupTransport `json:"groups"`
 	// Groups that jobs are in but that are not defined: runs of those jobs wait
-	// until they are
+	// until they are; with tag or group, only those of the jobs that match
 	Undefined []string `json:"undefined"`
 }
 
@@ -13953,7 +13963,7 @@ func validateQueueJSONValue(path string, value any, description string) error {
 		case "groups":
 			if err := validateQueueJSONValue5(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Groups, by name, with their slots",
+				typed[key], "Groups, by name, with their slots; with tag or group, only the groups of the jobs that match, whose slots in use and waiting count the runs of all jobs",
 			); err != nil {
 				return err
 			}
@@ -13974,7 +13984,7 @@ func validateQueueJSONValue(path string, value any, description string) error {
 		case "undefined":
 			if err := validateQueueJSONValue10(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Groups that jobs are in but that are not defined: runs of those jobs wait until they are",
+				typed[key], "Groups that jobs are in but that are not defined: runs of those jobs wait until they are; with tag or group, only those of the jobs that match",
 			); err != nil {
 				return err
 			}

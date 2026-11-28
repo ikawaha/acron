@@ -11,8 +11,21 @@ import (
 )
 
 // ListQueue lists the runs that wait in the queue, in the order the
-// scheduler looks at them, and the runs that take slots now.
-func (s *Service) ListQueue(ctx context.Context) (*genjobs.Queue, error) {
+// scheduler looks at them, and the runs that take slots now. With tag or
+// group, it lists only the runs of the jobs that match, and their groups;
+// the places of the runs stay those in the whole queue.
+func (s *Service) ListQueue(ctx context.Context, p *genjobs.ListQueuePayload) (*genjobs.Queue, error) {
+	if p == nil {
+		p = &genjobs.ListQueuePayload{}
+	}
+	match := func(j *store.Job) bool {
+		for _, t := range p.Tag {
+			if !slices.Contains(j.Tags, t) {
+				return false
+			}
+		}
+		return p.Group == nil || slices.Contains(j.Groups, *p.Group)
+	}
 	jobs, err := s.store.ListJobs(ctx)
 	if err != nil {
 		return nil, err
@@ -37,13 +50,30 @@ func (s *Service) ListQueue(ctx context.Context) (*genjobs.Queue, error) {
 	}
 	res := &genjobs.Queue{Queued: []*genjobs.QueuedRun{}, Blocked: []*genjobs.QueuedRun{}, Running: []*genjobs.SlotRun{},
 		Groups: groups.Groups, Undefined: groups.Undefined}
+	if len(p.Tag) > 0 || p.Group != nil {
+		// Only the groups of the jobs that match, with their slots and
+		// waiting as they are, for all jobs.
+		in := map[string]bool{}
+		for _, j := range jobs {
+			if match(j) {
+				for _, g := range j.Groups {
+					in[g] = true
+				}
+			}
+		}
+		if p.Group != nil {
+			in = map[string]bool{*p.Group: in[*p.Group]}
+		}
+		res.Groups = slices.DeleteFunc(res.Groups, func(g *genjobs.Group) bool { return !in[g.Name] })
+		res.Undefined = slices.DeleteFunc(res.Undefined, func(name string) bool { return !in[name] })
+	}
+	position := 0
 	for _, r := range queued {
 		j, ok := byID[r.JobID]
 		if !ok {
 			continue // its file was removed; the scheduler drops the run
 		}
 		q := &genjobs.QueuedRun{
-			Position: len(res.Queued) + 1,
 			RunID:    r.ID,
 			Job:      j.Name,
 			Trigger:  r.Trigger,
@@ -68,11 +98,16 @@ func (s *Service) ListQueue(ctx context.Context) (*genjobs.Queue, error) {
 		if w.Blocked() {
 			// It cannot start until its job or group is changed: it takes no
 			// place in the queue.
-			q.Position = 0
-			res.Blocked = append(res.Blocked, q)
+			if match(j) {
+				res.Blocked = append(res.Blocked, q)
+			}
 			continue
 		}
-		res.Queued = append(res.Queued, q)
+		position++
+		q.Position = position
+		if match(j) {
+			res.Queued = append(res.Queued, q)
+		}
 	}
 
 	slices.SortFunc(res.Blocked, func(a, b *genjobs.QueuedRun) int { return int(a.RunID - b.RunID) })
@@ -84,7 +119,7 @@ func (s *Service) ListQueue(ctx context.Context) (*genjobs.Queue, error) {
 	var rs []running
 	for id, rr := range snap.Running {
 		j, ok := byID[id]
-		if !ok {
+		if !ok || !match(j) {
 			continue
 		}
 		since := rr.Since

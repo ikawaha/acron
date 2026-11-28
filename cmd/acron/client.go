@@ -732,12 +732,25 @@ func cmdGroups(cfg *config.Config, _ []string) error {
 	return nil
 }
 
-func cmdQueue(cfg *config.Config, _ []string) error {
+func cmdQueue(cfg *config.Config, args []string) error {
+	fs := flag.NewFlagSet("queue", flag.ContinueOnError)
+	tag := fs.String("tag", "", "list only the runs of the jobs with all these tags, comma separated")
+	group := fs.String("group", "", "list only the runs of the jobs in this group")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
 	c, err := newClient(cfg)
 	if err != nil {
 		return err
 	}
-	q, err := c.ListQueue(context.Background())
+	p := &genjobs.ListQueuePayload{}
+	if *tag != "" {
+		p.Tag = strings.Split(*tag, ",")
+	}
+	if *group != "" {
+		p.Group = group
+	}
+	q, err := c.ListQueue(context.Background(), p)
 	if err != nil {
 		return explain(err)
 	}

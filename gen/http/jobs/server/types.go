@@ -1281,10 +1281,11 @@ type ListQueueResponseBody struct {
 	Blocked []*QueuedRunResponseBody `form:"blocked" json:"blocked" xml:"blocked"`
 	// The runs running now, the earliest first
 	Running []*SlotRunResponseBody `form:"running" json:"running" xml:"running"`
-	// Groups, by name, with their slots
+	// Groups, by name, with their slots; with tag or group, only the groups of the
+	// jobs that match, whose slots in use and waiting count the runs of all jobs
 	Groups []*GroupResponseBody `form:"groups" json:"groups" xml:"groups"`
 	// Groups that jobs are in but that are not defined: runs of those jobs wait
-	// until they are
+	// until they are; with tag or group, only those of the jobs that match
 	Undefined []string `form:"undefined" json:"undefined" xml:"undefined"`
 }
 
@@ -4680,6 +4681,15 @@ func NewLogPayload(name string, run *int64, tail int) *jobs.LogPayload {
 	v.Name = name
 	v.Run = run
 	v.Tail = tail
+
+	return v
+}
+
+// NewListQueuePayload builds a jobs service list_queue endpoint payload.
+func NewListQueuePayload(tag []string, group *string) *jobs.ListQueuePayload {
+	v := &jobs.ListQueuePayload{}
+	v.Tag = tag
+	v.Group = group
 
 	return v
 }

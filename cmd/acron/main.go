@@ -33,7 +33,7 @@ var commands = map[string]command{
 	"run":       {"run a job now: run [-force] [-dry-run] <name>; -force starts it even if its groups have no free slots; -dry-run tells what a run would do, without running it", cmdAction("run")},
 	"events":    {"list the latest events (failures beginning, going on, over; files that cannot be used): events [-n 20]", cmdEvents},
 	"groups":    {"list the groups of jobs with their slots and the jobs that wait", cmdGroups},
-	"queue":     {"list the runs that wait, in their order and why, and the runs that take slots", cmdQueue},
+	"queue":     {"list the runs that wait, in their order and why, and the runs that take slots: queue [-tag a,b] [-group g]", cmdQueue},
 	"pause":     {"stop running jobs on schedule: pause [-stop] <name>... | -tag a,b | -group g | -state s | -all", cmdPauseResume("pause")},
 	"resume":    {"run paused jobs on schedule again: resume <name>... | -tag a,b | -group g | -state s | -all", cmdPauseResume("resume")},
 	"items":     {"the items the check of a job took: items [-status done|failed|dead] <name>; -reset [-keys a,b] forgets them", cmdItems},

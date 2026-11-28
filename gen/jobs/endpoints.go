@@ -250,7 +250,8 @@ func NewLogEndpoint(s Service) goa.Endpoint {
 // "list_queue" of service "jobs".
 func NewListQueueEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
-		return s.ListQueue(ctx)
+		p := req.(*ListQueuePayload)
+		return s.ListQueue(ctx, p)
 	}
 }
 

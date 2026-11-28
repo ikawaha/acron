@@ -4791,6 +4791,37 @@ paths:
             summary: list_queue jobs
             description: List the runs that wait in the queue, in their order, with why each waits, and the runs that take slots now.
             operationId: jobs#list_queue
+            parameters:
+                - name: tag
+                  in: query
+                  description: List only the runs of the jobs that have all these tags
+                  allowEmptyValue: true
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                        example: Dolores aspernatur.
+                    description: List only the runs of the jobs that have all these tags
+                    example:
+                        - Dolores aspernatur.
+                        - At voluptatum omnis reiciendis ad.
+                        - Sed rerum error architecto.
+                        - Iure eos quisquam.
+                  example:
+                    - Dolores aspernatur.
+                    - At voluptatum omnis reiciendis ad.
+                    - Sed rerum error architecto.
+                    - Iure eos quisquam.
+                - name: group
+                  in: query
+                  description: List only the runs of the jobs in this group
+                  allowEmptyValue: true
+                  schema:
+                    type: string
+                    description: List only the runs of the jobs in this group
+                    example: example-api
+                    pattern: ^[a-z0-9][a-z0-9_-]{0,63}$
+                  example: example-api
             responses:
                 "200":
                     description: OK response.
@@ -10390,7 +10421,7 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/Group'
-                    description: Groups, by name, with their slots
+                    description: Groups, by name, with their slots; with tag or group, only the groups of the jobs that match, whose slots in use and waiting count the runs of all jobs
                     example:
                         - blackout:
                             - Est eos et.
@@ -10563,7 +10594,7 @@ components:
                     items:
                         type: string
                         example: Enim fugit nihil id nisi soluta.
-                    description: 'Groups that jobs are in but that are not defined: runs of those jobs wait until they are'
+                    description: 'Groups that jobs are in but that are not defined: runs of those jobs wait until they are; with tag or group, only those of the jobs that match'
                     example:
                         - Enim fugit nihil id nisi soluta.
                         - Adipisci cumque aut in unde.

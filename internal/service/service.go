@@ -476,7 +476,7 @@ func (s *Service) Status(ctx context.Context) (*genjobs.Status, error) {
 	if s.warnings != nil {
 		warnings = s.warnings()
 	}
-	q, err := s.ListQueue(ctx)
+	q, err := s.ListQueue(ctx, nil)
 	if err != nil {
 		return nil, err
 	}

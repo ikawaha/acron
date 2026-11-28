@@ -652,6 +652,10 @@ type (
 	// decode + validation (missing-field detection) before transforming into
 	// the public tool type.
 	ListQueuePayloadTransport struct {
+		// List only the runs of the jobs that have all these tags
+		Tag []string `json:"tag,omitempty"`
+		// List only the runs of the jobs in this group
+		Group *string `json:"group,omitempty"`
 	}
 	// ListQueueResultTransport is the internal JSON transport type for ListQueueResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -666,10 +670,11 @@ type (
 		Blocked []*QueuedRunTransport `json:"blocked"`
 		// The runs running now, the earliest first
 		Running []*SlotRunTransport `json:"running"`
-		// Groups, by name, with their slots
+		// Groups, by name, with their slots; with tag or group, only the groups of the
+		// jobs that match, whose slots in use and waiting count the runs of all jobs
 		Groups []*GroupTransport `json:"groups"`
 		// Groups that jobs are in but that are not defined: runs of those jobs wait
-		// until they are
+		// until they are; with tag or group, only those of the jobs that match
 		Undefined []string `json:"undefined"`
 	}
 	// PauseJobPayloadTransport is the internal JSON transport type for PauseJobPayload.
