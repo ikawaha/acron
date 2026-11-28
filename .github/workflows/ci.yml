@@ -27,6 +27,11 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # The key of the cache changes with this file too, so that a cache
+          # saved by a job that built less is not used forever.
+          cache-dependency-path: |
+            go.sum
+            .github/workflows/ci.yml
       - run: go vet ./...
       - run: go test -race ./...
 
@@ -39,6 +44,10 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # The test job on ubuntu has the same key; this job would save a
+          # cache without the builds of the tests first, which that job then
+          # used without saving its own.
+          cache: false
       - name: gofmt
         run: |
           out=$(gofmt -l $(git ls-files '*.go'))
