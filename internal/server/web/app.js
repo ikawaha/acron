@@ -283,7 +283,7 @@ function renderFilters() {
 function groupedRows(list, row) {
   const sections = [];
   const defined = groups.groups || [];
-  for (const g of defined) sections.push({ title: `<b>${esc(g.name)}</b> · 使用中の枠 ${g.in_use} / ${g.max_concurrent}${g.waiting.length ? ` · <span class="queue-reason">待機中 ${g.waiting.length}</span>` : ""}`, has: j => (j.groups || []).includes(g.name) });
+  for (const g of defined) sections.push({ title: `<b>${esc(g.name)}</b> · 使用中の slot ${g.in_use} / ${g.max_concurrent}${g.waiting.length ? ` · <span class="queue-reason">待機中 ${g.waiting.length}</span>` : ""}`, has: j => (j.groups || []).includes(g.name) });
   for (const name of groups.undefined || []) sections.push({ title: `<b>${esc(name)}</b> · <span class="error">定義されていません</span>`, has: j => (j.groups || []).includes(name) });
   sections.push({ title: "<b>グループなし</b>", has: j => !(j.groups || []).length });
   return sections.map(s => {
@@ -301,7 +301,7 @@ function groupRules(g) {
 
 // What each kind of wait of a queued run is called, and whether it is
 // something to fix rather than to wait for.
-const waitLabel = { slots: "枠待ち", min_gap: "間隔待ち", cooldown: "クールダウン", behind: "順番待ち", too_heavy: "枠が足りない",
+const waitLabel = { slots: "slot 待ち", min_gap: "間隔待ち", cooldown: "クールダウン", behind: "順番待ち", too_heavy: "slot が足りない",
   undefined: "グループ未定義", blackout: "停止時間帯", retry: "再試行待ち", running: "実行中" };
 const waitBad = new Set(["too_heavy", "undefined"]);
 
@@ -367,7 +367,7 @@ function renderQueuePage() {
   const gs = queue.groups || [], undef = queue.undefined || [];
   const lane = (title, sub, cells, waiting, attrs = "") => `<div class="lane" ${attrs}>
       <div class="lane-head">${title}${sub ? `<div class="desc">${sub}</div>` : ""}</div>
-      <div class="lane-body">${cells}<div class="qchips">${waiting.length ? waiting.map(queueChip).join("") : '<span class="muted">待ちなし</span>'}</div></div>
+      <div class="lane-body">${cells}<div class="qchips">${waiting.length ? waiting.map(queueChip).join("") : '<span class="muted">waiting なし</span>'}</div></div>
     </div>`;
   const inGroup = (list, g) => list.filter(r => (r.groups || []).includes(g));
   const lanes = gs.map(g => {
@@ -375,8 +375,8 @@ function renderQueuePage() {
     const free = Math.max(0, g.max_concurrent - running.reduce((n, r) => n + r.weight, 0));
     const over = g.in_use > g.max_concurrent;
     const cells = `<div class="slots" style="grid-template-columns: repeat(${Math.max(g.max_concurrent, g.in_use)}, minmax(0, 1fr))">
-      ${running.map(slotCell).join("")}${Array.from({ length: free }, () => '<span class="slot free">空き</span>').join("")}</div>`;
-    const sub = [`枠 <b class="${over ? "error" : ""}">${g.in_use} / ${g.max_concurrent}</b>`, esc(groupRules(g)),
+      ${running.map(slotCell).join("")}${Array.from({ length: free }, () => '<span class="slot free">空き slot</span>').join("")}</div>`;
+    const sub = [`slot <b class="${over ? "error" : ""}">${g.in_use} / ${g.max_concurrent}</b>`, esc(groupRules(g)),
       g.next_start_at ? `次の起動 ${fmtTime(g.next_start_at)} 以降` : ""].filter(Boolean).join(" · ");
     return lane(`<button class="link" data-qgroup="${esc(g.name)}" title="このグループのジョブを一覧で見る">${esc(g.name)}</button>`, sub, cells, inGroup(queue.queued, g.name));
   });
@@ -387,11 +387,11 @@ function renderQueuePage() {
   const plainQueued = queue.queued.filter(r => !(r.groups || []).length);
   if (plainRunning.length || plainQueued.length || !lanes.length) {
     const cells = plainRunning.length ? `<div class="slots plain">${plainRunning.map(r => slotCell({ ...r, weight: 1 })).join("")}</div>` : "";
-    lanes.push(lane("<b>グループなし</b>", "枠を使いません。待つのは停止時間帯や再試行のときです", cells, plainQueued));
+    lanes.push(lane("<b>グループなし</b>", "slot を使いません。waiting になるのは停止時間帯や再試行のときです", cells, plainQueued));
   }
   const rows = queue.queued.map(r => `<tr data-qjob="${esc(r.job)}">
       <td class="nowrap">${r.position}</td>
-      <td><div class="name">${esc(r.job)}</div><div class="desc">#${r.run_id} · ${triggerLabel[r.trigger] || esc(r.trigger)}${r.weight > 1 ? ` · 枠 ${r.weight}` : ""}</div></td>
+      <td><div class="name">${esc(r.job)}</div><div class="desc">#${r.run_id} · ${triggerLabel[r.trigger] || esc(r.trigger)}${r.weight > 1 ? ` · slot ${r.weight}` : ""}</div></td>
       <td class="nowrap"><span data-since="${esc(r.queued_at)}">${elapsed(r.queued_at)}</span><div class="desc">${fmtTime(r.queued_at)} から</div></td>
       <td>${waitBadge(r)} <span class="queue-reason">${esc(r.reason || "スケジューラがまだ見ていません")}</span>${r.holds_back ? '<div class="desc">後ろの回を止めています</div>' : ""}</td>
       <td class="nowrap">${r.deadline ? `${fmtTime(r.deadline)}<div class="desc qdeadline" data-until="${esc(r.deadline)}">${remaining(r.deadline)}</div>` : '<span class="muted">—</span>'}</td>
@@ -399,7 +399,7 @@ function renderQueuePage() {
     </tr>`).join("");
   return `<main class="queue-page">
     <section class="panel">
-      <h3 class="panel-title">枠と待ち</h3>
+      <h3 class="panel-title">slot と waiting</h3>
       <div class="lanes">${lanes.join("")}</div>
     </section>
     <section class="panel">
@@ -623,7 +623,7 @@ function renderDetail() {
       ${j.tags?.length ? `<dt>タグ</dt><dd>${tagsOf(j)}</dd>` : ""}
       ${j.check ? `<dt>事前チェック</dt><dd class="mono">${esc(j.check.command)}<div class="desc">新しい項目があるときだけ、1 回に ${j.check.max_items} 件まで${j.check.mode === "per_item" ? "、項目ごとに 1 回ずつ" : "まとめて"}実行${j.check.dedupe ? `。済みの項目は ${j.check.dedupe_ttl_days} 日覚え、${j.check.max_item_attempts} 回失敗した項目は止める` : ""}</div></dd>` : ""}
       ${j.blackout?.length ? `<dt>起動しない時間帯</dt><dd>${j.blackout.map(esc).join("、")}${j.schedule.timezone ? `（${esc(j.schedule.timezone)}）` : ""}<div class="desc">この間に来た実行は、終わるまで待ちます。グループの時間帯も効きます</div></dd>` : ""}
-      <dt>グループ</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? `（枠 ${j.weight}）` : ""}` : "—"}</dd>
+      <dt>グループ</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? `（slot ${j.weight}）` : ""}` : "—"}</dd>
       <dt>最後の成功</dt><dd>${j.last_success ? `<button class="last-ok" data-job="${esc(j.name)}" data-run="${j.last_success.id}">${fmtTime(j.last_success.started_at)}（${rel(j.last_success.started_at)}、#${j.last_success.id}）</button>` : "まだありません"}${j.consecutive_failures ? `<div class="desc error">${j.last_success ? "そのあと" : "これまで"} ${j.consecutive_failures} 回連続で失敗</div>` : ""}</dd>
       ${j.usage ? `<dt>起動回数</dt><dd>24 時間で ${j.usage.runs_24h} 回、7 日で ${j.usage.runs_7d} 回${j.usage.cost_usd_7d ? `<div class="desc">費用 24 時間 $${j.usage.cost_usd_24h.toFixed(2)}、7 日 $${j.usage.cost_usd_7d.toFixed(2)}</div>` : ""}</dd>` : ""}
       <dt>タイムアウト</dt><dd>${j.timeout_minutes}分</dd>
@@ -765,7 +765,7 @@ function renderEdit() {
       </div>
       <div class="row">
         <label>グループ（カンマ区切り）<input type="text" name="groups" value="${esc((j.groups || []).join(", "))}" placeholder="example-api"></label>
-        <label>使う枠の数<input type="number" name="weight" min="1" value="${j.weight || 1}"></label>
+        <label>使う slot の数<input type="number" name="weight" min="1" value="${j.weight || 1}"></label>
         <label>待ちの上限（20m など。空で上限なし）<input type="text" name="max_wait" value="${esc(j.max_wait)}" placeholder="20m"></label>
       </div>
       <label>起動しない時間帯（blackout、1行に1つ。02:00-04:00、mon-fri 12:00-13:00、23:00-01:00 など）<textarea name="blackout" style="min-height:50px">${esc((j.blackout || []).join("\n"))}</textarea></label>
