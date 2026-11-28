@@ -506,7 +506,7 @@ function render() {
       <div class="actions" style="padding:0 12px 10px"><button id="events-ack" class="primary">確認済みにする</button><button id="events-close">閉じる</button></div>
     </section>` : ""}
     ${daemonWarnings.some(w => w.kind === "mcp_over_tcp") ? `<section class="file-errors" role="alert">
-      <b>古い版の MCP の登録が使われています。</b>Claude Code がトークンを TCP のアドレスに送っています。<code>acron mcp -add</code> をもう一度実行し、ソケットを使う登録に置き換えてください（<code>CLAUDE_CONFIG_DIR</code> ごとに）。
+      <b>古い版の MCP の登録が使われています。</b>Claude Code がトークンを TCP のアドレスに送っています。<code>acron mcp -add</code> をもう一度実行し、ソケットを使う登録に置き換えてください。既定の設定（<code>CLAUDE_CONFIG_DIR</code> なし、<code>~/.claude.json</code>）と、使っている <code>CLAUDE_CONFIG_DIR</code> ごとに 1 回ずつです（<code>CLAUDE_CONFIG_DIR=~/.claude</code> は既定とは別の設定になります）。
     </section>` : ""}
     ${fileErrors.length ? `<section class="file-errors" role="alert">
       <b>使えないジョブファイルが ${fileErrors.length} 件あります。</b>以前に読めたジョブは、最後に読めた定義のまま動きます。
