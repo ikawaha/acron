@@ -84,7 +84,7 @@ const rel = s => {
 const dur = s => s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor(s % 3600 / 60)}m`;
 const firstLine = s => String(s ?? "").trim().split("\n")[0];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const stateLabel = { running: "実行中", queued: "待機中", paused: "停止中", failing: "失敗", overdue: "期限切れ", stopped: "中止", ok: "正常", idle: "未実行", done: "完了" };
+const stateLabel = { running: "実行中", queued: "待機中", paused: "停止中", failing: "失敗", overdue: "遅延", stopped: "中止", ok: "正常", idle: "未実行", done: "完了" };
 // A job with a once schedule whose time has passed cannot be resumed until it gets a new time.
 const isOnce = j => j.schedule.type === "once";
 const oncePassed = j => isOnce(j) && j.schedule.at[0] <= wall(new Date(), j.schedule.timezone || tz);
@@ -348,7 +348,7 @@ function deadlineText(r) {
   if (!r.deadline) return "";
   const at = fmtTime(r.deadline);
   if (r.on_deadline === "overdue") {
-    return new Date(r.deadline) <= Date.now() ? `${at} に期限切れになりました` : `${at} までに起動しないと期限切れ`;
+    return new Date(r.deadline) <= Date.now() ? `${at} の期限を過ぎて遅延しています。優先して起動します` : `${at} までに起動しないと遅延`;
   }
   return `${at} までに起動しなければスキップ`;
 }
@@ -363,7 +363,7 @@ function queueChip(r) {
   const title = [r.reason || "", r.wait?.until ? `${fmtTime(r.wait.until)} まで` : "", deadlineText(r),
     r.holds_back ? "後ろの回を止めています" : ""].filter(Boolean).join("\n");
   const deadlineBadge = r.on_deadline === "skip" ? `<span class="dl-badge" data-soon="${esc(r.deadline)}">スキップ</span>`
-    : due === "overdue" ? '<span class="dl-badge soon">期限切れ</span>' : "";
+    : due === "overdue" ? '<span class="dl-badge soon">遅延</span>' : "";
   return `<button class="qchip ${r.holds_back ? "holds" : ""} ${due}" data-qjob="${esc(r.job)}" title="${esc(title)}">
     <span class="qpos">${r.position}</span><span class="qname">${esc(r.job)}</span>
     ${waitBadge(r)}<span class="muted" data-since="${esc(r.queued_at)}">${elapsed(r.queued_at)}</span>${deadlineBadge}
@@ -412,7 +412,7 @@ function renderQueuePage() {
       <td><div class="name">${esc(r.job)}</div><div class="desc">#${r.run_id} · ${triggerLabel[r.trigger] || esc(r.trigger)}${r.weight > 1 ? ` · slot ${r.weight}` : ""}</div></td>
       <td class="nowrap hide-sm"><span data-since="${esc(r.queued_at)}">${elapsed(r.queued_at)}</span><div class="desc">${fmtTime(r.queued_at)} から</div></td>
       <td>${waitBadge(r)} <span class="queue-reason">${esc(r.reason || "スケジューラがまだ見ていません")}</span>${r.holds_back ? '<div class="desc">後ろの回を止めています</div>' : ""}</td>
-      <td class="nowrap">${r.deadline ? `${fmtTime(r.deadline)} ${r.on_deadline === "overdue" ? "期限切れ" : "スキップ"}<div class="desc qdeadline" data-until="${esc(r.deadline)}">${remaining(r.deadline)}</div>` : '<span class="muted">—</span>'}</td>
+      <td class="nowrap">${r.deadline ? `${fmtTime(r.deadline)} ${r.on_deadline === "overdue" ? "遅延" : "スキップ"}<div class="desc qdeadline" data-until="${esc(r.deadline)}">${remaining(r.deadline)}</div>` : '<span class="muted">—</span>'}</td>
       <td class="hide-sm">${(r.groups || []).length ? r.groups.map(esc).join(", ") : '<span class="muted">—</span>'}</td>
     </tr>`).join("");
   return `<main class="queue-page">
@@ -421,8 +421,8 @@ function renderQueuePage() {
       <div class="lanes">${lanes.join("")}</div>
     </section>
     <section class="panel">
-      <h3 class="panel-title">待ち行列 <span class="muted">${queue.queued.length} 件 · スケジューラが判定する順（スキップや期限切れになる時刻が近いものが先、次に積まれた順）</span></h3>
-      ${rows ? `<table><thead><tr><th>#</th><th>ジョブ</th><th class="hide-sm">待った時間</th><th>理由</th><th class="nowrap">スキップ / 期限切れ</th><th class="hide-sm">グループ</th></tr></thead><tbody>${rows}</tbody></table>`
+      <h3 class="panel-title">待ち行列 <span class="muted">${queue.queued.length} 件 · スケジューラが判定する順（スキップされる時刻や期限が近いものが先、次に積まれた順）</span></h3>
+      ${rows ? `<table><thead><tr><th>#</th><th>ジョブ</th><th class="hide-sm">待った時間</th><th>理由</th><th class="nowrap">スキップ / 遅延</th><th class="hide-sm">グループ</th></tr></thead><tbody>${rows}</tbody></table>`
         : '<div class="empty">待っている回はありません。</div>'}
     </section>
   </main>`;
@@ -492,7 +492,7 @@ function render() {
       </nav>
       <div class="counts">
         <span>ジョブ <b>${all}</b></span><span>実行中 <b>${count("running")}</b></span>
-        <span>失敗 <b>${count("failing")}</b></span>${count("overdue") ? `<span>期限切れ <b>${count("overdue")}</b></span>` : ""}${count("stopped") ? `<span>中止 <b>${count("stopped")}</b></span>` : ""}<span>停止中 <b>${count("paused")}</b></span>${count("queued") ? `<a class="count-link" href="#queue">待機中 <b>${count("queued")}</b></a>` : ""}
+        <span>失敗 <b>${count("failing")}</b></span>${count("overdue") ? `<span>遅延 <b>${count("overdue")}</b></span>` : ""}${count("stopped") ? `<span>中止 <b>${count("stopped")}</b></span>` : ""}<span>停止中 <b>${count("paused")}</b></span>${count("queued") ? `<a class="count-link" href="#queue">待機中 <b>${count("queued")}</b></a>` : ""}
         ${count("done") ? `<label class="toggle"><input type="checkbox" id="show-done" ${showDone ? "checked" : ""}>完了 <b>${count("done")}</b> を表示</label>` : ""}
       </div>
       ${unread.length ? `<button id="events-btn" class="events-btn" aria-expanded="${showEvents}">未確認の知らせ <b>${unread.length}</b></button>` : ""}
