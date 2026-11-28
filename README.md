@@ -462,7 +462,7 @@ acron daemon            デーモンをフォアグラウンドで実行
 - ダッシュボードは `acron ui` が開く `/login?code=...` で HttpOnly・SameSite=Strict の Cookie を受け取る。コードは `acron ui` がソケットからもらう、1 分以内に 1 回だけ使える値（トークンそのものは URL に入れない）。Cookie で認証した変更系のリクエストには `X-Acron-Request` ヘッダーが必要
 - Windows ではソケットを使わず、CLI と MCP の中継は TCP にトークンを付けて送る（接続相手のユーザーを確かめられないため）。`acron ui` も `/login?token=...` を開く
 - 別のプロセスが TCP のポートを使っていて待ち受けられないときは、デーモンはソケットだけで動き（CLI と MCP は使える）、OS の通知と `acron status` の警告で知らせる。30 秒ごとに待ち受けを試し、ポートが空けばダッシュボードも使えるようになる（Windows では起動しない）。同じデータディレクトリでデーモンが二重に動かないよう、データベースを開く前に `daemon.lock` をロックし、ソケットのない古い版のデーモンが動いているときも起動しない
-- 前の版で `acron mcp -add` した（HTTP とトークンのヘッダーで登録した）ときは、もう一度 `acron mcp -add` すると stdio の登録に置き換わる。古い登録が TCP にトークンを送ってくると、`acron status` とダッシュボードが警告する
+- 前の版で `acron mcp -add` した（HTTP とトークンのヘッダーで登録した）ときは、もう一度 `acron mcp -add` すると stdio の登録に置き換わる。既定の設定（`CLAUDE_CONFIG_DIR` なし、`~/.claude.json`）と、使っている `CLAUDE_CONFIG_DIR` ごとに 1 回ずつ実行する（`CLAUDE_CONFIG_DIR=~/.claude` は既定とは別の設定 `~/.claude/.claude.json` になる）。古い登録が TCP にトークンを送ってくると、`acron status` とダッシュボードが警告する
 - `Host` ヘッダーが localhost 以外のリクエストは拒否する（DNS リバインディング対策）
 
 ジョブはユーザーの権限で任意のコマンドを実行できます。Claude Code の権限設定で `create_job` / `update_job` / `run_job` を毎回確認するようにしておくと安心です。
