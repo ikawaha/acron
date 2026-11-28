@@ -3,9 +3,11 @@ package main
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -23,6 +25,7 @@ import (
 	genjobsclient "github.com/ikawaha/acron/gen/http/jobs/client"
 	genjobs "github.com/ikawaha/acron/gen/jobs"
 	"github.com/ikawaha/acron/internal/config"
+	"github.com/ikawaha/acron/internal/localsock"
 )
 
 // bearer adds the token to each request.
@@ -36,14 +39,37 @@ func (b bearer) Do(r *http.Request) (*http.Response, error) {
 	return b.doer.Do(r)
 }
 
-// newClient returns a client of the daemon, using the generated HTTP client.
-func newClient(cfg *config.Config) (*genjobs.Client, error) {
+// localHost is the host of the requests sent over the socket, which the
+// daemon does not check.
+const localHost = "acron"
+
+// daemonHTTP returns what sends requests to the daemon, and the host to
+// send them to. Where there is the socket, it is used, with no token: a
+// process that listens on the TCP port before the daemon does gets nothing.
+// On Windows, the requests go to the TCP address with the token.
+// timeout 0 is no limit.
+func daemonHTTP(cfg *config.Config, timeout time.Duration) (goahttp.Doer, string, error) {
+	if localsock.Supported {
+		path := cfg.SocketPath()
+		tr := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			return localsock.Dial(ctx, path)
+		}}
+		return &http.Client{Timeout: timeout, Transport: tr}, localHost, nil
+	}
 	token, err := cfg.Token()
 	if err != nil {
-		return nil, fmt.Errorf("read token (has the daemon run yet? start it with `acron start` or `acron daemon`): %w", err)
+		return nil, "", fmt.Errorf("read token (has the daemon run yet? start it with `acron start` or `acron daemon`): %w", err)
 	}
-	doer := bearer{token: token, doer: &http.Client{Timeout: 30 * time.Second}}
-	c := genjobsclient.NewClient("http", cfg.Addr, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
+	return bearer{token: token, doer: &http.Client{Timeout: timeout}}, cfg.Addr, nil
+}
+
+// newClient returns a client of the daemon, using the generated HTTP client.
+func newClient(cfg *config.Config) (*genjobs.Client, error) {
+	doer, host, err := daemonHTTP(cfg, 30*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	c := genjobsclient.NewClient("http", host, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
 	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.PauseJobs(), c.ResumeJobs(), c.Run(),
 		c.Rerun(), c.DryRun(), c.ListItems(), c.ResetItems(), c.Cancel(), c.Log(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(),
 		c.PreviewSchedule(), c.Status()), nil
@@ -192,6 +218,12 @@ func cmdStatus(cfg *config.Config, _ []string) error {
 	}
 	fmt.Printf("acron %s at %s (since %s, data %s, timezone %s)\n", st.Version, cfg.BaseURL(), shortTime(st.StartedAt), st.Home, tz)
 	fmt.Printf("jobs %d, running %d, failing %d, paused %d\n\n", st.Jobs, st.Running, st.Failing, st.Paused)
+	for _, w := range st.Warnings {
+		fmt.Fprintf(os.Stderr, "warning: %s\n", w.Message)
+	}
+	if len(st.Warnings) > 0 {
+		fmt.Fprintln(os.Stderr)
+	}
 	jobs, ferrs, err := listAll(c, &genjobs.ListPayload{Sort: "state"})
 	if err != nil {
 		return explain(err)
@@ -698,11 +730,10 @@ func cmdGroups(cfg *config.Config, _ []string) error {
 }
 
 func cmdUI(cfg *config.Config, _ []string) error {
-	token, err := cfg.Token()
+	u, err := loginURL(cfg)
 	if err != nil {
-		return fmt.Errorf("read token (has the daemon run yet?): %w", err)
+		return err
 	}
-	u := cfg.BaseURL() + "/login?token=" + url.QueryEscape(token)
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "darwin":
@@ -713,34 +744,47 @@ func cmdUI(cfg *config.Config, _ []string) error {
 		cmd = exec.Command("xdg-open", u)
 	}
 	if err := cmd.Run(); err != nil {
-		fmt.Println("open this URL in a browser:", u)
+		fmt.Println("open this URL in a browser within a minute:", u)
 		return nil
 	}
 	fmt.Println("opened the dashboard:", cfg.BaseURL())
 	return nil
 }
 
-func cmdMCP(cfg *config.Config, args []string) error {
-	fs := flag.NewFlagSet("mcp", flag.ContinueOnError)
-	add := fs.Bool("add", false, "run the command instead of printing it")
-	scope := fs.String("scope", "user", "scope of the registration: user, project or local")
-	if err := fs.Parse(args); err != nil {
-		return err
+// loginURL is the URL that logs the browser in to the dashboard. Where there
+// is the socket, it carries a code that the daemon gives over it, good for
+// one use within a minute, instead of the token.
+func loginURL(cfg *config.Config) (string, error) {
+	if !localsock.Supported {
+		token, err := cfg.Token()
+		if err != nil {
+			return "", fmt.Errorf("read token (has the daemon run yet?): %w", err)
+		}
+		return cfg.BaseURL() + "/login?token=" + url.QueryEscape(token), nil
 	}
-	token, err := cfg.EnsureToken()
+	doer, host, err := daemonHTTP(cfg, 30*time.Second)
 	if err != nil {
-		return err
+		return "", err
 	}
-	claudeArgs := []string{"mcp", "add", "--transport", "http", "--scope", *scope, "acron", cfg.BaseURL() + "/mcp",
-		"--header", "Authorization: Bearer " + token}
-	if !*add {
-		fmt.Printf("claude mcp add --transport http --scope %s acron %s/mcp --header \"Authorization: Bearer $(cat %s)\"\n",
-			*scope, cfg.BaseURL(), cfg.TokenPath())
-		return nil
+	req, err := http.NewRequest(http.MethodPost, "http://"+host+"/local/login-code", nil)
+	if err != nil {
+		return "", err
 	}
-	cmd := exec.Command("claude", claudeArgs...)
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	return cmd.Run()
+	res, err := doer.Do(req)
+	if err != nil {
+		return "", explain(err)
+	}
+	defer res.Body.Close()
+	var body struct {
+		Code string `json:"code"`
+	}
+	if res.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("get a login code: %s", res.Status)
+	}
+	if err := json.NewDecoder(res.Body).Decode(&body); err != nil || body.Code == "" {
+		return "", fmt.Errorf("get a login code: %v", err)
+	}
+	return cfg.BaseURL() + "/login?code=" + url.QueryEscape(body.Code), nil
 }
 
 func oneName(args []string) (string, error) {

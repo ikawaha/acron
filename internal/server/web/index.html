@@ -177,6 +177,8 @@ const groupedLimit = 500;
 // The server sorts and pages the list; the dashboard only asks.
 const pageSize = 50;
 let sort = { key: "state", desc: null }, page = 0, total = 0, counts = {}, fileErrors = [];
+// The things about the daemon to see to, from /api/status.
+let daemonWarnings = [];
 try {
   showDone = localStorage.getItem("acron.showDone") === "1";
   sort = { ...sort, ...JSON.parse(localStorage.getItem("acron.sort") || "{}") };
@@ -301,6 +303,7 @@ async function refresh() {
     groups = gl;
     unread = ev.events; unreadLast = ev.last_id;
     tz = st.timezone || undefined;
+    daemonWarnings = st.warnings || [];
     defaultHistory = st.history;
     if (page > 0 && res.jobs.length === 0 && res.total > 0) { page = Math.floor((res.total - 1) / pageSize); return refresh(); }
     jobs = res.jobs; total = res.total; counts = res.counts; fileErrors = res.file_errors || [];
@@ -501,6 +504,9 @@ function render() {
         <td class="${["failed", "still_failing", "file_error"].includes(e.kind) ? "error" : "ok-text"}">${esc(e.text)}${e.error ? `<div class="desc">${esc(firstLine(e.error))}</div>` : ""}</td>
       </tr>`).join("")}</tbody></table>
       <div class="actions" style="padding:0 12px 10px"><button id="events-ack" class="primary">確認済みにする</button><button id="events-close">閉じる</button></div>
+    </section>` : ""}
+    ${daemonWarnings.some(w => w.kind === "mcp_over_tcp") ? `<section class="file-errors" role="alert">
+      <b>古い版の MCP の登録が使われています。</b>Claude Code がトークンを TCP のアドレスに送っています。<code>acron mcp -add</code> をもう一度実行し、ソケットを使う登録に置き換えてください（<code>CLAUDE_CONFIG_DIR</code> ごとに）。
     </section>` : ""}
     ${fileErrors.length ? `<section class="file-errors" role="alert">
       <b>使えないジョブファイルが ${fileErrors.length} 件あります。</b>以前に読めたジョブは、最後に読めた定義のまま動きます。

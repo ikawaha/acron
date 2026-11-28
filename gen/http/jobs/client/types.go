@@ -1459,6 +1459,8 @@ type StatusResponseBody struct {
 	Failing *int `form:"failing,omitempty" json:"failing,omitempty" xml:"failing,omitempty"`
 	// Number of paused jobs
 	Paused *int `form:"paused,omitempty" json:"paused,omitempty" xml:"paused,omitempty"`
+	// Things about the daemon to see to
+	Warnings []*DaemonWarningResponseBody `form:"warnings,omitempty" json:"warnings,omitempty" xml:"warnings,omitempty"`
 }
 
 // GetNotFoundResponseBody is the type of the "jobs" service "get" endpoint
@@ -2588,6 +2590,18 @@ type EventResponseBody struct {
 	At *string `form:"at,omitempty" json:"at,omitempty" xml:"at,omitempty"`
 	// The event in a line, in the language of the daemon, without the error
 	Text *string `form:"text,omitempty" json:"text,omitempty" xml:"text,omitempty"`
+}
+
+// DaemonWarningResponseBody is used to define fields on response body types.
+type DaemonWarningResponseBody struct {
+	// dashboard_unavailable: the daemon cannot listen on its TCP address, which
+	// another process uses, and tries again every 30 seconds (the CLI and MCP work
+	// over the socket); mcp_over_tcp: an MCP client sent the token to the TCP
+	// address, as a registration of an older acron does (run `acron mcp -add`
+	// again)
+	Kind *string `form:"kind,omitempty" json:"kind,omitempty" xml:"kind,omitempty"`
+	// What to do, in words
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
 }
 
 // ScheduleRequestBody is used to define fields on request body types.
@@ -4345,6 +4359,16 @@ func NewStatusStatusOK(body *StatusResponseBody) *jobs.Status {
 		Failing:   *body.Failing,
 		Paused:    *body.Paused,
 	}
+	if body.Warnings != nil {
+		v.Warnings = make([]*jobs.DaemonWarning, len(body.Warnings))
+		for i, val := range body.Warnings {
+			if val == nil {
+				v.Warnings[i] = nil
+				continue
+			}
+			v.Warnings[i] = unmarshalDaemonWarningResponseBodyToJobsDaemonWarning(val)
+		}
+	}
 
 	return v
 }
@@ -5396,6 +5420,13 @@ func ValidateStatusResponseBody(body *StatusResponseBody) (err error) {
 	}
 	if body.StartedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *body.StartedAt, goa.FormatDateTime))
+	}
+	for _, e := range body.Warnings {
+		if e != nil {
+			if err2 := validateDaemonWarningResponseBody(e, "body.warnings[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
 	}
 	return
 }
@@ -7242,6 +7273,40 @@ func validateEventResponseBody(body *EventResponseBody, path string) (err error)
 	}
 	if body.At != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".at", *body.At, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateDaemonWarningResponseBody runs the validations defined on
+// DaemonWarning
+func ValidateDaemonWarningResponseBody(body *DaemonWarningResponseBody) (err error) {
+	if body.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	if body.Kind != nil {
+		if !(*body.Kind == "dashboard_unavailable" || *body.Kind == "mcp_over_tcp") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"dashboard_unavailable", "mcp_over_tcp"}))
+		}
+	}
+	return
+}
+
+// validateDaemonWarningResponseBody checks DaemonWarning and reports errors
+// using the path supplied by its caller
+func validateDaemonWarningResponseBody(body *DaemonWarningResponseBody, path string) (err error) {
+	if body.Kind == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("kind", path))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", path))
+	}
+	if body.Kind != nil {
+		if !(*body.Kind == "dashboard_unavailable" || *body.Kind == "mcp_over_tcp") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".kind", *body.Kind, []any{"dashboard_unavailable", "mcp_over_tcp"}))
+		}
 	}
 	return
 }

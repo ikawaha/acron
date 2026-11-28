@@ -11,13 +11,16 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"sync/atomic"
 	"syscall"
 	"time"
 
 	"github.com/kardianos/service"
 
+	genjobs "github.com/ikawaha/acron/gen/jobs"
 	"github.com/ikawaha/acron/internal/catalog"
 	"github.com/ikawaha/acron/internal/config"
+	"github.com/ikawaha/acron/internal/localsock"
 	"github.com/ikawaha/acron/internal/notify"
 	"github.com/ikawaha/acron/internal/scheduler"
 	"github.com/ikawaha/acron/internal/server"
@@ -68,9 +71,15 @@ func cmdDaemon(cfg *config.Config, _ []string) error {
 	return runDaemon(ctx, cfg, ready)
 }
 
+// tcpRetryInterval is how often the daemon tries to listen on the TCP
+// address that another process uses.
+var tcpRetryInterval = 30 * time.Second
+
 // runDaemon runs the scheduler and the HTTP server until ctx is canceled.
 // It sends nil to ready once it listens, or the error that kept it from starting.
 func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err error) {
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
 	defer func() {
 		if err != nil {
 			select {
@@ -82,11 +91,16 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	if err := cfg.EnsureDirs(); err != nil {
 		return err
 	}
+	unlock, err := lockHome(cfg.Home)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	tz, loc, err := cfg.EnsureTimezone()
 	if err != nil {
 		return fmt.Errorf("time zone: %w", err)
 	}
-	if loc != nil {
+	if loc != nil && loc.String() != time.Local.String() {
 		time.Local = loc // before any goroutine reads it
 	}
 	logFile, err := os.OpenFile(filepath.Join(cfg.Home, "daemon.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
@@ -152,16 +166,75 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 			notifier.RunFinished(context.Background(), j, run, before)
 		}))
 	cat.OnChange(sched.Wake)
-	svc := jobsvc.New(st, cat, sched, jobsvc.Options{Home: cfg.Home, LogDir: cfg.LogDir(), Version: version(),
-		Lang: config.Lang(), Timezone: tz, History: history})
-
-	ln, err := net.Listen("tcp", cfg.Addr)
-	if err != nil {
-		return fmt.Errorf("listen on %s (is another acron running? set ACRON_ADDR to use another address): %w", cfg.Addr, err)
+	var srv *server.Server
+	var tcpUp atomic.Bool
+	warnings := func() []*genjobs.DaemonWarning {
+		var w []*genjobs.DaemonWarning
+		if !tcpUp.Load() {
+			w = append(w, &genjobs.DaemonWarning{Kind: "dashboard_unavailable",
+				Message: fmt.Sprintf("another process uses %s, so the dashboard cannot be opened; acron tries again every 30 seconds (the CLI and MCP work)", cfg.Addr)})
+		}
+		if t := srv.LastTCPMCP(); localsock.Supported && !t.IsZero() {
+			w = append(w, &genjobs.DaemonWarning{Kind: "mcp_over_tcp",
+				Message: fmt.Sprintf("an MCP client sent the token to %s/mcp (last at %s), as a registration of an older acron does; run `acron mcp -add` again (for each CLAUDE_CONFIG_DIR)", cfg.BaseURL(), t.Format("01-02 15:04"))})
+		}
+		return w
 	}
-	srv := &http.Server{
-		Handler:           server.New(svc, token, cfg.Addr),
-		ReadHeaderTimeout: 10 * time.Second,
+	svc := jobsvc.New(st, cat, sched, jobsvc.Options{Home: cfg.Home, LogDir: cfg.LogDir(), Version: version(),
+		Lang: config.Lang(), Timezone: tz, History: history, Warnings: warnings})
+
+	srv = server.New(svc, token, cfg.Addr)
+	httpSrv := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	servers := []*http.Server{httpSrv}
+	srvDone := make(chan error, 2)
+
+	// The socket first: it tells whether another daemon runs on the data
+	// directory.
+	var localLn net.Listener
+	if localsock.Supported {
+		if localLn, err = localsock.Listen(cfg.SocketPath(), logger); err != nil {
+			return fmt.Errorf("listen on %s: %w", cfg.SocketPath(), err)
+		}
+		servers = append(servers, &http.Server{Handler: srv.LocalHandler(), ReadHeaderTimeout: 10 * time.Second})
+	}
+	serveTCP := func(ln net.Listener) {
+		tcpUp.Store(true)
+		go func() { srvDone <- httpSrv.Serve(ln) }()
+	}
+	retryDone := make(chan struct{})
+	if ln, err := net.Listen("tcp", cfg.Addr); err == nil {
+		serveTCP(ln)
+		close(retryDone)
+	} else if !localsock.Supported {
+		return fmt.Errorf("listen on %s (is another acron running? set ACRON_ADDR to use another address): %w", cfg.Addr, err)
+	} else {
+		// Another process holds the port. The clients do not send the token
+		// there, so acron runs on the socket, without the dashboard, tells
+		// of it, and takes the port when it is free.
+		logger.Warn("cannot listen on the TCP address; running without the dashboard, trying again every 30 seconds", "addr", cfg.Addr, "err", err)
+		if nset.OS {
+			_ = notify.ShowOS("acron", "the dashboard is not available", "another process uses "+cfg.Addr+"; acron runs and tries again every 30 seconds")
+		}
+		go func() {
+			defer close(retryDone)
+			t := time.NewTicker(tcpRetryInterval)
+			defer t.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+				}
+				if ln, err := net.Listen("tcp", cfg.Addr); err == nil {
+					logger.Info("listening on the TCP address; the dashboard is available", "addr", cfg.Addr)
+					serveTCP(ln)
+					return
+				}
+			}
+		}()
+	}
+	if localLn != nil {
+		go func() { srvDone <- servers[1].Serve(localLn) }()
 	}
 	logger.Info("acron started", "version", version(), "addr", cfg.BaseURL(), "home", cfg.Home, "timezone", time.Local.String(), "pid", os.Getpid())
 	ready <- nil
@@ -170,8 +243,6 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	go func() { schedDone <- sched.Run(ctx) }()
 	watchDone := make(chan struct{})
 	go func() { cat.Watch(ctx); close(watchDone) }()
-	srvDone := make(chan error, 1)
-	go func() { srvDone <- srv.Serve(ln) }()
 
 	select {
 	case <-ctx.Done():
@@ -184,8 +255,15 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	}
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		logger.Warn("http shutdown", "err", err)
+	stop() // the retry of the TCP address ends with ctx
+	<-retryDone
+	for _, hs := range servers {
+		if err := hs.Shutdown(shutdownCtx); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Warn("http shutdown", "err", err)
+		}
+	}
+	if localsock.Supported {
+		os.Remove(cfg.SocketPath())
 	}
 	<-schedDone
 	<-watchDone

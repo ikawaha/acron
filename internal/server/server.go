@@ -6,11 +6,14 @@ import (
 	"context"
 	"crypto/subtle"
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net"
 	"net/http"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	goahttp "goa.design/goa/v3/http"
 	goa "goa.design/goa/v3/pkg"
@@ -32,9 +35,22 @@ const cookieName = "acron_token"
 // authenticated by the cookie, so that other sites cannot make the browser send them.
 const csrfHeader = "X-Acron-Request"
 
-// New builds the handler. addr is the address the daemon listens on, used to
-// refuse requests for other hosts (DNS rebinding).
-func New(svc genjobs.Service, token, addr string) http.Handler {
+// Server holds the handlers of the daemon: one for the TCP address (the
+// dashboard, and the API for clients with the token) and one for the socket
+// of the data directory (the CLI and the MCP relay of the same user).
+type Server struct {
+	api   *http.ServeMux
+	token string
+	addr  string
+	codes *loginCodes
+	// tcpMCP is when an MCP request with the token last came to the TCP
+	// address (Unix nanoseconds, 0 for never).
+	tcpMCP atomic.Int64
+}
+
+// New builds the handlers. addr is the address the daemon listens on, used
+// to refuse requests for other hosts (DNS rebinding).
+func New(svc genjobs.Service, token, addr string) *Server {
 	mux := goahttp.NewMuxer()
 	eh := func(ctx context.Context, w http.ResponseWriter, err error) {
 		slog.ErrorContext(ctx, "request failed", "error", err)
@@ -43,20 +59,61 @@ func New(svc genjobs.Service, token, addr string) http.Handler {
 	mcpEndpoints := mcpjobs.NewEndpoints(mcpjobs.NewMCPAdapter(genjobs.NewEndpoints(svc), &mcpjobs.MCPAdapterOptions{ErrorMapper: mcpError}))
 	mcpjobssvr.Mount(mux, mcpjobssvr.New(mcpEndpoints, mux, goahttp.RequestDecoder, goahttp.ResponseEncoder, eh))
 
-	root := http.NewServeMux()
-	root.Handle("/api/", mux)
+	api := http.NewServeMux()
+	api.Handle("/api/", mux)
 	// Requests from MCP clients are marked, so that list gives them a
 	// smaller page by default.
-	root.Handle("/mcp", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	api.Handle("/mcp", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mux.ServeHTTP(w, r.WithContext(service.WithMCP(r.Context())))
 	}))
-	root.HandleFunc("GET /login", loginHandler(token))
+	return &Server{api: api, token: token, addr: addr, codes: newLoginCodes()}
+}
+
+// Handler is the handler of the TCP address.
+func (s *Server) Handler() http.Handler {
+	root := http.NewServeMux()
+	root.Handle("/", s.api)
+	root.Handle("/mcp", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "" {
+			s.tcpMCP.Store(time.Now().UnixNano())
+		}
+		s.api.ServeHTTP(w, r)
+	}))
+	root.HandleFunc("GET /login", loginHandler(s.token, s.codes))
 	root.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
 		w.Write(indexHTML)
 	})
-	return guard(root, token, addr)
+	return guard(root, s.token, s.addr)
+}
+
+// LastTCPMCP is when an MCP client last sent a request with the token to
+// the TCP address, as the registration of an older acron (HTTP with the
+// token in a header) does; zero for never.
+func (s *Server) LastTCPMCP() time.Time {
+	if n := s.tcpMCP.Load(); n != 0 {
+		return time.Unix(0, n)
+	}
+	return time.Time{}
+}
+
+// LocalHandler is the handler of the socket. It asks for no token: the
+// socket takes only the connections of the user who runs the daemon. It also
+// gives the codes that `acron ui` opens the dashboard with.
+func (s *Server) LocalHandler() http.Handler {
+	root := http.NewServeMux()
+	root.Handle("/", s.api)
+	root.HandleFunc("POST /local/login-code", func(w http.ResponseWriter, r *http.Request) {
+		code, err := s.codes.issue(time.Now())
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"code": code, "expires_in": int(loginCodeTTL / time.Second)})
+	})
+	return root
 }
 
 // guard refuses requests for other hosts and, but for the dashboard page and
@@ -93,12 +150,21 @@ func guard(next http.Handler, token, addr string) http.Handler {
 	})
 }
 
-// loginHandler sets the cookie from the token in the URL that `acron ui` opens,
-// and redirects to the dashboard without it.
-func loginHandler(token string) http.HandlerFunc {
+// loginHandler sets the cookie from the code (or the token) in the URL that
+// `acron ui` opens, and redirects to the dashboard without it. A code is
+// good for one use within a minute, so that one seen in the arguments of the
+// browser, or sent to another process on the port, is of no use later.
+func loginHandler(token string, codes *loginCodes) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !equal(r.URL.Query().Get("token"), token) {
-			http.Error(w, "invalid token", http.StatusUnauthorized)
+		q := r.URL.Query()
+		ok := false
+		if c := q.Get("code"); c != "" {
+			ok = codes.redeem(c, time.Now())
+		} else if t := q.Get("token"); t != "" {
+			ok = equal(t, token)
+		}
+		if !ok {
+			http.Error(w, "invalid or expired login; run `acron ui` again", http.StatusUnauthorized)
 			return
 		}
 		http.SetCookie(w, &http.Cookie{

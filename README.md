@@ -5,10 +5,10 @@ AI エージェントのための、永続的な cron ジョブマネージャ�
 Claude Code のセッション内 cron（`CronCreate` / `/loop`）は、セッションを閉じると消え、繰り返しジョブも 7 日で失効します。acron は常駐デーモンがジョブを実行するので、セッションが閉じても動き続けます。Claude からは MCP で、人はダッシュボードと CLI で、同じジョブを扱えます。
 
 ```
-acron daemon（localhost で待ち受ける1プロセス）
+acron daemon（localhost とソケットで待ち受ける1プロセス）
  ├─ スケジューラ   … スケジュールを評価してジョブを実行
- ├─ MCP（HTTP）   … POST /mcp。Claude がジョブを登録・一覧・停止
- ├─ REST API       … /api/...（ダッシュボードと CLI が使う）
+ ├─ MCP            … POST /mcp。Claude がジョブを登録・一覧・停止（`acron mcp serve` が stdio から中継）
+ ├─ REST API       … /api/...（ダッシュボードと CLI が使う。CLI は ~/.acron/acron.sock から）
  ├─ ダッシュボード … /
  ├─ ジョブファイル … ジョブの定義（~/.acron/jobs/<name>.yaml）
  └─ SQLite         … ジョブファイルの索引と、ジョブの状態・実行履歴（~/.acron/acron.db）
@@ -21,7 +21,7 @@ go install github.com/ikawaha/acron/cmd/acron@latest
 
 acron install   # OS のサービスとして登録（macOS: launchd / Linux: systemd --user / Windows: サービス）
 acron start
-acron mcp -add  # Claude Code に MCP サーバーとして登録（user スコープ）
+acron mcp -add  # Claude Code に MCP サーバーとして登録（user スコープ、stdio の `acron mcp serve`）
 acron ui        # ダッシュボードを開く
 ```
 
@@ -455,9 +455,14 @@ acron daemon            デーモンをフォアグラウンドで実行
 
 ## セキュリティ
 
-- 待ち受けは既定で `127.0.0.1:7319`（`ACRON_ADDR` で変更）
-- すべての API と MCP にトークン（`~/.acron/token`、0600）が必要。`Authorization: Bearer <token>` で送る
-- ダッシュボードは `acron ui` が開く `/login?token=...` で HttpOnly・SameSite=Strict の Cookie を受け取る。Cookie で認証した変更系のリクエストには `X-Acron-Request` ヘッダーが必要
+- 待ち受けは 2 つ
+  - Unix ドメインソケット `~/.acron/acron.sock`（0600、0700 のディレクトリの中）: CLI と MCP の中継（`acron mcp serve`）が使う。デーモンは接続した相手の uid をカーネルから受け取り（Linux は `SO_PEERCRED`、macOS は `LOCAL_PEERCRED`）、デーモンと同じユーザーのものだけを受け付ける。クライアントも同じ方法で、ソケットで待つプロセスが自分と同じユーザーかを確かめ、違えば何も送らない（別のユーザーがソケットを置き換えても、デーモンになりすませない）。トークンは送らない
+  - TCP の `127.0.0.1:7319`（`ACRON_ADDR` で変更）: ダッシュボードと、トークンを持つほかのクライアントが使う
+- TCP の API と MCP にはトークン（`~/.acron/token`、0600）が必要。`Authorization: Bearer <token>` で送る。CLI と MCP の中継はトークンを TCP に送らないので、デーモンが止まっている間に別のユーザーがポートを取っても、トークンは渡らない
+- ダッシュボードは `acron ui` が開く `/login?code=...` で HttpOnly・SameSite=Strict の Cookie を受け取る。コードは `acron ui` がソケットからもらう、1 分以内に 1 回だけ使える値（トークンそのものは URL に入れない）。Cookie で認証した変更系のリクエストには `X-Acron-Request` ヘッダーが必要
+- Windows ではソケットを使わず、CLI と MCP の中継は TCP にトークンを付けて送る（接続相手のユーザーを確かめられないため）。`acron ui` も `/login?token=...` を開く
+- 別のプロセスが TCP のポートを使っていて待ち受けられないときは、デーモンはソケットだけで動き（CLI と MCP は使える）、OS の通知と `acron status` の警告で知らせる。30 秒ごとに待ち受けを試し、ポートが空けばダッシュボードも使えるようになる（Windows では起動しない）。同じデータディレクトリでデーモンが二重に動かないよう、データベースを開く前に `daemon.lock` をロックし、ソケットのない古い版のデーモンが動いているときも起動しない
+- 前の版で `acron mcp -add` した（HTTP とトークンのヘッダーで登録した）ときは、もう一度 `acron mcp -add` すると stdio の登録に置き換わる。古い登録が TCP にトークンを送ってくると、`acron status` とダッシュボードが警告する
 - `Host` ヘッダーが localhost 以外のリクエストは拒否する（DNS リバインディング対策）
 
 ジョブはユーザーの権限で任意のコマンドを実行できます。Claude Code の権限設定で `create_job` / `update_job` / `run_job` を毎回確認するようにしておくと安心です。
