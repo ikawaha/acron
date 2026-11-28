@@ -1,9 +1,12 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -11,7 +14,11 @@ import (
 func TestGuard(t *testing.T) {
 	const token = "secret"
 	ok := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTeapot) })
-	h := guard(ok, token, "127.0.0.1:7319")
+	session := func(w http.ResponseWriter, r *http.Request) bool {
+		c, err := r.Cookie(cookieName)
+		return err == nil && c.Value == "session"
+	}
+	h := guard(ok, token, "127.0.0.1:7319", session)
 
 	tests := []struct {
 		name   string
@@ -28,11 +35,16 @@ func TestGuard(t *testing.T) {
 		{"no token", "POST", "/mcp", "127.0.0.1:7319", nil, "", http.StatusUnauthorized},
 		{"other host (DNS rebinding)", "GET", "/api/jobs", "evil.example:7319", map[string]string{"Authorization": "Bearer secret"}, "", http.StatusForbidden},
 		{"other port", "GET", "/api/jobs", "127.0.0.1:80", map[string]string{"Authorization": "Bearer secret"}, "", http.StatusForbidden},
-		{"cookie GET", "GET", "/api/jobs", "127.0.0.1:7319", nil, token, http.StatusTeapot},
-		{"cookie POST without header", "POST", "/api/jobs/x/run", "127.0.0.1:7319", nil, token, http.StatusForbidden},
-		{"cookie POST with header", "POST", "/api/jobs/x/run", "127.0.0.1:7319", map[string]string{csrfHeader: "1"}, token, http.StatusTeapot},
+		{"cookie GET", "GET", "/api/jobs", "127.0.0.1:7319", nil, "session", http.StatusTeapot},
+		{"cookie POST without header", "POST", "/api/jobs/x/run", "127.0.0.1:7319", nil, "session", http.StatusForbidden},
+		{"cookie POST with header", "POST", "/api/jobs/x/run", "127.0.0.1:7319", map[string]string{csrfHeader: "1"}, "session", http.StatusTeapot},
+		{"cookie POST from the dashboard", "POST", "/api/jobs/x/run", "127.0.0.1:7319", map[string]string{csrfHeader: "1", "Origin": "http://127.0.0.1:7319"}, "session", http.StatusTeapot},
+		{"cookie POST from another origin", "POST", "/api/jobs/x/run", "127.0.0.1:7319", map[string]string{csrfHeader: "1", "Origin": "http://evil.example"}, "session", http.StatusForbidden},
+		{"cookie POST from another port", "POST", "/api/jobs/x/run", "127.0.0.1:7319", map[string]string{csrfHeader: "1", "Origin": "http://127.0.0.1:8080"}, "session", http.StatusForbidden},
 		{"wrong cookie", "GET", "/api/jobs", "127.0.0.1:7319", nil, "nope", http.StatusUnauthorized},
+		{"the token is not a session", "GET", "/api/jobs", "127.0.0.1:7319", nil, token, http.StatusUnauthorized},
 		{"dashboard page without token", "GET", "/", "127.0.0.1:7319", nil, "", http.StatusTeapot},
+		{"script of the dashboard without token", "GET", "/app.js", "127.0.0.1:7319", nil, "", http.StatusTeapot},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -49,66 +61,242 @@ func TestGuard(t *testing.T) {
 			if w.Code != tt.want {
 				t.Errorf("status = %d, want %d", w.Code, tt.want)
 			}
+			for k, v := range map[string]string{"X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff"} {
+				if got := w.Header().Get(k); got != v {
+					t.Errorf("%s = %q", k, got)
+				}
+			}
 		})
 	}
 }
 
-func TestLogin(t *testing.T) {
-	h := loginHandler("secret", newLoginCodes())
+// memSessions keeps sessions in memory, as the store does in the database.
+type memSessions struct {
+	mu sync.Mutex
+	m  map[string]time.Time
+}
+
+func newMemSessions() *memSessions { return &memSessions{m: map[string]time.Time{}} }
+
+func (m *memSessions) CreateSession(_ context.Context, hash string, now, exp time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.m[hash] = exp
+	return nil
+}
+
+func (m *memSessions) Session(_ context.Context, hash string, now time.Time) (time.Time, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	exp, ok := m.m[hash]
+	return exp, ok && now.Before(exp), nil
+}
+
+func (m *memSessions) ExtendSession(_ context.Context, hash string, exp time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.m[hash]; ok {
+		m.m[hash] = exp
+	}
+	return nil
+}
+
+func (m *memSessions) DeleteSession(_ context.Context, hash string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.m, hash)
+	return nil
+}
+
+func (m *memSessions) DeleteSessions(_ context.Context, now time.Time) (int, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	n := len(m.m)
+	clear(m.m)
+	return n, nil
+}
+
+func newTestServer() (*Server, *memSessions) {
+	m := newMemSessions()
+	s := &Server{api: http.NewServeMux(), token: "secret", addr: "127.0.0.1:7319", codes: newLoginCodes(), sessions: m}
+	s.api.HandleFunc("/api/status", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTeapot) })
+	return s, m
+}
+
+// get sends a request to the TCP handler, with the cookies.
+func get(h http.Handler, method, path string, cookies []*http.Cookie, header map[string]string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, path, nil)
+	r.Host = "127.0.0.1:7319"
+	for _, c := range cookies {
+		r.AddCookie(c)
+	}
+	for k, v := range header {
+		r.Header.Set(k, v)
+	}
 	w := httptest.NewRecorder()
-	h(w, httptest.NewRequest("GET", "/login?token=nope", nil))
-	if w.Code != http.StatusUnauthorized {
+	h.ServeHTTP(w, r)
+	return w
+}
+
+func cookieOf(w *httptest.ResponseRecorder, name string) *http.Cookie {
+	for _, c := range w.Result().Cookies() {
+		if c.Name == name {
+			return c
+		}
+	}
+	return nil
+}
+
+func TestLogin(t *testing.T) {
+	s, m := newTestServer()
+	h := s.Handler()
+	if w := get(h, "GET", "/login?token=nope", nil, nil); w.Code != http.StatusUnauthorized {
 		t.Errorf("wrong token: status = %d", w.Code)
 	}
-	w = httptest.NewRecorder()
-	h(w, httptest.NewRequest("GET", "/login?token=secret", nil))
+	w := get(h, "GET", "/login?token=secret", nil, nil)
 	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/" {
 		t.Errorf("status = %d, location = %q", w.Code, w.Header().Get("Location"))
 	}
-	c := w.Result().Cookies()
-	if len(c) != 1 || !c[0].HttpOnly || c[0].SameSite != http.SameSiteStrictMode {
-		t.Errorf("cookie = %+v", c)
+	c := cookieOf(w, cookieName)
+	if c == nil || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.MaxAge != int(sessionTTL/time.Second) {
+		t.Fatalf("cookie = %+v", c)
+	}
+	if c.Value == "secret" || len(m.m) != 1 {
+		t.Errorf("the cookie holds %q; %d sessions", c.Value, len(m.m))
+	}
+	if _, ok := m.m[c.Value]; ok {
+		t.Error("the store keeps the value, not its hash")
+	}
+	if old := cookieOf(w, oldCookieName); old == nil || old.MaxAge >= 0 {
+		t.Errorf("the old cookie is not cleared: %+v", old)
+	}
+	if w := get(h, "GET", "/api/status", []*http.Cookie{c}, nil); w.Code != http.StatusTeapot {
+		t.Errorf("with the session: %d", w.Code)
 	}
 }
 
 func TestLoginCode(t *testing.T) {
-	codes := newLoginCodes()
-	h := loginHandler("secret", codes)
-	login := func(q string) *httptest.ResponseRecorder {
-		w := httptest.NewRecorder()
-		h(w, httptest.NewRequest("GET", "/login?"+q, nil))
-		return w
-	}
+	s, _ := newTestServer()
+	h := s.Handler()
 	now := time.Now()
-	code, err := codes.issue(now)
+	code, err := s.codes.issue(now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := login("code=" + code)
-	if w.Code != http.StatusSeeOther {
+	if w := get(h, "GET", "/login?code="+code, nil, nil); w.Code != http.StatusSeeOther || cookieOf(w, cookieName) == nil {
 		t.Fatalf("status = %d", w.Code)
 	}
-	if c := w.Result().Cookies(); len(c) != 1 || c[0].Value != "secret" {
-		t.Errorf("cookie = %+v", c)
-	}
-	if w := login("code=" + code); w.Code != http.StatusUnauthorized {
+	if w := get(h, "GET", "/login?code="+code, nil, nil); w.Code != http.StatusUnauthorized {
 		t.Errorf("second use: status = %d", w.Code)
 	}
-	if w := login("code=nope"); w.Code != http.StatusUnauthorized {
+	if w := get(h, "GET", "/login?code=nope", nil, nil); w.Code != http.StatusUnauthorized {
 		t.Errorf("unknown code: status = %d", w.Code)
 	}
-	if w := login(""); w.Code != http.StatusUnauthorized {
+	if w := get(h, "GET", "/login", nil, nil); w.Code != http.StatusUnauthorized {
 		t.Errorf("nothing: status = %d", w.Code)
 	}
-	old, _ := codes.issue(now.Add(-2 * loginCodeTTL))
-	if w := login("code=" + old); w.Code != http.StatusUnauthorized {
+	old, _ := s.codes.issue(now.Add(-2 * loginCodeTTL))
+	if w := get(h, "GET", "/login?code="+old, nil, nil); w.Code != http.StatusUnauthorized {
 		t.Errorf("expired code: status = %d", w.Code)
 	}
 }
 
+// A session ends at a logout, after sessionTTL unused, and with all of them
+// from the socket; each use moves its end later.
+func TestSessionLifetime(t *testing.T) {
+	s, m := newTestServer()
+	h := s.Handler()
+	login := func() *http.Cookie {
+		t.Helper()
+		c := cookieOf(get(h, "GET", "/login?token=secret", nil, nil), cookieName)
+		if c == nil {
+			t.Fatal("no cookie")
+		}
+		return c
+	}
+	a, b := login(), login()
+	csrf := map[string]string{csrfHeader: "1"}
+
+	// A use moves the end later, once it is more than sessionRenew behind.
+	hash := sessionHash(a.Value)
+	m.m[hash] = time.Now().Add(sessionTTL - 2*sessionRenew)
+	w := get(h, "GET", "/api/status", []*http.Cookie{a}, nil)
+	if w.Code != http.StatusTeapot || time.Until(m.m[hash]) < sessionTTL-time.Minute {
+		t.Errorf("not extended: %d, ends in %s", w.Code, time.Until(m.m[hash]))
+	}
+	if c := cookieOf(w, cookieName); c == nil || c.MaxAge != int(sessionTTL/time.Second) {
+		t.Errorf("cookie not renewed: %+v", c)
+	}
+	if w := get(h, "GET", "/api/status", []*http.Cookie{a}, nil); cookieOf(w, cookieName) != nil {
+		t.Error("renewed again within sessionRenew")
+	}
+
+	// Expired.
+	m.m[sessionHash(b.Value)] = time.Now().Add(-time.Second)
+	if w := get(h, "GET", "/api/status", []*http.Cookie{b}, nil); w.Code != http.StatusUnauthorized {
+		t.Errorf("expired: %d", w.Code)
+	}
+
+	// Logout ends this session only.
+	c := login()
+	if w := get(h, "POST", "/logout", []*http.Cookie{a}, nil); w.Code != http.StatusForbidden {
+		t.Errorf("logout without the header: %d", w.Code)
+	}
+	w = get(h, "POST", "/logout", []*http.Cookie{a}, csrf)
+	if w.Code != http.StatusNoContent {
+		t.Errorf("logout: %d", w.Code)
+	}
+	if cl := cookieOf(w, cookieName); cl == nil || cl.MaxAge >= 0 {
+		t.Errorf("cookie not cleared: %+v", cl)
+	}
+	if w := get(h, "GET", "/api/status", []*http.Cookie{a}, nil); w.Code != http.StatusUnauthorized {
+		t.Errorf("after logout: %d", w.Code)
+	}
+	if w := get(h, "GET", "/api/status", []*http.Cookie{c}, nil); w.Code != http.StatusTeapot {
+		t.Errorf("another session after the logout: %d", w.Code)
+	}
+
+	// The socket ends them all.
+	w = httptest.NewRecorder()
+	s.LocalHandler().ServeHTTP(w, httptest.NewRequest("DELETE", "/local/sessions", nil))
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"deleted":`) {
+		t.Errorf("delete all: %d %s", w.Code, w.Body)
+	}
+	if w := get(h, "GET", "/api/status", []*http.Cookie{c}, nil); w.Code != http.StatusUnauthorized {
+		t.Errorf("after deleting all: %d", w.Code)
+	}
+	// On the TCP address, with the token (as on Windows), not with a session.
+	d := login()
+	if w := get(h, "DELETE", "/local/sessions", []*http.Cookie{d}, csrf); w.Code != http.StatusForbidden {
+		t.Errorf("a session deleted the sessions: %d", w.Code)
+	}
+	if w := get(h, "DELETE", "/local/sessions", nil, map[string]string{"Authorization": "Bearer secret"}); w.Code != http.StatusOK {
+		t.Errorf("with the token: %d", w.Code)
+	}
+	if w := get(h, "GET", "/api/status", []*http.Cookie{d}, nil); w.Code != http.StatusUnauthorized {
+		t.Errorf("after deleting all with the token: %d", w.Code)
+	}
+}
+
+// The page takes scripts from /app.js only.
+func TestDashboardPage(t *testing.T) {
+	s, _ := newTestServer()
+	w := get(s.Handler(), "GET", "/", nil, nil)
+	csp := w.Header().Get("Content-Security-Policy")
+	if !strings.Contains(csp, "script-src 'self';") || strings.Contains(csp, "script-src 'self' 'unsafe-inline'") {
+		t.Errorf("CSP %q", csp)
+	}
+	body := w.Body.String()
+	if !strings.Contains(body, `<script src="/app.js"></script>`) || strings.Contains(body, "<script>") {
+		t.Error("an inline script in the page")
+	}
+	if w := get(s.Handler(), "GET", "/app.js", nil, nil); w.Code != http.StatusOK || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/javascript") || w.Body.Len() < 1000 {
+		t.Errorf("app.js: %d %q %d bytes", w.Code, w.Header().Get("Content-Type"), w.Body.Len())
+	}
+}
+
 func TestLocalHandler(t *testing.T) {
-	s := &Server{api: http.NewServeMux(), token: "secret", addr: "127.0.0.1:7319", codes: newLoginCodes()}
-	s.api.HandleFunc("/api/status", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTeapot) })
+	s, _ := newTestServer()
 
 	// The socket asks for no token and no host.
 	w := httptest.NewRecorder()

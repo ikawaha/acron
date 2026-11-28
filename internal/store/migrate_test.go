@@ -177,6 +177,7 @@ func TestMigrateFromV1(t *testing.T) {
 		`DROP TABLE seen_items`,
 		`ALTER TABLE runs DROP COLUMN failed_items`,
 		`DROP TABLE usage_hours`,
+		`DROP TABLE sessions`,
 		`DROP TABLE events`,
 		`ALTER TABLE runs DROP COLUMN queued_at`,
 		`DROP TABLE groups`,

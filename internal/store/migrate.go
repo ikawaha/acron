@@ -36,7 +36,8 @@ import (
 //	15: jobs.check_spec and seen_items (the items the checks of jobs found).
 //	16: runs.failed_items.
 //	17: usage_hours (how often jobs started, by the hour).
-const schemaVersion = 17
+//	18: sessions (the logins of the dashboard).
+const schemaVersion = 18
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -86,6 +87,11 @@ CREATE TABLE IF NOT EXISTS usage_hours (
 	runs     INTEGER NOT NULL DEFAULT 0,
 	cost_usd REAL NOT NULL DEFAULT 0,
 	PRIMARY KEY (job_id, hour)
+);
+CREATE TABLE IF NOT EXISTS sessions (
+	hash       TEXT PRIMARY KEY,
+	created_at INTEGER NOT NULL,
+	expires_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS seen_items (
 	job_id     INTEGER NOT NULL REFERENCES job_state(id) ON DELETE CASCADE,
@@ -267,6 +273,11 @@ var upgrades = map[int]string{
 			runs     INTEGER NOT NULL DEFAULT 0,
 			cost_usd REAL NOT NULL DEFAULT 0,
 			PRIMARY KEY (job_id, hour)
+		);`,
+	17: `CREATE TABLE IF NOT EXISTS sessions (
+			hash       TEXT PRIMARY KEY,
+			created_at INTEGER NOT NULL,
+			expires_at INTEGER NOT NULL
 		);`,
 }
 

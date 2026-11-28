@@ -467,6 +467,7 @@ acron logs <name>       直近の実行の出力（-run <id> で指定）
 acron groups            グループの一覧（枠、規則、次の起動、ジョブ、待機中）
 acron events            直近の知らせ（失敗、失敗が続いている、回復、ファイルを使えない）
 acron run|pause|resume|cancel|rm <name>
+acron ui [-logout]      ダッシュボードを開く（-logout ですべてのブラウザーのログインを終える）
 acron run -dry-run <name>     本処理を動かさずに、待つか、事前チェックが見つけるもの、渡す入力を確かめる
 acron items <name>      事前チェックの項目（-status done|failed|dead、-reset で忘れる、-keys a,b）
 acron rerun <name> <run-id>   過去の回を、その回の入力でもう一度実行（-force で枠を待たない）
@@ -480,7 +481,12 @@ acron daemon            デーモンをフォアグラウンドで実行
   - Unix ドメインソケット `~/.acron/acron.sock`（0600、0700 のディレクトリの中）: CLI と MCP の中継（`acron mcp serve`）が使う。デーモンは接続した相手の uid をカーネルから受け取り（Linux は `SO_PEERCRED`、macOS は `LOCAL_PEERCRED`）、デーモンと同じユーザーのものだけを受け付ける。クライアントも同じ方法で、ソケットで待つプロセスが自分と同じユーザーかを確かめ、違えば何も送らない（別のユーザーがソケットを置き換えても、デーモンになりすませない）。トークンは送らない
   - TCP の `127.0.0.1:7319`（`ACRON_ADDR` で変更）: ダッシュボードと、トークンを持つほかのクライアントが使う
 - TCP の API と MCP にはトークン（`~/.acron/token`、0600）が必要。`Authorization: Bearer <token>` で送る。CLI と MCP の中継はトークンを TCP に送らないので、デーモンが止まっている間に別のユーザーがポートを取っても、トークンは渡らない
-- ダッシュボードは `acron ui` が開く `/login?code=...` で HttpOnly・SameSite=Strict の Cookie を受け取る。コードは `acron ui` がソケットからもらう、1 分以内に 1 回だけ使える値（トークンそのものは URL に入れない）。Cookie で認証した変更系のリクエストには `X-Acron-Request` ヘッダーが必要
+- ダッシュボードは `acron ui` が開く `/login?code=...` でログインする。コードは `acron ui` がソケットからもらう、1 分以内に 1 回だけ使える値（トークンそのものは URL に入れない）
+  - ログインすると、HttpOnly・SameSite=Strict の Cookie にセッションの値を受け取る（トークンそのものではない）。デーモンはその値のハッシュだけをデータベースに残す
+  - セッションは使うたびに 30 日延び、30 日使わなければ切れる。ダッシュボードの「ログアウト」でそのブラウザーの分を、`acron ui -logout` ですべてのブラウザーの分を終える（`acron ui -logout` はソケットか、トークンを付けた TCP で受け付け、セッションでは受け付けない）
+  - Cookie で認証した変更系のリクエストには `X-Acron-Request` ヘッダーが必要で、ブラウザーが `Origin` を付けていれば、ダッシュボードのものでなければ拒否する
+  - 応答には `X-Frame-Options: DENY`、`Referrer-Policy: no-referrer`、`X-Content-Type-Options: nosniff` を付ける。ページの CSP は、スクリプトを `/app.js` からだけ読み込む（インラインのスクリプトは動かない）
+  - 前の版の Cookie（トークンそのもの）は使えなくなるので、更新したら `acron ui` で開き直す
 - Windows ではソケットを使わず、CLI と MCP の中継は TCP にトークンを付けて送る（接続相手のユーザーを確かめられないため）。`acron ui` も `/login?token=...` を開く
 - 別のプロセスが TCP のポートを使っていて待ち受けられないときは、デーモンはソケットだけで動き（CLI と MCP は使える）、OS の通知と `acron status` の警告で知らせる。30 秒ごとに待ち受けを試し、ポートが空けばダッシュボードも使えるようになる（Windows では起動しない）。同じデータディレクトリでデーモンが二重に動かないよう、データベースを開く前に `daemon.lock` をロックし、ソケットのない古い版のデーモンが動いているときも起動しない
 - 前の版で `acron mcp -add` した（HTTP とトークンのヘッダーで登録した）ときは、もう一度 `acron mcp -add` すると stdio の登録に置き換わる。既定の設定（`CLAUDE_CONFIG_DIR` なし、`~/.claude.json`）と、使っている `CLAUDE_CONFIG_DIR` ごとに 1 回ずつ実行する（`CLAUDE_CONFIG_DIR=~/.claude` は既定とは別の設定 `~/.claude/.claude.json` になる）。古い登録が TCP にトークンを送ってくると、`acron status` とダッシュボードが警告する

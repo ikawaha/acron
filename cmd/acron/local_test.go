@@ -120,6 +120,7 @@ func TestClientUsesSocket(t *testing.T) {
 		t.Fatalf("url = %s", u)
 	}
 	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	var session *http.Cookie
 	for i, want := range []int{http.StatusSeeOther, http.StatusUnauthorized} {
 		res, err := noRedirect.Get(u)
 		if err != nil {
@@ -129,6 +130,31 @@ func TestClientUsesSocket(t *testing.T) {
 		if res.StatusCode != want {
 			t.Errorf("login %d: status = %d, want %d", i+1, res.StatusCode, want)
 		}
+		for _, c := range res.Cookies() {
+			if c.Name == "acron_session" {
+				session = c
+			}
+		}
+	}
+	status := func() int {
+		req, _ := http.NewRequest("GET", cfg.BaseURL()+"/api/status", nil)
+		req.AddCookie(session)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if session == nil || session.Value == tok || status() != http.StatusOK {
+		t.Fatalf("session %+v", session)
+	}
+	// acron ui -logout ends it, over the socket.
+	if err := cmdUI(cfg, []string{"-logout"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := status(); got != http.StatusUnauthorized {
+		t.Errorf("after acron ui -logout: %d", got)
 	}
 }
 

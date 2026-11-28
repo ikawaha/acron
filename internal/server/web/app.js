@@ -1,0 +1,776 @@
+const $app = document.getElementById("app");
+let jobs = [], selected = null, detail = null, logRun = null, logText = null, logInput = null, lastError = null, detailItems = null;
+let dryResult = null; // { job, res }: the latest dry run
+let showNoItems = false; // the runs whose check found nothing, folded by default
+let showDone = false;
+// The job being edited: its form is kept while the list refreshes.
+let editing = null;
+// The groups of jobs, with their slots and the jobs that wait.
+let groups = { groups: [], undefined: [] };
+// The jobs checked in the list, by name, for an operation on them all; kept
+// across pages and refreshes. bulkStop: a pause also stops the running runs
+// of interruptible jobs.
+let checked = new Set(), bulkStop = false;
+// The events not marked seen yet in this browser (failures beginning, going
+// on, over; files that cannot be used), and whether their list is open. The
+// daemon keeps nothing of what was seen: the browser keeps the last ID seen,
+// and without one shows the events of the last 24 hours.
+let unread = [], unreadLast = 0, showEvents = false, eventsSeen = null;
+try { const v = localStorage.getItem("acron.eventsSeen"); if (v !== null && v !== "") eventsSeen = Number(v); } catch {}
+// ?job=<name> opens the dashboard with that job selected.
+try { const q = new URLSearchParams(location.search).get("job"); if (q) selected = q; } catch {}
+// Filters of the list and the grouped view, kept in the browser.
+let tagFilter = [], groupFilter = null, byGroup = false, tagCounts = [];
+try {
+  tagFilter = JSON.parse(localStorage.getItem("acron.tags") || "[]");
+  groupFilter = localStorage.getItem("acron.group") || null;
+  byGroup = localStorage.getItem("acron.byGroup") === "1";
+} catch {}
+function saveFilters() {
+  try {
+    localStorage.setItem("acron.tags", JSON.stringify(tagFilter));
+    groupFilter ? localStorage.setItem("acron.group", groupFilter) : localStorage.removeItem("acron.group");
+    localStorage.setItem("acron.byGroup", byGroup ? "1" : "0");
+  } catch {}
+}
+// In the grouped view, the list is not paged: it shows all jobs, up to this many.
+const groupedLimit = 500;
+// The server sorts and pages the list; the dashboard only asks.
+const pageSize = 50;
+let sort = { key: "state", desc: null }, page = 0, total = 0, counts = {}, fileErrors = [];
+// The things about the daemon to see to, from /api/status.
+let daemonWarnings = [];
+try {
+  showDone = localStorage.getItem("acron.showDone") === "1";
+  sort = { ...sort, ...JSON.parse(localStorage.getItem("acron.sort") || "{}") };
+} catch {}
+// The natural order of each key, as the server sorts without order.
+const naturalDesc = { state: false, name: false, next_run: false, last_run: true };
+
+// The time zone of acron, from /api/status: times are told in it, not in the
+// browser's. Undefined (the browser's) until it is known, or when acron uses
+// the local time of its system with no name.
+let tz;
+// How many runs each job keeps unless it says otherwise, from /api/status.
+let defaultHistory = 100;
+// wall is the date and time of d in the time zone z as YYYY-MM-DDTHH:MM.
+const wall = (d, z) => d.toLocaleString("sv-SE", { timeZone: z, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(" ", "T");
+const fmtTime = s => {
+  if (!s) return "—";
+  const d = new Date(s);
+  const sameDay = wall(d, tz).slice(0, 10) === wall(new Date(), tz).slice(0, 10);
+  const t = d.toLocaleTimeString("ja-JP", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
+  return sameDay ? t : d.toLocaleDateString("ja-JP", { timeZone: tz, month: "numeric", day: "numeric" }) + " " + t;
+};
+const rel = s => {
+  if (!s) return "";
+  const diff = (new Date(s) - new Date()) / 1000, a = Math.abs(diff);
+  const v = a < 60 ? `${Math.round(a)}秒` : a < 3600 ? `${Math.round(a / 60)}分` : a < 86400 ? `${Math.round(a / 3600)}時間` : `${Math.round(a / 86400)}日`;
+  return diff >= 0 ? `${v}後` : `${v}前`;
+};
+const dur = s => s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor(s % 3600 / 60)}m`;
+const firstLine = s => String(s ?? "").trim().split("\n")[0];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const stateLabel = { running: "実行中", queued: "待機中", paused: "停止中", failing: "失敗", overdue: "期限切れ", stopped: "中止", ok: "正常", idle: "未実行", done: "完了" };
+// A job with a once schedule whose time has passed cannot be resumed until it gets a new time.
+const isOnce = j => j.schedule.type === "once";
+const oncePassed = j => isOnce(j) && j.schedule.at[0] <= wall(new Date(), j.schedule.timezone || tz);
+// The schedule as its type and fields, as a job file writes them.
+const scheduleFields = s => [
+  `type: ${s.type}`,
+  s.interval && `interval: ${s.interval}`,
+  s.days && `days: [${s.days.join(", ")}]`,
+  s.day && `day: ${s.day}`,
+  s.at && `at: [${s.at.join(", ")}]`,
+  s.expr && `expr: "${s.expr}"`,
+  s.timezone && `timezone: ${s.timezone}`,
+  s.within && `within: ${s.within}`,
+  s.min_interval && `min_interval: ${s.min_interval}`,
+  s.anchor && `anchor: ${s.anchor}`,
+  s.retry_after && `retry_after: ${s.retry_after}`,
+].filter(Boolean).join(", ");
+const statusLabel = { queued: "待機中", pending: "開始待ち", running: "実行中", success: "成功", failed: "失敗", timeout: "タイムアウト", skipped: "スキップ", aborted: "中断", stopped: "中止", denied: "拒否", no_items: "対象なし" };
+const errorKindLabel = { transient: "一時的", permanent: "恒久的", config: "設定の問題" };
+const triggerLabel = { schedule: "定期", catchup: "取りこぼし", manual: "手動", retry: "再試行", rerun: "やり直し" };
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { "X-Acron-Request": "1", "Content-Type": "application/json", ...(opts.headers || {}) } });
+  if (res.status === 401) throw Object.assign(new Error("unauthorized"), { unauthorized: true });
+  if (!res.ok) {
+    let msg = res.statusText;
+    try { const b = await res.json(); msg = b.message || msg; } catch {}
+    throw Object.assign(new Error(msg), { status: res.status });
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+// listQuery is the query of the list as filtered and sorted now.
+function listQuery(limit, offset) {
+  const q = new URLSearchParams({ sort: sort.key, limit, offset });
+  tagFilter.forEach(t => q.append("tag", t));
+  if (groupFilter) q.set("group", groupFilter);
+  if (sort.desc !== null) q.set("order", sort.desc ? "desc" : "asc");
+  if (!showDone) ["failing", "overdue", "stopped", "running", "queued", "ok", "idle", "paused"].forEach(st => q.append("state", st));
+  return q;
+}
+
+// pickAllMatching checks every job that matches the filters, on all pages.
+async function pickAllMatching() {
+  try {
+    for (let offset = 0; ; offset += 500) {
+      const res = await api(`/api/jobs?${listQuery(500, offset)}`);
+      res.jobs.forEach(j => checked.add(j.name));
+      if (offset + res.jobs.length >= res.total || !res.jobs.length) break;
+    }
+  } catch (e) { alert(e.message); }
+  render();
+}
+
+const bulkLabel = { paused: "一時停止", resumed: "再開", unchanged: "変化なし", failed: "失敗" };
+
+// bulkAct pauses or resumes the checked jobs, after a confirmation, and tells
+// what became of each.
+async function bulkAct(action) {
+  const names = [...checked].sort();
+  if (!names.length) return;
+  const verb = action === "pause" ? "一時停止" : "再開";
+  const stop = action === "pause" && bulkStop;
+  const head = `${names.length} 件のジョブを${verb}します${stop ? "（interruptible のジョブは、実行中の回も止めます）" : ""}。`;
+  const list = names.slice(0, 20).join("\n") + (names.length > 20 ? `\nほか ${names.length - 20} 件` : "");
+  if (!confirm(`${head}\n\n${list}`)) return;
+  try {
+    const res = await api(`/api/jobs/${action}`, { method: "POST", body: JSON.stringify({ names, stop_running: stop }) });
+    const n = {};
+    res.jobs.forEach(it => n[it.result] = (n[it.result] || 0) + 1);
+    const lines = [Object.entries(n).map(([k, v]) => `${bulkLabel[k]} ${v} 件`).join("、")];
+    const failed = res.jobs.filter(it => it.result === "failed");
+    if (failed.length) lines.push("", "失敗:", ...failed.map(it => `${it.name}: ${it.error}`));
+    const stopped = res.jobs.filter(it => it.run === "stopped"), going = res.jobs.filter(it => it.run === "running");
+    if (stopped.length) lines.push("", `実行中の回を止めました: ${stopped.map(it => it.name).join(", ")}`);
+    if (going.length) lines.push("", `実行中の回は最後まで動きます: ${going.map(it => it.name).join(", ")}`);
+    checked = new Set(failed.map(it => it.name));
+    alert(lines.join("\n"));
+  } catch (e) { alert(e.message); }
+  await refresh();
+}
+
+async function refresh() {
+  // Rendering would replace the form being filled in.
+  if (editing) return;
+  try {
+    const q = byGroup ? listQuery(groupedLimit, 0) : listQuery(pageSize, page * pageSize);
+    const [res, gl, st, ev] = await Promise.all([api(`/api/jobs?${q}`), api("/api/groups"), api("/api/status"),
+      api(`/api/events?${eventsSeen !== null ? `after=${eventsSeen}` : "since=24h"}&limit=100`)]);
+    groups = gl;
+    unread = ev.events; unreadLast = ev.last_id;
+    tz = st.timezone || undefined;
+    daemonWarnings = st.warnings || [];
+    defaultHistory = st.history;
+    if (page > 0 && res.jobs.length === 0 && res.total > 0) { page = Math.floor((res.total - 1) / pageSize); return refresh(); }
+    jobs = res.jobs; total = res.total; counts = res.counts; fileErrors = res.file_errors || [];
+    tagCounts = res.tags || [];
+    // A tag no job has any more is no filter.
+    const known = new Set(tagCounts.map(t => t.name));
+    if (tagFilter.some(t => !known.has(t))) { tagFilter = tagFilter.filter(t => known.has(t)); saveFilters(); return refresh(); }
+    if (selected) {
+      // The selected job may be on another page: keep it until it is deleted.
+      try { await loadDetail(false); }
+      catch (e) { if (e.status === 404) { selected = null; detail = null; } else throw e; }
+    }
+    lastError = null;
+  } catch (e) {
+    if (e.unauthorized) return renderLogin();
+    lastError = e.message;
+  }
+  render();
+}
+
+async function loadDetail(resetLog) {
+  detail = await api(`/api/jobs/${encodeURIComponent(selected)}?runs=30`);
+  detailItems = detail.job.check ? (await api(`/api/jobs/${encodeURIComponent(selected)}/items`).catch(() => ({ items: [] }))).items : null;
+  if (resetLog || logRun === null) logRun = detail.runs[0]?.id ?? null;
+  if (logRun !== null) {
+    try {
+      const l = await api(`/api/jobs/${encodeURIComponent(selected)}/log?run=${logRun}&tail=65536`);
+      logText = (l.truncated ? "…(先頭を省略)\n" : "") + (l.output || "(出力なし)");
+      logInput = l.input || null;
+    } catch (e) { logText = "ログを読めませんでした: " + e.message; logInput = null; }
+  } else { logText = null; logInput = null; }
+}
+
+async function select(name) {
+  if (editing && !confirm("編集中の内容を破棄します。")) return;
+  editing = null;
+  selected = name; logRun = null;
+  await loadDetail(true); render();
+  // On a narrow screen the detail comes below the list.
+  if (matchMedia("(max-width: 1099px)").matches) document.querySelector(".detail")?.scrollIntoView({ behavior: "smooth" });
+}
+async function showLog(id) { logRun = id; await loadDetail(false); render(); }
+
+async function act(action) {
+  if (action === "edit") return startEdit();
+  if (action === "dry-run") {
+    try {
+      dryResult = { job: selected, res: await api(`/api/jobs/${encodeURIComponent(selected)}/dry-run`, { method: "POST" }) };
+    } catch (e) { alert(e.message); }
+    return render();
+  }
+  if (action === "dry-close") { dryResult = null; return render(); }
+  const n = encodeURIComponent(selected);
+  try {
+    if (action === "delete") {
+      if (!confirm(`ジョブ「${selected}」を削除します。実行履歴とログも消えます。`)) return;
+      await api(`/api/jobs/${n}`, { method: "DELETE" });
+      selected = null; detail = null;
+    } else if (action === "pause-stop") {
+      if (!confirm("一時停止して、実行中の回も止めます（SIGTERM のあと、猶予を過ぎたら SIGKILL）。")) return;
+      await api(`/api/jobs/${n}/pause?stop_running=true`, { method: "POST" });
+    } else if (action === "force") {
+      if (!confirm("グループの空きを待たずに、今すぐ起動します。グループの上限を超えることがあります。")) return;
+      await api(`/api/jobs/${n}/run?force=true`, { method: "POST" });
+      logRun = null;
+    } else {
+      const r = await api(`/api/jobs/${n}/${action}`, { method: "POST" });
+      if (action === "run") logRun = null;
+      if (action === "run" && r?.status === "queued") alert("待ち行列で待っています。待っている理由は詳細の「待機中」に出ます。");
+    }
+  } catch (e) { alert(e.message); }
+  await refresh();
+}
+
+function tagsOf(j) {
+  return j.tags?.length ? `<div class="tags">${j.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : "";
+}
+
+// renderFilters shows the tags to filter by, the group filtered by, and the
+// switch of the grouped view.
+function renderFilters() {
+  const hasGroups = (groups.groups || []).length || (groups.undefined || []).length;
+  if (!tagCounts.length && !groupFilter && !hasGroups) return "";
+  return `<div class="filters">
+    ${tagCounts.map(t => `<button class="chip ${tagFilter.includes(t.name) ? "on" : ""}" data-tag="${esc(t.name)}" aria-pressed="${tagFilter.includes(t.name)}">${esc(t.name)}<b>${t.jobs}</b></button>`).join("")}
+    ${groupFilter ? `<button class="chip on" id="clear-group" title="グループの絞り込みを外す">グループ: ${esc(groupFilter)} ×</button>` : ""}
+    ${hasGroups ? `<label class="toggle"><input type="checkbox" id="by-group" ${byGroup ? "checked" : ""}>グループごと</label>` : ""}
+  </div>`;
+}
+
+// groupedRows puts the jobs under each of their groups, in the order of the
+// list. A job in two groups is under both; jobs without groups come last.
+function groupedRows(list, row) {
+  const sections = [];
+  const defined = groups.groups || [];
+  for (const g of defined) sections.push({ title: `<b>${esc(g.name)}</b> · 使用中の枠 ${g.in_use} / ${g.max_concurrent}${g.waiting.length ? ` · <span class="queue-reason">待機中 ${g.waiting.length}</span>` : ""}`, has: j => (j.groups || []).includes(g.name) });
+  for (const name of groups.undefined || []) sections.push({ title: `<b>${esc(name)}</b> · <span class="error">定義されていません</span>`, has: j => (j.groups || []).includes(name) });
+  sections.push({ title: "<b>グループなし</b>", has: j => !(j.groups || []).length });
+  return sections.map(s => {
+    const js = list.filter(s.has);
+    return js.length ? `<tr class="section"><td colspan="7">${s.title}</td></tr>${js.map(row).join("")}` : "";
+  }).join("");
+}
+
+// groupRules tells the rules of a group in a few words.
+function groupRules(g) {
+  return [g.queue === "backfill" ? `追い越しあり（${g.starve_after} 待てば止める）` : "追い越しなし",
+    g.min_gap && `起動の間隔 ${g.min_gap}`, g.cooldown && `終了後 ${g.cooldown}`,
+    g.blackout?.length && `起動しない ${g.blackout.join("、")}${g.timezone ? `（${g.timezone}）` : ""}`].filter(Boolean).join(" · ");
+}
+
+function renderGroups() {
+  const gs = groups.groups || [], undef = groups.undefined || [];
+  if (!gs.length && !undef.length) return "";
+  const rows = gs.map(g => `<tr data-group="${esc(g.name)}" title="このグループのジョブだけを表示">
+      <td><div class="name">${esc(g.name)}</div>${g.description ? `<div class="desc">${esc(g.description)}</div>` : ""}<div class="desc">${esc(groupRules(g))}</div></td>
+      <td class="nowrap">${g.in_use} / ${g.max_concurrent}${g.next_start_at ? `<div class="desc">次の起動 ${fmtTime(g.next_start_at)} 以降</div>` : ""}</td>
+      <td>${g.jobs.length ? g.jobs.map(esc).join(", ") : '<span class="muted">—</span>'}</td>
+      <td>${g.waiting.length ? `<span class="queue-reason">${g.waiting.map(esc).join(", ")}</span>` : '<span class="muted">—</span>'}</td>
+    </tr>`).join("");
+  return `<section class="panel groups">
+    <h3>グループ</h3>
+    ${gs.length ? `<table><thead><tr><th>グループ</th><th class="nowrap">使用中の枠</th><th>ジョブ</th><th>待機中</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
+    ${undef.length ? `<div class="desc error" style="padding:10px 12px">定義されていないグループ: ${undef.map(esc).join(", ")}。これらのグループのジョブは、グループが定義されるまで起動しません（~/.acron/groups/&lt;名前&gt;.yaml）。</div>` : ""}
+  </section>`;
+}
+
+function renderLogin() {
+  $app.innerHTML = `<div class="login"><h1>acron</h1>
+    <p>ダッシュボードを開くには、ターミナルで次のコマンドを実行してください。</p><pre>acron ui</pre></div>`;
+}
+
+// recentRuns shows the latest runs of a job as marks, oldest first: each
+// opens its run.
+function recentRuns(j) {
+  const runs = j.recent_runs || [];
+  if (!runs.length) return '<span class="muted">—</span>';
+  const mark = r => ["failed", "timeout", "aborted", "denied"].includes(r.status) ? "✕" : "<i></i>";
+  return `<span class="recent">${runs.map(r => `<button class="rd st-${r.status}" data-job="${esc(j.name)}" data-run="${r.id}"
+    title="#${r.id} ${fmtTime(r.started_at)} ${statusLabel[r.status]}${r.error ? `: ${esc(r.error)}` : ""}" aria-label="#${r.id} ${statusLabel[r.status]}">${mark(r)}</button>`).join("")}</span>`;
+}
+
+function render() {
+  const count = st => counts[st] || 0;
+  const all = Object.values(counts).reduce((a, b) => a + b, 0);
+  const shown = jobs;
+  const th = (key, label, cls = "") => {
+    const on = sort.key === key, desc = sort.desc ?? naturalDesc[key];
+    return `<th data-sort="${key}" class="${cls} ${on ? "sorted" : ""}" aria-sort="${on ? (desc ? "descending" : "ascending") : "none"}">${label}${on ? (desc ? " ↓" : " ↑") : ""}</th>`;
+  };
+  const pages = byGroup ? 1 : Math.ceil(total / pageSize);
+  const pager = pages > 1 ? `<div class="pager">
+      <span>${page * pageSize + 1}–${Math.min((page + 1) * pageSize, total)} / ${total}</span>
+      <button data-page="-1" ${page === 0 ? "disabled" : ""}>前へ</button>
+      <button data-page="1" ${page >= pages - 1 ? "disabled" : ""}>次へ</button></div>` : "";
+  const row = j => `
+    <tr data-name="${esc(j.name)}" class="${j.name === selected ? "selected" : ""} ${j.state === "done" ? "done-row" : ""}">
+      <td class="pick"><input type="checkbox" data-pick="${esc(j.name)}" ${checked.has(j.name) ? "checked" : ""} aria-label="${esc(j.name)} を選ぶ"></td>
+      <td><span class="state s-${j.state}"><span class="dot"></span>${stateLabel[j.state]}</span></td>
+      <td><div class="name">${esc(j.name)}${j.warnings?.length ? ' <span class="error" title="定義に注意点があります">⚠</span>' : ""}</div>${j.description ? `<div class="desc">${esc(j.description)}</div>` : ""}${tagsOf(j)}${j.usage ? `<div class="desc">7 日で ${j.usage.runs_7d} 回${j.usage.cost_usd_7d ? `（$${j.usage.cost_usd_7d.toFixed(2)}）` : ""}</div>` : ""}</td>
+      <td class="hide-sm"><span class="nowrap">${esc(j.schedule_text)}</span><div class="desc">${isOnce(j) ? "1回だけ · " : ""}${j.kind === "prompt" ? "claude" : "command"}</div></td>
+      <td class="nowrap">${j.next_run_at ? `${fmtTime(j.next_run_at)}<div class="desc">${rel(j.next_run_at)}</div>` : '<span class="muted">—</span>'}</td>
+      <td class="nowrap">${recentRuns(j)}</td>
+      <td class="nowrap hide-sm">${j.last_success ? `<button class="last-ok" data-job="${esc(j.name)}" data-run="${j.last_success.id}">${fmtTime(j.last_success.started_at)}<div class="desc">${rel(j.last_success.started_at)}</div></button>` : '<span class="muted">—</span>'}</td>
+    </tr>`;
+  const rows = byGroup ? groupedRows(shown, row) : shown.map(row).join("");
+  const filtering = tagFilter.length || groupFilter;
+
+  const allShown = shown.length > 0 && shown.every(j => checked.has(j.name));
+  const bulk = checked.size ? `<div class="bulk" role="toolbar" aria-label="選んだジョブの操作">
+      <b>${checked.size} 件を選択中</b>
+      <button data-bulk="pause">一時停止</button>
+      <label class="toggle" title="interruptible のジョブだけが止まります。ほかのジョブの実行中の回は最後まで動きます"><input type="checkbox" id="bulk-stop" ${bulkStop ? "checked" : ""}>実行中の回も止める</label>
+      <button data-bulk="resume">再開</button>
+      ${total > shown.length && allShown ? `<button id="pick-matching">絞り込みに合う ${total} 件をすべて選ぶ</button>` : ""}
+      <button id="pick-clear">選択を解除</button>
+    </div>` : "";
+  const list = renderFilters() + bulk + (shown.length ? `<table><thead><tr><th class="pick"><input type="checkbox" id="pick-all" ${allShown ? "checked" : ""} aria-label="表示中のジョブをすべて選ぶ"></th>${th("state", "状態")}${th("name", "ジョブ")}<th class="hide-sm">スケジュール</th>${th("next_run", "次回")}${th("last_run", "直近")}<th class="hide-sm nowrap">最後の成功</th></tr></thead><tbody>${rows}</tbody></table>${pager}${byGroup && total > groupedLimit ? `<div class="desc" style="padding:10px 12px">${groupedLimit} 件まで表示しています（全 ${total} 件）。タグやグループで絞り込んでください。</div>` : ""}`
+    : filtering ? `<div class="empty">条件に合うジョブはありません。</div>`
+    : all ? `<div class="empty">完了したジョブだけです。上の「完了を表示」で表示できます。</div>`
+    : `<div class="empty">ジョブはまだありません。<br>Claude に定期タスクを頼むと、ここに表示されます。</div>`);
+
+  $app.innerHTML = `
+    <header>
+      <h1>acron</h1>
+      <div class="counts">
+        <span>ジョブ <b>${all}</b></span><span>実行中 <b>${count("running")}</b></span>
+        <span>失敗 <b>${count("failing")}</b></span>${count("overdue") ? `<span>期限切れ <b>${count("overdue")}</b></span>` : ""}${count("stopped") ? `<span>中止 <b>${count("stopped")}</b></span>` : ""}<span>停止中 <b>${count("paused")}</b></span>${count("queued") ? `<span>待機中 <b>${count("queued")}</b></span>` : ""}
+        ${count("done") ? `<label class="toggle"><input type="checkbox" id="show-done" ${showDone ? "checked" : ""}>完了 <b>${count("done")}</b> を表示</label>` : ""}
+      </div>
+      ${unread.length ? `<button id="events-btn" class="events-btn" aria-expanded="${showEvents}">未確認の知らせ <b>${unread.length}</b></button>` : ""}
+      <div class="updated">${lastError ? `<span class="error">更新失敗: ${esc(lastError)}</span>` : "更新 " + new Date().toLocaleTimeString("ja-JP", { timeZone: tz })}<span class="tz" title="acron のタイムゾーン。時刻はすべてこのタイムゾーンで表示します">${esc(tz || "システムのローカル時刻")}</span></div>
+      <button id="logout" class="logout" title="このブラウザーのログインを終えます。すべてのブラウザーのログインを終えるには acron ui -logout">ログアウト</button>
+    </header>
+    ${showEvents && unread.length ? `<section class="events" aria-label="未確認の知らせ">
+      <table><tbody>${unread.slice().reverse().map(e => `<tr>
+        <td class="nowrap muted">${fmtTime(e.at)}</td>
+        <td><button class="link" data-open="${esc(e.job)}">${esc(e.job)}</button></td>
+        <td class="${["failed", "still_failing", "file_error"].includes(e.kind) ? "error" : "ok-text"}">${esc(e.text)}${e.error ? `<div class="desc">${esc(firstLine(e.error))}</div>` : ""}</td>
+      </tr>`).join("")}</tbody></table>
+      <div class="actions" style="padding:0 12px 10px"><button id="events-ack" class="primary">確認済みにする</button><button id="events-close">閉じる</button></div>
+    </section>` : ""}
+    ${daemonWarnings.some(w => w.kind === "mcp_over_tcp") ? `<section class="file-errors" role="alert">
+      <b>古い版の MCP の登録が使われています。</b>Claude Code がトークンを TCP のアドレスに送っています。<code>acron mcp -add</code> をもう一度実行し、ソケットを使う登録に置き換えてください。既定の設定（<code>CLAUDE_CONFIG_DIR</code> なし、<code>~/.claude.json</code>）と、使っている <code>CLAUDE_CONFIG_DIR</code> ごとに 1 回ずつです（<code>CLAUDE_CONFIG_DIR=~/.claude</code> は既定とは別の設定になります）。
+    </section>` : ""}
+    ${fileErrors.length ? `<section class="file-errors" role="alert">
+      <b>使えないジョブファイルが ${fileErrors.length} 件あります。</b>以前に読めたジョブは、最後に読めた定義のまま動きます。
+      <ul>${fileErrors.map(e => `<li><code>${esc(e.file)}</code>: ${esc(e.error)}</li>`).join("")}</ul>
+    </section>` : ""}
+    <main class="${detail ? "has-detail" : ""}">
+      <div class="col"><section class="panel">${list}</section>${renderGroups()}</div>
+      ${detail ? renderDetail() : ""}
+    </main>`;
+  $app.querySelectorAll("tbody tr[data-name]").forEach(tr => tr.onclick = () => select(tr.dataset.name));
+  const lo = document.getElementById("logout");
+  if (lo) lo.onclick = async () => {
+    try { await api("/logout", { method: "POST" }); } catch {}
+    renderLogin();
+  };
+  const eb = document.getElementById("events-btn");
+  if (eb) eb.onclick = () => { showEvents = !showEvents; render(); };
+  const ec = document.getElementById("events-close");
+  if (ec) ec.onclick = () => { showEvents = false; render(); };
+  const ea = document.getElementById("events-ack");
+  if (ea) ea.onclick = async () => {
+    eventsSeen = unreadLast; // kept for this page even where the browser keeps nothing
+    try { localStorage.setItem("acron.eventsSeen", String(eventsSeen)); } catch {}
+    showEvents = false; await refresh();
+  };
+  $app.querySelectorAll("button[data-open]").forEach(b => b.onclick = () => select(b.dataset.open));
+  $app.querySelectorAll("button[data-job][data-run]").forEach(b => b.onclick = async e => {
+    e.stopPropagation(); // not the selection of the row alone
+    if (selected !== b.dataset.job) { selected = b.dataset.job; logRun = Number(b.dataset.run); await loadDetail(false); render(); }
+    else showLog(Number(b.dataset.run));
+  });
+  $app.querySelectorAll("input[data-pick]").forEach(c => {
+    c.onclick = e => e.stopPropagation(); // not a selection of the row
+    c.onchange = () => { c.checked ? checked.add(c.dataset.pick) : checked.delete(c.dataset.pick); render(); };
+  });
+  const pa = document.getElementById("pick-all");
+  if (pa) pa.onchange = () => { shown.forEach(j => pa.checked ? checked.add(j.name) : checked.delete(j.name)); render(); };
+  const pm = document.getElementById("pick-matching");
+  if (pm) pm.onclick = pickAllMatching;
+  const pc = document.getElementById("pick-clear");
+  if (pc) pc.onclick = () => { checked.clear(); render(); };
+  const bs = document.getElementById("bulk-stop");
+  if (bs) bs.onchange = () => { bulkStop = bs.checked; };
+  $app.querySelectorAll("button[data-bulk]").forEach(b => b.onclick = () => bulkAct(b.dataset.bulk));
+  $app.querySelectorAll("[data-tag]").forEach(b => b.onclick = () => {
+    const t = b.dataset.tag;
+    tagFilter = tagFilter.includes(t) ? tagFilter.filter(x => x !== t) : [...tagFilter, t];
+    page = 0; saveFilters(); refresh();
+  });
+  $app.querySelectorAll("tr[data-group]").forEach(tr => tr.onclick = () => {
+    groupFilter = groupFilter === tr.dataset.group ? null : tr.dataset.group;
+    page = 0; saveFilters(); refresh();
+  });
+  const cg = document.getElementById("clear-group");
+  if (cg) cg.onclick = () => { groupFilter = null; page = 0; saveFilters(); refresh(); };
+  const bg = document.getElementById("by-group");
+  if (bg) bg.onchange = () => { byGroup = bg.checked; page = 0; saveFilters(); refresh(); };
+  $app.querySelectorAll("tr[data-run]").forEach(tr => tr.onclick = e => { e.stopPropagation(); showLog(Number(tr.dataset.run)); });
+  $app.querySelectorAll("button[data-act]").forEach(b => b.onclick = () => act(b.dataset.act));
+  const sni = document.getElementById("show-no-items");
+  if (sni) sni.onchange = () => { showNoItems = sni.checked; render(); };
+  $app.querySelectorAll("button[data-rerun]").forEach(b => b.onclick = () => rerun(Number(b.dataset.rerun)));
+  $app.querySelectorAll("button[data-reset-items]").forEach(b => b.onclick = () => resetItems(b.dataset.resetItems));
+  if (editing) bindEdit();
+  const sd = document.getElementById("show-done");
+  if (sd) sd.onchange = () => {
+    showDone = sd.checked; page = 0;
+    try { localStorage.setItem("acron.showDone", showDone ? "1" : "0"); } catch {}
+    refresh();
+  };
+  $app.querySelectorAll("th[data-sort]").forEach(h => h.onclick = () => {
+    const key = h.dataset.sort;
+    // The first click sorts in the natural order; clicking again reverses it.
+    sort = sort.key === key ? { key, desc: !(sort.desc ?? naturalDesc[key]) } : { key, desc: null };
+    page = 0;
+    try { localStorage.setItem("acron.sort", JSON.stringify(sort)); } catch {}
+    refresh();
+  });
+  $app.querySelectorAll("button[data-page]").forEach(b => b.onclick = async () => {
+    page += Number(b.dataset.page);
+    await refresh();
+    document.querySelector("main")?.scrollIntoView({ behavior: "smooth" });
+  });
+}
+
+function renderDetail() {
+  if (editing) return renderEdit();
+  const j = detail.job;
+  const noItems = detail.runs.filter(r => r.status === "no_items").length;
+  const runs = detail.runs.filter(r => showNoItems || r.status !== "no_items").map(r => `
+    <tr data-run="${r.id}" class="${r.id === logRun ? "selected" : ""}" style="cursor:pointer">
+      <td class="mono">#${r.id}</td><td>${fmtTime(r.started_at)}</td>
+      <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && !["success", "stopped", "denied"].includes(r.status) ? ` (${r.exit_code})` : ""}</td>
+      <td>${r.status === "queued" ? "待機 " : ""}${dur(r.duration_sec)}${r.items ? `<div class="desc">項目 ${r.items}</div>` : ""}${r.cost_usd != null ? `<div class="desc">$${r.cost_usd.toFixed(3)}${r.num_turns ? ` · ${r.num_turns} ターン` : ""}</div>` : ""}</td><td class="muted">${triggerLabel[r.trigger]}${r.attempt > 1 ? ` ${r.attempt}回目` : ""}${r.not_before ? `<div class="desc">${fmtTime(r.not_before)} から</div>` : ""}${r.rerun_of ? `<div class="desc">#${r.rerun_of} の入力で</div>` : ""}</td>
+    </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc ${r.status === "stopped" || r.status === "skipped" ? "" : "error"}">${r.status === "denied" ? `拒否されたツール: ${esc((r.denied_tools || []).join(", "))}（allowed_tools に足すか、プロンプトを見直す）` : esc(r.error)}${r.error_kind ? `<span class="muted">（${errorKindLabel[r.error_kind]}）</span>` : ""}</td></tr>` : ""}`).join("");
+  return `<section class="panel detail">
+    <h2>${esc(j.name)}</h2>${j.description ? `<div class="muted">${esc(j.description)}</div>` : ""}
+    ${(j.warnings || []).map(w => `<div class="desc error">⚠ ${esc(w)}</div>`).join("")}
+    ${j.file_error ? `<div class="desc error">ジョブファイルを使えません（最後に読めた定義で動いています）: ${esc(j.file_error)}</div>` : ""}
+    <div class="actions">
+      <button data-act="run">今すぐ実行</button>
+      <button data-act="dry-run" title="本処理は動かさず、待つかどうか、事前チェックが見つけるもの、渡す入力を確かめます">試しに実行</button>
+      ${j.groups?.length && j.state !== "running" ? '<button data-act="force">制限を無視して実行</button>' : ""}
+      ${j.state === "running" ? '<button data-act="cancel">実行を止める</button>' : ""}
+      ${j.state === "queued" ? '<button data-act="cancel">待機を取り消す</button>' : ""}
+      ${j.enabled ? '<button data-act="pause">一時停止</button>' : oncePassed(j) ? "" : '<button data-act="resume">再開</button>'}
+      ${j.state === "running" && j.interruptible ? '<button data-act="pause-stop">一時停止して実行も止める</button>' : ""}
+      <button data-act="edit">編集</button>
+      <button data-act="delete" class="danger">削除</button>
+    </div>
+    ${dryResult && dryResult.job === j.name ? renderDryRun(dryResult.res) : ""}
+    <dl>
+      <dt>スケジュール</dt><dd>${esc(j.schedule_text)}<div class="desc mono">${j.schedule_source ? `ファイルの記述: ${esc(j.schedule_source)}` : esc(scheduleFields(j.schedule))}</div>${oncePassed(j) ? '<div class="desc">1回だけのジョブです。予定の時刻を過ぎました。「今すぐ実行」でやり直せます</div>' : ""}</dd>
+      <dt>次回</dt><dd>${j.next_run_at ? `${fmtTime(j.next_run_at)}（${rel(j.next_run_at)}）` : "—"}${(j.next_runs || []).length > 1 ? `<div class="desc">その後: ${j.next_runs.slice(1).map(fmtTime).join("、")}</div>` : ""}</dd>
+      <dt>作業ディレクトリ</dt><dd class="mono">${esc(j.workdir)}</dd>
+      ${j.kind === "prompt" ? `<dt>ツール</dt><dd>
+        <div><span class="muted">確認なしで使える（allowed_tools）:</span> <span class="mono">${esc((j.allowed_tools || []).join(", ") || "—")}</span></div>
+        <div><span class="muted">使えない（disallowed_tools）:</span> <span class="mono">${esc((j.disallowed_tools || []).join(", ") || "—")}</span></div>
+        <div><span class="muted">組み込みツール（tools）:</span> <span class="mono">${j.default_tools ? "既定" : esc((j.tools || []).join(", ") || "なし（MCP だけ）")}</span></div></dd>
+      <dt>モデル</dt><dd>${j.model ? `<span class="mono">${esc(j.model)}</span>` : "既定"}${j.permission_mode ? `<div class="desc">permission mode: <span class="mono">${esc(j.permission_mode)}</span></div>` : ""}</dd>` : ""}
+      ${j.deadline ? `<dt>期限</dt><dd>${fmtTime(j.deadline)}（${rel(j.deadline)}）${j.state === "overdue" ? '<div class="desc error">期限を過ぎています。起動できしだい、ほかのジョブより先に起動します</div>' : '<div class="desc">この時刻までに次の実行を起動します</div>'}</dd>` : ""}
+      ${j.queue_reason ? `<dt>待機中</dt><dd class="queue-reason">${esc(j.queue_reason)}${j.queue_deadline && j.schedule.type !== "within" ? `<div class="desc">${fmtTime(j.queue_deadline)} までに起動しなければスキップ（max_wait）</div>` : ""}</dd>` : ""}
+      ${j.max_wait ? `<dt>待ちの上限</dt><dd>${esc(j.max_wait)}</dd>` : ""}
+      ${j.tags?.length ? `<dt>タグ</dt><dd>${tagsOf(j)}</dd>` : ""}
+      ${j.check ? `<dt>事前チェック</dt><dd class="mono">${esc(j.check.command)}<div class="desc">新しい項目があるときだけ、1 回に ${j.check.max_items} 件まで${j.check.mode === "per_item" ? "、項目ごとに 1 回ずつ" : "まとめて"}実行${j.check.dedupe ? `。済みの項目は ${j.check.dedupe_ttl_days} 日覚え、${j.check.max_item_attempts} 回失敗した項目は止める` : ""}</div></dd>` : ""}
+      ${j.blackout?.length ? `<dt>起動しない時間帯</dt><dd>${j.blackout.map(esc).join("、")}${j.schedule.timezone ? `（${esc(j.schedule.timezone)}）` : ""}<div class="desc">この間に来た実行は、終わるまで待ちます。グループの時間帯も効きます</div></dd>` : ""}
+      <dt>グループ</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? `（枠 ${j.weight}）` : ""}` : "—"}</dd>
+      <dt>最後の成功</dt><dd>${j.last_success ? `<button class="last-ok" data-job="${esc(j.name)}" data-run="${j.last_success.id}">${fmtTime(j.last_success.started_at)}（${rel(j.last_success.started_at)}、#${j.last_success.id}）</button>` : "まだありません"}${j.consecutive_failures ? `<div class="desc error">${j.last_success ? "そのあと" : "これまで"} ${j.consecutive_failures} 回連続で失敗</div>` : ""}</dd>
+      ${j.usage ? `<dt>起動回数</dt><dd>24 時間で ${j.usage.runs_24h} 回、7 日で ${j.usage.runs_7d} 回${j.usage.cost_usd_7d ? `<div class="desc">費用 24 時間 $${j.usage.cost_usd_24h.toFixed(2)}、7 日 $${j.usage.cost_usd_7d.toFixed(2)}</div>` : ""}</dd>` : ""}
+      <dt>タイムアウト</dt><dd>${j.timeout_minutes}分</dd>
+      <dt>実行中の停止</dt><dd>${j.interruptible ? "一時停止で止められる" : "一時停止では止めない"}<div class="desc">止めるときは SIGTERM のあと ${esc(j.stop_grace || "10s")} 待って SIGKILL</div></dd>
+      <dt>履歴</dt><dd>${j.history ?? defaultHistory} 件まで残す${j.history ? "" : "（acron の既定）"}<div class="desc">最後の成功と、連続した失敗の最初の回は、それより古くても残します</div></dd>
+      <dt>再試行</dt><dd>${j.retry ? `失敗したら最大 ${j.retry.max_attempts} 回まで（${esc(j.retry.backoff)} から倍々に待つ）<div class="desc">対象: ${(j.retry.on || []).map(o => statusLabel[o] || o).join("、")}。知らせるのは最後の回だけ</div>` : "しない"}</dd>
+      <dt>取りこぼし</dt><dd>${j.catch_up === "once" ? "復帰時に1回実行" : "スキップ"}</dd>
+    </dl>
+    <h3>${j.kind === "prompt" ? "プロンプト" : "コマンド"}</h3>
+    <pre>${esc(j.kind === "prompt" ? j.prompt : j.command)}</pre>
+    ${detailItems ? renderItems() : ""}
+    <h3>実行履歴</h3>
+    ${noItems ? `<label class="toggle desc"><input type="checkbox" id="show-no-items" ${showNoItems ? "checked" : ""}>対象のなかった回 ${noItems} 件も表示</label>` : ""}
+    ${detail.runs.length ? `<table class="runs"><tbody>${runs}</tbody></table>` : '<div class="muted">まだ実行されていません</div>'}
+    ${logRun !== null ? renderLog() : ""}
+  </section>`;
+}
+
+const itemLabel = { done: "済み", failed: "失敗", dead: "止めた" };
+const dryLabel = { new: "対象", later: "次の回", done: "済み", dead: "止めた" };
+
+// renderDryRun shows what a run would do now.
+function renderDryRun(d) {
+  const c = d.check;
+  return `<div class="panel dry" style="margin:12px 0;padding:12px">
+    <h3 style="margin-top:0">試しに実行した結果 <button data-act="dry-close">閉じる</button></h3>
+    <div>${d.wait_reason ? `今起動すると待ちます: ${esc(d.wait_reason)}` : "今起動すると、すぐ動きます"}</div>
+    ${c ? `<div class="desc mono">事前チェック: ${esc(c.command)}</div>
+      ${c.error ? `<div class="error">チェックが失敗しました: ${esc(c.error)}</div>` : ""}
+      ${c.log?.trim() ? `<pre>${esc(c.log)}</pre>` : ""}
+      ${c.items.length ? `<table class="runs"><tbody>${c.items.map(it => `<tr><td class="${it.status === "new" ? "st-success" : "muted"}">${dryLabel[it.status]}</td><td class="mono">${esc(it.line)}</td></tr>`).join("")}</tbody></table>` : (c.error ? "" : '<div class="muted">項目はありません</div>')}` : ""}
+    <div style="margin-top:8px">${d.would_run ? (d.processes > 1 ? `本処理が項目ごとに ${d.processes} 回動きます（下は 1 回目に渡すもの）` : "本処理が動きます") : "本処理は動きません（対象がないか、チェックが失敗）"}</div>
+    ${d.would_run ? `${d.error ? `<div class="error">${esc(d.error)}</div>` : ""}
+      ${d.args?.length ? `<div class="desc mono">${esc(d.args.join(" "))}</div>` : ""}
+      <div class="desc mono">workdir: ${esc(d.workdir)} · timeout: ${d.timeout_minutes}m${(d.env || []).map(e => ` · ${esc(e)}`).join("")}</div>
+      ${d.stdin ? `<details open><summary class="desc">渡す入力</summary><pre>${esc(d.stdin)}</pre></details>` : ""}` : ""}
+  </div>`;
+}
+
+// renderItems shows the items the runs of the job took.
+function renderItems() {
+  const dead = detailItems.filter(it => it.status === "dead").length;
+  return `<h3>項目 ${detailItems.length}${dead ? ` <button data-reset-items="dead">止めた ${dead} 件を戻す</button>` : ""}</h3>
+    ${detailItems.length ? `<table class="runs"><tbody>${detailItems.slice(0, 30).map(it => `<tr><td class="mono">${esc(it.key)}</td>
+      <td class="${it.status === "done" ? "st-success" : "st-failed"}">${itemLabel[it.status]}${it.attempts ? `（失敗 ${it.attempts}）` : ""}</td>
+      <td>${fmtTime(it.updated_at)}</td><td class="muted">${it.run ? `#${it.run}` : ""}</td></tr>`).join("")}</tbody></table>` : '<div class="muted">まだありません</div>'}`;
+}
+
+async function resetItems(status) {
+  if (!confirm(status === "dead" ? "止めた項目を戻します。次のチェックで、また対象になります。" : "項目を忘れます。")) return;
+  try {
+    await api(`/api/jobs/${encodeURIComponent(selected)}/items/reset`, { method: "POST", body: JSON.stringify({ status }) });
+  } catch (e) { alert(e.message); }
+  await refresh();
+}
+
+// renderLog shows the output of the selected run, what it ran, and a button
+// to run it again with that input.
+function renderLog() {
+  const r = detail.runs.find(x => x.id === logRun);
+  const done = r && !["queued", "pending", "running"].includes(r.status);
+  const body = logInput && (logInput.kind === "prompt" ? logInput.prompt : logInput.command);
+  const changed = logInput && body !== (detail.job.kind === "prompt" ? detail.job.prompt : detail.job.command);
+  return `<h3>出力 #${logRun}${done && r.input_saved ? ` <button data-rerun="${logRun}" title="この回のプロンプト（コマンド）、作業ディレクトリ、ツール、モデルで、もう一度実行します">この回の入力でやり直す</button>` : ""}</h3>
+    ${logInput ? `<details><summary class="desc">この回の入力${changed ? "（今の定義と違います）" : ""}</summary><pre>${esc(body)}</pre><div class="desc mono">workdir: ${esc(logInput.workdir)}${logInput.model ? ` · model: ${esc(logInput.model)}` : ""} · timeout: ${logInput.timeout_minutes}m</div></details>` : ""}
+    <pre>${esc(logText)}</pre>`;
+}
+
+async function rerun(id) {
+  try {
+    const r = await api(`/api/jobs/${encodeURIComponent(selected)}/runs/${id}/rerun`, { method: "POST" });
+    logRun = null;
+    if (r?.status === "queued") alert("待ち行列で待っています。待っている理由は詳細の「待機中」に出ます。");
+  } catch (e) { alert(e.message); }
+  await refresh();
+}
+
+// ---- Editing a job ----
+
+const dayNames = [["mon", "月"], ["tue", "火"], ["wed", "水"], ["thu", "木"], ["fri", "金"], ["sat", "土"], ["sun", "日"]];
+const scheduleTypes = [["every", "一定の間隔"], ["daily", "毎日"], ["weekdays", "平日（月〜金）"], ["weekly", "毎週（曜日を指定）"],
+  ["monthly", "毎月（日を指定）"], ["once", "1回だけ"], ["cron", "cron 式"], ["within", "期限内に1回（時刻は任せる）"]];
+// The fields of each type of schedule, as data-for lists.
+const fieldsOf = { every: ["interval", "timezone"], daily: ["at", "timezone"], weekdays: ["at", "timezone"], weekly: ["days", "at", "timezone"],
+  monthly: ["day", "at", "timezone"], once: ["once", "timezone"], cron: ["expr", "timezone"], within: ["within"] };
+
+function startEdit() {
+  editing = { name: selected, version: detail.job.version, error: null, saving: false, preview: null };
+  render();
+}
+
+function renderEdit() {
+  const j = detail.job, s = j.schedule, e = editing;
+  const field = (name, html) => `<div data-for="${name}">${html}</div>`;
+  const opt = (v, label, cur) => `<option value="${v}" ${v === cur ? "selected" : ""}>${label}</option>`;
+  return `<section class="panel detail">
+    <h2>${esc(j.name)} を編集</h2>
+    <div class="desc">保存するとジョブファイル（${esc(j.name)}.yaml）に書きます。コメントと項目の順は残ります。</div>
+    ${j.state === "queued" ? `<div class="desc queue-reason">待っている実行が 1 件あります。保存すると、その実行も新しい定義で起動します。</div>` : ""}
+    <form class="edit" id="edit-form" autocomplete="off">
+      <label>説明<input type="text" name="description" value="${esc(j.description)}"></label>
+      <fieldset>
+        <legend>スケジュール</legend>
+        ${j.schedule_source ? `<div class="desc">ファイルでは <code>${esc(j.schedule_source)}</code> と書かれています。スケジュールを変えると、種類と項目の形で書き直します。</div>` : ""}
+        <div class="row">
+          <label>種類<select name="type">${scheduleTypes.map(([v, l]) => opt(v, l, s.type)).join("")}</select></label>
+          ${field("interval", `<label>間隔（30m、2h、1h30m）<input type="text" name="interval" value="${esc(s.interval)}" placeholder="30m"></label>`)}
+          ${field("day", `<label>日（1〜31）<input type="number" name="day" min="1" max="31" value="${esc(s.day)}"></label>`)}
+          ${field("at", `<label>時刻（カンマ区切り）<input type="text" name="at" value="${esc(s.type === "once" ? "" : (s.at || []).join(", "))}" placeholder="09:00, 18:00"></label>`)}
+          ${field("once", `<label>日時<input type="datetime-local" name="once" value="${esc(s.type === "once" ? s.at[0] : "")}"></label>`)}
+          ${field("expr", `<label>cron 式<input type="text" name="expr" class="mono" value="${esc(s.expr)}" placeholder="0 9 * * 1-5"></label>`)}
+        </div>
+        ${field("within", `<div class="row">
+          <label>期限（前回の成功からこの時間内に実行。1h など）<input type="text" name="within" value="${esc(s.within)}" placeholder="1h"></label>
+          <label>最短の間隔（空で期限の半分）<input type="text" name="min_interval" value="${esc(s.min_interval)}" placeholder="30m"></label>
+          <label>基準<select name="anchor">${opt("", "成功して終わった時刻", s.anchor || "")}${opt("start", "開始した時刻（失敗も含む）", s.anchor || "")}</select></label>
+          <label>失敗後のやり直し（空で 5m）<input type="text" name="retry_after" value="${esc(s.retry_after)}" placeholder="5m"></label>
+        </div>`)}
+        ${field("days", `<div class="days">${dayNames.map(([v, l]) => `<label><input type="checkbox" name="days" value="${v}" ${(s.days || []).includes(v) ? "checked" : ""}>${l}</label>`).join("")}</div>`)}
+        ${field("timezone", `<label>タイムゾーン（省略すると acron のタイムゾーン）<input type="text" name="timezone" value="${esc(s.timezone)}" placeholder="Asia/Tokyo"></label>`)}
+        <div class="preview" id="preview"></div>
+      </fieldset>
+      <label>${j.kind === "prompt" ? "プロンプト" : "コマンド"}<textarea name="body">${esc(j.kind === "prompt" ? j.prompt : j.command)}</textarea></label>
+      <label>作業ディレクトリ<input type="text" name="workdir" class="mono" value="${esc(j.workdir)}"></label>
+      ${j.kind === "prompt" ? `
+      <label>確認なしで使ってよいツール（allowed_tools、1行に1つ。制限ではありません）<textarea name="allowed_tools" style="min-height:70px">${esc((j.allowed_tools || []).join("\n"))}</textarea></label>
+      <label>使えなくするツール（disallowed_tools、1行に1つ）<textarea name="disallowed_tools" style="min-height:50px">${esc((j.disallowed_tools || []).join("\n"))}</textarea></label>
+      <label>使える組み込みツールを絞る（tools、カンマ区切り。空で既定、- でなし）<input type="text" name="tools" class="mono" value="${j.default_tools ? "" : esc((j.tools || []).join(", ") || "-")}" placeholder="既定"></label>
+      <div class="row">
+        <label>モデル（省略で既定）<input type="text" name="model" value="${esc(j.model)}"></label>
+        <label>permission mode（省略で既定）<input type="text" name="permission_mode" value="${esc(j.permission_mode)}"></label>
+      </div>` : ""}
+      <div class="row">
+        <label>タイムアウト（分）<input type="number" name="timeout_minutes" min="1" max="1440" value="${j.timeout_minutes}"></label>
+        <label>取りこぼし<select name="catch_up">${opt("once", "復帰時に1回実行", j.catch_up)}${opt("skip", "スキップ", j.catch_up)}</select></label>
+      </div>
+      <div class="row">
+        <label>タグ（カンマ区切り）<input type="text" name="tags" value="${esc((j.tags || []).join(", "))}" placeholder="backup, 取り込み"></label>
+      </div>
+      <div class="row">
+        <label>グループ（カンマ区切り）<input type="text" name="groups" value="${esc((j.groups || []).join(", "))}" placeholder="example-api"></label>
+        <label>使う枠の数<input type="number" name="weight" min="1" value="${j.weight || 1}"></label>
+        <label>待ちの上限（20m など。空で上限なし）<input type="text" name="max_wait" value="${esc(j.max_wait)}" placeholder="20m"></label>
+      </div>
+      <label>起動しない時間帯（blackout、1行に1つ。02:00-04:00、mon-fri 12:00-13:00、23:00-01:00 など）<textarea name="blackout" style="min-height:50px">${esc((j.blackout || []).join("\n"))}</textarea></label>
+      <div class="row">
+        <label>残す履歴の件数（空で acron の既定）<input type="number" name="history" min="1" max="10000" value="${j.history ?? ""}" placeholder="${defaultHistory}"></label>
+      </div>
+      <div class="row">
+        <label class="toggle" style="color:var(--text);font-size:13px"><input type="checkbox" name="interruptible" ${j.interruptible ? "checked" : ""}>一時停止で、実行中の回も止めてよい（interruptible）</label>
+        <label>止めるときの猶予（SIGTERM から SIGKILL まで。1s〜1m）<input type="text" name="stop_grace" value="${esc(j.stop_grace === "10s" ? "" : j.stop_grace)}" placeholder="10s"></label>
+      </div>
+      ${j.schedule.type === "within" ? "" : `<div class="row">
+        <label>失敗したときの再試行（全部で何回まで。空でしない）<input type="number" name="retry_attempts" min="2" max="10" value="${j.retry ? j.retry.max_attempts : ""}" placeholder="しない"></label>
+        <label>最初の待ち（10s〜30m。倍々に延びる）<input type="text" name="retry_backoff" value="${esc(j.retry && j.retry.backoff !== "1m" ? j.retry.backoff : "")}" placeholder="1m"></label>
+      </div>
+      <div class="days">${[["failed", "失敗"], ["timeout", "タイムアウト"], ["aborted", "中断（途中まで動いたかもしれない）"]].map(([v, l]) =>
+        `<label><input type="checkbox" name="retry_on" value="${v}" ${(j.retry ? j.retry.on : ["failed"]).includes(v) ? "checked" : ""}>${l}</label>`).join("")}</div>`}
+      ${e.error ? `<div class="error" role="alert">${esc(e.error)}</div>` : ""}
+      <div class="actions">
+        <button type="submit" class="primary" ${e.saving ? "disabled" : ""}>保存</button>
+        <button type="button" id="edit-cancel">キャンセル</button>
+      </div>
+      <div class="desc">編集中は一覧の自動更新を止めています。</div>
+    </form>
+  </section>`;
+}
+
+// scheduleFromForm reads the schedule fields of the selected type.
+function scheduleFromForm(f) {
+  const type = f.elements.type.value, s = { type };
+  const tz = f.elements.timezone.value.trim();
+  if (tz && type !== "within") s.timezone = tz;
+  const list = v => v.split(/[,\s]+/).map(x => x.trim()).filter(Boolean);
+  switch (type) {
+    case "every": s.interval = f.elements.interval.value.trim(); break;
+    case "once": s.at = f.elements.once.value ? [f.elements.once.value] : []; break;
+    case "cron": s.expr = f.elements.expr.value.trim(); break;
+    case "within":
+      for (const k of ["within", "min_interval", "anchor", "retry_after"]) {
+        const v = f.elements[k].value.trim();
+        if (v) s[k] = v;
+      }
+      break;
+    default:
+      s.at = list(f.elements.at.value);
+      if (type === "weekly") s.days = [...f.querySelectorAll("input[name=days]:checked")].map(c => c.value);
+      if (type === "monthly") s.day = Number(f.elements.day.value) || 0;
+  }
+  return s;
+}
+
+function showFields(f) {
+  const want = fieldsOf[f.elements.type.value];
+  f.querySelectorAll("[data-for]").forEach(el => el.style.display = want.includes(el.dataset.for) ? "" : "none");
+}
+
+let previewTimer = null, previewSeq = 0;
+function schedulePreview(f) {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(async () => {
+    const seq = ++previewSeq, out = document.getElementById("preview");
+    if (!out) return;
+    try {
+      const p = await api("/api/schedule/preview", { method: "POST", body: JSON.stringify(scheduleFromForm(f)) });
+      if (seq !== previewSeq) return;
+      out.innerHTML = `<b>${esc(p.schedule_text)}</b><div class="desc">次の予定: ${p.next_runs.length ? p.next_runs.map(fmtTime).join("、") : "なし（時刻を過ぎています）"}</div>`;
+    } catch (e) {
+      if (seq !== previewSeq) return;
+      out.innerHTML = `<span class="error">${esc(e.message)}</span>`;
+    }
+  }, 250);
+}
+
+function bindEdit() {
+  const f = document.getElementById("edit-form");
+  if (!f) return;
+  showFields(f);
+  schedulePreview(f);
+  f.elements.type.onchange = () => { showFields(f); schedulePreview(f); };
+  f.querySelector("fieldset").oninput = () => schedulePreview(f);
+  document.getElementById("edit-cancel").onclick = () => { editing = null; refresh(); };
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const j = detail.job;
+    const body = {
+      version: editing.version,
+      description: f.elements.description.value,
+      schedule: scheduleFromForm(f),
+      workdir: f.elements.workdir.value.trim(),
+      timeout_minutes: Number(f.elements.timeout_minutes.value),
+      catch_up: f.elements.catch_up.value,
+      groups: f.elements.groups.value.split(/[,\s]+/).map(x => x.trim()).filter(Boolean),
+      tags: f.elements.tags.value.split(/[,\s]+/).map(x => x.trim()).filter(Boolean),
+      weight: Number(f.elements.weight.value) || 1,
+      max_wait: f.elements.max_wait.value.trim(),
+      interruptible: f.elements.interruptible.checked,
+      stop_grace: f.elements.stop_grace.value.trim(),
+      history: Number(f.elements.history.value) || 0,
+      blackout: f.elements.blackout.value.split("\n").map(x => x.trim()).filter(Boolean),
+    };
+    if (f.elements.retry_attempts) {
+      const n = Number(f.elements.retry_attempts.value);
+      if (!n) body.no_retry = true;
+      else body.retry = { max_attempts: n, backoff: f.elements.retry_backoff.value.trim() || undefined,
+        on: [...f.querySelectorAll("input[name=retry_on]:checked")].map(c => c.value) };
+    }
+    body[j.kind === "prompt" ? "prompt" : "command"] = f.elements.body.value;
+    if (j.kind === "prompt") {
+      body.allowed_tools = f.elements.allowed_tools.value.split("\n").map(x => x.trim()).filter(Boolean);
+      body.disallowed_tools = f.elements.disallowed_tools.value.split("\n").map(x => x.trim()).filter(Boolean);
+      const tools = f.elements.tools.value.trim();
+      if (!tools) body.default_tools = true;
+      else body.tools = tools === "-" ? [] : tools.split(/[,\s]+/).filter(Boolean);
+      body.model = f.elements.model.value.trim();
+      body.permission_mode = f.elements.permission_mode.value.trim();
+    }
+    editing.saving = true; editing.error = null;
+    f.querySelector("button[type=submit]").disabled = true;
+    try {
+      await api(`/api/jobs/${encodeURIComponent(editing.name)}`, { method: "PATCH", body: JSON.stringify(body) });
+      editing = null;
+      await refresh();
+    } catch (e) {
+      editing.saving = false;
+      editing.error = e.status === 409
+        ? "ジョブがほかで変更されました（ジョブファイルの編集など）。キャンセルして最新の内容を確かめてから、もう一度編集してください。"
+        : "保存できませんでした: " + e.message;
+      // Keep what was typed: show the error without rendering the form again.
+      const box = f.querySelector(".error") || f.insertBefore(document.createElement("div"), f.querySelector(".actions"));
+      box.className = "error"; box.setAttribute("role", "alert"); box.textContent = editing.error;
+      f.querySelector("button[type=submit]").disabled = false;
+    }
+  };
+}
+
+refresh();
+setInterval(refresh, 5000);
