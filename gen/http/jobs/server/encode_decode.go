@@ -2328,15 +2328,16 @@ func marshalJobsRunInputToRunInputResponseBody(v *jobs.RunInput) *RunInputRespon
 // *QueuedRunResponseBody from a value of type *jobs.QueuedRun.
 func marshalJobsQueuedRunToQueuedRunResponseBody(v *jobs.QueuedRun) *QueuedRunResponseBody {
 	res := &QueuedRunResponseBody{
-		Position:  v.Position,
-		RunID:     v.RunID,
-		Job:       v.Job,
-		Trigger:   v.Trigger,
-		QueuedAt:  v.QueuedAt,
-		Weight:    v.Weight,
-		Reason:    v.Reason,
-		Deadline:  v.Deadline,
-		HoldsBack: v.HoldsBack,
+		Position:   v.Position,
+		RunID:      v.RunID,
+		Job:        v.Job,
+		Trigger:    v.Trigger,
+		QueuedAt:   v.QueuedAt,
+		Weight:     v.Weight,
+		Reason:     v.Reason,
+		Deadline:   v.Deadline,
+		OnDeadline: v.OnDeadline,
+		HoldsBack:  v.HoldsBack,
 	}
 	if v.Groups != nil {
 		res.Groups = make([]string, len(v.Groups))

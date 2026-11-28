@@ -4854,6 +4854,7 @@ paths:
                                         - Eligendi autem qui ea aut aut.
                                       holds_back: false
                                       job: Delectus incidunt aliquid consequatur ut.
+                                      on_deadline: overdue
                                       position: 7151760397803559318
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       reason: Minima adipisci saepe.
@@ -4875,6 +4876,7 @@ paths:
                                         - Eligendi autem qui ea aut aut.
                                       holds_back: false
                                       job: Delectus incidunt aliquid consequatur ut.
+                                      on_deadline: overdue
                                       position: 7151760397803559318
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       reason: Minima adipisci saepe.
@@ -4896,6 +4898,7 @@ paths:
                                         - Eligendi autem qui ea aut aut.
                                       holds_back: false
                                       job: Delectus incidunt aliquid consequatur ut.
+                                      on_deadline: overdue
                                       position: 7151760397803559318
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       reason: Minima adipisci saepe.
@@ -4917,6 +4920,7 @@ paths:
                                         - Eligendi autem qui ea aut aut.
                                       holds_back: false
                                       job: Delectus incidunt aliquid consequatur ut.
+                                      on_deadline: overdue
                                       position: 7151760397803559318
                                       queued_at: "2026-11-26T09:00:00+09:00"
                                       reason: Minima adipisci saepe.
@@ -10232,6 +10236,7 @@ components:
                             - Eligendi autem qui ea aut aut.
                           holds_back: false
                           job: Delectus incidunt aliquid consequatur ut.
+                          on_deadline: overdue
                           position: 7151760397803559318
                           queued_at: "2026-11-26T09:00:00+09:00"
                           reason: Minima adipisci saepe.
@@ -10253,6 +10258,7 @@ components:
                             - Eligendi autem qui ea aut aut.
                           holds_back: false
                           job: Delectus incidunt aliquid consequatur ut.
+                          on_deadline: overdue
                           position: 7151760397803559318
                           queued_at: "2026-11-26T09:00:00+09:00"
                           reason: Minima adipisci saepe.
@@ -10274,6 +10280,7 @@ components:
                             - Eligendi autem qui ea aut aut.
                           holds_back: false
                           job: Delectus incidunt aliquid consequatur ut.
+                          on_deadline: overdue
                           position: 7151760397803559318
                           queued_at: "2026-11-26T09:00:00+09:00"
                           reason: Minima adipisci saepe.
@@ -10295,6 +10302,7 @@ components:
                             - Eligendi autem qui ea aut aut.
                           holds_back: false
                           job: Delectus incidunt aliquid consequatur ut.
+                          on_deadline: overdue
                           position: 7151760397803559318
                           queued_at: "2026-11-26T09:00:00+09:00"
                           reason: Minima adipisci saepe.
@@ -10400,6 +10408,7 @@ components:
                         - Eligendi autem qui ea aut aut.
                       holds_back: false
                       job: Delectus incidunt aliquid consequatur ut.
+                      on_deadline: overdue
                       position: 7151760397803559318
                       queued_at: "2026-11-26T09:00:00+09:00"
                       reason: Minima adipisci saepe.
@@ -10421,6 +10430,7 @@ components:
                         - Eligendi autem qui ea aut aut.
                       holds_back: false
                       job: Delectus incidunt aliquid consequatur ut.
+                      on_deadline: overdue
                       position: 7151760397803559318
                       queued_at: "2026-11-26T09:00:00+09:00"
                       reason: Minima adipisci saepe.
@@ -10442,6 +10452,7 @@ components:
                         - Eligendi autem qui ea aut aut.
                       holds_back: false
                       job: Delectus incidunt aliquid consequatur ut.
+                      on_deadline: overdue
                       position: 7151760397803559318
                       queued_at: "2026-11-26T09:00:00+09:00"
                       reason: Minima adipisci saepe.
@@ -10463,6 +10474,7 @@ components:
                         - Eligendi autem qui ea aut aut.
                       holds_back: false
                       job: Delectus incidunt aliquid consequatur ut.
+                      on_deadline: overdue
                       position: 7151760397803559318
                       queued_at: "2026-11-26T09:00:00+09:00"
                       reason: Minima adipisci saepe.
@@ -10592,6 +10604,13 @@ components:
                     type: string
                     description: Job name
                     example: Delectus incidunt aliquid consequatur ut.
+                on_deadline:
+                    type: string
+                    description: 'What happens when the deadline passes: skip (the run is dropped; max_wait) or overdue (the run goes on waiting and the job is overdue; a within schedule); absent without a deadline'
+                    example: overdue
+                    enum:
+                        - skip
+                        - overdue
                 position:
                     type: integer
                     description: 'Its place in the queue, from 1: the order in which the scheduler looks at the runs, the nearest deadline first, then in the order they were queued'
@@ -10629,6 +10648,7 @@ components:
                     - Eligendi autem qui ea aut aut.
                 holds_back: false
                 job: Delectus incidunt aliquid consequatur ut.
+                on_deadline: overdue
                 position: 7151760397803559318
                 queued_at: "2026-11-26T09:00:00+09:00"
                 reason: Minima adipisci saepe.

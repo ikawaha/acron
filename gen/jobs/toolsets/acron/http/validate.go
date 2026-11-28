@@ -1857,6 +1857,11 @@ func ValidateQueuedRunTransport(body *QueuedRunTransport) (err error) {
 	if body.Deadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
 	}
+	if body.OnDeadline != nil {
+		if !(*body.OnDeadline == "skip" || *body.OnDeadline == "overdue") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_deadline", *body.OnDeadline, []any{"skip", "overdue"}))
+		}
+	}
 	return
 }
 

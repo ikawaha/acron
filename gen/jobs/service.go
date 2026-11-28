@@ -869,6 +869,10 @@ type QueuedRun struct {
 	// When the run is skipped for waiting longer than max_wait; for a within
 	// schedule, when the run is due (it is not skipped, but is overdue past it)
 	Deadline *string
+	// What happens when the deadline passes: skip (the run is dropped; max_wait)
+	// or overdue (the run goes on waiting and the job is overdue; a within
+	// schedule); absent without a deadline
+	OnDeadline *string
 	// Whether it keeps the later runs of its group waiting: its group is strict,
 	// or it waited so long in a backfill group that it is no longer overtaken
 	HoldsBack bool
@@ -2818,6 +2822,10 @@ type jsonQueuedRunTransport struct {
 	// When the run is skipped for waiting longer than max_wait; for a within
 	// schedule, when the run is due (it is not skipped, but is overdue past it)
 	Deadline *string `json:"deadline,omitempty"`
+	// What happens when the deadline passes: skip (the run is dropped; max_wait)
+	// or overdue (the run goes on waiting and the job is overdue; a within
+	// schedule); absent without a deadline
+	OnDeadline *string `json:"on_deadline,omitempty"`
 	// Whether it keeps the later runs of its group waiting: its group is strict,
 	// or it waited so long in a backfill group that it is no longer overtaken
 	HoldsBack *bool `json:"holds_back"`
@@ -2862,6 +2870,11 @@ func validatejsonQueuedRunTransport(value *jsonQueuedRunTransport) (err error) {
 	}
 	if value.Deadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
+	}
+	if value.OnDeadline != nil {
+		if !(*value.OnDeadline == "skip" || *value.OnDeadline == "overdue") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_deadline", *value.OnDeadline, []any{"skip", "overdue"}))
+		}
 	}
 	return err
 }
@@ -4094,6 +4107,11 @@ func validateQueuedRunOriginal(value *QueuedRun) (err error) {
 	}
 	if value.Deadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("value.deadline", *value.Deadline, goa.FormatDateTime))
+	}
+	if value.OnDeadline != nil {
+		if !(*value.OnDeadline == "skip" || *value.OnDeadline == "overdue") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.on_deadline", *value.OnDeadline, []any{"skip", "overdue"}))
+		}
 	}
 	return err
 }
@@ -7088,12 +7106,13 @@ func EncodeQueuedRun(in *QueuedRun) ([]byte, error) {
 	var body *jsonQueuedRunTransport
 	{
 		body = &jsonQueuedRunTransport{
-			Job:       &in.Job,
-			Trigger:   &in.Trigger,
-			QueuedAt:  &in.QueuedAt,
-			Reason:    in.Reason,
-			Deadline:  in.Deadline,
-			HoldsBack: &in.HoldsBack,
+			Job:        &in.Job,
+			Trigger:    &in.Trigger,
+			QueuedAt:   &in.QueuedAt,
+			Reason:     in.Reason,
+			Deadline:   in.Deadline,
+			OnDeadline: in.OnDeadline,
+			HoldsBack:  &in.HoldsBack,
 		}
 		position := queueIntTransport(in.Position)
 		body.Position = &position
@@ -7137,12 +7156,13 @@ func ValidateQueuedRunValue(in *QueuedRun) error {
 	var body *jsonQueuedRunTransport
 	{
 		body = &jsonQueuedRunTransport{
-			Job:       &in.Job,
-			Trigger:   &in.Trigger,
-			QueuedAt:  &in.QueuedAt,
-			Reason:    in.Reason,
-			Deadline:  in.Deadline,
-			HoldsBack: &in.HoldsBack,
+			Job:        &in.Job,
+			Trigger:    &in.Trigger,
+			QueuedAt:   &in.QueuedAt,
+			Reason:     in.Reason,
+			Deadline:   in.Deadline,
+			OnDeadline: in.OnDeadline,
+			HoldsBack:  &in.HoldsBack,
 		}
 		position := queueIntTransport(in.Position)
 		body.Position = &position
@@ -7190,15 +7210,16 @@ func DecodeQueuedRun(data []byte) (out *QueuedRun, err error) {
 	}
 	{
 		out = &QueuedRun{
-			Position:  int(*body.Position),
-			RunID:     int64(*body.RunID),
-			Job:       *body.Job,
-			Trigger:   *body.Trigger,
-			QueuedAt:  *body.QueuedAt,
-			Weight:    int(*body.Weight),
-			Reason:    body.Reason,
-			Deadline:  body.Deadline,
-			HoldsBack: *body.HoldsBack,
+			Position:   int(*body.Position),
+			RunID:      int64(*body.RunID),
+			Job:        *body.Job,
+			Trigger:    *body.Trigger,
+			QueuedAt:   *body.QueuedAt,
+			Weight:     int(*body.Weight),
+			Reason:     body.Reason,
+			Deadline:   body.Deadline,
+			OnDeadline: body.OnDeadline,
+			HoldsBack:  *body.HoldsBack,
 		}
 		out.Groups = make([]string, len(body.Groups))
 		for i, val := range body.Groups {
@@ -8934,15 +8955,16 @@ func decodeQueueWaitTransportToQueueWait(v *jsonQueueWaitTransport) *QueueWait {
 
 func decodeQueuedRunTransportToQueuedRun(v *jsonQueuedRunTransport) *QueuedRun {
 	res := &QueuedRun{
-		Position:  int(*v.Position),
-		RunID:     int64(*v.RunID),
-		Job:       *v.Job,
-		Trigger:   *v.Trigger,
-		QueuedAt:  *v.QueuedAt,
-		Weight:    int(*v.Weight),
-		Reason:    v.Reason,
-		Deadline:  v.Deadline,
-		HoldsBack: *v.HoldsBack,
+		Position:   int(*v.Position),
+		RunID:      int64(*v.RunID),
+		Job:        *v.Job,
+		Trigger:    *v.Trigger,
+		QueuedAt:   *v.QueuedAt,
+		Weight:     int(*v.Weight),
+		Reason:     v.Reason,
+		Deadline:   v.Deadline,
+		OnDeadline: v.OnDeadline,
+		HoldsBack:  *v.HoldsBack,
 	}
 	res.Groups = make([]string, len(v.Groups))
 	for i, val := range v.Groups {
@@ -9710,12 +9732,13 @@ func encodeQueueWaitToQueueWaitTransport2(v *QueueWait) *jsonQueueWaitTransport 
 
 func encodeQueuedRunToQueuedRunTransport(v *QueuedRun) *jsonQueuedRunTransport {
 	res := &jsonQueuedRunTransport{
-		Job:       &v.Job,
-		Trigger:   &v.Trigger,
-		QueuedAt:  &v.QueuedAt,
-		Reason:    v.Reason,
-		Deadline:  v.Deadline,
-		HoldsBack: &v.HoldsBack,
+		Job:        &v.Job,
+		Trigger:    &v.Trigger,
+		QueuedAt:   &v.QueuedAt,
+		Reason:     v.Reason,
+		Deadline:   v.Deadline,
+		OnDeadline: v.OnDeadline,
+		HoldsBack:  &v.HoldsBack,
 	}
 	position := queueIntTransport(v.Position)
 	res.Position = &position
@@ -13575,6 +13598,13 @@ func validateQueueJSONValue4(path string, value any, description string) error {
 			); err != nil {
 				return err
 			}
+		case "on_deadline":
+			if err := validateBulkItemJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What happens when the deadline passes: skip (the run is dropped; max_wait) or overdue (the run goes on waiting and the job is overdue; a within schedule); absent without a deadline",
+			); err != nil {
+				return err
+			}
 		case "position":
 			if err := validateBulkItemJSONValue24(
 				generatedJSONChildPath(path, key, false),
@@ -13630,6 +13660,7 @@ func validateQueueJSONValue4(path string, value any, description string) error {
 				"groups",
 				"holds_back",
 				"job",
+				"on_deadline",
 				"position",
 				"queued_at",
 				"reason",
@@ -15937,6 +15968,11 @@ func checkQueueQueuedRunValue(in *QueuedRun, field string, active map[any]bool) 
 		if in.Deadline != nil {
 			if !utf8.ValidString(string(*in.Deadline)) {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "deadline", false))
+			}
+		}
+		if in.OnDeadline != nil {
+			if !utf8.ValidString(string(*in.OnDeadline)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "on_deadline", false))
 			}
 		}
 	}

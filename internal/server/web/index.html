@@ -157,6 +157,10 @@
   .wait-badge { font-size: 11px; padding: 0 6px; border-radius: 4px; background: color-mix(in srgb, var(--queue) 18%, transparent); color: var(--queue); white-space: nowrap; }
   .wait-badge.bad { background: color-mix(in srgb, var(--fail) 15%, transparent); color: var(--fail); }
   .qdeadline.soon { color: var(--fail); font-weight: 600; }
+  .qchip.due { border-style: dashed; border-color: color-mix(in srgb, var(--queue) 30%, var(--line)); background: var(--panel); }
+  .qchip.overdue { border-color: var(--fail); }
+  .dl-badge { font-size: 11px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .dl-badge.soon { border-color: var(--fail); color: var(--fail); font-weight: 600; }
   .queue-page tbody tr { cursor: pointer; }
   @media (max-width: 700px) { .events { margin-left: 16px; margin-right: 16px; } .recent { gap: 0; } .rd { width: 13px; font-size: 11px; } .rd i { width: 8px; height: 8px; } td.pick, th.pick { padding-left: 8px; } .hide-sm { display: none; } header, main { padding-left: 16px; padding-right: 16px; } .file-errors { margin-left: 16px; margin-right: 16px; } .lane { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
 </style>

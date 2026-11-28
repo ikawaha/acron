@@ -3089,15 +3089,16 @@ func unmarshalRunInputResponseBodyToJobsRunInput(v *RunInputResponseBody) *jobs.
 // *jobs.QueuedRun from a value of type *QueuedRunResponseBody.
 func unmarshalQueuedRunResponseBodyToJobsQueuedRun(v *QueuedRunResponseBody) *jobs.QueuedRun {
 	res := &jobs.QueuedRun{
-		Position:  *v.Position,
-		RunID:     *v.RunID,
-		Job:       *v.Job,
-		Trigger:   *v.Trigger,
-		QueuedAt:  *v.QueuedAt,
-		Weight:    *v.Weight,
-		Reason:    v.Reason,
-		Deadline:  v.Deadline,
-		HoldsBack: *v.HoldsBack,
+		Position:   *v.Position,
+		RunID:      *v.RunID,
+		Job:        *v.Job,
+		Trigger:    *v.Trigger,
+		QueuedAt:   *v.QueuedAt,
+		Weight:     *v.Weight,
+		Reason:     v.Reason,
+		Deadline:   v.Deadline,
+		OnDeadline: v.OnDeadline,
+		HoldsBack:  *v.HoldsBack,
 	}
 	res.Groups = make([]string, len(v.Groups))
 	for i, val := range v.Groups {

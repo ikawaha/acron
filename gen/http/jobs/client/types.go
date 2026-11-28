@@ -2592,6 +2592,10 @@ type QueuedRunResponseBody struct {
 	// When the run is skipped for waiting longer than max_wait; for a within
 	// schedule, when the run is due (it is not skipped, but is overdue past it)
 	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
+	// What happens when the deadline passes: skip (the run is dropped; max_wait)
+	// or overdue (the run goes on waiting and the job is overdue; a within
+	// schedule); absent without a deadline
+	OnDeadline *string `form:"on_deadline,omitempty" json:"on_deadline,omitempty" xml:"on_deadline,omitempty"`
 	// Whether it keeps the later runs of its group waiting: its group is strict,
 	// or it waited so long in a backfill group that it is no longer overtaken
 	HoldsBack *bool `form:"holds_back,omitempty" json:"holds_back,omitempty" xml:"holds_back,omitempty"`
@@ -7415,6 +7419,11 @@ func ValidateQueuedRunResponseBody(body *QueuedRunResponseBody) (err error) {
 	if body.Deadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
 	}
+	if body.OnDeadline != nil {
+		if !(*body.OnDeadline == "skip" || *body.OnDeadline == "overdue") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.on_deadline", *body.OnDeadline, []any{"skip", "overdue"}))
+		}
+	}
 	return
 }
 
@@ -7455,6 +7464,11 @@ func validateQueuedRunResponseBody(body *QueuedRunResponseBody, path string) (er
 	}
 	if body.Deadline != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".deadline", *body.Deadline, goa.FormatDateTime))
+	}
+	if body.OnDeadline != nil {
+		if !(*body.OnDeadline == "skip" || *body.OnDeadline == "overdue") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".on_deadline", *body.OnDeadline, []any{"skip", "overdue"}))
+		}
 	}
 	return
 }
