@@ -718,6 +718,15 @@ paths:
                                       prompt: Ducimus velit minus omnis.
                                       queue_deadline: "2026-11-26T09:00:00+09:00"
                                       queue_reason: 'group example-api: 1 of 1 slots in use'
+                                      queue_wait:
+                                        attempt: 3220250869104360717
+                                        group: Voluptate et nulla.
+                                        kind: blackout
+                                        max: 621829675523503342
+                                        max_attempts: 4378896804993650084
+                                        until: "2026-11-26T09:00:00+09:00"
+                                        used: 4781002369471907746
+                                        weight: 1612488848775515649
                                       recent_runs:
                                         - attempt: 442729074156447483
                                           cost_usd: 0.8912258327441396
@@ -921,6 +930,15 @@ paths:
                                       prompt: Ducimus velit minus omnis.
                                       queue_deadline: "2026-11-26T09:00:00+09:00"
                                       queue_reason: 'group example-api: 1 of 1 slots in use'
+                                      queue_wait:
+                                        attempt: 3220250869104360717
+                                        group: Voluptate et nulla.
+                                        kind: blackout
+                                        max: 621829675523503342
+                                        max_attempts: 4378896804993650084
+                                        until: "2026-11-26T09:00:00+09:00"
+                                        used: 4781002369471907746
+                                        weight: 1612488848775515649
                                       recent_runs:
                                         - attempt: 442729074156447483
                                           cost_usd: 0.8912258327441396
@@ -1224,6 +1242,15 @@ paths:
                                 prompt: Harum pariatur dicta.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
                                 queue_reason: 'group example-api: 1 of 1 slots in use'
+                                queue_wait:
+                                    attempt: 3220250869104360717
+                                    group: Voluptate et nulla.
+                                    kind: blackout
+                                    max: 621829675523503342
+                                    max_attempts: 4378896804993650084
+                                    until: "2026-11-26T09:00:00+09:00"
+                                    used: 4781002369471907746
+                                    weight: 1612488848775515649
                                 recent_runs:
                                     - attempt: 442729074156447483
                                       cost_usd: 0.8912258327441396
@@ -1548,6 +1575,15 @@ paths:
                                     prompt: Ducimus velit minus omnis.
                                     queue_deadline: "2026-11-26T09:00:00+09:00"
                                     queue_reason: 'group example-api: 1 of 1 slots in use'
+                                    queue_wait:
+                                        attempt: 3220250869104360717
+                                        group: Voluptate et nulla.
+                                        kind: blackout
+                                        max: 621829675523503342
+                                        max_attempts: 4378896804993650084
+                                        until: "2026-11-26T09:00:00+09:00"
+                                        used: 4781002369471907746
+                                        weight: 1612488848775515649
                                     recent_runs:
                                         - attempt: 442729074156447483
                                           cost_usd: 0.8912258327441396
@@ -1956,6 +1992,15 @@ paths:
                                 prompt: Officiis quaerat non id impedit.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
                                 queue_reason: 'group example-api: 1 of 1 slots in use'
+                                queue_wait:
+                                    attempt: 3220250869104360717
+                                    group: Voluptate et nulla.
+                                    kind: blackout
+                                    max: 621829675523503342
+                                    max_attempts: 4378896804993650084
+                                    until: "2026-11-26T09:00:00+09:00"
+                                    used: 4781002369471907746
+                                    weight: 1612488848775515649
                                 recent_runs:
                                     - attempt: 442729074156447483
                                       cost_usd: 0.8912258327441396
@@ -2563,6 +2608,15 @@ paths:
                                 prompt: Aut et et aspernatur culpa quasi accusantium.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
                                 queue_reason: 'group example-api: 1 of 1 slots in use'
+                                queue_wait:
+                                    attempt: 3220250869104360717
+                                    group: Voluptate et nulla.
+                                    kind: blackout
+                                    max: 621829675523503342
+                                    max_attempts: 4378896804993650084
+                                    until: "2026-11-26T09:00:00+09:00"
+                                    used: 4781002369471907746
+                                    weight: 1612488848775515649
                                 recent_runs:
                                     - attempt: 442729074156447483
                                       cost_usd: 0.8912258327441396
@@ -2788,6 +2842,15 @@ paths:
                                 prompt: Ut id sed.
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
                                 queue_reason: 'group example-api: 1 of 1 slots in use'
+                                queue_wait:
+                                    attempt: 3220250869104360717
+                                    group: Voluptate et nulla.
+                                    kind: blackout
+                                    max: 621829675523503342
+                                    max_attempts: 4378896804993650084
+                                    until: "2026-11-26T09:00:00+09:00"
+                                    used: 4781002369471907746
+                                    weight: 1612488848775515649
                                 recent_runs:
                                     - attempt: 442729074156447483
                                       cost_usd: 0.8912258327441396
@@ -3227,6 +3290,15 @@ paths:
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                                        queue_wait:
+                                            attempt: 3220250869104360717
+                                            group: Voluptate et nulla.
+                                            kind: blackout
+                                            max: 621829675523503342
+                                            max_attempts: 4378896804993650084
+                                            until: "2026-11-26T09:00:00+09:00"
+                                            used: 4781002369471907746
+                                            weight: 1612488848775515649
                                         recent_runs:
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
@@ -3435,6 +3507,15 @@ paths:
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                                        queue_wait:
+                                            attempt: 3220250869104360717
+                                            group: Voluptate et nulla.
+                                            kind: blackout
+                                            max: 621829675523503342
+                                            max_attempts: 4378896804993650084
+                                            until: "2026-11-26T09:00:00+09:00"
+                                            used: 4781002369471907746
+                                            weight: 1612488848775515649
                                         recent_runs:
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
@@ -3643,6 +3724,15 @@ paths:
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                                        queue_wait:
+                                            attempt: 3220250869104360717
+                                            group: Voluptate et nulla.
+                                            kind: blackout
+                                            max: 621829675523503342
+                                            max_attempts: 4378896804993650084
+                                            until: "2026-11-26T09:00:00+09:00"
+                                            used: 4781002369471907746
+                                            weight: 1612488848775515649
                                         recent_runs:
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
@@ -3851,6 +3941,15 @@ paths:
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                                        queue_wait:
+                                            attempt: 3220250869104360717
+                                            group: Voluptate et nulla.
+                                            kind: blackout
+                                            max: 621829675523503342
+                                            max_attempts: 4378896804993650084
+                                            until: "2026-11-26T09:00:00+09:00"
+                                            used: 4781002369471907746
+                                            weight: 1612488848775515649
                                         recent_runs:
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
@@ -4113,6 +4212,15 @@ paths:
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                                        queue_wait:
+                                            attempt: 3220250869104360717
+                                            group: Voluptate et nulla.
+                                            kind: blackout
+                                            max: 621829675523503342
+                                            max_attempts: 4378896804993650084
+                                            until: "2026-11-26T09:00:00+09:00"
+                                            used: 4781002369471907746
+                                            weight: 1612488848775515649
                                         recent_runs:
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
@@ -4321,6 +4429,15 @@ paths:
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                                        queue_wait:
+                                            attempt: 3220250869104360717
+                                            group: Voluptate et nulla.
+                                            kind: blackout
+                                            max: 621829675523503342
+                                            max_attempts: 4378896804993650084
+                                            until: "2026-11-26T09:00:00+09:00"
+                                            used: 4781002369471907746
+                                            weight: 1612488848775515649
                                         recent_runs:
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
@@ -4529,6 +4646,15 @@ paths:
                                         prompt: Ducimus velit minus omnis.
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                                        queue_wait:
+                                            attempt: 3220250869104360717
+                                            group: Voluptate et nulla.
+                                            kind: blackout
+                                            max: 621829675523503342
+                                            max_attempts: 4378896804993650084
+                                            until: "2026-11-26T09:00:00+09:00"
+                                            used: 4781002369471907746
+                                            weight: 1612488848775515649
                                         recent_runs:
                                             - attempt: 442729074156447483
                                               cost_usd: 0.8912258327441396
@@ -4657,6 +4783,177 @@ paths:
                                 name: bad_request
                                 temporary: false
                                 timeout: false
+    /api/queue:
+        get:
+            tags:
+                - jobs
+            summary: list_queue jobs
+            description: List the runs that wait in the queue, in their order, with why each waits, and the runs that take slots now.
+            operationId: jobs#list_queue
+            responses:
+                "200":
+                    description: OK response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Queue'
+                            example:
+                                groups:
+                                    - blackout:
+                                        - Est eos et.
+                                        - Eos facere nam dignissimos.
+                                        - Doloribus et.
+                                      cooldown: Sit sit minima.
+                                      description: Consectetur qui et et nisi voluptas.
+                                      in_use: 3376696754938275303
+                                      jobs:
+                                        - Reiciendis voluptas nemo.
+                                        - Tempora dignissimos doloremque itaque.
+                                      last_end_at: "2026-11-26T09:00:00+09:00"
+                                      last_start_at: "2026-11-26T09:00:00+09:00"
+                                      max_concurrent: 4887660103807481350
+                                      min_gap: Eius architecto.
+                                      name: example-api
+                                      next_start_at: "2026-11-26T09:00:00+09:00"
+                                      queue: backfill
+                                      starve_after: Magni repellendus voluptatem est quo.
+                                      timezone: Quod provident et placeat.
+                                      version: Et ea repudiandae quisquam excepturi.
+                                      waiting:
+                                        - Molestiae possimus placeat rerum ea quaerat.
+                                        - Aut repudiandae unde omnis tenetur.
+                                        - Similique dolorem sint blanditiis dolorum temporibus.
+                                    - blackout:
+                                        - Est eos et.
+                                        - Eos facere nam dignissimos.
+                                        - Doloribus et.
+                                      cooldown: Sit sit minima.
+                                      description: Consectetur qui et et nisi voluptas.
+                                      in_use: 3376696754938275303
+                                      jobs:
+                                        - Reiciendis voluptas nemo.
+                                        - Tempora dignissimos doloremque itaque.
+                                      last_end_at: "2026-11-26T09:00:00+09:00"
+                                      last_start_at: "2026-11-26T09:00:00+09:00"
+                                      max_concurrent: 4887660103807481350
+                                      min_gap: Eius architecto.
+                                      name: example-api
+                                      next_start_at: "2026-11-26T09:00:00+09:00"
+                                      queue: backfill
+                                      starve_after: Magni repellendus voluptatem est quo.
+                                      timezone: Quod provident et placeat.
+                                      version: Et ea repudiandae quisquam excepturi.
+                                      waiting:
+                                        - Molestiae possimus placeat rerum ea quaerat.
+                                        - Aut repudiandae unde omnis tenetur.
+                                        - Similique dolorem sint blanditiis dolorum temporibus.
+                                queued:
+                                    - deadline: "2026-11-26T09:00:00+09:00"
+                                      groups:
+                                        - Quis non.
+                                        - Eligendi autem qui ea aut aut.
+                                      holds_back: false
+                                      job: Delectus incidunt aliquid consequatur ut.
+                                      position: 7151760397803559318
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      reason: Minima adipisci saepe.
+                                      run_id: 7169956368906164465
+                                      trigger: Totam ut inventore ipsam maiores.
+                                      wait:
+                                        attempt: 3220250869104360717
+                                        group: Voluptate et nulla.
+                                        kind: blackout
+                                        max: 621829675523503342
+                                        max_attempts: 4378896804993650084
+                                        until: "2026-11-26T09:00:00+09:00"
+                                        used: 4781002369471907746
+                                        weight: 1612488848775515649
+                                      weight: 1155237845001684193
+                                    - deadline: "2026-11-26T09:00:00+09:00"
+                                      groups:
+                                        - Quis non.
+                                        - Eligendi autem qui ea aut aut.
+                                      holds_back: false
+                                      job: Delectus incidunt aliquid consequatur ut.
+                                      position: 7151760397803559318
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      reason: Minima adipisci saepe.
+                                      run_id: 7169956368906164465
+                                      trigger: Totam ut inventore ipsam maiores.
+                                      wait:
+                                        attempt: 3220250869104360717
+                                        group: Voluptate et nulla.
+                                        kind: blackout
+                                        max: 621829675523503342
+                                        max_attempts: 4378896804993650084
+                                        until: "2026-11-26T09:00:00+09:00"
+                                        used: 4781002369471907746
+                                        weight: 1612488848775515649
+                                      weight: 1155237845001684193
+                                    - deadline: "2026-11-26T09:00:00+09:00"
+                                      groups:
+                                        - Quis non.
+                                        - Eligendi autem qui ea aut aut.
+                                      holds_back: false
+                                      job: Delectus incidunt aliquid consequatur ut.
+                                      position: 7151760397803559318
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      reason: Minima adipisci saepe.
+                                      run_id: 7169956368906164465
+                                      trigger: Totam ut inventore ipsam maiores.
+                                      wait:
+                                        attempt: 3220250869104360717
+                                        group: Voluptate et nulla.
+                                        kind: blackout
+                                        max: 621829675523503342
+                                        max_attempts: 4378896804993650084
+                                        until: "2026-11-26T09:00:00+09:00"
+                                        used: 4781002369471907746
+                                        weight: 1612488848775515649
+                                      weight: 1155237845001684193
+                                    - deadline: "2026-11-26T09:00:00+09:00"
+                                      groups:
+                                        - Quis non.
+                                        - Eligendi autem qui ea aut aut.
+                                      holds_back: false
+                                      job: Delectus incidunt aliquid consequatur ut.
+                                      position: 7151760397803559318
+                                      queued_at: "2026-11-26T09:00:00+09:00"
+                                      reason: Minima adipisci saepe.
+                                      run_id: 7169956368906164465
+                                      trigger: Totam ut inventore ipsam maiores.
+                                      wait:
+                                        attempt: 3220250869104360717
+                                        group: Voluptate et nulla.
+                                        kind: blackout
+                                        max: 621829675523503342
+                                        max_attempts: 4378896804993650084
+                                        until: "2026-11-26T09:00:00+09:00"
+                                        used: 4781002369471907746
+                                        weight: 1612488848775515649
+                                      weight: 1155237845001684193
+                                running:
+                                    - groups:
+                                        - Aut ut vel.
+                                        - Nesciunt nihil aspernatur beatae corporis eum.
+                                      job: Eum vitae labore molestiae cum.
+                                      run_id: 1295854627317830580
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      timeout_at: "2026-11-26T09:00:00+09:00"
+                                      trigger: Facere consequuntur maxime sunt.
+                                      weight: 306762468214717704
+                                    - groups:
+                                        - Aut ut vel.
+                                        - Nesciunt nihil aspernatur beatae corporis eum.
+                                      job: Eum vitae labore molestiae cum.
+                                      run_id: 1295854627317830580
+                                      started_at: "2026-11-26T09:00:00+09:00"
+                                      timeout_at: "2026-11-26T09:00:00+09:00"
+                                      trigger: Facere consequuntur maxime sunt.
+                                      weight: 306762468214717704
+                                undefined:
+                                    - Enim fugit nihil id nisi soluta.
+                                    - Adipisci cumque aut in unde.
     /api/schedule/preview:
         post:
             tags:
@@ -4884,6 +5181,15 @@ components:
                     prompt: Ducimus velit minus omnis.
                     queue_deadline: "2026-11-26T09:00:00+09:00"
                     queue_reason: 'group example-api: 1 of 1 slots in use'
+                    queue_wait:
+                        attempt: 3220250869104360717
+                        group: Voluptate et nulla.
+                        kind: blackout
+                        max: 621829675523503342
+                        max_attempts: 4378896804993650084
+                        until: "2026-11-26T09:00:00+09:00"
+                        used: 4781002369471907746
+                        weight: 1612488848775515649
                     recent_runs:
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -5105,6 +5411,15 @@ components:
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
                             queue_reason: 'group example-api: 1 of 1 slots in use'
+                            queue_wait:
+                                attempt: 3220250869104360717
+                                group: Voluptate et nulla.
+                                kind: blackout
+                                max: 621829675523503342
+                                max_attempts: 4378896804993650084
+                                until: "2026-11-26T09:00:00+09:00"
+                                used: 4781002369471907746
+                                weight: 1612488848775515649
                             recent_runs:
                                 - attempt: 442729074156447483
                                   cost_usd: 0.8912258327441396
@@ -5313,6 +5628,15 @@ components:
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
                             queue_reason: 'group example-api: 1 of 1 slots in use'
+                            queue_wait:
+                                attempt: 3220250869104360717
+                                group: Voluptate et nulla.
+                                kind: blackout
+                                max: 621829675523503342
+                                max_attempts: 4378896804993650084
+                                until: "2026-11-26T09:00:00+09:00"
+                                used: 4781002369471907746
+                                weight: 1612488848775515649
                             recent_runs:
                                 - attempt: 442729074156447483
                                   cost_usd: 0.8912258327441396
@@ -5521,6 +5845,15 @@ components:
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
                             queue_reason: 'group example-api: 1 of 1 slots in use'
+                            queue_wait:
+                                attempt: 3220250869104360717
+                                group: Voluptate et nulla.
+                                kind: blackout
+                                max: 621829675523503342
+                                max_attempts: 4378896804993650084
+                                until: "2026-11-26T09:00:00+09:00"
+                                used: 4781002369471907746
+                                weight: 1612488848775515649
                             recent_runs:
                                 - attempt: 442729074156447483
                                   cost_usd: 0.8912258327441396
@@ -5729,6 +6062,15 @@ components:
                             prompt: Ducimus velit minus omnis.
                             queue_deadline: "2026-11-26T09:00:00+09:00"
                             queue_reason: 'group example-api: 1 of 1 slots in use'
+                            queue_wait:
+                                attempt: 3220250869104360717
+                                group: Voluptate et nulla.
+                                kind: blackout
+                                max: 621829675523503342
+                                max_attempts: 4378896804993650084
+                                until: "2026-11-26T09:00:00+09:00"
+                                used: 4781002369471907746
+                                weight: 1612488848775515649
                             recent_runs:
                                 - attempt: 442729074156447483
                                   cost_usd: 0.8912258327441396
@@ -5939,6 +6281,15 @@ components:
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                        queue_wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
                         recent_runs:
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
@@ -6147,6 +6498,15 @@ components:
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                        queue_wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
                         recent_runs:
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
@@ -6355,6 +6715,15 @@ components:
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                        queue_wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
                         recent_runs:
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
@@ -6563,6 +6932,15 @@ components:
                         prompt: Ducimus velit minus omnis.
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
+                        queue_wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
                         recent_runs:
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
@@ -7307,7 +7685,7 @@ components:
                     items:
                         type: string
                         example: Molestiae possimus placeat rerum ea quaerat.
-                    description: Names of the jobs whose run waits in the queue, in the order they wait
+                    description: Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)
                     example:
                         - Molestiae possimus placeat rerum ea quaerat.
                         - Aut repudiandae unde omnis tenetur.
@@ -7631,6 +8009,8 @@ components:
                     type: string
                     description: Why its queued run waits, while one does
                     example: 'group example-api: 1 of 1 slots in use'
+                queue_wait:
+                    $ref: '#/components/schemas/QueueWait'
                 recent_runs:
                     type: array
                     items:
@@ -7875,6 +8255,15 @@ components:
                 prompt: Ducimus velit minus omnis.
                 queue_deadline: "2026-11-26T09:00:00+09:00"
                 queue_reason: 'group example-api: 1 of 1 slots in use'
+                queue_wait:
+                    attempt: 3220250869104360717
+                    group: Voluptate et nulla.
+                    kind: blackout
+                    max: 621829675523503342
+                    max_attempts: 4378896804993650084
+                    until: "2026-11-26T09:00:00+09:00"
+                    used: 4781002369471907746
+                    weight: 1612488848775515649
                 recent_runs:
                     - attempt: 442729074156447483
                       cost_usd: 0.8912258327441396
@@ -8191,6 +8580,15 @@ components:
                     prompt: Ducimus velit minus omnis.
                     queue_deadline: "2026-11-26T09:00:00+09:00"
                     queue_reason: 'group example-api: 1 of 1 slots in use'
+                    queue_wait:
+                        attempt: 3220250869104360717
+                        group: Voluptate et nulla.
+                        kind: blackout
+                        max: 621829675523503342
+                        max_attempts: 4378896804993650084
+                        until: "2026-11-26T09:00:00+09:00"
+                        used: 4781002369471907746
+                        weight: 1612488848775515649
                     recent_runs:
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -8507,6 +8905,15 @@ components:
                           prompt: Ducimus velit minus omnis.
                           queue_deadline: "2026-11-26T09:00:00+09:00"
                           queue_reason: 'group example-api: 1 of 1 slots in use'
+                          queue_wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
                           recent_runs:
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
@@ -8710,6 +9117,15 @@ components:
                           prompt: Ducimus velit minus omnis.
                           queue_deadline: "2026-11-26T09:00:00+09:00"
                           queue_reason: 'group example-api: 1 of 1 slots in use'
+                          queue_wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
                           recent_runs:
                             - attempt: 442729074156447483
                               cost_usd: 0.8912258327441396
@@ -8949,6 +9365,15 @@ components:
                       prompt: Ducimus velit minus omnis.
                       queue_deadline: "2026-11-26T09:00:00+09:00"
                       queue_reason: 'group example-api: 1 of 1 slots in use'
+                      queue_wait:
+                        attempt: 3220250869104360717
+                        group: Voluptate et nulla.
+                        kind: blackout
+                        max: 621829675523503342
+                        max_attempts: 4378896804993650084
+                        until: "2026-11-26T09:00:00+09:00"
+                        used: 4781002369471907746
+                        weight: 1612488848775515649
                       recent_runs:
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -9152,6 +9577,15 @@ components:
                       prompt: Ducimus velit minus omnis.
                       queue_deadline: "2026-11-26T09:00:00+09:00"
                       queue_reason: 'group example-api: 1 of 1 slots in use'
+                      queue_wait:
+                        attempt: 3220250869104360717
+                        group: Voluptate et nulla.
+                        kind: blackout
+                        max: 621829675523503342
+                        max_attempts: 4378896804993650084
+                        until: "2026-11-26T09:00:00+09:00"
+                        used: 4781002369471907746
+                        weight: 1612488848775515649
                       recent_runs:
                         - attempt: 442729074156447483
                           cost_usd: 0.8912258327441396
@@ -9729,6 +10163,496 @@ components:
                     - Enim laborum.
                     - Dolore et autem minus blanditiis animi.
                     - Soluta eligendi possimus eligendi est ut dolores.
+        Queue:
+            type: object
+            properties:
+                groups:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Group'
+                    description: Groups, by name, with their slots
+                    example:
+                        - blackout:
+                            - Est eos et.
+                            - Eos facere nam dignissimos.
+                            - Doloribus et.
+                          cooldown: Sit sit minima.
+                          description: Consectetur qui et et nisi voluptas.
+                          in_use: 3376696754938275303
+                          jobs:
+                            - Reiciendis voluptas nemo.
+                            - Tempora dignissimos doloremque itaque.
+                          last_end_at: "2026-11-26T09:00:00+09:00"
+                          last_start_at: "2026-11-26T09:00:00+09:00"
+                          max_concurrent: 4887660103807481350
+                          min_gap: Eius architecto.
+                          name: example-api
+                          next_start_at: "2026-11-26T09:00:00+09:00"
+                          queue: backfill
+                          starve_after: Magni repellendus voluptatem est quo.
+                          timezone: Quod provident et placeat.
+                          version: Et ea repudiandae quisquam excepturi.
+                          waiting:
+                            - Molestiae possimus placeat rerum ea quaerat.
+                            - Aut repudiandae unde omnis tenetur.
+                            - Similique dolorem sint blanditiis dolorum temporibus.
+                        - blackout:
+                            - Est eos et.
+                            - Eos facere nam dignissimos.
+                            - Doloribus et.
+                          cooldown: Sit sit minima.
+                          description: Consectetur qui et et nisi voluptas.
+                          in_use: 3376696754938275303
+                          jobs:
+                            - Reiciendis voluptas nemo.
+                            - Tempora dignissimos doloremque itaque.
+                          last_end_at: "2026-11-26T09:00:00+09:00"
+                          last_start_at: "2026-11-26T09:00:00+09:00"
+                          max_concurrent: 4887660103807481350
+                          min_gap: Eius architecto.
+                          name: example-api
+                          next_start_at: "2026-11-26T09:00:00+09:00"
+                          queue: backfill
+                          starve_after: Magni repellendus voluptatem est quo.
+                          timezone: Quod provident et placeat.
+                          version: Et ea repudiandae quisquam excepturi.
+                          waiting:
+                            - Molestiae possimus placeat rerum ea quaerat.
+                            - Aut repudiandae unde omnis tenetur.
+                            - Similique dolorem sint blanditiis dolorum temporibus.
+                queued:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/QueuedRun'
+                    description: The runs that wait, in their order
+                    example:
+                        - deadline: "2026-11-26T09:00:00+09:00"
+                          groups:
+                            - Quis non.
+                            - Eligendi autem qui ea aut aut.
+                          holds_back: false
+                          job: Delectus incidunt aliquid consequatur ut.
+                          position: 7151760397803559318
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          reason: Minima adipisci saepe.
+                          run_id: 7169956368906164465
+                          trigger: Totam ut inventore ipsam maiores.
+                          wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
+                          weight: 1155237845001684193
+                        - deadline: "2026-11-26T09:00:00+09:00"
+                          groups:
+                            - Quis non.
+                            - Eligendi autem qui ea aut aut.
+                          holds_back: false
+                          job: Delectus incidunt aliquid consequatur ut.
+                          position: 7151760397803559318
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          reason: Minima adipisci saepe.
+                          run_id: 7169956368906164465
+                          trigger: Totam ut inventore ipsam maiores.
+                          wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
+                          weight: 1155237845001684193
+                        - deadline: "2026-11-26T09:00:00+09:00"
+                          groups:
+                            - Quis non.
+                            - Eligendi autem qui ea aut aut.
+                          holds_back: false
+                          job: Delectus incidunt aliquid consequatur ut.
+                          position: 7151760397803559318
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          reason: Minima adipisci saepe.
+                          run_id: 7169956368906164465
+                          trigger: Totam ut inventore ipsam maiores.
+                          wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
+                          weight: 1155237845001684193
+                        - deadline: "2026-11-26T09:00:00+09:00"
+                          groups:
+                            - Quis non.
+                            - Eligendi autem qui ea aut aut.
+                          holds_back: false
+                          job: Delectus incidunt aliquid consequatur ut.
+                          position: 7151760397803559318
+                          queued_at: "2026-11-26T09:00:00+09:00"
+                          reason: Minima adipisci saepe.
+                          run_id: 7169956368906164465
+                          trigger: Totam ut inventore ipsam maiores.
+                          wait:
+                            attempt: 3220250869104360717
+                            group: Voluptate et nulla.
+                            kind: blackout
+                            max: 621829675523503342
+                            max_attempts: 4378896804993650084
+                            until: "2026-11-26T09:00:00+09:00"
+                            used: 4781002369471907746
+                            weight: 1612488848775515649
+                          weight: 1155237845001684193
+                running:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/SlotRun'
+                    description: The runs running now, the earliest first
+                    example:
+                        - groups:
+                            - Aut ut vel.
+                            - Nesciunt nihil aspernatur beatae corporis eum.
+                          job: Eum vitae labore molestiae cum.
+                          run_id: 1295854627317830580
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          timeout_at: "2026-11-26T09:00:00+09:00"
+                          trigger: Facere consequuntur maxime sunt.
+                          weight: 306762468214717704
+                        - groups:
+                            - Aut ut vel.
+                            - Nesciunt nihil aspernatur beatae corporis eum.
+                          job: Eum vitae labore molestiae cum.
+                          run_id: 1295854627317830580
+                          started_at: "2026-11-26T09:00:00+09:00"
+                          timeout_at: "2026-11-26T09:00:00+09:00"
+                          trigger: Facere consequuntur maxime sunt.
+                          weight: 306762468214717704
+                undefined:
+                    type: array
+                    items:
+                        type: string
+                        example: Enim fugit nihil id nisi soluta.
+                    description: 'Groups that jobs are in but that are not defined: runs of those jobs wait until they are'
+                    example:
+                        - Enim fugit nihil id nisi soluta.
+                        - Adipisci cumque aut in unde.
+            example:
+                groups:
+                    - blackout:
+                        - Est eos et.
+                        - Eos facere nam dignissimos.
+                        - Doloribus et.
+                      cooldown: Sit sit minima.
+                      description: Consectetur qui et et nisi voluptas.
+                      in_use: 3376696754938275303
+                      jobs:
+                        - Reiciendis voluptas nemo.
+                        - Tempora dignissimos doloremque itaque.
+                      last_end_at: "2026-11-26T09:00:00+09:00"
+                      last_start_at: "2026-11-26T09:00:00+09:00"
+                      max_concurrent: 4887660103807481350
+                      min_gap: Eius architecto.
+                      name: example-api
+                      next_start_at: "2026-11-26T09:00:00+09:00"
+                      queue: backfill
+                      starve_after: Magni repellendus voluptatem est quo.
+                      timezone: Quod provident et placeat.
+                      version: Et ea repudiandae quisquam excepturi.
+                      waiting:
+                        - Molestiae possimus placeat rerum ea quaerat.
+                        - Aut repudiandae unde omnis tenetur.
+                        - Similique dolorem sint blanditiis dolorum temporibus.
+                    - blackout:
+                        - Est eos et.
+                        - Eos facere nam dignissimos.
+                        - Doloribus et.
+                      cooldown: Sit sit minima.
+                      description: Consectetur qui et et nisi voluptas.
+                      in_use: 3376696754938275303
+                      jobs:
+                        - Reiciendis voluptas nemo.
+                        - Tempora dignissimos doloremque itaque.
+                      last_end_at: "2026-11-26T09:00:00+09:00"
+                      last_start_at: "2026-11-26T09:00:00+09:00"
+                      max_concurrent: 4887660103807481350
+                      min_gap: Eius architecto.
+                      name: example-api
+                      next_start_at: "2026-11-26T09:00:00+09:00"
+                      queue: backfill
+                      starve_after: Magni repellendus voluptatem est quo.
+                      timezone: Quod provident et placeat.
+                      version: Et ea repudiandae quisquam excepturi.
+                      waiting:
+                        - Molestiae possimus placeat rerum ea quaerat.
+                        - Aut repudiandae unde omnis tenetur.
+                        - Similique dolorem sint blanditiis dolorum temporibus.
+                queued:
+                    - deadline: "2026-11-26T09:00:00+09:00"
+                      groups:
+                        - Quis non.
+                        - Eligendi autem qui ea aut aut.
+                      holds_back: false
+                      job: Delectus incidunt aliquid consequatur ut.
+                      position: 7151760397803559318
+                      queued_at: "2026-11-26T09:00:00+09:00"
+                      reason: Minima adipisci saepe.
+                      run_id: 7169956368906164465
+                      trigger: Totam ut inventore ipsam maiores.
+                      wait:
+                        attempt: 3220250869104360717
+                        group: Voluptate et nulla.
+                        kind: blackout
+                        max: 621829675523503342
+                        max_attempts: 4378896804993650084
+                        until: "2026-11-26T09:00:00+09:00"
+                        used: 4781002369471907746
+                        weight: 1612488848775515649
+                      weight: 1155237845001684193
+                    - deadline: "2026-11-26T09:00:00+09:00"
+                      groups:
+                        - Quis non.
+                        - Eligendi autem qui ea aut aut.
+                      holds_back: false
+                      job: Delectus incidunt aliquid consequatur ut.
+                      position: 7151760397803559318
+                      queued_at: "2026-11-26T09:00:00+09:00"
+                      reason: Minima adipisci saepe.
+                      run_id: 7169956368906164465
+                      trigger: Totam ut inventore ipsam maiores.
+                      wait:
+                        attempt: 3220250869104360717
+                        group: Voluptate et nulla.
+                        kind: blackout
+                        max: 621829675523503342
+                        max_attempts: 4378896804993650084
+                        until: "2026-11-26T09:00:00+09:00"
+                        used: 4781002369471907746
+                        weight: 1612488848775515649
+                      weight: 1155237845001684193
+                    - deadline: "2026-11-26T09:00:00+09:00"
+                      groups:
+                        - Quis non.
+                        - Eligendi autem qui ea aut aut.
+                      holds_back: false
+                      job: Delectus incidunt aliquid consequatur ut.
+                      position: 7151760397803559318
+                      queued_at: "2026-11-26T09:00:00+09:00"
+                      reason: Minima adipisci saepe.
+                      run_id: 7169956368906164465
+                      trigger: Totam ut inventore ipsam maiores.
+                      wait:
+                        attempt: 3220250869104360717
+                        group: Voluptate et nulla.
+                        kind: blackout
+                        max: 621829675523503342
+                        max_attempts: 4378896804993650084
+                        until: "2026-11-26T09:00:00+09:00"
+                        used: 4781002369471907746
+                        weight: 1612488848775515649
+                      weight: 1155237845001684193
+                    - deadline: "2026-11-26T09:00:00+09:00"
+                      groups:
+                        - Quis non.
+                        - Eligendi autem qui ea aut aut.
+                      holds_back: false
+                      job: Delectus incidunt aliquid consequatur ut.
+                      position: 7151760397803559318
+                      queued_at: "2026-11-26T09:00:00+09:00"
+                      reason: Minima adipisci saepe.
+                      run_id: 7169956368906164465
+                      trigger: Totam ut inventore ipsam maiores.
+                      wait:
+                        attempt: 3220250869104360717
+                        group: Voluptate et nulla.
+                        kind: blackout
+                        max: 621829675523503342
+                        max_attempts: 4378896804993650084
+                        until: "2026-11-26T09:00:00+09:00"
+                        used: 4781002369471907746
+                        weight: 1612488848775515649
+                      weight: 1155237845001684193
+                running:
+                    - groups:
+                        - Aut ut vel.
+                        - Nesciunt nihil aspernatur beatae corporis eum.
+                      job: Eum vitae labore molestiae cum.
+                      run_id: 1295854627317830580
+                      started_at: "2026-11-26T09:00:00+09:00"
+                      timeout_at: "2026-11-26T09:00:00+09:00"
+                      trigger: Facere consequuntur maxime sunt.
+                      weight: 306762468214717704
+                    - groups:
+                        - Aut ut vel.
+                        - Nesciunt nihil aspernatur beatae corporis eum.
+                      job: Eum vitae labore molestiae cum.
+                      run_id: 1295854627317830580
+                      started_at: "2026-11-26T09:00:00+09:00"
+                      timeout_at: "2026-11-26T09:00:00+09:00"
+                      trigger: Facere consequuntur maxime sunt.
+                      weight: 306762468214717704
+                undefined:
+                    - Enim fugit nihil id nisi soluta.
+                    - Adipisci cumque aut in unde.
+            required:
+                - queued
+                - running
+                - groups
+                - undefined
+        QueueWait:
+            type: object
+            properties:
+                attempt:
+                    type: integer
+                    description: 'retry: the attempt the run is'
+                    example: 3220250869104360717
+                    format: int64
+                group:
+                    type: string
+                    description: The group it waits for; absent for blackout, retry and running
+                    example: Voluptate et nulla.
+                kind:
+                    type: string
+                    description: 'Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)'
+                    example: blackout
+                    enum:
+                        - slots
+                        - min_gap
+                        - cooldown
+                        - behind
+                        - too_heavy
+                        - undefined
+                        - blackout
+                        - retry
+                        - running
+                max:
+                    type: integer
+                    description: 'slots, too_heavy: the slots of the group'
+                    example: 621829675523503342
+                    format: int64
+                max_attempts:
+                    type: integer
+                    description: 'retry: the attempts the job makes at most'
+                    example: 4378896804993650084
+                    format: int64
+                until:
+                    type: string
+                    description: 'min_gap, cooldown, blackout, retry: when the wait is over'
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                used:
+                    type: integer
+                    description: 'slots: the slots in use in the group'
+                    example: 4781002369471907746
+                    format: int64
+                weight:
+                    type: integer
+                    description: 'too_heavy: the slots the job takes'
+                    example: 1612488848775515649
+                    format: int64
+            example:
+                attempt: 3220250869104360717
+                group: Voluptate et nulla.
+                kind: blackout
+                max: 621829675523503342
+                max_attempts: 4378896804993650084
+                until: "2026-11-26T09:00:00+09:00"
+                used: 4781002369471907746
+                weight: 1612488848775515649
+            required:
+                - kind
+        QueuedRun:
+            type: object
+            properties:
+                deadline:
+                    type: string
+                    description: When the run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                groups:
+                    type: array
+                    items:
+                        type: string
+                        example: Quis non.
+                    description: Groups of the job
+                    example:
+                        - Quis non.
+                        - Eligendi autem qui ea aut aut.
+                holds_back:
+                    type: boolean
+                    description: 'Whether it keeps the later runs of its group waiting: its group is strict, or it waited so long in a backfill group that it is no longer overtaken'
+                    example: false
+                job:
+                    type: string
+                    description: Job name
+                    example: Delectus incidunt aliquid consequatur ut.
+                position:
+                    type: integer
+                    description: 'Its place in the queue, from 1: the order in which the scheduler looks at the runs, the nearest deadline first, then in the order they were queued'
+                    example: 7151760397803559318
+                    format: int64
+                queued_at:
+                    type: string
+                    description: When the run was queued
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                reason:
+                    type: string
+                    description: Why it waits, in words
+                    example: Minima adipisci saepe.
+                run_id:
+                    type: integer
+                    description: Run ID
+                    example: 7169956368906164465
+                    format: int64
+                trigger:
+                    type: string
+                    description: What queued the run, as the trigger of a run tells
+                    example: Totam ut inventore ipsam maiores.
+                wait:
+                    $ref: '#/components/schemas/QueueWait'
+                weight:
+                    type: integer
+                    description: Number of slots a run takes in each group of the job; give a heavy job more
+                    example: 1155237845001684193
+                    format: int64
+            example:
+                deadline: "2026-11-26T09:00:00+09:00"
+                groups:
+                    - Quis non.
+                    - Eligendi autem qui ea aut aut.
+                holds_back: false
+                job: Delectus incidunt aliquid consequatur ut.
+                position: 7151760397803559318
+                queued_at: "2026-11-26T09:00:00+09:00"
+                reason: Minima adipisci saepe.
+                run_id: 7169956368906164465
+                trigger: Totam ut inventore ipsam maiores.
+                wait:
+                    attempt: 3220250869104360717
+                    group: Voluptate et nulla.
+                    kind: blackout
+                    max: 621829675523503342
+                    max_attempts: 4378896804993650084
+                    until: "2026-11-26T09:00:00+09:00"
+                    used: 4781002369471907746
+                    weight: 1612488848775515649
+                weight: 1155237845001684193
+            required:
+                - position
+                - run_id
+                - job
+                - trigger
+                - queued_at
+                - groups
+                - weight
+                - holds_back
         ResetItemsRequestBody:
             type: object
             properties:
@@ -10338,6 +11262,61 @@ components:
                 - attempts
                 - first_seen
                 - updated_at
+        SlotRun:
+            type: object
+            properties:
+                groups:
+                    type: array
+                    items:
+                        type: string
+                        example: Aut ut vel.
+                    description: Groups of the job; empty for a job without groups, which takes no slots
+                    example:
+                        - Aut ut vel.
+                        - Nesciunt nihil aspernatur beatae corporis eum.
+                job:
+                    type: string
+                    description: Job name
+                    example: Eum vitae labore molestiae cum.
+                run_id:
+                    type: integer
+                    description: Run ID; absent for a moment while the run is being recorded
+                    example: 1295854627317830580
+                    format: int64
+                started_at:
+                    type: string
+                    description: When it took its slots
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                timeout_at:
+                    type: string
+                    description: When it times out, unless it ends before
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                trigger:
+                    type: string
+                    description: What started the run, as the trigger of a run tells
+                    example: Facere consequuntur maxime sunt.
+                weight:
+                    type: integer
+                    description: Number of slots a run takes in each group of the job; give a heavy job more
+                    example: 306762468214717704
+                    format: int64
+            example:
+                groups:
+                    - Aut ut vel.
+                    - Nesciunt nihil aspernatur beatae corporis eum.
+                job: Eum vitae labore molestiae cum.
+                run_id: 1295854627317830580
+                started_at: "2026-11-26T09:00:00+09:00"
+                timeout_at: "2026-11-26T09:00:00+09:00"
+                trigger: Facere consequuntur maxime sunt.
+                weight: 306762468214717704
+            required:
+                - job
+                - started_at
+                - groups
+                - weight
         StateCounts:
             type: object
             properties:

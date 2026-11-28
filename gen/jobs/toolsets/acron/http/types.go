@@ -101,7 +101,8 @@ type (
 		NextStartAt *string `json:"next_start_at,omitempty"`
 		// Names of the jobs in the group
 		Jobs []string `json:"jobs"`
-		// Names of the jobs whose run waits in the queue, in the order they wait
+		// Names of the jobs whose run waits in the queue, in the order of the queue
+		// (see list_queue)
 		Waiting []string `json:"waiting"`
 		// Version of the definition of the group; it changes whenever its file changes
 		Version *string `json:"version"`
@@ -330,6 +331,8 @@ type (
 		DefaultTools *bool `json:"default_tools,omitempty"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
+		// Why its queued run waits, in fields, while one does
+		QueueWait *QueueWaitTransport `json:"queue_wait,omitempty"`
 		// When its queued run is skipped for waiting longer than max_wait; for a
 		// within schedule, when the run is due (it is not skipped, but is overdue past
 		// it)
@@ -487,7 +490,8 @@ type (
 		NextStartAt *string `json:"next_start_at,omitempty"`
 		// Names of the jobs in the group
 		Jobs []string `json:"jobs"`
-		// Names of the jobs whose run waits in the queue, in the order they wait
+		// Names of the jobs whose run waits in the queue, in the order of the queue
+		// (see list_queue)
 		Waiting []string `json:"waiting"`
 		// Version of the definition of the group; it changes whenever its file changes
 		Version *string `json:"version"`
@@ -640,6 +644,27 @@ type (
 		// The tags of all jobs, by name, with the number of jobs that have each
 		Tags []*TagCountTransport `json:"tags"`
 	}
+	// ListQueuePayloadTransport is the internal JSON transport type for ListQueuePayload.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ListQueuePayloadTransport struct {
+	}
+	// ListQueueResultTransport is the internal JSON transport type for ListQueueResult.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	ListQueueResultTransport struct {
+		// The runs that wait, in their order
+		Queued []*QueuedRunTransport `json:"queued"`
+		// The runs running now, the earliest first
+		Running []*SlotRunTransport `json:"running"`
+		// Groups, by name, with their slots
+		Groups []*GroupTransport `json:"groups"`
+		// Groups that jobs are in but that are not defined: runs of those jobs wait
+		// until they are
+		Undefined []string `json:"undefined"`
+	}
 	// PauseJobPayloadTransport is the internal JSON transport type for PauseJobPayload.
 	// It lives in the toolset-local http package and is used only for JSON
 	// decode + validation (missing-field detection) before transforming into
@@ -768,6 +793,8 @@ type (
 		DefaultTools *bool `json:"default_tools,omitempty"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
+		// Why its queued run waits, in fields, while one does
+		QueueWait *QueueWaitTransport `json:"queue_wait,omitempty"`
 		// When its queued run is skipped for waiting longer than max_wait; for a
 		// within schedule, when the run is due (it is not skipped, but is overdue past
 		// it)
@@ -1056,6 +1083,8 @@ type (
 		DefaultTools *bool `json:"default_tools,omitempty"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
+		// Why its queued run waits, in fields, while one does
+		QueueWait *QueueWaitTransport `json:"queue_wait,omitempty"`
 		// When its queued run is skipped for waiting longer than max_wait; for a
 		// within schedule, when the run is due (it is not skipped, but is overdue past
 		// it)
@@ -1280,7 +1309,8 @@ type (
 		NextStartAt *string `json:"next_start_at,omitempty"`
 		// Names of the jobs in the group
 		Jobs []string `json:"jobs"`
-		// Names of the jobs whose run waits in the queue, in the order they wait
+		// Names of the jobs whose run waits in the queue, in the order of the queue
+		// (see list_queue)
 		Waiting []string `json:"waiting"`
 		// Version of the definition of the group; it changes whenever its file changes
 		Version *string `json:"version"`
@@ -1519,6 +1549,8 @@ type (
 		DefaultTools *bool `json:"default_tools,omitempty"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
+		// Why its queued run waits, in fields, while one does
+		QueueWait *QueueWaitTransport `json:"queue_wait,omitempty"`
 		// When its queued run is skipped for waiting longer than max_wait; for a
 		// within schedule, when the run is due (it is not skipped, but is overdue past
 		// it)
@@ -1733,7 +1765,8 @@ type (
 		NextStartAt *string `json:"next_start_at,omitempty"`
 		// Names of the jobs in the group
 		Jobs []string `json:"jobs"`
-		// Names of the jobs whose run waits in the queue, in the order they wait
+		// Names of the jobs whose run waits in the queue, in the order of the queue
+		// (see list_queue)
 		Waiting []string `json:"waiting"`
 		// Version of the definition of the group; it changes whenever its file changes
 		Version *string `json:"version"`
@@ -1855,6 +1888,8 @@ type (
 		DefaultTools *bool `json:"default_tools,omitempty"`
 		// Why its queued run waits, while one does
 		QueueReason *string `json:"queue_reason,omitempty"`
+		// Why its queued run waits, in fields, while one does
+		QueueWait *QueueWaitTransport `json:"queue_wait,omitempty"`
 		// When its queued run is skipped for waiting longer than max_wait; for a
 		// within schedule, when the run is due (it is not skipped, but is overdue past
 		// it)
@@ -1915,6 +1950,65 @@ type (
 		CostUsd24h *float64 `json:"cost_usd_24h"`
 		// kind=prompt: what they cost in the last 7 days
 		CostUsd7d *float64 `json:"cost_usd_7d"`
+	}
+	// QueueWaitTransport is the internal JSON transport type for QueueWaitTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	QueueWaitTransport struct {
+		// Why the run waits: slots (a group has no free slots), min_gap or cooldown
+		// (of a group, until until), behind (an earlier run waits for a group and is
+		// not overtaken), too_heavy (the job takes more slots than a group has),
+		// undefined (a group is not defined), blackout (until until), retry (a run
+		// again of a failed run, not before until) or running (the job runs, started
+		// by hand with force)
+		Kind *string `json:"kind"`
+		// The group it waits for; absent for blackout, retry and running
+		Group *string `json:"group,omitempty"`
+		// slots: the slots in use in the group
+		Used *int `json:"used,omitempty"`
+		// slots, too_heavy: the slots of the group
+		Max *int `json:"max,omitempty"`
+		// too_heavy: the slots the job takes
+		Weight *int `json:"weight,omitempty"`
+		// retry: the attempt the run is
+		Attempt *int `json:"attempt,omitempty"`
+		// retry: the attempts the job makes at most
+		MaxAttempts *int `json:"max_attempts,omitempty"`
+		// min_gap, cooldown, blackout, retry: when the wait is over
+		Until *string `json:"until,omitempty"`
+	}
+	// QueuedRunTransport is the internal JSON transport type for QueuedRunTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	QueuedRunTransport struct {
+		// Its place in the queue, from 1: the order in which the scheduler looks at
+		// the runs, the nearest deadline first, then in the order they were queued
+		Position *int `json:"position"`
+		// Run ID
+		RunID *int64 `json:"run_id"`
+		// Job name
+		Job *string `json:"job"`
+		// What queued the run, as the trigger of a run tells
+		Trigger *string `json:"trigger"`
+		// When the run was queued
+		QueuedAt *string `json:"queued_at"`
+		// Groups of the job
+		Groups []string `json:"groups"`
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight *int `json:"weight"`
+		// Why it waits; absent for a run queued so recently that the scheduler has not
+		// looked at it yet
+		Wait *QueueWaitTransport `json:"wait,omitempty"`
+		// Why it waits, in words
+		Reason *string `json:"reason,omitempty"`
+		// When the run is skipped for waiting longer than max_wait; for a within
+		// schedule, when the run is due (it is not skipped, but is overdue past it)
+		Deadline *string `json:"deadline,omitempty"`
+		// Whether it keeps the later runs of its group waiting: its group is strict,
+		// or it waited so long in a backfill group that it is no longer overtaken
+		HoldsBack *bool `json:"holds_back"`
 	}
 	// RetryTransport is the internal JSON transport type for RetryTransport.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -2096,6 +2190,26 @@ type (
 		UpdatedAt *string `json:"updated_at"`
 		// The latest run with it
 		Run *int64 `json:"run,omitempty"`
+	}
+	// SlotRunTransport is the internal JSON transport type for SlotRunTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	SlotRunTransport struct {
+		// Job name
+		Job *string `json:"job"`
+		// Run ID; absent for a moment while the run is being recorded
+		RunID *int64 `json:"run_id,omitempty"`
+		// What started the run, as the trigger of a run tells
+		Trigger *string `json:"trigger,omitempty"`
+		// When it took its slots
+		StartedAt *string `json:"started_at"`
+		// When it times out, unless it ends before
+		TimeoutAt *string `json:"timeout_at,omitempty"`
+		// Groups of the job; empty for a job without groups, which takes no slots
+		Groups []string `json:"groups"`
+		// Number of slots a run takes in each group of the job; give a heavy job more
+		Weight *int `json:"weight"`
 	}
 	// StateCountsTransport is the internal JSON transport type for StateCountsTransport.
 	// It lives in the toolset-local http package and is used only for JSON

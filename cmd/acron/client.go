@@ -71,7 +71,7 @@ func newClient(cfg *config.Config) (*genjobs.Client, error) {
 	}
 	c := genjobsclient.NewClient("http", host, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
 	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.PauseJobs(), c.ResumeJobs(), c.Run(),
-		c.Rerun(), c.DryRun(), c.ListItems(), c.ResetItems(), c.Cancel(), c.Log(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(),
+		c.Rerun(), c.DryRun(), c.ListItems(), c.ResetItems(), c.Cancel(), c.Log(), c.ListQueue(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(),
 		c.PreviewSchedule(), c.Status()), nil
 }
 
@@ -727,6 +727,91 @@ func cmdGroups(cfg *config.Config, _ []string) error {
 		fmt.Fprintf(stderr, "\nnot defined (runs of their jobs wait until they are): %s\n", strings.Join(res.Undefined, ", "))
 	}
 	return nil
+}
+
+func cmdQueue(cfg *config.Config, _ []string) error {
+	c, err := newClient(cfg)
+	if err != nil {
+		return err
+	}
+	q, err := c.ListQueue(context.Background())
+	if err != nil {
+		return explain(err)
+	}
+	now := time.Now()
+	if len(q.Queued) == 0 {
+		fmt.Println("no runs wait")
+	} else {
+		rows := [][]string{{"#", "JOB", "RUN", "TRIGGER", "WAITED", "REASON", "DEADLINE"}}
+		for _, r := range q.Queued {
+			reason := "not looked at yet"
+			if r.Reason != nil {
+				reason = *r.Reason
+			}
+			if r.HoldsBack {
+				reason += " (holds the later runs back)"
+			}
+			deadline := "-"
+			if r.Deadline != nil {
+				deadline = shortTime(*r.Deadline)
+			}
+			rows = append(rows, []string{fmt.Sprint(r.Position), r.Job, fmt.Sprintf("#%d", r.RunID), r.Trigger,
+				since(r.QueuedAt, now), reason, deadline})
+		}
+		printTable(rows)
+	}
+	if len(q.Running) > 0 {
+		fmt.Println()
+		rows := [][]string{{"RUNNING", "RUN", "SINCE", "GROUPS", "WEIGHT", "TIMES OUT"}}
+		for _, r := range q.Running {
+			run, groups, timeout := "-", "-", "-"
+			if r.RunID != nil {
+				run = fmt.Sprintf("#%d", *r.RunID)
+			}
+			if len(r.Groups) > 0 {
+				groups = strings.Join(r.Groups, ", ")
+			}
+			if r.TimeoutAt != nil {
+				timeout = shortTime(*r.TimeoutAt)
+			}
+			rows = append(rows, []string{r.Job, run, shortTime(r.StartedAt) + " (" + since(r.StartedAt, now) + ")", groups, fmt.Sprint(r.Weight), timeout})
+		}
+		printTable(rows)
+	}
+	if len(q.Groups) > 0 {
+		fmt.Println()
+		rows := [][]string{{"GROUP", "SLOTS", "QUEUE", "NEXT START"}}
+		for _, g := range q.Groups {
+			next := "-"
+			if g.NextStartAt != nil {
+				next = shortTime(*g.NextStartAt)
+			}
+			rows = append(rows, []string{g.Name, fmt.Sprintf("%d/%d", g.InUse, g.MaxConcurrent), g.Queue, next})
+		}
+		printTable(rows)
+	}
+	if len(q.Undefined) > 0 {
+		fmt.Fprintf(os.Stderr, "\nnot defined (runs of their jobs wait until they are): %s\n", strings.Join(q.Undefined, ", "))
+	}
+	return nil
+}
+
+// since tells how long ago the time s was, such as 12m or 1h5m.
+func since(s string, now time.Time) string {
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return "-"
+	}
+	d := now.Sub(t).Round(time.Second)
+	switch {
+	case d < time.Minute:
+		return fmt.Sprintf("%ds", max(int(d.Seconds()), 0))
+	case d < time.Hour:
+		return fmt.Sprintf("%dm", int(d.Minutes()))
+	case d < 24*time.Hour:
+		return fmt.Sprintf("%dh%dm", int(d.Hours()), int(d.Minutes())%60)
+	}
+	return fmt.Sprintf("%dd%dh", int(d.Hours())/24, int(d.Hours())%24)
 }
 
 func cmdUI(cfg *config.Config, args []string) error {

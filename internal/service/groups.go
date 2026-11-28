@@ -161,12 +161,12 @@ func (s *Service) groupView(ctx context.Context) (*groupView, error) {
 	if err != nil {
 		return nil, err
 	}
-	queued, err := s.store.QueuedRuns(ctx)
+	queued, snap, err := s.queue(ctx)
 	if err != nil {
 		return nil, err
 	}
-	v := &groupView{jobs: map[string][]string{}, waiting: map[string][]string{}, usage: s.sched.Usage(),
-		act: s.sched.Activity(), now: s.now()}
+	v := &groupView{jobs: map[string][]string{}, waiting: map[string][]string{}, usage: snap.Usage,
+		act: snap.Act, now: s.now()}
 	byID := map[int64]*store.Job{}
 	for _, j := range jobs {
 		byID[j.ID] = j

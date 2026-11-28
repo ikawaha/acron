@@ -1329,6 +1329,18 @@ func EncodeLogError(encoder func(context.Context, http.ResponseWriter) goahttp.E
 	}
 }
 
+// EncodeListQueueResponse returns an encoder for responses returned by the
+// jobs list_queue endpoint.
+func EncodeListQueueResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.Queue)
+		enc := encoder(ctx, w)
+		body := NewListQueueResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
 // EncodeListGroupsResponse returns an encoder for responses returned by the
 // jobs list_groups endpoint.
 func EncodeListGroupsResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
@@ -1938,6 +1950,9 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 			res.NextRuns[i] = val
 		}
 	}
+	if v.QueueWait != nil {
+		res.QueueWait = marshalJobsQueueWaitToQueueWaitResponseBody(v.QueueWait)
+	}
 	if v.RecentRuns != nil {
 		res.RecentRuns = make([]*RunResponseBody, len(v.RecentRuns))
 		for i, val := range v.RecentRuns {
@@ -2027,6 +2042,23 @@ func marshalJobsCheckToCheckResponseBody(v *jobs.Check) *CheckResponseBody {
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
 		Mode:            v.Mode,
+	}
+
+	return res
+}
+
+// marshalJobsQueueWaitToQueueWaitResponseBody builds a value of type
+// *QueueWaitResponseBody from a value of type *jobs.QueueWait.
+func marshalJobsQueueWaitToQueueWaitResponseBody(v *jobs.QueueWait) *QueueWaitResponseBody {
+	res := &QueueWaitResponseBody{
+		Kind:        v.Kind,
+		Group:       v.Group,
+		Used:        v.Used,
+		Max:         v.Max,
+		Weight:      v.Weight,
+		Attempt:     v.Attempt,
+		MaxAttempts: v.MaxAttempts,
+		Until:       v.Until,
 	}
 
 	return res
@@ -2287,6 +2319,58 @@ func marshalJobsRunInputToRunInputResponseBody(v *jobs.RunInput) *RunInputRespon
 		for i, val := range v.Items {
 			res.Items[i] = val
 		}
+	}
+
+	return res
+}
+
+// marshalJobsQueuedRunToQueuedRunResponseBody builds a value of type
+// *QueuedRunResponseBody from a value of type *jobs.QueuedRun.
+func marshalJobsQueuedRunToQueuedRunResponseBody(v *jobs.QueuedRun) *QueuedRunResponseBody {
+	res := &QueuedRunResponseBody{
+		Position:  v.Position,
+		RunID:     v.RunID,
+		Job:       v.Job,
+		Trigger:   v.Trigger,
+		QueuedAt:  v.QueuedAt,
+		Weight:    v.Weight,
+		Reason:    v.Reason,
+		Deadline:  v.Deadline,
+		HoldsBack: v.HoldsBack,
+	}
+	if v.Groups != nil {
+		res.Groups = make([]string, len(v.Groups))
+		for i, val := range v.Groups {
+			res.Groups[i] = val
+		}
+	} else {
+		res.Groups = []string{}
+	}
+	if v.Wait != nil {
+		res.Wait = marshalJobsQueueWaitToQueueWaitResponseBody(v.Wait)
+	}
+
+	return res
+}
+
+// marshalJobsSlotRunToSlotRunResponseBody builds a value of type
+// *SlotRunResponseBody from a value of type *jobs.SlotRun.
+func marshalJobsSlotRunToSlotRunResponseBody(v *jobs.SlotRun) *SlotRunResponseBody {
+	res := &SlotRunResponseBody{
+		Job:       v.Job,
+		RunID:     v.RunID,
+		Trigger:   v.Trigger,
+		StartedAt: v.StartedAt,
+		TimeoutAt: v.TimeoutAt,
+		Weight:    v.Weight,
+	}
+	if v.Groups != nil {
+		res.Groups = make([]string, len(v.Groups))
+		for i, val := range v.Groups {
+			res.Groups[i] = val
+		}
+	} else {
+		res.Groups = []string{}
 	}
 
 	return res

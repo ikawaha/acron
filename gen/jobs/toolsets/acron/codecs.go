@@ -206,6 +206,22 @@ func ListJobsResultCodec() tools.JSONCodec[*ListJobsResult] {
 	}
 }
 
+// ListQueuePayloadCodec returns a fresh codec for *ListQueuePayload.
+func ListQueuePayloadCodec() tools.JSONCodec[*ListQueuePayload] {
+	return tools.JSONCodec[*ListQueuePayload]{
+		ToJSON:   MarshalListQueuePayload,
+		FromJSON: UnmarshalListQueuePayload,
+	}
+}
+
+// ListQueueResultCodec returns a fresh codec for *ListQueueResult.
+func ListQueueResultCodec() tools.JSONCodec[*ListQueueResult] {
+	return tools.JSONCodec[*ListQueueResult]{
+		ToJSON:   MarshalListQueueResult,
+		FromJSON: UnmarshalListQueueResult,
+	}
+}
+
 // PauseJobPayloadCodec returns a fresh codec for *PauseJobPayload.
 func PauseJobPayloadCodec() tools.JSONCodec[*PauseJobPayload] {
 	return tools.JSONCodec[*PauseJobPayload]{
@@ -650,6 +666,32 @@ var (
 			return UnmarshalListJobsResult(data)
 		},
 	}
+	// listQueuePayloadCodec provides an untyped codec for *ListQueuePayload.
+	listQueuePayloadCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ListQueuePayload); ok {
+				return MarshalListQueuePayload(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ListQueuePayload: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalListQueuePayload(data)
+		},
+	}
+	// listQueueResultCodec provides an untyped codec for *ListQueueResult.
+	listQueueResultCodec = tools.JSONCodec[any]{
+		ToJSON: func(v any) ([]byte, error) {
+			// Prefer typed marshal when the value matches the expected type.
+			if typed, ok := v.(*ListQueueResult); ok {
+				return MarshalListQueueResult(typed)
+			}
+			return nil, fmt.Errorf("invalid value type for *ListQueueResult: %T", v)
+		},
+		FromJSON: func(data []byte) (any, error) {
+			return UnmarshalListQueueResult(data)
+		},
+	}
 	// pauseJobPayloadCodec provides an untyped codec for *PauseJobPayload.
 	pauseJobPayloadCodec = tools.JSONCodec[any]{
 		ToJSON: func(v any) ([]byte, error) {
@@ -1037,12 +1079,12 @@ var createGroupResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("waiting")},
 		JSONType:    "array",
-		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+		Description: "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("waiting"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+		Description: "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("version")},
@@ -1653,6 +1695,51 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait")},
+		JSONType:    "object",
+		Description: "Why its queued run waits, in fields, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("kind")},
+		JSONType:    "string",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("group")},
+		JSONType:    "string",
+		Description: "The group it waits for; absent for blackout, retry and running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("used")},
+		JSONType:    "integer",
+		Description: "slots: the slots in use in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("max")},
+		JSONType:    "integer",
+		Description: "slots, too_heavy: the slots of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "too_heavy: the slots the job takes",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "retry: the attempt the run is",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "retry: the attempts the job makes at most",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("until")},
+		JSONType:    "string",
+		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
@@ -2292,12 +2379,12 @@ var getGroupResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("waiting")},
 		JSONType:    "array",
-		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+		Description: "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("waiting"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+		Description: "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("version")},
@@ -2638,6 +2725,51 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_wait")},
+		JSONType:    "object",
+		Description: "Why its queued run waits, in fields, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("kind")},
+		JSONType:    "string",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("group")},
+		JSONType:    "string",
+		Description: "The group it waits for; absent for blackout, retry and running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("used")},
+		JSONType:    "integer",
+		Description: "slots: the slots in use in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("max")},
+		JSONType:    "integer",
+		Description: "slots, too_heavy: the slots of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "too_heavy: the slots the job takes",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "retry: the attempt the run is",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "retry: the attempts the job makes at most",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("until")},
+		JSONType:    "string",
+		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_deadline")},
@@ -3582,12 +3714,12 @@ var listGroupsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("waiting")},
 		JSONType:    "array",
-		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+		Description: "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("waiting"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+		Description: "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("version")},
@@ -4038,6 +4170,51 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_wait")},
+		JSONType:    "object",
+		Description: "Why its queued run waits, in fields, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_wait"), tools.FixedField("kind")},
+		JSONType:    "string",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_wait"), tools.FixedField("group")},
+		JSONType:    "string",
+		Description: "The group it waits for; absent for blackout, retry and running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_wait"), tools.FixedField("used")},
+		JSONType:    "integer",
+		Description: "slots: the slots in use in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_wait"), tools.FixedField("max")},
+		JSONType:    "integer",
+		Description: "slots, too_heavy: the slots of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_wait"), tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "too_heavy: the slots the job takes",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_wait"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "retry: the attempt the run is",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_wait"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "retry: the attempts the job makes at most",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_wait"), tools.FixedField("until")},
+		JSONType:    "string",
+		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_deadline")},
@@ -4550,6 +4727,291 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "Number of jobs with the tag",
 	},
 }
+var listQueuePayloadFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+}
+var listQueueResultFields = []tools.FieldMetadata{
+	{
+		JSONType: "object",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued")},
+		JSONType:    "array",
+		Description: "The runs that wait, in their order",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The runs that wait, in their order",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("position")},
+		JSONType:    "integer",
+		Description: "Its place in the queue, from 1: the order in which the scheduler looks at the runs, the nearest deadline first, then in the order they were queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("run_id")},
+		JSONType:    "integer",
+		Description: "Run ID",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("job")},
+		JSONType:    "string",
+		Description: "Job name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What queued the run, as the trigger of a run tells",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("queued_at")},
+		JSONType:    "string",
+		Description: "When the run was queued",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("groups")},
+		JSONType:    "array",
+		Description: "Groups of the job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("groups"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Groups of the job",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("wait")},
+		JSONType:    "object",
+		Description: "Why it waits; absent for a run queued so recently that the scheduler has not looked at it yet",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("kind")},
+		JSONType:    "string",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("group")},
+		JSONType:    "string",
+		Description: "The group it waits for; absent for blackout, retry and running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("used")},
+		JSONType:    "integer",
+		Description: "slots: the slots in use in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("max")},
+		JSONType:    "integer",
+		Description: "slots, too_heavy: the slots of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "too_heavy: the slots the job takes",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "retry: the attempt the run is",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "retry: the attempts the job makes at most",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("until")},
+		JSONType:    "string",
+		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("reason")},
+		JSONType:    "string",
+		Description: "Why it waits, in words",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("deadline")},
+		JSONType:    "string",
+		Description: "When the run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("holds_back")},
+		JSONType:    "boolean",
+		Description: "Whether it keeps the later runs of its group waiting: its group is strict, or it waited so long in a backfill group that it is no longer overtaken",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("running")},
+		JSONType:    "array",
+		Description: "The runs running now, the earliest first",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("running"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "The runs running now, the earliest first",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("running"), tools.DynamicField{}, tools.FixedField("job")},
+		JSONType:    "string",
+		Description: "Job name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("running"), tools.DynamicField{}, tools.FixedField("run_id")},
+		JSONType:    "integer",
+		Description: "Run ID; absent for a moment while the run is being recorded",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("running"), tools.DynamicField{}, tools.FixedField("trigger")},
+		JSONType:    "string",
+		Description: "What started the run, as the trigger of a run tells",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("running"), tools.DynamicField{}, tools.FixedField("started_at")},
+		JSONType:    "string",
+		Description: "When it took its slots",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("running"), tools.DynamicField{}, tools.FixedField("timeout_at")},
+		JSONType:    "string",
+		Description: "When it times out, unless it ends before",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("running"), tools.DynamicField{}, tools.FixedField("groups")},
+		JSONType:    "array",
+		Description: "Groups of the job; empty for a job without groups, which takes no slots",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("running"), tools.DynamicField{}, tools.FixedField("groups"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Groups of the job; empty for a job without groups, which takes no slots",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("running"), tools.DynamicField{}, tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "Number of slots a run takes in each group of the job; give a heavy job more",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups")},
+		JSONType:    "array",
+		Description: "Groups, by name, with their slots",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}},
+		JSONType:    "object",
+		Description: "Groups, by name, with their slots",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("name")},
+		JSONType:    "string",
+		Description: "Group name",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("description")},
+		JSONType:    "string",
+		Description: "What the jobs of the group share, such as a server",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("max_concurrent")},
+		JSONType:    "integer",
+		Description: "Number of slots of the group: the runs of its jobs that run at a time take at most this many",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("min_gap")},
+		JSONType:    "string",
+		Description: "At least this long from a start of a run of the group to the next start, such as 30s or 2m; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("cooldown")},
+		JSONType:    "string",
+		Description: "At least this long from the end of a run of the group to the next start, such as 1m; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("queue")},
+		JSONType:    "string",
+		Description: "strict: a run waiting for the group keeps the later runs of the group waiting; backfill: later runs take free slots meanwhile, until the waiting one waited starve_after (or half its max_wait)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("starve_after")},
+		JSONType:    "string",
+		Description: "backfill: a run that waited this long is no longer overtaken, such as 30m",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("blackout")},
+		JSONType:    "array",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("blackout"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Windows in which no run starts, such as [\"02:00-04:00\", \"mon-fri 12:00-13:00\", \"23:00-01:00\"]: HH:MM-HH:MM after the days if any (a window whose end is not after its start goes on into the next day; 24:00 is the end of a day). A run due in one waits until it is over (and is skipped past max_wait); a running run goes on; run with force does not wait. The deadline of a within job in one comes forward to its start. Windows that cover all the time, or on a within job go on as long as within, are rejected. For all the jobs of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("timezone")},
+		JSONType:    "string",
+		Description: "IANA time zone of the blackout of the group; absent for the time zone of acron",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("in_use")},
+		JSONType:    "integer",
+		Description: "Slots taken by the runs running now",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("last_start_at")},
+		JSONType:    "string",
+		Description: "When a run of the group last started",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("last_end_at")},
+		JSONType:    "string",
+		Description: "When a run of the group last ended",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("next_start_at")},
+		JSONType:    "string",
+		Description: "When min_gap and cooldown let the next run start; absent when they do not hold one back",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("jobs")},
+		JSONType:    "array",
+		Description: "Names of the jobs in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("jobs"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Names of the jobs in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("waiting")},
+		JSONType:    "array",
+		Description: "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("waiting"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("groups"), tools.DynamicField{}, tools.FixedField("version")},
+		JSONType:    "string",
+		Description: "Version of the definition of the group; it changes whenever its file changes",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("undefined")},
+		JSONType:    "array",
+		Description: "Groups that jobs are in but that are not defined: runs of those jobs wait until they are",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("undefined"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Groups that jobs are in but that are not defined: runs of those jobs wait until they are",
+	},
+}
 var pauseJobPayloadFields = []tools.FieldMetadata{
 	{
 		JSONType: "object",
@@ -4878,6 +5340,51 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait")},
+		JSONType:    "object",
+		Description: "Why its queued run waits, in fields, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("kind")},
+		JSONType:    "string",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("group")},
+		JSONType:    "string",
+		Description: "The group it waits for; absent for blackout, retry and running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("used")},
+		JSONType:    "integer",
+		Description: "slots: the slots in use in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("max")},
+		JSONType:    "integer",
+		Description: "slots, too_heavy: the slots of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "too_heavy: the slots the job takes",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "retry: the attempt the run is",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "retry: the attempts the job makes at most",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("until")},
+		JSONType:    "string",
+		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
@@ -5683,6 +6190,51 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait")},
+		JSONType:    "object",
+		Description: "Why its queued run waits, in fields, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("kind")},
+		JSONType:    "string",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("group")},
+		JSONType:    "string",
+		Description: "The group it waits for; absent for blackout, retry and running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("used")},
+		JSONType:    "integer",
+		Description: "slots: the slots in use in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("max")},
+		JSONType:    "integer",
+		Description: "slots, too_heavy: the slots of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "too_heavy: the slots the job takes",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "retry: the attempt the run is",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "retry: the attempts the job makes at most",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("until")},
+		JSONType:    "string",
+		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_deadline")},
@@ -6575,6 +7127,51 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "Why its queued run waits, while one does",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait")},
+		JSONType:    "object",
+		Description: "Why its queued run waits, in fields, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("kind")},
+		JSONType:    "string",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("group")},
+		JSONType:    "string",
+		Description: "The group it waits for; absent for blackout, retry and running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("used")},
+		JSONType:    "integer",
+		Description: "slots: the slots in use in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("max")},
+		JSONType:    "integer",
+		Description: "slots, too_heavy: the slots of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "too_heavy: the slots the job takes",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "retry: the attempt the run is",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "retry: the attempts the job makes at most",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("until")},
+		JSONType:    "string",
+		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
 		JSONType:    "string",
 		Description: "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)",
@@ -7375,6 +7972,51 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "Why its queued run waits, while one does",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait")},
+		JSONType:    "object",
+		Description: "Why its queued run waits, in fields, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("kind")},
+		JSONType:    "string",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("group")},
+		JSONType:    "string",
+		Description: "The group it waits for; absent for blackout, retry and running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("used")},
+		JSONType:    "integer",
+		Description: "slots: the slots in use in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("max")},
+		JSONType:    "integer",
+		Description: "slots, too_heavy: the slots of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "too_heavy: the slots the job takes",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "retry: the attempt the run is",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "retry: the attempts the job makes at most",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("until")},
+		JSONType:    "string",
+		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_deadline")},
 		JSONType:    "string",
 		Description: "When its queued run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)",
@@ -8047,12 +8689,12 @@ var updateGroupResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("waiting")},
 		JSONType:    "array",
-		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+		Description: "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("waiting"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Names of the jobs whose run waits in the queue, in the order they wait",
+		Description: "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("version")},
@@ -8673,6 +9315,51 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_reason")},
 		JSONType:    "string",
 		Description: "Why its queued run waits, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait")},
+		JSONType:    "object",
+		Description: "Why its queued run waits, in fields, while one does",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("kind")},
+		JSONType:    "string",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("group")},
+		JSONType:    "string",
+		Description: "The group it waits for; absent for blackout, retry and running",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("used")},
+		JSONType:    "integer",
+		Description: "slots: the slots in use in the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("max")},
+		JSONType:    "integer",
+		Description: "slots, too_heavy: the slots of the group",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("weight")},
+		JSONType:    "integer",
+		Description: "too_heavy: the slots the job takes",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("attempt")},
+		JSONType:    "integer",
+		Description: "retry: the attempt the run is",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("max_attempts")},
+		JSONType:    "integer",
+		Description: "retry: the attempts the job makes at most",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("until")},
+		JSONType:    "string",
+		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
@@ -9481,6 +10168,23 @@ func enrichListJobsResultValidationError(err error) error {
 	m := make(map[string]string)
 	for _, is := range issues {
 		if field, ok := tools.LookupFieldMetadata(listJobsResultFields, is.Field); ok && field.Description != "" {
+			m[is.Field] = field.Description
+		}
+	}
+	return tools.NewValidationError(ve.Error(), issues, m)
+}
+func enrichListQueueResultValidationError(err error) error {
+	var ve *tools.ValidationError
+	if !errors.As(err, &ve) {
+		return err
+	}
+	issues := ve.Issues()
+	if len(issues) == 0 {
+		return err
+	}
+	m := make(map[string]string)
+	for _, is := range issues {
+		if field, ok := tools.LookupFieldMetadata(listQueueResultFields, is.Field); ok && field.Description != "" {
 			m[is.Field] = field.Description
 		}
 	}
@@ -10485,6 +11189,68 @@ func invalidListJobsResultFieldTypeError(err error) error {
 		field = "$payload"
 	}
 	metadata, ok := tools.LookupFieldMetadata(listJobsResultFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidListQueuePayloadFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ListQueuePayloadTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(listQueuePayloadFields, field)
+	if !ok || metadata.JSONType == "" {
+		return err
+	}
+	actual := generatedUnmarshalJSONType(typeErr.Value)
+	if actual == "" {
+		return err
+	}
+	return tools.NewValidationError(
+		err.Error(),
+		[]*tools.FieldIssue{
+			{
+				Field:            field,
+				Constraint:       "invalid_field_type",
+				ExpectedJSONType: metadata.JSONType,
+				ActualJSONType:   actual,
+			},
+		},
+		nil,
+	)
+}
+func invalidListQueueResultFieldTypeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(err, &typeErr) {
+		return err
+	}
+	field := typeErr.Field
+	field = strings.TrimPrefix(field, "ListQueueResultTransport.")
+	if field == "" {
+		field = "$payload"
+	}
+	metadata, ok := tools.LookupFieldMetadata(listQueueResultFields, field)
 	if !ok || metadata.JSONType == "" {
 		return err
 	}
@@ -11542,6 +12308,9 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 			out.NextRuns[i] = val
 		}
 	}
+	if in.QueueWait != nil {
+		out.QueueWait = encodeQueueWaitToQueueWaitTransport(in.QueueWait)
+	}
 	out.RecentRuns = make([]*toolhttp.RunTransport, len(in.RecentRuns))
 	for i, val := range in.RecentRuns {
 		if val == nil {
@@ -11669,6 +12438,9 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		for i, val := range in.NextRuns {
 			out.NextRuns[i] = val
 		}
+	}
+	if in.QueueWait != nil {
+		out.QueueWait = decodeQueueWaitTransportToQueueWait(in.QueueWait)
 	}
 	out.RecentRuns = make([]*Run, len(in.RecentRuns))
 	for i, val := range in.RecentRuns {
@@ -12356,7 +13128,7 @@ func UnmarshalListGroupsPayload(data []byte) (*ListGroupsPayload, error) {
 		return v, nil
 	}
 	var tv toolhttp.ListGroupsPayloadTransport
-	if err := validateListGroupsPayloadJSON(data); err != nil {
+	if err := validateListQueuePayloadJSON(data); err != nil {
 		return nil, invalidListGroupsPayloadFieldTypeError(err)
 	}
 	if err := json.Unmarshal(data, &tv); err != nil {
@@ -12699,6 +13471,130 @@ func UnmarshalListJobsResult(data []byte) (*ListJobsResult, error) {
 	return out, nil
 }
 
+// MarshalListQueuePayload serializes *ListQueuePayload into JSON.
+func MarshalListQueuePayload(v *ListQueuePayload) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("listQueuePayload is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ListQueuePayloadTransport
+	out = &toolhttp.ListQueuePayloadTransport{}
+	return json.Marshal(out)
+}
+
+// UnmarshalListQueuePayload deserializes JSON into *ListQueuePayload.
+func UnmarshalListQueuePayload(data []byte) (*ListQueuePayload, error) {
+	if len(data) == 0 {
+		var v *ListQueuePayload
+		return v, nil
+	}
+	var tv toolhttp.ListQueuePayloadTransport
+	if err := validateListQueuePayloadJSON(data); err != nil {
+		return nil, invalidListQueuePayloadFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidListQueuePayloadFieldTypeError(err)
+	}
+	in := &tv
+	_ = in
+	var out *ListQueuePayload
+	out = &ListQueuePayload{}
+	return out, nil
+}
+
+// MarshalListQueueResult serializes *ListQueueResult into JSON.
+func MarshalListQueueResult(v *ListQueueResult) ([]byte, error) {
+	if v == nil {
+		return nil, fmt.Errorf("listQueueResult is nil")
+	}
+	in := v
+	_ = in
+	var out *toolhttp.ListQueueResultTransport
+	out = &toolhttp.ListQueueResultTransport{}
+	out.Queued = make([]*toolhttp.QueuedRunTransport, len(in.Queued))
+	for i, val := range in.Queued {
+		if val == nil {
+			out.Queued[i] = nil
+			continue
+		}
+		out.Queued[i] = encodeQueuedRunToQueuedRunTransport(val)
+	}
+	out.Running = make([]*toolhttp.SlotRunTransport, len(in.Running))
+	for i, val := range in.Running {
+		if val == nil {
+			out.Running[i] = nil
+			continue
+		}
+		out.Running[i] = encodeSlotRunToSlotRunTransport(val)
+	}
+	out.Groups = make([]*toolhttp.GroupTransport, len(in.Groups))
+	for i, val := range in.Groups {
+		if val == nil {
+			out.Groups[i] = nil
+			continue
+		}
+		out.Groups[i] = encodeGroupToGroupTransport(val)
+	}
+	out.Undefined = make([]string, len(in.Undefined))
+	for i, val := range in.Undefined {
+		out.Undefined[i] = val
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalListQueueResult deserializes JSON into *ListQueueResult.
+func UnmarshalListQueueResult(data []byte) (*ListQueueResult, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("listQueueResult JSON is empty")
+	}
+	var tv toolhttp.ListQueueResultTransport
+	if err := validateListQueueResultJSON(data); err != nil {
+		return nil, invalidListQueueResultFieldTypeError(err)
+	}
+	if err := json.Unmarshal(data, &tv); err != nil {
+		return nil, invalidListQueueResultFieldTypeError(err)
+	}
+	if err := toolhttp.ValidateListQueueResultTransport(&tv); err != nil {
+		err = newValidationError(err)
+		err = enrichListQueueResultValidationError(err)
+		return nil, err
+	}
+	in := &tv
+	_ = in
+	var out *ListQueueResult
+	out = &ListQueueResult{}
+	out.Queued = make([]*QueuedRun, len(in.Queued))
+	for i, val := range in.Queued {
+		if val == nil {
+			out.Queued[i] = nil
+			continue
+		}
+		out.Queued[i] = decodeQueuedRunTransportToQueuedRun(val)
+	}
+	out.Running = make([]*SlotRun, len(in.Running))
+	for i, val := range in.Running {
+		if val == nil {
+			out.Running[i] = nil
+			continue
+		}
+		out.Running[i] = decodeSlotRunTransportToSlotRun(val)
+	}
+	out.Groups = make([]*Group, len(in.Groups))
+	for i, val := range in.Groups {
+		if val == nil {
+			out.Groups[i] = nil
+			continue
+		}
+		out.Groups[i] = decodeGroupTransportToGroup(val)
+	}
+	out.Undefined = make([]string, len(in.Undefined))
+	for i, val := range in.Undefined {
+		out.Undefined[i] = val
+	}
+	return out, nil
+}
+
 // MarshalPauseJobPayload serializes *PauseJobPayload into JSON.
 func MarshalPauseJobPayload(v *PauseJobPayload) ([]byte, error) {
 	if v == nil {
@@ -12836,6 +13732,9 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 			out.NextRuns[i] = val
 		}
 	}
+	if in.QueueWait != nil {
+		out.QueueWait = encodeQueueWaitToQueueWaitTransport(in.QueueWait)
+	}
 	out.RecentRuns = make([]*toolhttp.RunTransport, len(in.RecentRuns))
 	for i, val := range in.RecentRuns {
 		if val == nil {
@@ -12963,6 +13862,9 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		for i, val := range in.NextRuns {
 			out.NextRuns[i] = val
 		}
+	}
+	if in.QueueWait != nil {
+		out.QueueWait = decodeQueueWaitTransportToQueueWait(in.QueueWait)
 	}
 	out.RecentRuns = make([]*Run, len(in.RecentRuns))
 	for i, val := range in.RecentRuns {
@@ -13491,6 +14393,9 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 			out.NextRuns[i] = val
 		}
 	}
+	if in.QueueWait != nil {
+		out.QueueWait = encodeQueueWaitToQueueWaitTransport(in.QueueWait)
+	}
 	out.RecentRuns = make([]*toolhttp.RunTransport, len(in.RecentRuns))
 	for i, val := range in.RecentRuns {
 		if val == nil {
@@ -13618,6 +14523,9 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		for i, val := range in.NextRuns {
 			out.NextRuns[i] = val
 		}
+	}
+	if in.QueueWait != nil {
+		out.QueueWait = decodeQueueWaitTransportToQueueWait(in.QueueWait)
 	}
 	out.RecentRuns = make([]*Run, len(in.RecentRuns))
 	for i, val := range in.RecentRuns {
@@ -14331,6 +15239,9 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 			out.NextRuns[i] = val
 		}
 	}
+	if in.QueueWait != nil {
+		out.QueueWait = encodeQueueWaitToQueueWaitTransport(in.QueueWait)
+	}
 	out.RecentRuns = make([]*toolhttp.RunTransport, len(in.RecentRuns))
 	for i, val := range in.RecentRuns {
 		if val == nil {
@@ -14458,6 +15369,9 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		for i, val := range in.NextRuns {
 			out.NextRuns[i] = val
 		}
+	}
+	if in.QueueWait != nil {
+		out.QueueWait = decodeQueueWaitTransportToQueueWait(in.QueueWait)
 	}
 	out.RecentRuns = make([]*Run, len(in.RecentRuns))
 	for i, val := range in.RecentRuns {
@@ -14705,14 +15619,24 @@ func validateGetLogResultJSON(data []byte) error {
 	return validateGetLogResultJSONValue("", root, "")
 }
 
-// validateListGroupsPayloadJSON parses one JSON document and checks the exact value
+// validateListQueuePayloadJSON parses one JSON document and checks the exact value
 // shapes known from this generated Goa type.
-func validateListGroupsPayloadJSON(data []byte) error {
+func validateListQueuePayloadJSON(data []byte) error {
 	root, err := readStrictToolJSON(data)
 	if err != nil {
 		return err
 	}
-	return validateListGroupsPayloadJSONValue("", root, "")
+	return validateListQueuePayloadJSONValue("", root, "")
+}
+
+// validateListQueueResultJSON parses one JSON document and checks the exact value
+// shapes known from this generated Goa type.
+func validateListQueueResultJSON(data []byte) error {
+	root, err := readStrictToolJSON(data)
+	if err != nil {
+		return err
+	}
+	return validateListQueueResultJSONValue("", root, "")
 }
 
 // validateListGroupsResultJSON parses one JSON document and checks the exact value
@@ -14742,7 +15666,7 @@ func validateGetGroupResultJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	return validateListGroupsResultGroupTransportJSONValue("", root, "")
+	return validateListQueueResultGroupTransportJSONValue("", root, "")
 }
 
 // validateCreateGroupPayloadJSON parses one JSON document and checks the exact value
@@ -15556,6 +16480,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "queue_wait":
+			if err := validateListJobsResultQueueWaitTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why its queued run waits, in fields, while one does",
+			); err != nil {
+				return err
+			}
 		case "recent_runs":
 			if err := validateListJobsResultJobTransportRecentRunsJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -15700,6 +16631,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"prompt",
 				"queue_deadline",
 				"queue_reason",
+				"queue_wait",
 				"recent_runs",
 				"retry",
 				"schedule",
@@ -16033,6 +16965,98 @@ func validateInt64JSONValue(path string, value any, description string) error {
 	}
 	if _, err := strconv.ParseInt(typed.String(), 10, 64); err != nil {
 		return invalidGeneratedFieldTypeError(field, "integer", "number", description)
+	}
+	return nil
+}
+
+// validateListJobsResultQueueWaitTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsResultQueueWaitTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "attempt":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "retry: the attempt the run is",
+			); err != nil {
+				return err
+			}
+		case "group":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The group it waits for; absent for blackout, retry and running",
+			); err != nil {
+				return err
+			}
+		case "kind":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+			); err != nil {
+				return err
+			}
+		case "max":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "slots, too_heavy: the slots of the group",
+			); err != nil {
+				return err
+			}
+		case "max_attempts":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "retry: the attempts the job makes at most",
+			); err != nil {
+				return err
+			}
+		case "until":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "min_gap, cooldown, blackout, retry: when the wait is over",
+			); err != nil {
+				return err
+			}
+		case "used":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "slots: the slots in use in the group",
+			); err != nil {
+				return err
+			}
+		case "weight":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "too_heavy: the slots the job takes",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"attempt",
+				"group",
+				"kind",
+				"max",
+				"max_attempts",
+				"until",
+				"used",
+				"weight",
+			})
+		}
 	}
 	return nil
 }
@@ -18161,8 +19185,8 @@ func validateGetLogResultRunInputTransportJSONValue(path string, value any, desc
 	return nil
 }
 
-// validateListGroupsPayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateListGroupsPayloadJSONValue(path string, value any, description string) error {
+// validateListQueuePayloadJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListQueuePayloadJSONValue(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -18188,8 +19212,8 @@ func validateListGroupsPayloadJSONValue(path string, value any, description stri
 	return nil
 }
 
-// validateListGroupsResultJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateListGroupsResultJSONValue(path string, value any, description string) error {
+// validateListQueueResultJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListQueueResultJSONValue(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -18209,9 +19233,23 @@ func validateListGroupsResultJSONValue(path string, value any, description strin
 	for _, key := range keys {
 		switch key {
 		case "groups":
-			if err := validateListGroupsResultRootGroupsJSONValue(
+			if err := validateListQueueResultRootGroupsJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Groups, by name",
+				typed[key], "Groups, by name, with their slots",
+			); err != nil {
+				return err
+			}
+		case "queued":
+			if err := validateListQueueResultRootQueuedJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The runs that wait, in their order",
+			); err != nil {
+				return err
+			}
+		case "running":
+			if err := validateListQueueResultRootRunningJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The runs running now, the earliest first",
 			); err != nil {
 				return err
 			}
@@ -18225,6 +19263,8 @@ func validateListGroupsResultJSONValue(path string, value any, description strin
 		default:
 			return unknownJSONFieldError(path, key, []string{
 				"groups",
+				"queued",
+				"running",
 				"undefined",
 			})
 		}
@@ -18232,8 +19272,8 @@ func validateListGroupsResultJSONValue(path string, value any, description strin
 	return nil
 }
 
-// validateListGroupsResultRootGroupsJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateListGroupsResultRootGroupsJSONValue(path string, value any, description string) error {
+// validateListQueueResultRootGroupsJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListQueueResultRootGroupsJSONValue(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -18246,7 +19286,7 @@ func validateListGroupsResultRootGroupsJSONValue(path string, value any, descrip
 		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
 	}
 	for index, item := range typed {
-		if err := validateListGroupsResultGroupTransportJSONValue(
+		if err := validateListQueueResultGroupTransportJSONValue(
 			generatedJSONChildPath(path, strconv.Itoa(index), true),
 			item, description,
 		); err != nil {
@@ -18256,8 +19296,8 @@ func validateListGroupsResultRootGroupsJSONValue(path string, value any, descrip
 	return nil
 }
 
-// validateListGroupsResultGroupTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
-func validateListGroupsResultGroupTransportJSONValue(path string, value any, description string) error {
+// validateListQueueResultGroupTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListQueueResultGroupTransportJSONValue(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -18384,7 +19424,7 @@ func validateListGroupsResultGroupTransportJSONValue(path string, value any, des
 		case "waiting":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Names of the jobs whose run waits in the queue, in the order they wait",
+				typed[key], "Names of the jobs whose run waits in the queue, in the order of the queue (see list_queue)",
 			); err != nil {
 				return err
 			}
@@ -18406,6 +19446,298 @@ func validateListGroupsResultGroupTransportJSONValue(path string, value any, des
 				"timezone",
 				"version",
 				"waiting",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListQueueResultRootQueuedJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListQueueResultRootQueuedJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateListQueueResultQueuedRunTransportJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateListQueueResultQueuedRunTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListQueueResultQueuedRunTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "deadline":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the run is skipped for waiting longer than max_wait; for a within schedule, when the run is due (it is not skipped, but is overdue past it)",
+			); err != nil {
+				return err
+			}
+		case "groups":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Groups of the job",
+			); err != nil {
+				return err
+			}
+		case "holds_back":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether it keeps the later runs of its group waiting: its group is strict, or it waited so long in a backfill group that it is no longer overtaken",
+			); err != nil {
+				return err
+			}
+		case "job":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Job name",
+			); err != nil {
+				return err
+			}
+		case "position":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Its place in the queue, from 1: the order in which the scheduler looks at the runs, the nearest deadline first, then in the order they were queued",
+			); err != nil {
+				return err
+			}
+		case "queued_at":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the run was queued",
+			); err != nil {
+				return err
+			}
+		case "reason":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why it waits, in words",
+			); err != nil {
+				return err
+			}
+		case "run_id":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Run ID",
+			); err != nil {
+				return err
+			}
+		case "trigger":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What queued the run, as the trigger of a run tells",
+			); err != nil {
+				return err
+			}
+		case "wait":
+			if err := validateListJobsResultQueueWaitTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Why it waits; absent for a run queued so recently that the scheduler has not looked at it yet",
+			); err != nil {
+				return err
+			}
+		case "weight":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of slots a run takes in each group of the job; give a heavy job more",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"deadline",
+				"groups",
+				"holds_back",
+				"job",
+				"position",
+				"queued_at",
+				"reason",
+				"run_id",
+				"trigger",
+				"wait",
+				"weight",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListQueueResultRootRunningJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListQueueResultRootRunningJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateListQueueResultSlotRunTransportJSONValue(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateListQueueResultSlotRunTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListQueueResultSlotRunTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "groups":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Groups of the job; empty for a job without groups, which takes no slots",
+			); err != nil {
+				return err
+			}
+		case "job":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Job name",
+			); err != nil {
+				return err
+			}
+		case "run_id":
+			if err := validateInt64JSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Run ID; absent for a moment while the run is being recorded",
+			); err != nil {
+				return err
+			}
+		case "started_at":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When it took its slots",
+			); err != nil {
+				return err
+			}
+		case "timeout_at":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When it times out, unless it ends before",
+			); err != nil {
+				return err
+			}
+		case "trigger":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What started the run, as the trigger of a run tells",
+			); err != nil {
+				return err
+			}
+		case "weight":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Number of slots a run takes in each group of the job; give a heavy job more",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"groups",
+				"job",
+				"run_id",
+				"started_at",
+				"timeout_at",
+				"trigger",
+				"weight",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListGroupsResultJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListGroupsResultJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "groups":
+			if err := validateListQueueResultRootGroupsJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Groups, by name",
+			); err != nil {
+				return err
+			}
+		case "undefined":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Groups that jobs are in but that are not defined: runs of those jobs wait until they are",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"groups",
+				"undefined",
 			})
 		}
 	}
@@ -19095,6 +20427,20 @@ func encodeCheckToCheckTransport(v *Check) *toolhttp.CheckTransport {
 
 	return res
 }
+func decodeQueueWaitTransportToQueueWait(v *toolhttp.QueueWaitTransport) *QueueWait {
+	res := &QueueWait{
+		Kind:        *v.Kind,
+		Group:       v.Group,
+		Used:        v.Used,
+		Max:         v.Max,
+		Weight:      v.Weight,
+		Attempt:     v.Attempt,
+		MaxAttempts: v.MaxAttempts,
+		Until:       v.Until,
+	}
+
+	return res
+}
 func decodeRunTransportToRun(v *toolhttp.RunTransport) *Run {
 	res := &Run{
 		ID:          *v.ID,
@@ -19131,6 +20477,20 @@ func decodeJobUsageTransportToJobUsage(v *toolhttp.JobUsageTransport) *JobUsage 
 		Runs7d:     *v.Runs7d,
 		CostUsd24h: *v.CostUsd24h,
 		CostUsd7d:  *v.CostUsd7d,
+	}
+
+	return res
+}
+func encodeQueueWaitToQueueWaitTransport(v *QueueWait) *toolhttp.QueueWaitTransport {
+	res := &toolhttp.QueueWaitTransport{
+		Kind:        &v.Kind,
+		Group:       v.Group,
+		Used:        v.Used,
+		Max:         v.Max,
+		Weight:      v.Weight,
+		Attempt:     v.Attempt,
+		MaxAttempts: v.MaxAttempts,
+		Until:       v.Until,
 	}
 
 	return res
@@ -19310,6 +20670,9 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 			res.NextRuns[i] = val
 		}
 	}
+	if v.QueueWait != nil {
+		res.QueueWait = decodeQueueWaitTransportToQueueWait(v.QueueWait)
+	}
 	res.RecentRuns = make([]*Run, len(v.RecentRuns))
 	for i, val := range v.RecentRuns {
 		if val == nil {
@@ -19418,6 +20781,9 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		for i, val := range v.NextRuns {
 			res.NextRuns[i] = val
 		}
+	}
+	if v.QueueWait != nil {
+		res.QueueWait = encodeQueueWaitToQueueWaitTransport(v.QueueWait)
 	}
 	res.RecentRuns = make([]*toolhttp.RunTransport, len(v.RecentRuns))
 	for i, val := range v.RecentRuns {
@@ -19707,6 +21073,82 @@ func encodeTagCountToTagCountTransport(v *TagCount) *toolhttp.TagCountTransport 
 	res := &toolhttp.TagCountTransport{
 		Name: &v.Name,
 		Jobs: &v.Jobs,
+	}
+
+	return res
+}
+func decodeQueuedRunTransportToQueuedRun(v *toolhttp.QueuedRunTransport) *QueuedRun {
+	res := &QueuedRun{
+		Position:  *v.Position,
+		RunID:     *v.RunID,
+		Job:       *v.Job,
+		Trigger:   *v.Trigger,
+		QueuedAt:  *v.QueuedAt,
+		Weight:    *v.Weight,
+		Reason:    v.Reason,
+		Deadline:  v.Deadline,
+		HoldsBack: *v.HoldsBack,
+	}
+	res.Groups = make([]string, len(v.Groups))
+	for i, val := range v.Groups {
+		res.Groups[i] = val
+	}
+	if v.Wait != nil {
+		res.Wait = decodeQueueWaitTransportToQueueWait(v.Wait)
+	}
+
+	return res
+}
+func decodeSlotRunTransportToSlotRun(v *toolhttp.SlotRunTransport) *SlotRun {
+	res := &SlotRun{
+		Job:       *v.Job,
+		RunID:     v.RunID,
+		Trigger:   v.Trigger,
+		StartedAt: *v.StartedAt,
+		TimeoutAt: v.TimeoutAt,
+		Weight:    *v.Weight,
+	}
+	res.Groups = make([]string, len(v.Groups))
+	for i, val := range v.Groups {
+		res.Groups[i] = val
+	}
+
+	return res
+}
+func encodeQueuedRunToQueuedRunTransport(v *QueuedRun) *toolhttp.QueuedRunTransport {
+	res := &toolhttp.QueuedRunTransport{
+		Position:  &v.Position,
+		RunID:     &v.RunID,
+		Job:       &v.Job,
+		Trigger:   &v.Trigger,
+		QueuedAt:  &v.QueuedAt,
+		Weight:    &v.Weight,
+		Reason:    v.Reason,
+		Deadline:  v.Deadline,
+		HoldsBack: &v.HoldsBack,
+	}
+	res.Groups = make([]string, len(v.Groups))
+	for i, val := range v.Groups {
+		res.Groups[i] = val
+	}
+	if v.Wait != nil {
+		res.Wait = encodeQueueWaitToQueueWaitTransport(v.Wait)
+	}
+
+	return res
+}
+func encodeSlotRunToSlotRunTransport(v *SlotRun) *toolhttp.SlotRunTransport {
+	res := &toolhttp.SlotRunTransport{
+		Job:       &v.Job,
+		RunID:     v.RunID,
+		Trigger:   v.Trigger,
+		StartedAt: &v.StartedAt,
+		TimeoutAt: v.TimeoutAt,
+		Weight:    &v.Weight,
+	}
+	res.Groups = make([]string, len(v.Groups))
+	for i, val := range v.Groups {
+		res.Groups[i] = val
 	}
 
 	return res

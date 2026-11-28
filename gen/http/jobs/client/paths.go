@@ -89,6 +89,11 @@ func LogJobsPath(name string) string {
 	return fmt.Sprintf("/api/jobs/%v/log", name)
 }
 
+// ListQueueJobsPath returns the URL path to the jobs service list_queue HTTP endpoint.
+func ListQueueJobsPath() string {
+	return "/api/queue"
+}
+
 // ListGroupsJobsPath returns the URL path to the jobs service list_groups HTTP endpoint.
 func ListGroupsJobsPath() string {
 	return "/api/groups"
