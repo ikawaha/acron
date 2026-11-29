@@ -2969,14 +2969,16 @@ func unmarshalCheckResponseBodyToJobsCheck(v *CheckResponseBody) *jobs.Check {
 // *jobs.QueueWait from a value of type *QueueWaitResponseBody.
 func unmarshalQueueWaitResponseBodyToJobsQueueWait(v *QueueWaitResponseBody) *jobs.QueueWait {
 	res := &jobs.QueueWait{
-		Kind:        *v.Kind,
-		Group:       v.Group,
-		Used:        v.Used,
-		Max:         v.Max,
-		Weight:      v.Weight,
-		Attempt:     v.Attempt,
-		MaxAttempts: v.MaxAttempts,
-		Until:       v.Until,
+		Kind:          *v.Kind,
+		Group:         v.Group,
+		Used:          v.Used,
+		Max:           v.Max,
+		Weight:        v.Weight,
+		Attempt:       v.Attempt,
+		MaxAttempts:   v.MaxAttempts,
+		Until:         v.Until,
+		AheadOf:       v.AheadOf,
+		AheadDeadline: v.AheadDeadline,
 	}
 
 	return res

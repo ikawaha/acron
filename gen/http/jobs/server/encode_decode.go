@@ -2226,14 +2226,16 @@ func marshalJobsCheckToCheckResponseBody(v *jobs.Check) *CheckResponseBody {
 // *QueueWaitResponseBody from a value of type *jobs.QueueWait.
 func marshalJobsQueueWaitToQueueWaitResponseBody(v *jobs.QueueWait) *QueueWaitResponseBody {
 	res := &QueueWaitResponseBody{
-		Kind:        v.Kind,
-		Group:       v.Group,
-		Used:        v.Used,
-		Max:         v.Max,
-		Weight:      v.Weight,
-		Attempt:     v.Attempt,
-		MaxAttempts: v.MaxAttempts,
-		Until:       v.Until,
+		Kind:          v.Kind,
+		Group:         v.Group,
+		Used:          v.Used,
+		Max:           v.Max,
+		Weight:        v.Weight,
+		Attempt:       v.Attempt,
+		MaxAttempts:   v.MaxAttempts,
+		Until:         v.Until,
+		AheadOf:       v.AheadOf,
+		AheadDeadline: v.AheadDeadline,
 	}
 
 	return res
