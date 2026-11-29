@@ -66,9 +66,15 @@ func TestListTimeline(t *testing.T) {
 			t.Errorf("run %+v", r)
 		}
 	}
-	// Every 30 minutes for 6 hours from the next run: 12 or 13.
-	if n := len(jobs["every"].Planned); n < 12 || n > 13 {
-		t.Errorf("planned runs of every = %d", n)
+	// Every 30 minutes from the next run, before the end of the span: 11 when
+	// now is on :00 or :30 (the next run is 30 minutes away), 12 otherwise.
+	next := mustJob(t, st, "every").NextRunAt
+	want := 0
+	for at := *next; at.Before(now.Add(6 * time.Hour)); at = at.Add(30 * time.Minute) {
+		want++
+	}
+	if n := len(jobs["every"].Planned); n != want || want < 11 || jobs["every"].Planned[0].At != formatTime(*next) {
+		t.Errorf("planned runs of every = %d from %s, want %d from %s", n, jobs["every"].Planned[0].At, want, formatTime(*next))
 	}
 	if jobs["every"].MedianSeconds == nil || *jobs["every"].MedianSeconds != 90 {
 		t.Errorf("median of every = %v, want 90 (of 1m and 2m)", jobs["every"].MedianSeconds)
