@@ -65,11 +65,16 @@ func daemonHTTP(cfg *config.Config, timeout time.Duration) (goahttp.Doer, string
 
 // newClient returns a client of the daemon, using the generated HTTP client.
 func newClient(cfg *config.Config) (*genjobs.Client, error) {
+	return newClientWith(cfg, goahttp.RequestEncoder)
+}
+
+// newClientWith is newClient with the encoder of the request bodies.
+func newClientWith(cfg *config.Config, enc func(*http.Request) goahttp.Encoder) (*genjobs.Client, error) {
 	doer, host, err := daemonHTTP(cfg, 30*time.Second)
 	if err != nil {
 		return nil, err
 	}
-	c := genjobsclient.NewClient("http", host, doer, goahttp.RequestEncoder, goahttp.ResponseDecoder, false)
+	c := genjobsclient.NewClient("http", host, doer, enc, goahttp.ResponseDecoder, false)
 	return genjobs.NewClient(c.List(), c.Get(), c.Create(), c.Update(), c.Delete(), c.Pause(), c.Resume(), c.PauseJobs(), c.ResumeJobs(), c.Run(),
 		c.Rerun(), c.DryRun(), c.ListItems(), c.ResetItems(), c.Cancel(), c.Log(), c.ListRuns(), c.ListQueue(), c.ListGroups(), c.GetGroup(), c.CreateGroup(), c.UpdateGroup(), c.DeleteGroup(), c.ListEvents(),
 		c.PreviewSchedule(), c.Status()), nil

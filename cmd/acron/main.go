@@ -29,6 +29,8 @@ var commands = map[string]command{
 	"restart":   {"restart the registered daemon", cmdService("restart")},
 	"ls":        {"list jobs: ls [-sort state|name|next_run|last_run] [-r] [-state failing,blocked,overdue,queued,...] [-tag a,b] [-group g] [-by group]", cmdList},
 	"status":    {"show the daemon status and list jobs; exits 1 when the daemon cannot be reached, 2 when it does not work (its scheduler is stuck)", cmdStatus},
+	"create":    {"create a job: create <name> -schedule \"daily 03:00\" (-command <cmd> | -prompt <text>) [-workdir d] [-tag a,b] [-group g] [-timeout 30m] [-paused] ...; or create -f job.yaml [<name>] with a file in the form of a job file", cmdCreate},
+	"fmt":       {"check job and group files and write them in the form acron writes them: fmt [-check] [file|dir ...] (default: ~/.acron/jobs and ~/.acron/groups)", cmdFmt},
 	"show":      {"show a job and its latest runs: show <name>", cmdShow},
 	"logs":      {"print the output of a run: logs <name> [-run <id>]", cmdLogs},
 	"runs":      {"list the runs of a job kept, newest first: runs [-status failed,timeout] [-limit 30] [-before <id>] <name>", cmdRuns},

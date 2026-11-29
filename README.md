@@ -430,7 +430,9 @@ prompt: |
 - 読めないファイル（YAML の誤り、不正なスケジュール、存在しない `workdir` など）は使いません。以前に読めたジョブは、最後に読めた定義のまま動き続けます。エラーはダッシュボード、`acron ls`、`acron show` に表示されます
 - ファイルを消すと、ジョブは動かなくなります。実行履歴は残り、同じ `id` のファイルを戻せば引き継ぎます。`acron rm`（`delete_job`）は、ファイルと実行履歴をいっしょに消します
 - 一時停止（`pause` / `resume`）と次回の予定、実行履歴は、ファイルではなく SQLite に持ちます
-- API で更新しても、ファイルのコメントと項目の順は残ります。ファイルが外から書き換えられて、まだ読まれていないときの更新は、上書きせずに conflict を返します
+- API で更新しても、ファイルのコメントと項目の順は残ります。ファイルが省いている既定の値（`timeout: 30m`、`catch_up: once`）も書き足しません。ファイルが外から書き換えられて、まだ読まれていないときの更新は、上書きせずに conflict を返します
+- `acron create -f job.yaml` は、ジョブファイルと同じ形のファイルからジョブを作ります（名前はファイル名から。`-f -` で標準入力、そのときは名前を引数に）。`create_job` と同じく、デーモンが確かめてから登録し、スケジュールを言葉にした文と次の予定、`warnings` を表示します。`workdir` を省くと今のディレクトリ、相対パスは今のディレクトリからです。登録したファイルはデーモンの形で書かれます（コメントや、文字列で書いたスケジュールの形は残りません。そのまま残したいときは、ファイルを `~/.acron/jobs` に置きます）
+- `acron fmt` は、ジョブとグループのファイル（既定で `~/.acron/jobs` と `~/.acron/groups`。ファイルやディレクトリも渡せ、`groups` という名前のディレクトリにあるファイルをグループとして読みます）を確かめ、API で更新したときと同じ形に書き直します。コメントと項目の順は残し、`90m` を `1h30m`、`command: true` を `command: "true"` のように値の書き方をそろえます。使えないファイルは理由を出して書き換えません。`-check` は書き換えずに、形の違うファイルを出し、あれば終了コード 1 で終わります（ジョブを git で管理するときの CI に）。デーモンが止まっていても動きます。グループの `blackout` との重なりや、`once` の時刻が過ぎたかは見ません（デーモンが読むときに確かめます）
 - ジョブの結果の `version` は定義の版で、ファイルが変わるたびに変わります。`update_job`（`PATCH`）に `version` を渡すと、読んだあとにジョブが変わっていたときは conflict になります
 - ダッシュボードの「編集」で、スケジュール、説明、プロンプトやコマンド、作業ディレクトリ、allowedTools、モデル、タイムアウトなどを変えられます。スケジュールは保存する前に、言葉と次の 3 回の予定で確かめられます（`POST /api/schedule/preview`）。編集中に別の場所でジョブが変わったら、上書きせずに知らせます
 - `command` に秘密（トークンなど）を書くと、ファイルを git に入れたときにいっしょに入ります。秘密は環境変数（`config.yaml` の `env.pass` で渡す）か、git に入れないファイルから読んでください
@@ -475,6 +477,9 @@ MCP サーバーの instructions で、定期タスクは `CronCreate` ではな
 ```
 acron status            デーモンの状態とジョブの一覧（終了コード: 0 正常、1 デーモンにつながらない、2 スケジューラが止まっているなど）
 acron ls                ジョブの一覧（-sort state|name|next_run|last_run、-r で逆順、-state failing,done・-tag a,b・-group g で絞り込み、-by group でグループごと）
+acron create <name> -schedule "daily 03:00" -command ./backup.sh   ジョブを作る（-prompt、-workdir（既定は今のディレクトリ）、-tag a,b、-group g、-timeout 1h、-description、-allowed-tools、-paused）
+acron create -f job.yaml      ジョブファイルと同じ形のファイルからジョブを作る
+acron fmt [-check] [file|dir ...]   ジョブとグループのファイルを確かめて、形をそろえる
 acron show <name>       ジョブの定義と直近の実行
 acron logs <name>       直近の実行の出力（-run <id> で指定）
 acron runs <name>       残っている実行を新しい順に（-status failed,timeout で絞り込み、-limit n、-before <id> で続き）

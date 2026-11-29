@@ -270,7 +270,7 @@ func (c *Catalog) CreateGroup(ctx context.Context, g *store.Group) error {
 	if fileExists(c.GroupPath(g.Name)) {
 		return ErrExists
 	}
-	b, err := encodeValue(groupFileOf(g), nil)
+	b, err := encodeValue(groupFileOf(g), nil, nil)
 	if err != nil {
 		return err
 	}
@@ -300,7 +300,7 @@ func (c *Catalog) UpdateGroup(ctx context.Context, g *store.Group, version strin
 		}
 		return ErrChanged
 	}
-	b, err := encodeValue(groupFileOf(g), old)
+	b, err := encodeValue(groupFileOf(g), old, nil)
 	if err != nil {
 		return err
 	}

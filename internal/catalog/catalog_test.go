@@ -165,7 +165,68 @@ func TestEncode(t *testing.T) {
 		if strings.Index(s, "schedule") > strings.Index(s, "kind") {
 			t.Errorf("the order changed:\n%s", s)
 		}
+		// The defaults the file leaves out are not added.
+		if strings.Contains(s, "timeout") || strings.Contains(s, "catch_up") {
+			t.Errorf("a default left out was added:\n%s", s)
+		}
+		// But a value that is not the default is.
+		j.TimeoutSec, j.CatchUp = 3600, store.CatchUpSkip
+		if b, err = encode(j, []byte(old)); err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{"timeout: 1h\n", "catch_up: skip\n"} {
+			if !strings.Contains(string(b), want) {
+				t.Errorf("file lacks %q:\n%s", want, b)
+			}
+		}
+		// A default the file writes stays.
+		withDefault := old + "timeout: 30m\n"
+		j.TimeoutSec, j.CatchUp = 1800, store.CatchUpOnce
+		if b, err = encode(j, []byte(withDefault)); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(b), "timeout: 30m\n") {
+			t.Errorf("the default the file wrote was removed:\n%s", b)
+		}
 	})
+}
+
+func TestFormat(t *testing.T) {
+	dir := t.TempDir()
+	in := "# the backup\nkind: command\nschedule: \"0 9 * * *\"   # every morning\nworkdir: " + dir + "\ncommand: true\ntimeout: 90m\nstop_grace: 1m0s\ntags: [b, a]\n"
+	out, err := Format("backup", []byte(in))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "# the backup\nkind: command\nschedule: \"0 9 * * *\" # every morning\nworkdir: " + dir + "\ncommand: \"true\"\ntimeout: 1h30m\nstop_grace: 1m\ntags: [b, a]\n"
+	if string(out) != want {
+		t.Errorf("Format =\n%s\nwant\n%s", out, want)
+	}
+	// A file in the form is left as it is.
+	if again, err := Format("backup", out); err != nil || string(again) != string(out) {
+		t.Errorf("Format of a formatted file =\n%s, %v", again, err)
+	}
+	for name, bad := range map[string]string{
+		"backup":   "kind: command\nschedule: daily 25:00\nworkdir: " + dir + "\ncommand: x\n",
+		"Bad Name": "kind: command\nschedule: daily 09:00\nworkdir: " + dir + "\ncommand: x\n",
+		"nowork":   "kind: command\nschedule: daily 09:00\nworkdir: relative\ncommand: x\n",
+		"unknown":  "kind: command\nschedule: daily 09:00\nworkdir: " + dir + "\ncommand: x\ncolor: red\n",
+	} {
+		if out, err := Format(name, []byte(bad)); err == nil {
+			t.Errorf("Format(%s) = %s, want an error", name, out)
+		}
+	}
+
+	g, err := FormatGroup("api", []byte("max_concurrent: 2 # the server takes 2\nmin_gap: 60s\nqueue: strict\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "max_concurrent: 2 # the server takes 2\nmin_gap: 1m\n"; string(g) != want {
+		t.Errorf("FormatGroup =\n%s\nwant\n%s", g, want)
+	}
+	if _, err := FormatGroup("api", []byte("max_concurrent: 0\n")); err == nil {
+		t.Errorf("FormatGroup of a group without slots: no error")
+	}
 }
 
 func TestScheduleInFile(t *testing.T) {
