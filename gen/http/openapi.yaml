@@ -1284,6 +1284,7 @@ paths:
                             - started_at
                             - home
                             - history
+                            - lang
                             - timezone
                             - jobs
                             - running
@@ -10034,6 +10035,13 @@ definitions:
                 description: Number of jobs
                 example: 5276908187646557299
                 format: int64
+            lang:
+                type: string
+                description: The language of the texts the daemon writes, such as the schedules in words and the reasons of the queue (lang in ~/.acron/config.yaml, ACRON_LANG or the locale); the dashboard shows in it unless the browser chose another
+                example: en
+                enum:
+                    - ja
+                    - en
             paused:
                 type: integer
                 description: Number of paused jobs
@@ -10111,6 +10119,7 @@ definitions:
             history: 6118144168147245225
             home: Est eum vero eos modi ut amet.
             jobs: 5276908187646557299
+            lang: en
             paused: 3013107395039820300
             queued_runs: 2835620444354225942
             running: 5386543721827349469
@@ -10130,6 +10139,7 @@ definitions:
             - started_at
             - home
             - history
+            - lang
             - timezone
             - jobs
             - running
