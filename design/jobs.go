@@ -100,6 +100,39 @@ var JobDuration = Type("JobDuration", func() {
 	RequiredAttribute("tentative", Boolean, "Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then")
 })
 
+// Timeline is the runs of the jobs over a span of time, and their planned
+// runs, for the timeline of the dashboard.
+var Timeline = Type("Timeline", func() {
+	RequiredAttribute("from", String, "The start of the span: hours before now", timeDSL)
+	RequiredAttribute("now", String, "Now, from which the runs are planned", timeDSL)
+	RequiredAttribute("to", String, "The end of the span: a quarter of hours after now", timeDSL)
+	RequiredAttribute("jobs", ArrayOf(TimelineJob), "The jobs, by name")
+})
+
+var TimelineJob = Type("TimelineJob", func() {
+	RequiredAttribute("name", String, "Job name")
+	RequiredAttribute("groups", ArrayOf(String), "Groups of the job")
+	RequiredAttribute("state", String, "The state of the job, as list_jobs tells it", stateDSL)
+	RequiredAttribute("runs", ArrayOf(TimelineRun), "Its runs kept that overlap the span, oldest first")
+	RequiredAttribute("planned", ArrayOf(TimelinePlan), "Its runs planned before the end of the span, from its schedule; none while paused")
+	Attribute("median_seconds", Int, "How long its runs usually take (the median of its latest successful runs), for the length of the planned runs; absent until a run succeeded")
+})
+
+var TimelineRun = Type("TimelineRun", func() {
+	RequiredAttribute("id", Int64, "Run ID")
+	RequiredAttribute("status", String, "Status of the run, as for a run")
+	RequiredAttribute("trigger", String, "What started it, as for a run")
+	Attribute("queued_at", String, "When it was queued, when it waited for slots", timeDSL)
+	RequiredAttribute("started_at", String, "When it started, or for a queued run when it was queued", timeDSL)
+	Attribute("finished_at", String, "When it finished; absent while it runs or waits", timeDSL)
+	Attribute("duration_note", String, "long or short, as for a run", func() { Enum("long", "short") })
+})
+
+var TimelinePlan = Type("TimelinePlan", func() {
+	RequiredAttribute("at", String, "When the run is planned; for a within schedule, the earliest it is queued", timeDSL)
+	Attribute("deadline", String, "For a within schedule, when the run is due: it runs at some time between at and deadline", timeDSL)
+})
+
 // SeenItem is an item that runs of a job took.
 var SeenItem = Type("SeenItem", func() {
 	RequiredAttribute("key", String, "The key of the item, as the check wrote it")
@@ -950,6 +983,21 @@ var _ = Service("jobs", func() {
 		Tool("list_queue", "List the queue: the runs that wait (in the order the scheduler looks at them, with why each waits, how long it has waited and when it is skipped), the runs running now with the slots they take, and the slots of each group. Use it to tell why jobs do not start; filter with tag and group, which keep the place of each run in the whole queue", func() {
 			ReadOnlyHint(true)
 			OpenWorldHint(false)
+		})
+	})
+
+	Method("list_timeline", func() {
+		Description("List the runs of all jobs over the last hours, and their runs planned for a quarter of that after now, for the timeline of the dashboard.")
+		Payload(func() {
+			Attribute("hours", Int, "The span before now, in hours: 6, 24 or 168 (7 days)", func() {
+				Enum(6, 24, 168)
+				Default(24)
+			})
+		})
+		Result(Timeline)
+		HTTP(func() {
+			GET("/api/timeline")
+			Param("hours")
 		})
 	})
 

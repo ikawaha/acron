@@ -83,6 +83,36 @@
   @keyframes pulse { 50% { opacity: .35; } }
   .muted { color: var(--muted); }
   .empty { padding: 40px 24px; text-align: center; color: var(--muted); }
+  /* The timeline: a row a job, a track of SVG drawn in % of the span. */
+  .timeline .tl-row { display: grid; grid-template-columns: minmax(120px, 200px) 1fr; align-items: center; border-top: 1px solid var(--line); }
+  .tl-name { all: unset; cursor: pointer; padding: 4px 12px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+  .tl-name:hover { text-decoration: underline; }
+  .tl-track { width: 100%; display: block; overflow: visible; }
+  .tl-axis { border-top: 0; }
+  .tl-ticks { position: relative; height: 22px; font-size: 11px; color: var(--muted); }
+  .tl-ticks span { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; }
+  .tl-ticks .tl-now-label { color: var(--run); font-weight: 600; top: -8px; }
+  .tl-grid { stroke: var(--line); stroke-width: 1; }
+  .tl-now { stroke: var(--run); stroke-width: 1.5; }
+  .tl-run, .tl-dot, .tl-wait { cursor: pointer; }
+  .tl-run { fill: var(--idle); }
+  .tl-success { fill: var(--ok); } .tl-failed, .tl-timeout, .tl-aborted, .tl-denied { fill: var(--fail); }
+  .tl-running, .tl-pending { fill: var(--run); } .tl-stopped { fill: var(--pause); }
+  .tl-skipped, .tl-no_items { fill: var(--muted); }
+  .tl-note { stroke: var(--fail); stroke-width: 2; }
+  .tl-wait { fill: color-mix(in srgb, var(--queue) 35%, transparent); }
+  .tl-plan { fill: color-mix(in srgb, var(--run) 18%, transparent); stroke: color-mix(in srgb, var(--run) 50%, transparent); stroke-dasharray: 3 2; }
+  .tl-window { fill: color-mix(in srgb, var(--queue) 12%, transparent); stroke: color-mix(in srgb, var(--queue) 55%, transparent); stroke-dasharray: 3 2; }
+  .tl-group { border-top: 1px solid var(--line); padding: 6px 12px 2px; }
+  .tl-group button.fold { all: unset; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .tl-group button.fold:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
+  .tl-legend { margin-left: auto; font-size: 12px; color: var(--muted); display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  .tl-key { display: inline-block; width: 14px; height: 9px; border-radius: 2px; vertical-align: middle; margin-right: 3px; }
+  .tl-key.tl-success { background: var(--ok); } .tl-key.tl-failed { background: var(--fail); } .tl-key.tl-running { background: var(--run); }
+  .tl-key.tl-wait { background: color-mix(in srgb, var(--queue) 35%, transparent); }
+  .tl-key.tl-plan { background: color-mix(in srgb, var(--run) 18%, transparent); border: 1px dashed color-mix(in srgb, var(--run) 50%, transparent); }
+  .tl-key.tl-window { background: color-mix(in srgb, var(--queue) 12%, transparent); border: 1px dashed color-mix(in srgb, var(--queue) 55%, transparent); }
+  @media (max-width: 600px) { .timeline .tl-row { grid-template-columns: 96px 1fr; } }
   .empty .chip { margin-top: 12px; }
   .detail { padding: 16px 18px; }
   .detail h2 { margin: 0 0 4px; font-size: 17px; }

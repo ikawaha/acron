@@ -1470,6 +1470,51 @@ func DecodeListQueueRequest(mux goahttp.Muxer, decoder func(*http.Request) goaht
 	}
 }
 
+// EncodeListTimelineResponse returns an encoder for responses returned by the
+// jobs list_timeline endpoint.
+func EncodeListTimelineResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
+	return func(ctx context.Context, w http.ResponseWriter, v any) error {
+		res, _ := v.(*jobs.Timeline)
+		enc := encoder(ctx, w)
+		body := NewListTimelineResponseBody(res)
+		w.WriteHeader(http.StatusOK)
+		return enc.Encode(body)
+	}
+}
+
+// DecodeListTimelineRequest returns a decoder for requests sent to the jobs
+// list_timeline endpoint.
+func DecodeListTimelineRequest(mux goahttp.Muxer, decoder func(*http.Request) goahttp.Decoder) func(*http.Request) (*jobs.ListTimelinePayload, error) {
+	return func(r *http.Request) (*jobs.ListTimelinePayload, error) {
+		var payload *jobs.ListTimelinePayload
+		var (
+			hours int
+			err   error
+		)
+		{
+			hoursRaw := r.URL.Query().Get("hours")
+			if hoursRaw == "" {
+				hours = 24
+			} else {
+				v, err2 := strconv.ParseInt(hoursRaw, 10, strconv.IntSize)
+				if err2 != nil {
+					err = goa.MergeErrors(err, goa.InvalidFieldTypeError("hours", hoursRaw, "integer"))
+				}
+				hours = int(v)
+			}
+		}
+		if !(hours == 6 || hours == 24 || hours == 168) {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("hours", hours, []any{6, 24, 168}))
+		}
+		if err != nil {
+			return payload, err
+		}
+		payload = NewListTimelinePayload(hours)
+
+		return payload, nil
+	}
+}
+
 // EncodeListGroupsResponse returns an encoder for responses returned by the
 // jobs list_groups endpoint.
 func EncodeListGroupsResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
@@ -2561,6 +2606,77 @@ func marshalJobsGroupToGroupResponseBody(v *jobs.Group) *GroupResponseBody {
 		}
 	} else {
 		res.Waiting = []string{}
+	}
+
+	return res
+}
+
+// marshalJobsTimelineJobToTimelineJobResponseBody builds a value of type
+// *TimelineJobResponseBody from a value of type *jobs.TimelineJob.
+func marshalJobsTimelineJobToTimelineJobResponseBody(v *jobs.TimelineJob) *TimelineJobResponseBody {
+	res := &TimelineJobResponseBody{
+		Name:          v.Name,
+		State:         v.State,
+		MedianSeconds: v.MedianSeconds,
+	}
+	if v.Groups != nil {
+		res.Groups = make([]string, len(v.Groups))
+		for i, val := range v.Groups {
+			res.Groups[i] = val
+		}
+	} else {
+		res.Groups = []string{}
+	}
+	if v.Runs != nil {
+		res.Runs = make([]*TimelineRunResponseBody, len(v.Runs))
+		for i, val := range v.Runs {
+			if val == nil {
+				res.Runs[i] = nil
+				continue
+			}
+			res.Runs[i] = marshalJobsTimelineRunToTimelineRunResponseBody(val)
+		}
+	} else {
+		res.Runs = []*TimelineRunResponseBody{}
+	}
+	if v.Planned != nil {
+		res.Planned = make([]*TimelinePlanResponseBody, len(v.Planned))
+		for i, val := range v.Planned {
+			if val == nil {
+				res.Planned[i] = nil
+				continue
+			}
+			res.Planned[i] = marshalJobsTimelinePlanToTimelinePlanResponseBody(val)
+		}
+	} else {
+		res.Planned = []*TimelinePlanResponseBody{}
+	}
+
+	return res
+}
+
+// marshalJobsTimelineRunToTimelineRunResponseBody builds a value of type
+// *TimelineRunResponseBody from a value of type *jobs.TimelineRun.
+func marshalJobsTimelineRunToTimelineRunResponseBody(v *jobs.TimelineRun) *TimelineRunResponseBody {
+	res := &TimelineRunResponseBody{
+		ID:           v.ID,
+		Status:       v.Status,
+		Trigger:      v.Trigger,
+		QueuedAt:     v.QueuedAt,
+		StartedAt:    v.StartedAt,
+		FinishedAt:   v.FinishedAt,
+		DurationNote: v.DurationNote,
+	}
+
+	return res
+}
+
+// marshalJobsTimelinePlanToTimelinePlanResponseBody builds a value of type
+// *TimelinePlanResponseBody from a value of type *jobs.TimelinePlan.
+func marshalJobsTimelinePlanToTimelinePlanResponseBody(v *jobs.TimelinePlan) *TimelinePlanResponseBody {
+	res := &TimelinePlanResponseBody{
+		At:       v.At,
+		Deadline: v.Deadline,
 	}
 
 	return res

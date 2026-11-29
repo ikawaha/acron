@@ -437,6 +437,28 @@ func (s *Store) QueuedRuns(ctx context.Context) ([]*Run, error) {
 	return s.runsWithStatus(ctx, StatusQueued)
 }
 
+// RunsBetween returns the runs of all jobs that overlap from to to: queued
+// or started before to, and not finished before from (still running or
+// waiting), oldest first.
+func (s *Store) RunsBetween(ctx context.Context, from, to time.Time) ([]*Run, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT `+runColumns+` FROM runs
+		WHERE COALESCE(queued_at, started_at) < ? AND (finished_at IS NULL OR finished_at >= ?) ORDER BY id`,
+		to.Unix(), from.Unix())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var runs []*Run
+	for rows.Next() {
+		r, err := scanRun(rows)
+		if err != nil {
+			return nil, err
+		}
+		runs = append(runs, r)
+	}
+	return runs, rows.Err()
+}
+
 // RunningRuns returns the runs whose process runs, oldest first.
 func (s *Store) RunningRuns(ctx context.Context) ([]*Run, error) {
 	return s.runsWithStatus(ctx, StatusRunning)

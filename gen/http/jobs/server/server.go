@@ -37,6 +37,7 @@ type Server struct {
 	Log             http.Handler
 	ListRuns        http.Handler
 	ListQueue       http.Handler
+	ListTimeline    http.Handler
 	ListGroups      http.Handler
 	GetGroup        http.Handler
 	CreateGroup     http.Handler
@@ -92,6 +93,7 @@ func New(
 			{"Log", "GET", "/api/jobs/{name}/log"},
 			{"ListRuns", "GET", "/api/jobs/{name}/runs"},
 			{"ListQueue", "GET", "/api/queue"},
+			{"ListTimeline", "GET", "/api/timeline"},
 			{"ListGroups", "GET", "/api/groups"},
 			{"GetGroup", "GET", "/api/groups/{name}"},
 			{"CreateGroup", "POST", "/api/groups"},
@@ -119,6 +121,7 @@ func New(
 		Log:             NewLogHandler(e.Log, mux, decoder, encoder, errhandler, formatter),
 		ListRuns:        NewListRunsHandler(e.ListRuns, mux, decoder, encoder, errhandler, formatter),
 		ListQueue:       NewListQueueHandler(e.ListQueue, mux, decoder, encoder, errhandler, formatter),
+		ListTimeline:    NewListTimelineHandler(e.ListTimeline, mux, decoder, encoder, errhandler, formatter),
 		ListGroups:      NewListGroupsHandler(e.ListGroups, mux, decoder, encoder, errhandler, formatter),
 		GetGroup:        NewGetGroupHandler(e.GetGroup, mux, decoder, encoder, errhandler, formatter),
 		CreateGroup:     NewCreateGroupHandler(e.CreateGroup, mux, decoder, encoder, errhandler, formatter),
@@ -153,6 +156,7 @@ func (s *Server) Use(m func(http.Handler) http.Handler) {
 	s.Log = m(s.Log)
 	s.ListRuns = m(s.ListRuns)
 	s.ListQueue = m(s.ListQueue)
+	s.ListTimeline = m(s.ListTimeline)
 	s.ListGroups = m(s.ListGroups)
 	s.GetGroup = m(s.GetGroup)
 	s.CreateGroup = m(s.CreateGroup)
@@ -186,6 +190,7 @@ func Mount(mux goahttp.Muxer, h *Server) {
 	MountLogHandler(mux, h.Log)
 	MountListRunsHandler(mux, h.ListRuns)
 	MountListQueueHandler(mux, h.ListQueue)
+	MountListTimelineHandler(mux, h.ListTimeline)
 	MountListGroupsHandler(mux, h.ListGroups)
 	MountGetGroupHandler(mux, h.GetGroup)
 	MountCreateGroupHandler(mux, h.CreateGroup)
@@ -1132,6 +1137,59 @@ func NewListQueueHandler(
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
 		ctx = context.WithValue(ctx, goa.MethodKey, "list_queue")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountListTimelineHandler configures the mux to serve the "jobs" service
+// "list_timeline" endpoint.
+func MountListTimelineHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("GET", "/api/timeline", f)
+}
+
+// NewListTimelineHandler creates a HTTP handler which loads the HTTP request
+// and calls the "jobs" service "list_timeline" endpoint.
+func NewListTimelineHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeListTimelineRequest(mux, decoder)
+		encodeResponse = EncodeListTimelineResponse(encoder)
+		encodeError    = goahttp.ErrorEncoder(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "list_timeline")
 		ctx = context.WithValue(ctx, goa.ServiceKey, "jobs")
 		payload, err := decodeRequest(r)
 		if err != nil {

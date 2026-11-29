@@ -23,7 +23,7 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|rerun|dry-run|list-items|reset-items|cancel|log|list-runs|list-queue|list-groups|get-group|create-group|update-group|delete-group|list-events|preview-schedule|status)",
+		"jobs (list|get|create|update|delete|pause|resume|pause-jobs|resume-jobs|run|rerun|dry-run|list-items|reset-items|cancel|log|list-runs|list-queue|list-timeline|list-groups|get-group|create-group|update-group|delete-group|list-events|preview-schedule|status)",
 	}
 }
 
@@ -138,6 +138,9 @@ func ParseEndpoint(
 		jobsListQueueTagFlag   = new(cliStringFlag)
 		jobsListQueueGroupFlag = new(cliStringFlag)
 
+		jobsListTimelineFlags     = flag.NewFlagSet("list-timeline", flag.ExitOnError)
+		jobsListTimelineHoursFlag = jobsListTimelineFlags.String("hours", "24", "")
+
 		jobsListGroupsFlags = flag.NewFlagSet("list-groups", flag.ExitOnError)
 
 		jobsGetGroupFlags    = flag.NewFlagSet("get-group", flag.ExitOnError)
@@ -221,6 +224,7 @@ func ParseEndpoint(
 	jobsLogFlags.Usage = jobsLogUsage
 	jobsListRunsFlags.Usage = jobsListRunsUsage
 	jobsListQueueFlags.Usage = jobsListQueueUsage
+	jobsListTimelineFlags.Usage = jobsListTimelineUsage
 	jobsListGroupsFlags.Usage = jobsListGroupsUsage
 	jobsGetGroupFlags.Usage = jobsGetGroupUsage
 	jobsCreateGroupFlags.Usage = jobsCreateGroupUsage
@@ -317,6 +321,9 @@ func ParseEndpoint(
 
 			case "list-queue":
 				epf = jobsListQueueFlags
+
+			case "list-timeline":
+				epf = jobsListTimelineFlags
 
 			case "list-groups":
 				epf = jobsListGroupsFlags
@@ -421,6 +428,9 @@ func ParseEndpoint(
 			case "list-queue":
 				endpoint = c.ListQueue()
 				data, err = jobsc.BuildListQueuePayload(jobsListQueueTagFlag.value, jobsListQueueGroupFlag.value)
+			case "list-timeline":
+				endpoint = c.ListTimeline()
+				data, err = jobsc.BuildListTimelinePayload(*jobsListTimelineHoursFlag)
 			case "list-groups":
 				endpoint = c.ListGroups()
 			case "get-group":
@@ -476,6 +486,7 @@ func jobsUsage() {
 	fmt.Fprintln(os.Stderr, `    log: Get the output of a run of a job.`)
 	fmt.Fprintln(os.Stderr, `    list-runs: List the runs of a job that are kept, newest first, in pages.`)
 	fmt.Fprintln(os.Stderr, `    list-queue: List the runs that wait in the queue, in their order, with why each waits, and the runs that take slots now.`)
+	fmt.Fprintln(os.Stderr, `    list-timeline: List the runs of all jobs over the last hours, and their runs planned for a quarter of that after now, for the timeline of the dashboard.`)
 	fmt.Fprintln(os.Stderr, `    list-groups: List the groups of jobs with the slots in use and the jobs that wait.`)
 	fmt.Fprintln(os.Stderr, `    get-group: Get a group of jobs.`)
 	fmt.Fprintln(os.Stderr, `    create-group: Create a group of jobs.`)
@@ -850,6 +861,24 @@ func jobsListQueueUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list-queue --tag '[\n      \"Dolores aspernatur.\",\n      \"At voluptatum omnis reiciendis ad.\",\n      \"Sed rerum error architecto.\",\n      \"Iure eos quisquam.\"\n   ]' --group \"example-api\"")
+}
+
+func jobsListTimelineUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] jobs list-timeline", os.Args[0])
+	fmt.Fprint(os.Stderr, " -hours INT")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `List the runs of all jobs over the last hours, and their runs planned for a quarter of that after now, for the timeline of the dashboard.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -hours INT: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "jobs list-timeline --hours 6")
 }
 
 func jobsListGroupsUsage() {

@@ -1325,6 +1325,19 @@ type ListQueueResponseBody struct {
 	Undefined []string `form:"undefined" json:"undefined" xml:"undefined"`
 }
 
+// ListTimelineResponseBody is the type of the "jobs" service "list_timeline"
+// endpoint HTTP response body.
+type ListTimelineResponseBody struct {
+	// The start of the span: hours before now
+	From string `form:"from" json:"from" xml:"from"`
+	// Now, from which the runs are planned
+	Now string `form:"now" json:"now" xml:"now"`
+	// The end of the span: a quarter of hours after now
+	To string `form:"to" json:"to" xml:"to"`
+	// The jobs, by name
+	Jobs []*TimelineJobResponseBody `form:"jobs" json:"jobs" xml:"jobs"`
+}
+
 // ListGroupsResponseBody is the type of the "jobs" service "list_groups"
 // endpoint HTTP response body.
 type ListGroupsResponseBody struct {
@@ -2784,6 +2797,51 @@ type GroupResponseBody struct {
 	Version string `form:"version" json:"version" xml:"version"`
 }
 
+// TimelineJobResponseBody is used to define fields on response body types.
+type TimelineJobResponseBody struct {
+	// Job name
+	Name string `form:"name" json:"name" xml:"name"`
+	// Groups of the job
+	Groups []string `form:"groups" json:"groups" xml:"groups"`
+	// The state of the job, as list_jobs tells it
+	State string `form:"state" json:"state" xml:"state"`
+	// Its runs kept that overlap the span, oldest first
+	Runs []*TimelineRunResponseBody `form:"runs" json:"runs" xml:"runs"`
+	// Its runs planned before the end of the span, from its schedule; none while
+	// paused
+	Planned []*TimelinePlanResponseBody `form:"planned" json:"planned" xml:"planned"`
+	// How long its runs usually take (the median of its latest successful runs),
+	// for the length of the planned runs; absent until a run succeeded
+	MedianSeconds *int `form:"median_seconds,omitempty" json:"median_seconds,omitempty" xml:"median_seconds,omitempty"`
+}
+
+// TimelineRunResponseBody is used to define fields on response body types.
+type TimelineRunResponseBody struct {
+	// Run ID
+	ID int64 `form:"id" json:"id" xml:"id"`
+	// Status of the run, as for a run
+	Status string `form:"status" json:"status" xml:"status"`
+	// What started it, as for a run
+	Trigger string `form:"trigger" json:"trigger" xml:"trigger"`
+	// When it was queued, when it waited for slots
+	QueuedAt *string `form:"queued_at,omitempty" json:"queued_at,omitempty" xml:"queued_at,omitempty"`
+	// When it started, or for a queued run when it was queued
+	StartedAt string `form:"started_at" json:"started_at" xml:"started_at"`
+	// When it finished; absent while it runs or waits
+	FinishedAt *string `form:"finished_at,omitempty" json:"finished_at,omitempty" xml:"finished_at,omitempty"`
+	// long or short, as for a run
+	DurationNote *string `form:"duration_note,omitempty" json:"duration_note,omitempty" xml:"duration_note,omitempty"`
+}
+
+// TimelinePlanResponseBody is used to define fields on response body types.
+type TimelinePlanResponseBody struct {
+	// When the run is planned; for a within schedule, the earliest it is queued
+	At string `form:"at" json:"at" xml:"at"`
+	// For a within schedule, when the run is due: it runs at some time between at
+	// and deadline
+	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
+}
+
 // EventResponseBody is used to define fields on response body types.
 type EventResponseBody struct {
 	// Event ID, in order
@@ -3746,6 +3804,29 @@ func NewListQueueResponseBody(res *jobs.Queue) *ListQueueResponseBody {
 		}
 	} else {
 		body.Undefined = []string{}
+	}
+	return body
+}
+
+// NewListTimelineResponseBody builds the HTTP response body from the result of
+// the "list_timeline" endpoint of the "jobs" service.
+func NewListTimelineResponseBody(res *jobs.Timeline) *ListTimelineResponseBody {
+	body := &ListTimelineResponseBody{
+		From: res.From,
+		Now:  res.Now,
+		To:   res.To,
+	}
+	if res.Jobs != nil {
+		body.Jobs = make([]*TimelineJobResponseBody, len(res.Jobs))
+		for i, val := range res.Jobs {
+			if val == nil {
+				body.Jobs[i] = nil
+				continue
+			}
+			body.Jobs[i] = marshalJobsTimelineJobToTimelineJobResponseBody(val)
+		}
+	} else {
+		body.Jobs = []*TimelineJobResponseBody{}
 	}
 	return body
 }
@@ -4832,6 +4913,14 @@ func NewListQueuePayload(tag []string, group *string) *jobs.ListQueuePayload {
 	v := &jobs.ListQueuePayload{}
 	v.Tag = tag
 	v.Group = group
+
+	return v
+}
+
+// NewListTimelinePayload builds a jobs service list_timeline endpoint payload.
+func NewListTimelinePayload(hours int) *jobs.ListTimelinePayload {
+	v := &jobs.ListTimelinePayload{}
+	v.Hours = hours
 
 	return v
 }

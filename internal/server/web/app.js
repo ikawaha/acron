@@ -13,15 +13,20 @@ let showDone = false;
 let editing = null;
 // The groups of jobs, with their slots and the jobs that wait.
 let groups = { groups: [], undefined: [] };
-// The page shown: the jobs, or the queue (#queue); the hash of the URL keeps
-// it across reloads. #jobs/<name> opens the jobs with that job selected.
-let view = "jobs", queue = null;
+// The page shown: the jobs, the queue (#queue) or the timeline (#timeline);
+// the hash of the URL keeps it across reloads. #jobs/<name> opens the jobs
+// with that job selected, and #jobs/<name>/<run> with the output of that run.
+let view = "jobs", queue = null, timeline = null;
+// The span of the timeline before now, in hours, kept in the browser.
+let timelineHours = 24;
+try { timelineHours = Number(localStorage.getItem("acron.timelineHours")) || 24; } catch {}
 function readHash() {
   let h = location.hash.slice(1);
   try { h = decodeURIComponent(h); } catch {}
-  view = h === "queue" ? "queue" : "jobs";
+  view = h === "queue" || h === "timeline" ? h : "jobs";
   if (h.startsWith("jobs/") && h.length > 5) {
-    selected = h.slice(5); logRun = null;
+    const [name, run] = h.slice(5).split("/");
+    selected = name; logRun = Number(run) || null;
     history.replaceState(null, "", "#jobs");
   }
 }
@@ -227,6 +232,16 @@ async function refresh() {
   try {
     // The header and the events are on every page; each page reads what it shows.
     const common = Promise.all([api("/api/status"), api(`/api/events?${eventsSeen !== null ? `after=${eventsSeen}` : "since=24h"}&limit=100`)]);
+    if (view === "timeline") {
+      const [tl, res, [st, ev]] = await Promise.all([api(`/api/timeline?hours=${timelineHours}`), api(`/api/jobs?${listQuery(1, 0)}`), common]);
+      timeline = tl;
+      counts = res.counts; fileErrors = res.file_errors || []; tagCounts = res.tags || [];
+      unread = ev.events; unreadLast = ev.last_id;
+      tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history;
+      queuedRuns = st.queued_runs; blockedRuns = st.blocked || [];
+      lastError = null;
+      return render();
+    }
     if (view === "queue") {
       const [qu, res, [st, ev]] = await Promise.all([api(`/api/queue?${queueQuery()}`), api(`/api/jobs?${listQuery(1, 0)}`), common]);
       queue = qu; groups = { groups: qu.groups, undefined: qu.undefined };
@@ -518,6 +533,75 @@ function renderBlockedPanel() {
 
 // renderQueuePage shows the slots of each group with the runs in them and
 // the runs that wait for them, then the whole queue in its order.
+// renderTimelinePage draws the runs of the jobs over time, one row a job,
+// under their groups, with the runs planned after now.
+function renderTimelinePage() {
+  const tl = timeline;
+  if (!tl) return `<main><div class="col"><section class="panel"><div class="empty">読み込み中…</div></section></div></main>`;
+  const from = Date.parse(tl.from), to = Date.parse(tl.to), now = Date.parse(tl.now);
+  const pct = t => Math.min(100, Math.max(0, (t - from) / (to - from) * 100));
+  const span = (a, b) => [pct(a), Math.max(pct(b) - pct(a), 0.25)];
+  // Ticks at whole hours (or days) of the time zone of acron.
+  const step = (timelineHours <= 6 ? 1 : timelineHours <= 24 ? 3 : 24) * 3600e3;
+  const offset = Date.parse(wall(new Date(from), tz) + ":00Z") - from;
+  const ticks = [];
+  for (let t = Math.ceil((from + offset) / step) * step - offset; t <= to; t += step) ticks.push(t);
+  const tickLabel = t => timelineHours > 24 ? wall(new Date(t), tz).slice(5, 10).replace("-", "/") : wall(new Date(t), tz).slice(11, 16);
+  const nowLine = `<line x1="${pct(now)}%" x2="${pct(now)}%" y1="0" y2="100%" class="tl-now"/>`;
+  const gridLines = ticks.map(t => `<line x1="${pct(t)}%" x2="${pct(t)}%" y1="0" y2="100%" class="tl-grid"/>`).join("");
+  const runBars = j => j.runs.map(r => {
+    const start = Date.parse(r.started_at), end = r.finished_at ? Date.parse(r.finished_at) : now;
+    const label = `#${r.id} ${statusLabel[r.status] || r.status} ${fmtTime(r.started_at)}${r.finished_at ? ` – ${fmtTime(r.finished_at)}` : ""}${r.duration_note === "long" ? "（ふだんより長い）" : r.duration_note === "short" ? "（ふだんより短い）" : ""}`;
+    const attrs = `data-tl-job="${esc(j.name)}" data-tl-run="${r.id}"`;
+    if (r.status === "skipped" || r.status === "no_items") {
+      return `<circle cx="${pct(start)}%" cy="11" r="3" class="tl-dot tl-${r.status}" ${attrs}><title>${esc(label)}</title></circle>`;
+    }
+    let out = "";
+    if (r.queued_at) {
+      const [x, w] = span(Date.parse(r.queued_at), r.status === "queued" ? now : start);
+      out += `<rect x="${x}%" y="6" width="${w}%" height="10" class="tl-wait" ${attrs}><title>${esc(`#${r.id} 待ち行列 ${fmtTime(r.queued_at)} から`)}</title></rect>`;
+    }
+    if (r.status !== "queued") {
+      const [x, w] = span(start, end);
+      out += `<rect x="${x}%" y="4" width="${w}%" height="14" rx="2" class="tl-run tl-${r.status}${r.duration_note ? " tl-note" : ""}" ${attrs}><title>${esc(label)}</title></rect>`;
+    }
+    return out;
+  }).join("");
+  const planBars = j => j.planned.map(p => {
+    const at = Date.parse(p.at);
+    if (p.deadline) {
+      const [x, w] = span(at, Math.min(Date.parse(p.deadline), to));
+      return `<rect x="${x}%" y="5" width="${w}%" height="12" rx="2" class="tl-window"><title>${esc(`${fmtTime(p.at)} – ${fmtTime(p.deadline)} のどこかで実行（期限内に実行）`)}</title></rect>`;
+    }
+    const [x, w] = span(at, at + (j.median_seconds || 0) * 1000);
+    return `<rect x="${x}%" y="5" width="${w}%" height="12" rx="2" class="tl-plan"><title>${esc(`予定 ${fmtTime(p.at)}${j.median_seconds ? `（ふだん ${dur(j.median_seconds)}）` : ""}`)}</title></rect>`;
+  }).join("");
+  const row = j => `<div class="tl-row">
+      <button class="tl-name" data-tl-job="${esc(j.name)}" title="${esc(stateLabel[j.state] || j.state)}"><span class="state s-${j.state}"><span class="dot"></span></span>${esc(j.name)}</button>
+      <svg class="tl-track" height="22" role="img" aria-label="${esc(j.name)} の実行">${gridLines}${planBars(j)}${runBars(j)}${nowLine}</svg>
+    </div>`;
+  // Under the groups, as the grouped list: a job in two groups is under both.
+  const sections = [];
+  const names = [...new Set(tl.jobs.flatMap(j => j.groups))].sort();
+  for (const g of names) sections.push([g, tl.jobs.filter(j => j.groups.includes(g))]);
+  const none = tl.jobs.filter(j => !j.groups.length);
+  if (none.length) sections.push(["", none]);
+  const body = !tl.jobs.length ? `<div class="empty">ジョブはまだありません。</div>`
+    : !names.length ? tl.jobs.map(row).join("")
+    : sections.map(([g, js]) => {
+      const key = "tl:" + g, open = !folded.has(key);
+      return `<div class="tl-group"><button class="fold" data-fold="${esc(key)}" aria-expanded="${open}">${open ? "▾" : "▸"} ${g ? `グループ ${esc(g)}` : "グループなし"} <span class="muted">${js.length}</span></button></div>${open ? js.map(row).join("") : ""}`;
+    }).join("");
+  const hoursBtn = (h, label) => `<button class="chip ${timelineHours === h ? "on" : ""}" data-tl-hours="${h}" aria-pressed="${timelineHours === h}">${label}</button>`;
+  return `<main><div class="col"><section class="panel timeline">
+    <div class="filters" role="group" aria-label="期間"><span class="filter-label">期間</span>${hoursBtn(6, "6 時間")}${hoursBtn(24, "24 時間")}${hoursBtn(168, "7 日")}
+      <span class="tl-legend"><i class="tl-key tl-success"></i>成功 <i class="tl-key tl-failed"></i>失敗 <i class="tl-key tl-running"></i>実行中 <i class="tl-key tl-wait"></i>待ち行列 <i class="tl-key tl-plan"></i>予定 <i class="tl-key tl-window"></i>期限内に実行</span></div>
+    <div class="tl-row tl-axis"><span class="tl-name"></span><div class="tl-ticks">${ticks.filter((t, i) => pct(t) > 2 && pct(t) < 96 && (innerWidth >= 700 || ticks.length <= 6 || i % 2 === 0)).map(t => `<span style="left:${pct(t)}%">${tickLabel(t)}</span>`).join("")}<span class="tl-now-label" style="left:${pct(now)}%">今</span></div></div>
+    ${body}
+    <div class="desc" style="padding:10px 12px">棒にポインターを合わせると詳細、クリックするとその回の出力を開きます。予定の長さは、ふだんの実行時間（直近の成功の中央値）です。実行の記録は、ジョブごとに直近 ${defaultHistory || 100} 回（ジョブの history）と最後の成功などだけを残すので、それより前は描けません。</div>
+  </section></div></main>`;
+}
+
 function renderQueuePage() {
   if (!queue) return '<main><section class="panel"><div class="empty">読み込み中…</div></section></main>';
   const gs = queue.groups || [];
@@ -633,6 +717,7 @@ function render() {
       <nav class="tabs" aria-label="ページ">
         <a href="#jobs" class="${view === "jobs" ? "on" : ""}" ${view === "jobs" ? 'aria-current="page"' : ""}>ジョブ${attention ? ` <b class="tab-alert" title="${esc([count("failing") && `失敗 ${count("failing")}`, count("blocked") && `起動不可 ${count("blocked")}`].filter(Boolean).join("・"))}">${attention}</b>` : ""}</a>
         <a href="#queue" class="${view === "queue" ? "on" : ""}" ${view === "queue" ? 'aria-current="page"' : ""}>待ち行列${queuedRuns ? ` <b>${queuedRuns}</b>` : ""}</a>
+        <a href="#timeline" class="${view === "timeline" ? "on" : ""}" ${view === "timeline" ? 'aria-current="page"' : ""}>タイムライン</a>
       </nav>
       ${unread.length ? `<button id="events-btn" class="events-btn" aria-expanded="${showEvents}">未確認の知らせ <b>${unread.length}</b></button>` : ""}
       <div class="updated">${lastError ? `<span class="error">更新失敗: ${esc(lastError)}</span>` : "更新 " + new Date().toLocaleTimeString("ja-JP", { timeZone: tz })}<span class="tz" title="acron のタイムゾーン。時刻はすべてこのタイムゾーンで表示します">${esc(tz || "システムのローカル時刻")}</span></div>
@@ -652,12 +737,12 @@ function render() {
     ${daemonWarnings.some(w => w.kind === "mcp_over_tcp") ? `<section class="file-errors" role="alert">
       <b>古い版の MCP の登録が使われています。</b>Claude Code がトークンを TCP のアドレスに送っています。<code>acron mcp -add</code> をもう一度実行し、ソケットを使う登録に置き換えてください。既定の設定（<code>CLAUDE_CONFIG_DIR</code> なし、<code>~/.claude.json</code>）と、使っている <code>CLAUDE_CONFIG_DIR</code> ごとに 1 回ずつです（<code>CLAUDE_CONFIG_DIR=~/.claude</code> は既定とは別の設定になります）。
     </section>` : ""}
-    ${view === "queue" ? "" : renderBlockedAlert()}
+    ${view === "jobs" ? renderBlockedAlert() : ""}
     ${fileErrors.length ? `<section class="file-errors" role="alert">
       <b>使えないジョブファイルが ${fileErrors.length} 件あります。</b>以前に読めたジョブは、最後に読めた定義のまま動きます。
       <ul>${fileErrors.map(e => `<li><code>${esc(e.file)}</code>: ${esc(e.error)}</li>`).join("")}</ul>
     </section>` : ""}
-    ${view === "queue" ? renderQueuePage() : `<main class="${detail ? "has-detail" : ""}">
+    ${view === "queue" ? renderQueuePage() : view === "timeline" ? renderTimelinePage() : `<main class="${detail ? "has-detail" : ""}">
       <div class="col"><section class="panel">${list}</section></div>
       ${detail ? renderDetail() : ""}
     </main>`}`;
@@ -705,6 +790,14 @@ function render() {
   $app.querySelectorAll("[data-qjob]").forEach(el => el.onclick = e => {
     e.stopPropagation();
     location.hash = "#jobs/" + encodeURIComponent(el.dataset.qjob);
+  });
+  $app.querySelectorAll("[data-tl-job]").forEach(el => el.onclick = () => {
+    location.hash = "#jobs/" + encodeURIComponent(el.dataset.tlJob) + (el.dataset.tlRun ? "/" + el.dataset.tlRun : "");
+  });
+  $app.querySelectorAll("button[data-tl-hours]").forEach(b => b.onclick = () => {
+    timelineHours = Number(b.dataset.tlHours);
+    try { localStorage.setItem("acron.timelineHours", String(timelineHours)); } catch {}
+    refresh();
   });
   $app.querySelectorAll("[data-qgroup]").forEach(el => el.onclick = () => {
     groupFilter = el.dataset.qgroup; page = 0; saveFilters();

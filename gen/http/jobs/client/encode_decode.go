@@ -1941,6 +1941,85 @@ func DecodeListQueueResponse(decoder func(*http.Response) goahttp.Decoder, resto
 	}
 }
 
+// BuildListTimelineRequest instantiates a HTTP request object with method and
+// path set to call the "jobs" service "list_timeline" endpoint
+func (c *Client) BuildListTimelineRequest(ctx context.Context, v any) (*http.Request, error) {
+	u := &url.URL{Scheme: c.scheme, Host: c.host, Path: ListTimelineJobsPath()}
+	req, err := http.NewRequest("GET", u.String(), nil)
+	if err != nil {
+		return nil, goahttp.ErrInvalidURL("jobs", "list_timeline", u.String(), err)
+	}
+	if ctx != nil {
+		req = req.WithContext(ctx)
+	}
+
+	return req, nil
+}
+
+// EncodeListTimelineRequest returns an encoder for requests sent to the jobs
+// list_timeline server.
+func EncodeListTimelineRequest(encoder func(*http.Request) goahttp.Encoder) func(*http.Request, any) error {
+	return func(req *http.Request, v any) error {
+		p, ok := v.(*jobs.ListTimelinePayload)
+		if !ok {
+			return goahttp.ErrInvalidType("jobs", "list_timeline", "*jobs.ListTimelinePayload", v)
+		}
+		values := req.URL.Query()
+		values.Add("hours", strconv.Itoa(p.Hours))
+		req.URL.RawQuery = values.Encode()
+		return nil
+	}
+}
+
+// DecodeListTimelineResponse returns a decoder for responses returned by the
+// jobs list_timeline endpoint. restoreBody controls whether the response body
+// should be restored after having been read.
+func DecodeListTimelineResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
+	return func(resp *http.Response) (result any, decodeErr error) {
+		responseBody := resp.Body
+		if restoreBody {
+			b, readErr := io.ReadAll(responseBody)
+			closeErr := responseBody.Close()
+			if err := errors.Join(readErr, closeErr); err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_timeline", err)
+			}
+			resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			defer func() {
+				resp.Body = io.NopCloser(bytes.NewBuffer(b))
+			}()
+		} else {
+			defer func() {
+				if err := responseBody.Close(); err != nil {
+					decodeErr = errors.Join(decodeErr, goahttp.ErrDecodingError("jobs", "list_timeline", err))
+				}
+			}()
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			var (
+				body ListTimelineResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_timeline", err)
+			}
+			err = ValidateListTimelineResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("jobs", "list_timeline", err)
+			}
+			res := NewListTimelineTimelineOK(&body)
+			return res, nil
+		default:
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("jobs", "list_timeline", err)
+			}
+			return nil, goahttp.ErrInvalidResponse("jobs", "list_timeline", resp.StatusCode, string(body))
+		}
+	}
+}
+
 // BuildListGroupsRequest instantiates a HTTP request object with method and
 // path set to call the "jobs" service "list_groups" endpoint
 func (c *Client) BuildListGroupsRequest(ctx context.Context, v any) (*http.Request, error) {
@@ -3311,6 +3390,65 @@ func unmarshalGroupResponseBodyToJobsGroup(v *GroupResponseBody) *jobs.Group {
 	res.Waiting = make([]string, len(v.Waiting))
 	for i, val := range v.Waiting {
 		res.Waiting[i] = val
+	}
+
+	return res
+}
+
+// unmarshalTimelineJobResponseBodyToJobsTimelineJob builds a value of type
+// *jobs.TimelineJob from a value of type *TimelineJobResponseBody.
+func unmarshalTimelineJobResponseBodyToJobsTimelineJob(v *TimelineJobResponseBody) *jobs.TimelineJob {
+	res := &jobs.TimelineJob{
+		Name:          *v.Name,
+		State:         *v.State,
+		MedianSeconds: v.MedianSeconds,
+	}
+	res.Groups = make([]string, len(v.Groups))
+	for i, val := range v.Groups {
+		res.Groups[i] = val
+	}
+	res.Runs = make([]*jobs.TimelineRun, len(v.Runs))
+	for i, val := range v.Runs {
+		if val == nil {
+			res.Runs[i] = nil
+			continue
+		}
+		res.Runs[i] = unmarshalTimelineRunResponseBodyToJobsTimelineRun(val)
+	}
+	res.Planned = make([]*jobs.TimelinePlan, len(v.Planned))
+	for i, val := range v.Planned {
+		if val == nil {
+			res.Planned[i] = nil
+			continue
+		}
+		res.Planned[i] = unmarshalTimelinePlanResponseBodyToJobsTimelinePlan(val)
+	}
+
+	return res
+}
+
+// unmarshalTimelineRunResponseBodyToJobsTimelineRun builds a value of type
+// *jobs.TimelineRun from a value of type *TimelineRunResponseBody.
+func unmarshalTimelineRunResponseBodyToJobsTimelineRun(v *TimelineRunResponseBody) *jobs.TimelineRun {
+	res := &jobs.TimelineRun{
+		ID:           *v.ID,
+		Status:       *v.Status,
+		Trigger:      *v.Trigger,
+		QueuedAt:     v.QueuedAt,
+		StartedAt:    *v.StartedAt,
+		FinishedAt:   v.FinishedAt,
+		DurationNote: v.DurationNote,
+	}
+
+	return res
+}
+
+// unmarshalTimelinePlanResponseBodyToJobsTimelinePlan builds a value of type
+// *jobs.TimelinePlan from a value of type *TimelinePlanResponseBody.
+func unmarshalTimelinePlanResponseBodyToJobsTimelinePlan(v *TimelinePlanResponseBody) *jobs.TimelinePlan {
+	res := &jobs.TimelinePlan{
+		At:       *v.At,
+		Deadline: v.Deadline,
 	}
 
 	return res

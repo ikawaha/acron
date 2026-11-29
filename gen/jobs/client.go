@@ -33,6 +33,7 @@ type Client struct {
 	LogEndpoint             goa.Endpoint
 	ListRunsEndpoint        goa.Endpoint
 	ListQueueEndpoint       goa.Endpoint
+	ListTimelineEndpoint    goa.Endpoint
 	ListGroupsEndpoint      goa.Endpoint
 	GetGroupEndpoint        goa.Endpoint
 	CreateGroupEndpoint     goa.Endpoint
@@ -44,7 +45,7 @@ type Client struct {
 }
 
 // NewClient initializes a "jobs" service client given the endpoints.
-func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, resumeJobs, run, rerun, dryRun, listItems, resetItems, cancel, log, listRuns, listQueue, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, previewSchedule, status goa.Endpoint) *Client {
+func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, resumeJobs, run, rerun, dryRun, listItems, resetItems, cancel, log, listRuns, listQueue, listTimeline, listGroups, getGroup, createGroup, updateGroup, deleteGroup, listEvents, previewSchedule, status goa.Endpoint) *Client {
 	return &Client{
 		ListEndpoint:            list,
 		GetEndpoint:             get,
@@ -64,6 +65,7 @@ func NewClient(list, get, create, update, delete_, pause, resume, pauseJobs, res
 		LogEndpoint:             log,
 		ListRunsEndpoint:        listRuns,
 		ListQueueEndpoint:       listQueue,
+		ListTimelineEndpoint:    listTimeline,
 		ListGroupsEndpoint:      listGroups,
 		GetGroupEndpoint:        getGroup,
 		CreateGroupEndpoint:     createGroup,
@@ -301,6 +303,16 @@ func (c *Client) ListQueue(ctx context.Context, p *ListQueuePayload) (res *Queue
 		return
 	}
 	return ires.(*Queue), nil
+}
+
+// ListTimeline calls the "list_timeline" endpoint of the "jobs" service.
+func (c *Client) ListTimeline(ctx context.Context, p *ListTimelinePayload) (res *Timeline, err error) {
+	var ires any
+	ires, err = c.ListTimelineEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*Timeline), nil
 }
 
 // ListGroups calls the "list_groups" endpoint of the "jobs" service.

@@ -975,6 +975,31 @@ func BuildListQueuePayload(jobsListQueueTag *string, jobsListQueueGroup *string)
 	return v, nil
 }
 
+// BuildListTimelinePayload builds the payload for the jobs list_timeline
+// endpoint from CLI flags.
+func BuildListTimelinePayload(jobsListTimelineHours string) (*jobs.ListTimelinePayload, error) {
+	var err error
+	var hours int
+	{
+		var v int64
+		v, err = strconv.ParseInt(jobsListTimelineHours, 10, strconv.IntSize)
+		hours = int(v)
+		if err != nil {
+			return nil, fmt.Errorf("invalid value for hours, must be INT")
+		}
+		if !(hours == 6 || hours == 24 || hours == 168) {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("hours", hours, []any{6, 24, 168}))
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	v := &jobs.ListTimelinePayload{}
+	v.Hours = hours
+
+	return v, nil
+}
+
 // BuildGetGroupPayload builds the payload for the jobs get_group endpoint from
 // CLI flags.
 func BuildGetGroupPayload(jobsGetGroupName *string) (*jobs.GetGroupPayload, error) {
