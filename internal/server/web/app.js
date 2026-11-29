@@ -23,6 +23,8 @@ function setLang(l) {
   document.documentElement.lang = l;
 }
 let jobs = [], selected = null, detail = null, logRun = null, logText = null, logInput = null, lastError = null, detailItems = null;
+// The latest operations on the selected job (the audit), newest first.
+let detailAudit = [];
 // Who looks at the dashboard (/whoami): a person the load balancer logged
 // in (kind user), with the role read or write; read hides the operations.
 let viewer = null;
@@ -385,6 +387,7 @@ async function loadDetail(resetLog) {
   detail = await api(`/api/jobs/${encodeURIComponent(selected)}?runs=1`);
   detail.runs = await loadRuns();
   detailItems = detail.job.check ? (await api(`/api/jobs/${encodeURIComponent(selected)}/items`).catch(() => ({ items: [] }))).items : null;
+  detailAudit = (await api(`/audit?target=${encodeURIComponent("job:" + selected)}&limit=10`).catch(() => ({ entries: [] }))).entries || [];
   if (resetLog || logRun === null) logRun = detail.runs[0]?.id ?? null;
   if (logRun !== null) {
     try {
@@ -1125,6 +1128,24 @@ function render() {
   });
 }
 
+// The names of the operations of the audit, as the dashboard calls them.
+const auditLabel = translated({ create_job: "作成", update_job: "編集", delete_job: "削除", run_job: "今すぐ実行", rerun_job: "やり直し",
+  pause_job: "一時停止", resume_job: "再開", cancel_job: "止める・取り消す", dry_run_job: "試しに実行", reset_items: "項目を戻す" });
+// whoLabel tells who did an operation of the audit.
+const whoLabel = e => e.kind === "user" ? e.name : e.kind === "key" ? t("API キー {name}", { name: e.name })
+  : e.kind === "socket" ? t("このマシン（CLI）") : e.kind === "session" ? t("ダッシュボード（acron ui）") : e.kind === "token" ? t("トークン") : e.name;
+
+// renderAudit shows who changed or ran the job lately (the audit).
+function renderAudit() {
+  if (!detailAudit.length) return "";
+  return `<h3>${t("操作の記録")} <span class="muted">${t("直近 {n} 件", { n: detailAudit.length })}</span></h3>
+    <table class="audit"><tbody>${detailAudit.map(e => `<tr>
+      <td class="nowrap muted">${fmtTime(e.at)}</td>
+      <td>${esc(whoLabel(e))}</td>
+      <td>${esc(auditLabel[e.action] || e.action)}${e.status >= 400 ? ` <span class="error">${e.status === 403 ? t("（権限がなく断られた）") : `(${e.status})`}</span>` : ""}</td>
+    </tr>`).join("")}</tbody></table>`;
+}
+
 function renderDetail() {
   if (editing) return renderEdit();
   const j = detail.job;
@@ -1181,6 +1202,7 @@ function renderDetail() {
     <h3>${j.kind === "prompt" ? t("プロンプト") : t("コマンド")}</h3>
     <pre>${esc(j.kind === "prompt" ? j.prompt : j.command)}</pre>
     ${detailItems ? renderItems() : ""}
+    ${renderAudit()}
     <h3>${t("実行履歴")} <span class="muted">${t("{n} 回", { n: runsTotal })}${runFilter ? paren(t(runFilters[runFilter].label)) : ""}</span></h3>
     <div class="filters run-filters" role="group" aria-label="${t("実行を状態で絞り込む")}">${Object.entries(runFilters).map(([k, f]) =>
       `<button class="chip ${runFilter === k ? "on" : ""}" data-run-filter="${k}" aria-pressed="${runFilter === k}">${t(f.label)}</button>`).join("")}</div>

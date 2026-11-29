@@ -40,7 +40,8 @@ import (
 //	19: runs.output_truncated (part of the output was left out of the log).
 //	20: jobs.spread_sec (how far the runs of a job may be put off).
 //	21: api_keys (the keys of the clients of a server, with their roles).
-const schemaVersion = 21
+//	22: audit (who changed or ran what).
+const schemaVersion = 22
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -104,6 +105,17 @@ CREATE TABLE IF NOT EXISTS api_keys (
 	created_at   INTEGER NOT NULL,
 	last_used_at INTEGER
 );
+CREATE TABLE IF NOT EXISTS audit (
+	id     INTEGER PRIMARY KEY AUTOINCREMENT,
+	at     INTEGER NOT NULL,
+	kind   TEXT NOT NULL,
+	name   TEXT NOT NULL,
+	role   TEXT NOT NULL,
+	action TEXT NOT NULL,
+	target TEXT NOT NULL,
+	status INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS audit_target ON audit (target, id);
 CREATE TABLE IF NOT EXISTS seen_items (
 	job_id     INTEGER NOT NULL REFERENCES job_state(id) ON DELETE CASCADE,
 	key        TEXT NOT NULL,
@@ -300,6 +312,17 @@ var upgrades = map[int]string{
 			created_at   INTEGER NOT NULL,
 			last_used_at INTEGER
 		);`,
+	21: `CREATE TABLE IF NOT EXISTS audit (
+			id     INTEGER PRIMARY KEY AUTOINCREMENT,
+			at     INTEGER NOT NULL,
+			kind   TEXT NOT NULL,
+			name   TEXT NOT NULL,
+			role   TEXT NOT NULL,
+			action TEXT NOT NULL,
+			target TEXT NOT NULL,
+			status INTEGER NOT NULL
+		);
+		CREATE INDEX IF NOT EXISTS audit_target ON audit (target, id);`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {

@@ -67,6 +67,8 @@ type guardConfig struct {
 	// none); nil for no load balancer.
 	alb    *albVerifier
 	roleOf func(email string) string
+	// refused is told of a request that the role of id may not send.
+	refused func(r *http.Request, id Identity)
 }
 
 // readOnlyTools are the MCP tools that a role that reads may call: those
