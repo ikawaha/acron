@@ -25,6 +25,7 @@ weight: 2
 max_wait: 20m
 interruptible: true
 stop_grace: 30s
+spread: 15m
 history: 40
 catch_up: skip
 timeout: 1h30m

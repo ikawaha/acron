@@ -100,6 +100,9 @@ func (s *Service) Get(ctx context.Context, p *genjobs.GetPayload) (*genjobs.JobD
 	if ok {
 		res.Duration = toDuration(est)
 	}
+	if err := s.addCapacityWarnings(ctx, j, res.Job); err != nil {
+		return nil, err
+	}
 	return res, nil
 }
 
@@ -143,6 +146,9 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 	if j.StopGrace, err = catalog.ParseDuration("stop_grace", deref(p.StopGrace)); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
 	}
+	if j.Spread, err = catalog.ParseDuration("spread", deref(p.Spread)); err != nil {
+		return nil, genjobs.MakeBadRequest(err)
+	}
 	if err := catalog.Validate(j); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
 	}
@@ -161,7 +167,11 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		return nil, err
 	}
 	s.sched.Wake()
-	return s.toJob(j, nil, nil, nil, nil), nil
+	res := s.toJob(j, nil, nil, nil, nil)
+	if err := s.addCapacityWarnings(ctx, j, res); err != nil {
+		return nil, err
+	}
+	return res, nil
 }
 
 // Update changes some fields of a job.
@@ -251,6 +261,15 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 			return nil, genjobs.MakeBadRequest(err)
 		}
 	}
+	if p.Spread != nil {
+		spread, err := catalog.ParseDuration("spread", *p.Spread)
+		if err != nil {
+			return nil, genjobs.MakeBadRequest(err)
+		}
+		// The times move with it, as with a new schedule.
+		scheduleChanged = scheduleChanged || spread != j.Spread
+		j.Spread = spread
+	}
 	if err := catalog.Validate(j); err != nil {
 		return nil, genjobs.MakeBadRequest(err)
 	}
@@ -278,7 +297,27 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 		}
 	}
 	s.sched.Wake()
-	return s.withLastRun(ctx, j)
+	res, err := s.withLastRun(ctx, j)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.addCapacityWarnings(ctx, j, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+// addCapacityWarnings adds to the warnings of a job those of its groups whose
+// slots its jobs cannot keep up with (see capacityWarnings). They are told
+// by get_job, create_job and update_job, not list_jobs, as they read the
+// runs of all the jobs of the groups.
+func (s *Service) addCapacityWarnings(ctx context.Context, j *store.Job, res *genjobs.Job) error {
+	w, err := s.capacityWarnings(ctx, j)
+	if err != nil {
+		return err
+	}
+	res.Warnings = append(res.Warnings, w...)
+	return nil
 }
 
 // PreviewSchedule checks a schedule without saving it.
@@ -533,7 +572,7 @@ func (s *Service) schedule(j *store.Job) error {
 		j.NextRunAt = nil
 		return nil
 	}
-	next, err := schedule.Next(j.Schedule, s.now())
+	next, err := j.Next(s.now())
 	if err != nil {
 		return err
 	}
@@ -562,7 +601,7 @@ func (s *Service) checkOnce(j *store.Job) error {
 	if !j.Schedule.IsOnce() {
 		return nil
 	}
-	if next, err := schedule.Next(j.Schedule, s.now()); err != nil {
+	if next, err := j.Next(s.now()); err != nil {
 		return err
 	} else if next == nil {
 		return fmt.Errorf("the time of the once schedule, %s, has passed", j.Schedule.At[0])

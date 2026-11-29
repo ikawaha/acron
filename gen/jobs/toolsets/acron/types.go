@@ -157,6 +157,12 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string
+		// How far after the times of its schedule its runs may come, in whole minutes
+		// up to 24h, such as 15m: each run comes the same offset after its time, below
+		// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+		// the same schedule do not all start at once. Not for a within or once
+		// schedule. Omit for none
+		Spread *string
 		// How many runs of the job to keep, with their output, besides the latest
 		// success and the first failure of the failures in a row, which are kept as
 		// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -261,6 +267,12 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string
+		// How far after the times of its schedule its runs may come, in whole minutes
+		// up to 24h, such as 15m: each run comes the same offset after its time, below
+		// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+		// the same schedule do not all start at once. Not for a within or once
+		// schedule. Omit for none
+		Spread *string
 		// How many runs of the job to keep, with their output, besides the latest
 		// success and the first failure of the failures in a row, which are kept as
 		// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -694,6 +706,12 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string
+		// How far after the times of its schedule its runs may come, in whole minutes
+		// up to 24h, such as 15m: each run comes the same offset after its time, below
+		// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+		// the same schedule do not all start at once. Not for a within or once
+		// schedule. Omit for none
+		Spread *string
 		// How many runs of the job to keep, with their output, besides the latest
 		// success and the first failure of the failures in a row, which are kept as
 		// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -973,6 +991,12 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string
+		// How far after the times of its schedule its runs may come, in whole minutes
+		// up to 24h, such as 15m: each run comes the same offset after its time, below
+		// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+		// the same schedule do not all start at once. Not for a within or once
+		// schedule. Omit for none
+		Spread *string
 		// How many runs of the job to keep, with their output, besides the latest
 		// success and the first failure of the failures in a row, which are kept as
 		// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -1328,6 +1352,12 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default; empty for the default
 		StopGrace *string
+		// How far after the times of its schedule its runs may come, in whole minutes
+		// up to 24h, such as 15m: each run comes the same offset after its time, below
+		// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+		// the same schedule do not all start at once. Not for a within or once
+		// schedule. Omit for none; empty to clear
+		Spread *string
 		// How many runs of the job to keep, with their output, besides the latest
 		// success and the first failure of the failures in a row, which are kept as
 		// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -1428,6 +1458,12 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string
+		// How far after the times of its schedule its runs may come, in whole minutes
+		// up to 24h, such as 15m: each run comes the same offset after its time, below
+		// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+		// the same schedule do not all start at once. Not for a within or once
+		// schedule. Omit for none
+		Spread *string
 		// How many runs of the job to keep, with their output, besides the latest
 		// success and the first failure of the failures in a row, which are kept as
 		// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -1749,6 +1785,12 @@ type (
 		// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 		// 30s; from 1s to 1m, 10s by default
 		StopGrace *string
+		// How far after the times of its schedule its runs may come, in whole minutes
+		// up to 24h, such as 15m: each run comes the same offset after its time, below
+		// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+		// the same schedule do not all start at once. Not for a within or once
+		// schedule. Omit for none
+		Spread *string
 		// How many runs of the job to keep, with their output, besides the latest
 		// success and the first failure of the failures in a row, which are kept as
 		// well; skipped runs are kept apart, the latest 20. By default the history of

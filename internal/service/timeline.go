@@ -5,7 +5,6 @@ import (
 	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
-	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/scheduler"
 	"github.com/ikawaha/acron/internal/store"
 )
@@ -99,7 +98,7 @@ func (s *Service) planned(ctx context.Context, j *store.Job, now, to time.Time) 
 	t := *j.NextRunAt
 	for len(res) < maxPlanned && t.Before(to) {
 		res = append(res, &genjobs.TimelinePlan{At: formatTime(t)})
-		next, err := schedule.Next(j.Schedule, t)
+		next, err := j.Next(t)
 		if err != nil || next == nil {
 			break
 		}

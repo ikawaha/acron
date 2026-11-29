@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/store"
 )
 
@@ -46,7 +45,7 @@ func Rezone(ctx context.Context, st *store.Store, now time.Time) (int, error) {
 		if j.NextRunAt.Before(now) {
 			from = j.NextRunAt.Add(-time.Second)
 		}
-		next, err := schedule.Next(j.Schedule, from)
+		next, err := j.Next(from)
 		if err != nil {
 			continue // the scheduler pauses it, telling why
 		}

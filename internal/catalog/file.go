@@ -39,6 +39,7 @@ type jobFile struct {
 	MaxWait        string        `yaml:"max_wait,omitempty"`
 	Interruptible  bool          `yaml:"interruptible,omitempty"`
 	StopGrace      string        `yaml:"stop_grace,omitempty"`
+	Spread         string        `yaml:"spread,omitempty"`
 	History        int           `yaml:"history,omitempty"`
 	CatchUp        string        `yaml:"catch_up,omitempty"`
 	Timeout        string        `yaml:"timeout,omitempty"`
@@ -106,6 +107,10 @@ func decode(name string, b []byte) (*store.Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	spread, err := ParseDuration("spread", f.Spread)
+	if err != nil {
+		return nil, err
+	}
 	retry, err := f.Retry.retry()
 	if err != nil {
 		return nil, err
@@ -146,6 +151,7 @@ func decode(name string, b []byte) (*store.Job, error) {
 		MaxWait:         maxWait,
 		Interruptible:   f.Interruptible,
 		StopGrace:       grace,
+		Spread:          spread,
 		History:         f.History,
 	}, nil
 }
@@ -176,6 +182,7 @@ func toFile(j *store.Job) jobFile {
 		MaxWait:         maxWaitOf(j),
 		Interruptible:   j.Interruptible,
 		StopGrace:       stopGraceOf(j),
+		Spread:          spreadOf(j),
 		History:         j.History,
 		Timeout:         formatTimeout(time.Duration(j.TimeoutSec) * time.Second),
 	}
@@ -291,6 +298,14 @@ func maxWaitOf(j *store.Job) string {
 		return ""
 	}
 	return FormatDuration(j.MaxWait)
+}
+
+// spreadOf is the spread of a job as a file writes it: left out when none.
+func spreadOf(j *store.Job) string {
+	if j.Spread <= 0 {
+		return ""
+	}
+	return FormatDuration(j.Spread)
 }
 
 // stopGraceOf is the stop_grace of a job as a file writes it: left out when

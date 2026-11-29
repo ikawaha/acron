@@ -490,6 +490,12 @@ type Job struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -712,6 +718,12 @@ type JobSpec struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -1463,6 +1475,12 @@ type UpdatePayload struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default; empty for the default
 	StopGrace *string
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none; empty to clear
+	Spread *string
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -2567,6 +2585,12 @@ type jsonJobSpecTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `json:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -2744,6 +2768,12 @@ type jsonJobTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `json:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -6511,6 +6541,7 @@ func EncodeJob(in *Job) ([]byte, error) {
 			MaxWait:        in.MaxWait,
 			Interruptible:  in.Interruptible,
 			StopGrace:      in.StopGrace,
+			Spread:         in.Spread,
 			Notify:         in.Notify,
 			NotifyCommand:  in.NotifyCommand,
 			ScheduleText:   &in.ScheduleText,
@@ -6653,6 +6684,7 @@ func ValidateJobValue(in *Job) error {
 			MaxWait:        in.MaxWait,
 			Interruptible:  in.Interruptible,
 			StopGrace:      in.StopGrace,
+			Spread:         in.Spread,
 			Notify:         in.Notify,
 			NotifyCommand:  in.NotifyCommand,
 			ScheduleText:   &in.ScheduleText,
@@ -6799,6 +6831,7 @@ func DecodeJob(data []byte) (out *Job, err error) {
 			MaxWait:             body.MaxWait,
 			Interruptible:       body.Interruptible,
 			StopGrace:           body.StopGrace,
+			Spread:              body.Spread,
 			Notify:              body.Notify,
 			NotifyCommand:       body.NotifyCommand,
 			ScheduleText:        *body.ScheduleText,
@@ -7438,6 +7471,7 @@ func EncodeJobSpec(in *JobSpec) ([]byte, error) {
 			MaxWait:        in.MaxWait,
 			Interruptible:  in.Interruptible,
 			StopGrace:      in.StopGrace,
+			Spread:         in.Spread,
 			Notify:         in.Notify,
 			NotifyCommand:  in.NotifyCommand,
 			CatchUp:        &in.CatchUp,
@@ -7534,6 +7568,7 @@ func ValidateJobSpecValue(in *JobSpec) error {
 			MaxWait:        in.MaxWait,
 			Interruptible:  in.Interruptible,
 			StopGrace:      in.StopGrace,
+			Spread:         in.Spread,
 			Notify:         in.Notify,
 			NotifyCommand:  in.NotifyCommand,
 			CatchUp:        &in.CatchUp,
@@ -7634,6 +7669,7 @@ func DecodeJobSpec(data []byte) (out *JobSpec, err error) {
 			MaxWait:        body.MaxWait,
 			Interruptible:  body.Interruptible,
 			StopGrace:      body.StopGrace,
+			Spread:         body.Spread,
 			Notify:         body.Notify,
 			NotifyCommand:  body.NotifyCommand,
 		}
@@ -10495,6 +10531,7 @@ func decodeJobTransportToJob(v *jsonJobTransport) *Job {
 		MaxWait:             v.MaxWait,
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
+		Spread:              v.Spread,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,
 		ScheduleText:        *v.ScheduleText,
@@ -11085,6 +11122,7 @@ func encodeJobToJobTransport(v *Job) *jsonJobTransport {
 		MaxWait:        v.MaxWait,
 		Interruptible:  v.Interruptible,
 		StopGrace:      v.StopGrace,
+		Spread:         v.Spread,
 		Notify:         v.Notify,
 		NotifyCommand:  v.NotifyCommand,
 		ScheduleText:   &v.ScheduleText,
@@ -11204,6 +11242,7 @@ func encodeJobToJobTransport2(v *Job) *jsonJobTransport {
 		MaxWait:        v.MaxWait,
 		Interruptible:  v.Interruptible,
 		StopGrace:      v.StopGrace,
+		Spread:         v.Spread,
 		Notify:         v.Notify,
 		NotifyCommand:  v.NotifyCommand,
 		ScheduleText:   &v.ScheduleText,
@@ -11323,6 +11362,7 @@ func encodeJobToJobTransport3(v *Job) *jsonJobTransport {
 		MaxWait:        v.MaxWait,
 		Interruptible:  v.Interruptible,
 		StopGrace:      v.StopGrace,
+		Spread:         v.Spread,
 		Notify:         v.Notify,
 		NotifyCommand:  v.NotifyCommand,
 		ScheduleText:   &v.ScheduleText,
@@ -12546,6 +12586,13 @@ func validateBulkItemJSONValue2(path string, value any, description string) erro
 			); err != nil {
 				return err
 			}
+		case "spread":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none",
+			); err != nil {
+				return err
+			}
 		case "state":
 			if err := validateBlockedRunJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -12661,6 +12708,7 @@ func validateBulkItemJSONValue2(path string, value any, description string) erro
 				"schedule",
 				"schedule_source",
 				"schedule_text",
+				"spread",
 				"state",
 				"stop_grace",
 				"tags",
@@ -15244,6 +15292,13 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 			); err != nil {
 				return err
 			}
+		case "spread":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none",
+			); err != nil {
+				return err
+			}
 		case "stop_grace":
 			if err := validateBlockedRunJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -15309,6 +15364,7 @@ func validateJobSpecJSONValue(path string, value any, description string) error 
 				"prompt",
 				"retry",
 				"schedule",
+				"spread",
 				"stop_grace",
 				"tags",
 				"timeout_minutes",
@@ -17366,6 +17422,11 @@ func checkBulkItemJobValue(in *Job, field string, active map[any]bool) error {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "stop_grace", false))
 			}
 		}
+		if in.Spread != nil {
+			if !utf8.ValidString(string(*in.Spread)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "spread", false))
+			}
+		}
 		if err := checkBulkItemRetryValue(in.Retry, generatedJSONChildPath(field, "retry", false), active); err != nil {
 			return err
 		}
@@ -18473,6 +18534,11 @@ func checkJobSpecJobSpecValue(in *JobSpec, field string, active map[any]bool) er
 		if in.StopGrace != nil {
 			if !utf8.ValidString(string(*in.StopGrace)) {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "stop_grace", false))
+			}
+		}
+		if in.Spread != nil {
+			if !utf8.ValidString(string(*in.Spread)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "spread", false))
 			}
 		}
 		if err := checkBulkItemRetryValue(in.Retry, generatedJSONChildPath(field, "retry", false), active); err != nil {

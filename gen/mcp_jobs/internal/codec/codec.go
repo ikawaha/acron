@@ -458,6 +458,12 @@ type CreatePayloadTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `json:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -1001,6 +1007,12 @@ type CreateResultTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `json:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -1742,6 +1754,12 @@ type GetResultJobTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `json:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -3329,6 +3347,12 @@ type ListResultJobTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `json:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -4778,6 +4802,12 @@ type PauseJobsResultJobTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `json:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -5815,6 +5845,12 @@ type PauseResultTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `json:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -6472,6 +6508,12 @@ type ResumeJobsResultJobTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `json:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -7506,6 +7548,12 @@ type ResumeResultTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `json:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -8338,6 +8386,12 @@ type UpdatePayloadTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default; empty for the default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none; empty to clear
+	Spread *string `json:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -8863,6 +8917,12 @@ type UpdateResultTransport struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `json:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `json:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -9258,6 +9318,7 @@ func DecodeCreatePayload(data []byte) (out *jobs.JobSpec, err error) {
 			MaxWait:        body.MaxWait,
 			Interruptible:  body.Interruptible,
 			StopGrace:      body.StopGrace,
+			Spread:         body.Spread,
 			Notify:         body.Notify,
 			NotifyCommand:  body.NotifyCommand,
 		}
@@ -9352,6 +9413,7 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 			MaxWait:             in.MaxWait,
 			Interruptible:       in.Interruptible,
 			StopGrace:           in.StopGrace,
+			Spread:              in.Spread,
 			History:             in.History,
 			Notify:              in.Notify,
 			NotifyCommand:       in.NotifyCommand,
@@ -10275,6 +10337,7 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 			MaxWait:             in.MaxWait,
 			Interruptible:       in.Interruptible,
 			StopGrace:           in.StopGrace,
+			Spread:              in.Spread,
 			History:             in.History,
 			Notify:              in.Notify,
 			NotifyCommand:       in.NotifyCommand,
@@ -10621,6 +10684,7 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 			MaxWait:             in.MaxWait,
 			Interruptible:       in.Interruptible,
 			StopGrace:           in.StopGrace,
+			Spread:              in.Spread,
 			History:             in.History,
 			Notify:              in.Notify,
 			NotifyCommand:       in.NotifyCommand,
@@ -10920,6 +10984,7 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 			MaxWait:        body.MaxWait,
 			Interruptible:  body.Interruptible,
 			StopGrace:      body.StopGrace,
+			Spread:         body.Spread,
 			Notify:         body.Notify,
 			NotifyCommand:  body.NotifyCommand,
 			NoRetry:        body.NoRetry,
@@ -11002,6 +11067,7 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 			MaxWait:             in.MaxWait,
 			Interruptible:       in.Interruptible,
 			StopGrace:           in.StopGrace,
+			Spread:              in.Spread,
 			History:             in.History,
 			Notify:              in.Notify,
 			NotifyCommand:       in.NotifyCommand,
@@ -11537,6 +11603,7 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 		MaxWait:             v.MaxWait,
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
+		Spread:              v.Spread,
 		History:             v.History,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,
@@ -11650,6 +11717,7 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 		MaxWait:             v.MaxWait,
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
+		Spread:              v.Spread,
 		History:             v.History,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,
@@ -11763,6 +11831,7 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 		MaxWait:             v.MaxWait,
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
+		Spread:              v.Spread,
 		History:             v.History,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,
@@ -11876,6 +11945,7 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 		MaxWait:             v.MaxWait,
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
+		Spread:              v.Spread,
 		History:             v.History,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,

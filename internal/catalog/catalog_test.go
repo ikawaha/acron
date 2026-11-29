@@ -947,3 +947,35 @@ func TestCheckMode(t *testing.T) {
 		t.Errorf("a bad mode: %v", err)
 	}
 }
+
+func TestSpreadSetting(t *testing.T) {
+	dir := t.TempDir()
+	j, err := Decode("j", []byte("kind: command\nschedule: \"0 * * * *\"\nworkdir: "+dir+"\ncommand: \"true\"\nspread: 15m\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j.Spread != 15*time.Minute {
+		t.Errorf("spread = %s", j.Spread)
+	}
+	b, err := encode(j, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "spread: 15m\n") {
+		t.Errorf("file:\n%s", b)
+	}
+	j.Spread = 0
+	if b, _ = encode(j, nil); strings.Contains(string(b), "spread") {
+		t.Errorf("no spread written:\n%s", b)
+	}
+	for _, c := range []struct{ sched, spread string }{
+		{"0 * * * *", "90s"},             // whole minutes
+		{"0 * * * *", "25h"},             // up to 24h
+		{"within 1h", "10m"},             // not for within
+		{"once 2099-01-02 10:00", "10m"}, // nor once
+	} {
+		if _, err := Decode("j", []byte("kind: command\nschedule: \""+c.sched+"\"\nworkdir: "+dir+"\ncommand: \"true\"\nspread: "+c.spread+"\n")); err == nil || !strings.Contains(err.Error(), "spread") {
+			t.Errorf("%s with spread %s: err = %v", c.sched, c.spread, err)
+		}
+	}
+}

@@ -15,7 +15,6 @@ import (
 
 	"github.com/ikawaha/acron/internal/catalog"
 	"github.com/ikawaha/acron/internal/config"
-	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/service"
 	"github.com/ikawaha/acron/internal/store"
 )
@@ -143,7 +142,7 @@ func (r *fmtRun) job(path string, j *store.Job) ([]string, error) {
 	}
 	if j.ID == 0 && !j.Schedule.IsWithin() {
 		// A new job runs on schedule from now, which a passed time cannot.
-		next, err := schedule.Next(j.Schedule, r.now)
+		next, err := j.Next(r.now)
 		if err != nil {
 			return nil, err
 		}
