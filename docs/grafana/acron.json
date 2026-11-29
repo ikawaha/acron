@@ -1,0 +1,210 @@
+{
+  "uid": "acron",
+  "title": "acron",
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "終わった回（状態ごと、1 分あたり）",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "success"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (acron_run_status) (rate(acron_runs_total[$__rate_interval])) * 60",
+          "legendFormat": "{{acron_run_status}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "待っている回の数",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "acron_queue_runs",
+          "legendFormat": "待っている回"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "実行時間の p90（ジョブごと）",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.9, sum by (le, acron_job_name) (rate(acron_run_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "{{acron_job_name}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "待ち行列で待った時間の p90（ジョブごと）",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.9, sum by (le, acron_job_name) (rate(acron_run_wait_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "{{acron_job_name}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "グループの slot（使用数 / 数）",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "acron_group_slots_used",
+          "legendFormat": "{{acron_group_name}} 使用中"
+        },
+        {
+          "refId": "B",
+          "expr": "acron_group_slots_limit",
+          "legendFormat": "{{acron_group_name}} の数"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "直近の実行（トレース）",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{ resource.service.name = \"acron\" && name = \"acron.job.run\" }",
+          "limit": 50,
+          "tableType": "traces"
+        }
+      ]
+    }
+  ],
+  "description": "acron: runs, durations, waits, the slots of the groups and the traces, from its OpenTelemetry data (datasources prometheus and tempo, as in grafana/otel-lgtm)"
+}

@@ -519,6 +519,7 @@ telemetry:
 - メトリクス（単位は秒など）: `acron.run.duration`（実行時間の分布、ジョブごと）、`acron.run.wait`（待ち行列で待った時間の分布）、`acron.runs`（終わった回の数、ジョブと状態ごと）、`acron.group.slots.used` と `acron.group.slots.limit`（グループの slot の使用数と数）、`acron.queue.runs`（待っている回の数）
 - プロンプト、コマンド、出力、実行のエラーの文は送りません（秘密や外部の文が入りうるため）
 - 試しに見るなら、Grafana の [otel-lgtm](https://github.com/grafana/docker-otel-lgtm) のイメージ 1 つで、受け口と保存と画面がそろいます: `docker run -p 3000:3000 -p 4318:4318 grafana/otel-lgtm` を動かし、`telemetry.endpoint: http://localhost:4318` を書いて `acron restart`。`http://localhost:3000` の Grafana で、トレースは Tempo、メトリクスは Prometheus（`acron_run_duration_seconds` など）として見られます
+- acron 用のダッシュボード `docs/grafana/acron.json` があります（終わった回、待っている回の数、実行時間と待った時間の p90、グループの slot、直近の実行のトレース）。Grafana の「Dashboards → New → Import」でファイルを読み込むか、`jq '{dashboard: ., overwrite: true}' docs/grafana/acron.json | curl -u admin:admin -H 'Content-Type: application/json' -X POST http://localhost:3000/api/dashboards/db --data @-` で入れます。データソースは otel-lgtm と同じ ID（`prometheus`、`tempo`）を使います。ほかの Grafana では、パネルのデータソースを選び直してください
 
 ## ヘルスチェック
 
