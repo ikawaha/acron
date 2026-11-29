@@ -28,6 +28,11 @@ func newService(cfg *config.Config, p service.Interface) (service.Service, error
 	if runtime.GOOS != "windows" {
 		opts["UserService"] = true
 	}
+	if runtime.GOOS == "linux" {
+		// The unit carries the environment itself, quoted.
+		opts["SystemdScript"] = systemdUnit(env)
+		env = nil
+	}
 	return service.New(p, &service.Config{
 		Name:        "acron",
 		DisplayName: "acron",

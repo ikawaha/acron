@@ -4,6 +4,10 @@ package main
 
 import (
 	"fmt"
+	"os/exec"
+	"os/user"
+	"runtime"
+	"strings"
 
 	"github.com/kardianos/service"
 
@@ -23,11 +27,30 @@ func cmdService(action string) func(*config.Config, []string) error {
 		switch action {
 		case "install":
 			fmt.Println("installed the acron service; start it with: acron start")
+			if runtime.GOOS == "linux" {
+				lingerHint()
+			}
 		default:
 			fmt.Printf("%s: done\n", action)
 		}
 		return nil
 	}
+}
+
+// lingerHint tells how to keep the daemon running while the user is logged
+// out, when it would not: systemd stops the user manager, and the units it
+// runs, at the end of the last session of the user, unless lingering is
+// enabled for the user. It does not enable it, which may need root.
+func lingerHint() {
+	u, err := user.Current()
+	if err != nil {
+		return
+	}
+	out, err := exec.Command("loginctl", "show-user", u.Username, "--property=Linger", "--value").Output()
+	if err != nil || strings.TrimSpace(string(out)) != "no" {
+		return // no systemd-logind, or lingering is enabled
+	}
+	fmt.Printf("the daemon starts at your login and stops when you log out; to keep it running while you are logged out (on a server): loginctl enable-linger %s\n", u.Username)
 }
 
 // hideConsole does nothing here: only the task of Windows starts the daemon
