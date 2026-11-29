@@ -231,6 +231,11 @@
   .c-slots { display: flex; gap: 6px; flex-wrap: wrap; font-weight: 400; }
   .c-slot { font-size: 11px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
   .c-slot.full { border-color: var(--queue); color: var(--queue); }
+  /* A person who may only see (server mode): no operations. */
+  .ro [data-act], .ro [data-cact], .ro [data-bulk], .ro .bulk, .ro #pick-all, .ro input[data-pick], .ro td.pick, .ro th.pick,
+  .ro [data-rerun], .ro [data-reset-items] { display: none !important; }
+  .viewer { font-size: 12px; color: var(--muted); padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; }
+  .viewer.ro-badge { border-style: dashed; }
   .c-icon { display: inline-flex; align-items: center; padding: 3px 7px; }
   .c-back { font-size: 13px; padding: 2px 10px; }
   .c-link { cursor: pointer; } .c-link:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }

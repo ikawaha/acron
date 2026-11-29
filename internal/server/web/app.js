@@ -23,6 +23,9 @@ function setLang(l) {
   document.documentElement.lang = l;
 }
 let jobs = [], selected = null, detail = null, logRun = null, logText = null, logInput = null, lastError = null, detailItems = null;
+// Who looks at the dashboard (/whoami): a person the load balancer logged
+// in (kind user), with the role read or write; read hides the operations.
+let viewer = null;
 let dryResult = null; // { job, res }: the latest dry run
 let showNoItems = false; // the runs whose check found nothing, folded by default
 // The runs of the detail: the filter by status (a key of runFilters, "" for
@@ -272,6 +275,8 @@ async function refresh() {
   // Rendering would replace the form being filled in.
   if (editing) return;
   try {
+    // The socket of the app does not tell (it can do all).
+    if (!viewer) viewer = await api("/whoami").catch(() => ({}));
     // The header and the events are on every page; each page reads what it shows.
     const common = Promise.all([api("/api/status"), api(`/api/events?${eventsSeen !== null ? `after=${eventsSeen}` : "since=24h"}&limit=100`)]);
     if (view === "cjob" || view === "cstate") {
@@ -785,6 +790,7 @@ function browserHash() {
 function compactHead(back) {
   return `<header class="c-head">${back ? `<button class="c-back" data-back>${t("← まとめ")}</button>` : "<h1>acron</h1>"}
       <div class="updated">${lastError ? `<span class="error">${t("更新失敗: ")}${esc(lastError)}</span>` : new Date().toLocaleTimeString(locale(), { timeZone: tz, hourCycle: "h23", hour: "2-digit", minute: "2-digit" })}</div>
+      ${viewerBadge()}
       <button id="lang" class="logout" title="${t("表示の言語を切り替えます（このブラウザーに覚えます）")}">${uiLang === "en" ? "日本語" : "EN"}</button>
       <button class="logout c-icon" data-browser title="${t("このページをブラウザーのダッシュボードで開きます")}" aria-label="${t("このページをブラウザーのダッシュボードで開きます")}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M9 2h5v5M14 2 7.5 8.5M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></header>`;
 }
@@ -892,7 +898,16 @@ function renderCompact() {
   </main>`;
 }
 
+// viewerBadge tells who looks and what they may do, for a person the load
+// balancer logged in.
+function viewerBadge() {
+  if (viewer?.kind !== "user") return "";
+  const ro = viewer.role !== "write";
+  return `<span class="viewer ${ro ? "ro-badge" : ""}" title="${esc(ro ? t("見るだけの権限です。操作するには server.users の write に入れてもらってください") : t("ジョブの操作もできる権限です"))}">${esc(viewer.name)} · ${ro ? t("見るだけ") : t("操作できます")}</span>`;
+}
+
 function render() {
+  document.body.classList.toggle("ro", viewer?.role === "read");
   if (view === "compact") {
     $app.innerHTML = renderCompact();
     const lb = document.getElementById("lang");
@@ -967,7 +982,8 @@ function render() {
       ${unread.length ? `<button id="events-btn" class="events-btn" aria-expanded="${showEvents}">${t("未確認の知らせ")} <b>${unread.length}</b></button>` : ""}
       <div class="updated">${lastError ? `<span class="error">${t("更新失敗: ")}${esc(lastError)}</span>` : t("更新 ") + new Date().toLocaleTimeString(locale(), { timeZone: tz, hourCycle: "h23" })}<span class="tz" title="${t("acron のタイムゾーン。時刻はすべてこのタイムゾーンで表示します")}">${esc(tz || t("システムのローカル時刻"))}</span></div>
       <button id="lang" class="logout" title="${t("表示の言語を切り替えます（このブラウザーに覚えます）")}">${uiLang === "en" ? "日本語" : "English"}</button>
-      <button id="logout" class="logout" title="${t("このブラウザーのログインを終えます。すべてのブラウザーのログインを終えるには acron ui -logout")}">${t("ログアウト")}</button>
+      ${viewerBadge()}
+      ${viewer?.kind === "user" ? "" : `<button id="logout" class="logout" title="${t("このブラウザーのログインを終えます。すべてのブラウザーのログインを終えるには acron ui -logout")}">${t("ログアウト")}</button>`}
     </header>
     ${showEvents && unread.length ? `<section class="events" aria-label="${t("未確認の知らせ")}">
       <table><tbody>${unread.slice().reverse().map(e => `<tr>

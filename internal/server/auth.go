@@ -22,6 +22,7 @@ const (
 	KindToken   = "token"   // the token of the data directory
 	KindKey     = "key"     // an API key
 	KindSession = "session" // a login of the dashboard (acron ui)
+	KindUser    = "user"    // a person the load balancer logged in (server mode)
 )
 
 // Identity is who sent a request on the TCP address, and its role
@@ -62,6 +63,10 @@ type guardConfig struct {
 	keys    APIKeys // nil for none
 	// The host and the origin of the server mode; empty for none.
 	publicHost, publicOrigin string
+	// alb checks who the people are, and roleOf gives their role ("" for
+	// none); nil for no load balancer.
+	alb    *albVerifier
+	roleOf func(email string) string
 }
 
 // readOnlyTools are the MCP tools that a role that reads may call: those
