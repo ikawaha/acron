@@ -1,6 +1,7 @@
 // Package telemetry sends what the daemon does as OpenTelemetry data over
 // OTLP/HTTP, for analysis in other tools (Grafana and the like): a trace of
-// each run, and metrics of the runs, the slots of the groups and the queue.
+// each run, metrics of the runs, the slots of the groups and the queue, and
+// the log of the daemon.
 // It sends nothing unless an endpoint is set, by telemetry.endpoint of
 // config.yaml or the OTEL_EXPORTER_OTLP_* variables of the environment.
 //
@@ -13,15 +14,19 @@ package telemetry
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"os"
 	"strings"
 	"time"
 
+	"go.opentelemetry.io/contrib/bridges/otelslog"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
 	"go.opentelemetry.io/otel/metric"
+	sdklog "go.opentelemetry.io/otel/sdk/log"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
@@ -65,6 +70,7 @@ type Slots func(ctx context.Context) (used, limit map[string]int, queued int, er
 type Telemetry struct {
 	tp     *sdktrace.TracerProvider
 	mp     *sdkmetric.MeterProvider
+	lp     *sdklog.LoggerProvider // nil when the log is not sent
 	tracer trace.Tracer
 	dur    metric.Float64Histogram
 	wait   metric.Float64Histogram
@@ -81,7 +87,7 @@ func Enabled(endpoint string) bool {
 	if endpoint != "" {
 		return true
 	}
-	for _, v := range []string{"OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT"} {
+	for _, v := range []string{"OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT"} {
 		if os.Getenv(v) != "" {
 			return true
 		}
@@ -98,16 +104,22 @@ func Start(ctx context.Context, endpoint, version string, slots Slots) (*Telemet
 	}
 	var topts []otlptracehttp.Option
 	var mopts []otlpmetrichttp.Option
+	var lopts []otlploghttp.Option
 	if endpoint != "" && os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
 		base := strings.TrimRight(endpoint, "/")
 		topts = append(topts, otlptracehttp.WithEndpointURL(base+"/v1/traces"))
 		mopts = append(mopts, otlpmetrichttp.WithEndpointURL(base+"/v1/metrics"))
+		lopts = append(lopts, otlploghttp.WithEndpointURL(base+"/v1/logs"))
 	}
 	te, err := otlptracehttp.New(ctx, topts...)
 	if err != nil {
 		return nil, err
 	}
 	me, err := otlpmetrichttp.New(ctx, mopts...)
+	if err != nil {
+		return nil, err
+	}
+	le, err := otlploghttp.New(ctx, lopts...)
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +130,21 @@ func Start(ctx context.Context, endpoint, version string, slots Slots) (*Telemet
 	}
 	tp := sdktrace.NewTracerProvider(sdktrace.WithBatcher(te), sdktrace.WithResource(res))
 	mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(sdkmetric.NewPeriodicReader(me)), sdkmetric.WithResource(res))
-	return newTelemetry(tp, mp, slots)
+	t, err := newTelemetry(tp, mp, slots)
+	if err != nil {
+		return nil, err
+	}
+	t.lp = sdklog.NewLoggerProvider(sdklog.WithProcessor(sdklog.NewBatchProcessor(le)), sdklog.WithResource(res))
+	return t, nil
+}
+
+// LogHandler is the slog handler that sends the records of the log of the
+// daemon as OTel log records; nil for a nil *Telemetry.
+func (t *Telemetry) LogHandler() slog.Handler {
+	if t == nil || t.lp == nil {
+		return nil
+	}
+	return otelslog.NewHandler(scope, otelslog.WithLoggerProvider(t.lp))
 }
 
 // newTelemetry makes the instruments of the providers.
@@ -237,5 +263,9 @@ func (t *Telemetry) Shutdown(ctx context.Context) error {
 	if t == nil {
 		return nil
 	}
-	return errors.Join(t.tp.Shutdown(ctx), t.mp.Shutdown(ctx))
+	err := errors.Join(t.tp.Shutdown(ctx), t.mp.Shutdown(ctx))
+	if t.lp != nil {
+		err = errors.Join(err, t.lp.Shutdown(ctx))
+	}
+	return err
 }

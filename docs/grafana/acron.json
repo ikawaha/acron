@@ -204,6 +204,36 @@
           "tableType": "traces"
         }
       ]
+    },
+    {
+      "type": "logs",
+      "title": "デーモンのログ",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{service_name=\"acron\"}"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      }
     }
   ],
   "description": "acron: runs, durations, waits, the slots of the groups and the traces, from its OpenTelemetry data (datasources prometheus and tempo, as in grafana/otel-lgtm)"

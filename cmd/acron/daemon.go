@@ -154,7 +154,9 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		return err
 	}
 	defer logFile.Close()
-	logger := slog.New(slog.NewTextHandler(io.MultiWriter(os.Stderr, logFile), nil))
+	// The log goes to daemon.log, and also over OTLP once the telemetry starts.
+	logTee := telemetry.NewTee(slog.NewTextHandler(io.MultiWriter(os.Stderr, logFile), nil))
+	logger := slog.New(logTee)
 	for _, f := range secured {
 		logger.Warn("others could read the data of acron; took away their permissions", "change", f)
 	}
@@ -263,8 +265,10 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") != "" || to == "" {
 			to = "the OTEL_EXPORTER_OTLP_* variables"
 		}
+		logTee.Set(tel.LogHandler())
 		logger.Info("sending telemetry over OTLP/HTTP", "to", to)
 		defer func() {
+			logTee.Set(nil) // the records go on to daemon.log only
 			sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 			if err := tel.Shutdown(sctx); err != nil {

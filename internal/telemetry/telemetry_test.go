@@ -2,6 +2,7 @@ package telemetry
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -150,12 +151,13 @@ func TestStart(t *testing.T) {
 	}
 	end := time.Now()
 	tel.RunFinished(&store.Job{Name: "a"}, &store.Run{ID: 1, Status: store.StatusSuccess, StartedAt: end.Add(-time.Second), FinishedAt: &end})
+	slog.New(tel.LogHandler()).Info("a record of the log", "job", "a")
 	if err := tel.Shutdown(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if paths["/v1/traces"] == 0 || paths["/v1/metrics"] == 0 {
+	if paths["/v1/traces"] == 0 || paths["/v1/metrics"] == 0 || paths["/v1/logs"] == 0 {
 		t.Errorf("the receiver got %v", paths)
 	}
 }
