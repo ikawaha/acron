@@ -1574,6 +1574,10 @@ type StatusResponseBody struct {
 	// How many runs each job keeps unless it gives its own history (history in
 	// ~/.acron/config.yaml)
 	History int `form:"history" json:"history" xml:"history"`
+	// The language of the texts the daemon writes, such as the schedules in words
+	// and the reasons of the queue (lang in ~/.acron/config.yaml, ACRON_LANG or
+	// the locale); the dashboard shows in it unless the browser chose another
+	Lang string `form:"lang" json:"lang" xml:"lang"`
 	// IANA name of the time zone of acron, in which the schedules without a
 	// timezone of their own run and the times are told; empty for the local time
 	// of the system
@@ -4082,6 +4086,7 @@ func NewStatusResponseBody(res *jobs.Status) *StatusResponseBody {
 		StartedAt:          res.StartedAt,
 		Home:               res.Home,
 		History:            res.History,
+		Lang:               res.Lang,
 		Timezone:           res.Timezone,
 		Jobs:               res.Jobs,
 		Running:            res.Running,

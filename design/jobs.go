@@ -502,6 +502,9 @@ var Status = Type("Status", func() {
 	RequiredAttribute("started_at", String, "When the daemon started", timeDSL)
 	RequiredAttribute("home", String, "Data directory")
 	RequiredAttribute("history", Int, "How many runs each job keeps unless it gives its own history (history in ~/.acron/config.yaml)")
+	RequiredAttribute("lang", String, "The language of the texts the daemon writes, such as the schedules in words and the reasons of the queue (lang in ~/.acron/config.yaml, ACRON_LANG or the locale); the dashboard shows in it unless the browser chose another", func() {
+		Enum("ja", "en")
+	})
 	RequiredAttribute("timezone", String, "IANA name of the time zone of acron, in which the schedules without a timezone of their own run and the times are told; empty for the local time of the system", func() {
 		Example("Asia/Tokyo")
 	})

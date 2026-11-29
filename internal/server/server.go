@@ -35,6 +35,12 @@ var indexHTML []byte
 //go:embed web/app.js
 var appJS []byte
 
+// i18nJS holds the English texts of the dashboard, served before app.js in
+// the same script.
+//
+//go:embed web/i18n.js
+var i18nJS []byte
+
 // cookieName is the cookie of the dashboard, holding a session.
 const cookieName = "acron_session"
 
@@ -164,6 +170,7 @@ func (s *Server) Handler() http.Handler {
 	})
 	root.HandleFunc("GET /app.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Write(i18nJS)
 		w.Write(appJS)
 	})
 	return guard(limitBody(root), s.token, s.addr, s.session)

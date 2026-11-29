@@ -549,6 +549,7 @@ func (s *Service) Status(ctx context.Context) (*genjobs.Status, error) {
 		StartedAt:          formatTime(s.startedAt),
 		Home:               s.home,
 		Timezone:           s.timezone,
+		Lang:               s.statusLang(),
 		History:            s.history,
 		Jobs:               len(jobs),
 		Running:            c.Running,
@@ -772,4 +773,13 @@ func (s *Service) ListRuns(ctx context.Context, p *genjobs.ListRunsPayload) (*ge
 		res.Runs = append(res.Runs, run)
 	}
 	return res, nil
+}
+
+// statusLang is the language of the daemon as the status tells it: ja or
+// en.
+func (s *Service) statusLang() string {
+	if s.lang == "ja" {
+		return "ja"
+	}
+	return "en"
 }

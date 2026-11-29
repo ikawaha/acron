@@ -1574,6 +1574,10 @@ type StatusResponseBody struct {
 	// How many runs each job keeps unless it gives its own history (history in
 	// ~/.acron/config.yaml)
 	History *int `form:"history,omitempty" json:"history,omitempty" xml:"history,omitempty"`
+	// The language of the texts the daemon writes, such as the schedules in words
+	// and the reasons of the queue (lang in ~/.acron/config.yaml, ACRON_LANG or
+	// the locale); the dashboard shows in it unless the browser chose another
+	Lang *string `form:"lang,omitempty" json:"lang,omitempty" xml:"lang,omitempty"`
 	// IANA name of the time zone of acron, in which the schedules without a
 	// timezone of their own run and the times are told; empty for the local time
 	// of the system
@@ -4814,6 +4818,7 @@ func NewStatusStatusOK(body *StatusResponseBody) *jobs.Status {
 		StartedAt:          *body.StartedAt,
 		Home:               *body.Home,
 		History:            *body.History,
+		Lang:               *body.Lang,
 		Timezone:           *body.Timezone,
 		Jobs:               *body.Jobs,
 		Running:            *body.Running,
@@ -6011,6 +6016,9 @@ func ValidateStatusResponseBody(body *StatusResponseBody) (err error) {
 	if body.History == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("history", "body"))
 	}
+	if body.Lang == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("lang", "body"))
+	}
 	if body.Timezone == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("timezone", "body"))
 	}
@@ -6034,6 +6042,11 @@ func ValidateStatusResponseBody(body *StatusResponseBody) (err error) {
 	}
 	if body.StartedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *body.StartedAt, goa.FormatDateTime))
+	}
+	if body.Lang != nil {
+		if !(*body.Lang == "ja" || *body.Lang == "en") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.lang", *body.Lang, []any{"ja", "en"}))
+		}
 	}
 	if body.SchedulerCheckedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.scheduler_checked_at", *body.SchedulerCheckedAt, goa.FormatDateTime))

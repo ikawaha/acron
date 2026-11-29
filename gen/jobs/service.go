@@ -1277,6 +1277,10 @@ type Status struct {
 	// How many runs each job keeps unless it gives its own history (history in
 	// ~/.acron/config.yaml)
 	History int
+	// The language of the texts the daemon writes, such as the schedules in words
+	// and the reasons of the queue (lang in ~/.acron/config.yaml, ACRON_LANG or
+	// the locale); the dashboard shows in it unless the browser chose another
+	Lang string
 	// IANA name of the time zone of acron, in which the schedules without a
 	// timezone of their own run and the times are told; empty for the local time
 	// of the system
@@ -3838,6 +3842,10 @@ type jsonStatusTransport struct {
 	// How many runs each job keeps unless it gives its own history (history in
 	// ~/.acron/config.yaml)
 	History *statusIntTransport `json:"history"`
+	// The language of the texts the daemon writes, such as the schedules in words
+	// and the reasons of the queue (lang in ~/.acron/config.yaml, ACRON_LANG or
+	// the locale); the dashboard shows in it unless the browser chose another
+	Lang *string `json:"lang"`
 	// IANA name of the time zone of acron, in which the schedules without a
 	// timezone of their own run and the times are told; empty for the local time
 	// of the system
@@ -3881,6 +3889,9 @@ func validatejsonStatusTransport(value *jsonStatusTransport) (err error) {
 	if value.History == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("history", "body"))
 	}
+	if value.Lang == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("lang", "body"))
+	}
 	if value.Timezone == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("timezone", "body"))
 	}
@@ -3904,6 +3915,11 @@ func validatejsonStatusTransport(value *jsonStatusTransport) (err error) {
 	}
 	if value.StartedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *value.StartedAt, goa.FormatDateTime))
+	}
+	if value.Lang != nil {
+		if !(*value.Lang == "ja" || *value.Lang == "en") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.lang", *value.Lang, []any{"ja", "en"}))
+		}
 	}
 	if value.SchedulerCheckedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.scheduler_checked_at", *value.SchedulerCheckedAt, goa.FormatDateTime))
@@ -4951,6 +4967,9 @@ func validateStatusOriginal(value *Status) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("blocked", "value"))
 	}
 	err = goa.MergeErrors(err, goa.ValidateFormat("value.started_at", value.StartedAt, goa.FormatDateTime))
+	if !(value.Lang == "ja" || value.Lang == "en") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.lang", value.Lang, []any{"ja", "en"}))
+	}
 	if value.SchedulerCheckedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("value.scheduler_checked_at", *value.SchedulerCheckedAt, goa.FormatDateTime))
 	}
@@ -9648,6 +9667,7 @@ func EncodeStatus(in *Status) ([]byte, error) {
 			Version:            &in.Version,
 			StartedAt:          &in.StartedAt,
 			Home:               &in.Home,
+			Lang:               &in.Lang,
 			Timezone:           &in.Timezone,
 			SchedulerCheckedAt: in.SchedulerCheckedAt,
 		}
@@ -9713,6 +9733,7 @@ func ValidateStatusValue(in *Status) error {
 			Version:            &in.Version,
 			StartedAt:          &in.StartedAt,
 			Home:               &in.Home,
+			Lang:               &in.Lang,
 			Timezone:           &in.Timezone,
 			SchedulerCheckedAt: in.SchedulerCheckedAt,
 		}
@@ -9783,6 +9804,7 @@ func DecodeStatus(data []byte) (out *Status, err error) {
 			StartedAt:          *body.StartedAt,
 			Home:               *body.Home,
 			History:            int(*body.History),
+			Lang:               *body.Lang,
 			Timezone:           *body.Timezone,
 			Jobs:               int(*body.Jobs),
 			Running:            int(*body.Running),
@@ -16559,6 +16581,13 @@ func validateStatusJSONValue(path string, value any, description string) error {
 			); err != nil {
 				return err
 			}
+		case "lang":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The language of the texts the daemon writes, such as the schedules in words and the reasons of the queue (lang in ~/.acron/config.yaml, ACRON_LANG or the locale); the dashboard shows in it unless the browser chose another",
+			); err != nil {
+				return err
+			}
 		case "paused":
 			if err := validateBlockedRunJSONValue5(
 				generatedJSONChildPath(path, key, false),
@@ -16622,6 +16651,7 @@ func validateStatusJSONValue(path string, value any, description string) error {
 				"history",
 				"home",
 				"jobs",
+				"lang",
 				"paused",
 				"queued_runs",
 				"running",
@@ -19080,6 +19110,9 @@ func checkStatusStatusValue(in *Status, field string, active map[any]bool) error
 		}
 		if !utf8.ValidString(string(in.Home)) {
 			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "home", false))
+		}
+		if !utf8.ValidString(string(in.Lang)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "lang", false))
 		}
 		if !utf8.ValidString(string(in.Timezone)) {
 			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "timezone", false))
