@@ -1,7 +1,6 @@
-//go:build !unix
+//go:build !unix && !windows
 
 package config
 
-// SecureHome does nothing here: on Windows the modes of files are not the
-// access control lists that protect them (a task of its own).
+// SecureHome does nothing on the systems that are neither Unix nor Windows.
 func (c *Config) SecureHome() ([]string, error) { return nil, nil }
