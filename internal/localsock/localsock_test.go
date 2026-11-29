@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -38,7 +39,8 @@ func TestListen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fi.Mode().Perm() != 0o600 || fi.Mode()&os.ModeSocket == 0 {
+	// Windows has no mode bits for it: the data directory restricts it.
+	if runtime.GOOS != "windows" && (fi.Mode().Perm() != 0o600 || fi.Mode()&os.ModeSocket == 0) {
 		t.Errorf("mode = %v", fi.Mode())
 	}
 
@@ -67,7 +69,7 @@ func TestListen(t *testing.T) {
 	}
 }
 
-func TestPeerUIDOtherUser(t *testing.T) {
+func TestPeerOtherUser(t *testing.T) {
 	if !Supported {
 		t.Skip("no socket on this system")
 	}
@@ -79,7 +81,7 @@ func TestPeerUIDOtherUser(t *testing.T) {
 	defer ln.Close()
 	// Make the listener expect another user: the connection is closed
 	// without being handed to the server.
-	ln.(*peerListener).uid = os.Getuid() + 1
+	ln.(*peerListener).user = "another user"
 	accepted := make(chan struct{})
 	go func() {
 		if c, err := ln.Accept(); err == nil {
@@ -135,7 +137,7 @@ func TestDialOtherUser(t *testing.T) {
 	}()
 	// The listener runs as this user: expecting another one stands for a
 	// socket of another user.
-	_, err = dial(context.Background(), path, os.Getuid()+1)
+	_, err = dial(context.Background(), path, "another user")
 	if err == nil || !strings.Contains(err.Error(), "another user") {
 		t.Errorf("dial: %v", err)
 	}
@@ -144,4 +146,45 @@ func TestDialOtherUser(t *testing.T) {
 		t.Fatalf("Dial of this user: %v", err)
 	}
 	c.Close()
+}
+
+// TestCurrentUser: the user of a connection of this process is this
+// process's user, as the daemon compares them.
+func TestCurrentUser(t *testing.T) {
+	if !Supported {
+		t.Skip("no socket on this system")
+	}
+	me, err := currentUser()
+	if err != nil || me == "" {
+		t.Fatalf("currentUser = %q, %v", me, err)
+	}
+	path := filepath.Join(shortDir(t), Name)
+	ln, err := Listen(path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	got := make(chan string, 1)
+	go func() {
+		c, err := ln.(*peerListener).Listener.Accept()
+		if err != nil {
+			got <- err.Error()
+			return
+		}
+		defer c.Close()
+		u, err := peerUser(c)
+		if err != nil {
+			got <- err.Error()
+			return
+		}
+		got <- u
+	}()
+	c, err := Dial(context.Background(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if u := <-got; u != me {
+		t.Errorf("peer = %q, want %q", u, me)
+	}
 }

@@ -19,13 +19,15 @@ acron daemon（localhost とソケットで待ち受ける1プロセス）
 ```sh
 go install github.com/ikawaha/acron/cmd/acron@latest
 
-acron install   # OS のサービスとして登録（macOS: launchd / Linux: systemd --user / Windows: サービス）
+acron install   # OS のサービスとして登録（macOS: launchd / Linux: systemd --user / Windows: ログオン時のタスク）
 acron start
 acron mcp -add  # Claude Code に MCP サーバーとして登録（user スコープ、stdio の `acron mcp serve`）
 acron ui        # ダッシュボードを開く
 ```
 
 `acron install` は、実行したシェルの `PATH` をサービスに引き継ぎます。ジョブから `claude` や `git` が見つからないときは、`PATH` を整えてから `acron uninstall && acron install` し直してください。
+
+Windows では、タスク スケジューラに、ログオン時にあなたのユーザーとしてデーモンを動かすタスク（`acron-<ユーザー名>`）を登録します。管理者の権限は要りません。デーモンは SYSTEM では動かず、ジョブもあなたのユーザーとして動きます。タスクは環境変数を持てないので、引き継ぐ環境変数はデータディレクトリの `service.env` に書き、デーモンはそこから読みます（`acron daemon -env <file>`）。止まったら 1 分後に起動し直します。`acron stop` はソケットからデーモンに止まるよう頼み、20 秒たっても止まらなければタスクを終わらせます。前の版で Windows サービス（SYSTEM で動く）として登録したときは、管理者のコマンドプロンプトで `sc.exe stop acron` と `sc.exe delete acron` を実行してから `acron install` し直してください
 
 ## ジョブ
 
@@ -544,8 +546,8 @@ telemetry:
   - Cookie で認証した変更系のリクエストには `X-Acron-Request` ヘッダーが必要で、ブラウザーが `Origin` を付けていれば、ダッシュボードのものでなければ拒否する
   - 応答には `X-Frame-Options: DENY`、`Referrer-Policy: no-referrer`、`X-Content-Type-Options: nosniff` を付ける。ページの CSP は、スクリプトを `/app.js` からだけ読み込む（インラインのスクリプトは動かない）
   - 前の版の Cookie（トークンそのもの）は使えなくなるので、更新したら `acron ui` で開き直す
-- Windows ではソケットを使わず、CLI と MCP の中継は TCP にトークンを付けて送る（接続相手のユーザーを確かめられないため）。`acron ui` も `/login?token=...` を開く
-- 別のプロセスが TCP のポートを使っていて待ち受けられないときは、デーモンはソケットだけで動き（CLI と MCP は使える）、OS の通知と `acron status` の警告で知らせる。30 秒ごとに待ち受けを試し、ポートが空けばダッシュボードも使えるようになる（Windows では起動しない）。同じデータディレクトリでデーモンが二重に動かないよう、データベースを開く前に `daemon.lock` をロックし、ソケットのない古い版のデーモンが動いているときも起動しない
+- Windows（10 1803 以降）も AF_UNIX のソケットを使う。相手のユーザーは、ソケットの相手のプロセス ID（`SIO_AF_UNIX_GETPEERPID`）から、そのプロセスのトークンのユーザーの SID で確かめ、デーモンと同じ SID のときだけ受け付ける（CLI もデーモンを同じように確かめる）。ソケットのファイルの権限は、データディレクトリ（ユーザーのプロファイルの下）のアクセス権に任せる
+- 別のプロセスが TCP のポートを使っていて待ち受けられないときは、デーモンはソケットだけで動き（CLI と MCP は使える）、OS の通知と `acron status` の警告で知らせる。30 秒ごとに待ち受けを試し、ポートが空けばダッシュボードも使えるようになる。同じデータディレクトリでデーモンが二重に動かないよう、データベースを開く前に `daemon.lock` をロックし（Windows では `LockFileEx`）、ソケットのない古い版のデーモンが動いているときも起動しない
 - 前の版で `acron mcp -add` した（HTTP とトークンのヘッダーで登録した）ときは、もう一度 `acron mcp -add` すると stdio の登録に置き換わる。既定の設定（`CLAUDE_CONFIG_DIR` なし、`~/.claude.json`）と、使っている `CLAUDE_CONFIG_DIR` ごとに 1 回ずつ実行する（`CLAUDE_CONFIG_DIR=~/.claude` は既定とは別の設定 `~/.claude/.claude.json` になる）。古い登録が TCP にトークンを送ってくると、`acron status` とダッシュボードが警告する
 - `Host` ヘッダーが localhost 以外のリクエストは拒否する（DNS リバインディング対策）
 - `ACRON_ADDR` はループバックのアドレス（`127.0.0.1`、`::1`、`localhost`）だけを受け付ける。ほかのアドレスでは、デーモンは起動しない（API とダッシュボードは平文の HTTP で、トークンがネットワークを通るため）

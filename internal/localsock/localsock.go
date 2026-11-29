@@ -1,9 +1,11 @@
 // Package localsock is the Unix domain socket by which the CLI and the MCP
 // relay talk to the daemon. Only the user who runs the daemon can use it:
 // the socket is in the data directory (0700), and the daemon closes the
-// connections of other users, by the credentials the kernel gives of the
-// peer. The clients check the daemon the same way. The clients send no token over it, so that a process that listens
-// on the TCP port before the daemon does gets nothing from them.
+// connections of other users, by the user the system tells of the peer (its
+// uid on macOS and Linux, the SID of its process on Windows). The clients
+// check the daemon the same way. The clients send no token over it, so that
+// a process that listens on the TCP port before the daemon does gets nothing
+// from them.
 package localsock
 
 import (
@@ -20,7 +22,8 @@ import (
 const Name = "acron.sock"
 
 // maxPath is the longest path a Unix socket can have on the systems acron
-// runs on (sun_path is 104 bytes on macOS, with the NUL at the end).
+// runs on (sun_path is 104 bytes on macOS, with the NUL at the end; 108 on
+// Linux and Windows).
 const maxPath = 103
 
 // Listen listens on the socket at path, for connections of the user who
@@ -44,11 +47,16 @@ func Listen(path string, log *slog.Logger) (net.Listener, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := os.Chmod(path, 0o600); err != nil {
+	if err := restrict(path); err != nil {
 		ln.Close()
 		return nil, err
 	}
-	return &peerListener{Listener: ln, uid: os.Getuid(), log: log}, nil
+	me, err := currentUser()
+	if err != nil {
+		ln.Close()
+		return nil, err
+	}
+	return &peerListener{Listener: ln, user: me, log: log}, nil
 }
 
 // Dial connects to the socket at path, and makes sure that the process
@@ -56,32 +64,36 @@ func Listen(path string, log *slog.Logger) (net.Listener, error) {
 // place of the daemon's (where the data directory lets others write) gets
 // nothing, and cannot answer as the daemon.
 func Dial(ctx context.Context, path string) (net.Conn, error) {
-	return dial(ctx, path, os.Getuid())
+	me, err := currentUser()
+	if err != nil {
+		return nil, err
+	}
+	return dial(ctx, path, me)
 }
 
-func dial(ctx context.Context, path string, uid int) (net.Conn, error) {
+func dial(ctx context.Context, path, user string) (net.Conn, error) {
 	var d net.Dialer
 	c, err := d.DialContext(ctx, "unix", path)
 	if err != nil {
 		return nil, err
 	}
-	peer, err := peerUID(c)
+	peer, err := peerUser(c)
 	if err != nil {
 		c.Close()
 		return nil, fmt.Errorf("cannot know the user of the process on %s: %w", path, err)
 	}
-	if peer != uid {
+	if peer != user {
 		c.Close()
-		return nil, fmt.Errorf("the process on %s runs as another user (uid %d), not as the acron daemon of this user", path, peer)
+		return nil, fmt.Errorf("the process on %s runs as another user (%s), not as the acron daemon of this user", path, peer)
 	}
 	return c, nil
 }
 
-// peerListener accepts only the connections of the user uid.
+// peerListener accepts only the connections of the user user.
 type peerListener struct {
 	net.Listener
-	uid int
-	log *slog.Logger
+	user string
+	log  *slog.Logger
 }
 
 func (l *peerListener) Accept() (net.Conn, error) {
@@ -90,15 +102,15 @@ func (l *peerListener) Accept() (net.Conn, error) {
 		if err != nil {
 			return nil, err
 		}
-		uid, err := peerUID(c)
-		if err == nil && uid == l.uid {
+		peer, err := peerUser(c)
+		if err == nil && peer == l.user {
 			return c, nil
 		}
 		if l.log != nil {
 			if err != nil {
 				l.log.Warn("closed a connection to the socket whose user cannot be known", "err", err)
 			} else {
-				l.log.Warn("closed a connection to the socket from another user", "uid", uid)
+				l.log.Warn("closed a connection to the socket from another user", "user", peer)
 			}
 		}
 		c.Close()

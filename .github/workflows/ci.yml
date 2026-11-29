@@ -34,6 +34,10 @@ jobs:
             .github/workflows/ci.yml
       - run: go vet ./...
       - run: go test -race ./...
+        env:
+          # On Windows, also register the task of the daemon with the Task
+          # Scheduler, start it, and remove it (cmd/acron/task_windows_test.go).
+          ACRON_TEST_SCHTASKS: ${{ matrix.os == 'windows-latest' && '1' || '' }}
 
   lint:
     runs-on: ubuntu-latest

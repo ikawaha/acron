@@ -23,6 +23,15 @@ type Config struct {
 	Addr string // listen address of the daemon
 }
 
+// DefaultHome is the data directory without ACRON_HOME: ~/.acron.
+func DefaultHome() (string, error) {
+	h, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("resolve home directory: %w", err)
+	}
+	return filepath.Join(h, ".acron"), nil
+}
+
 // Load resolves the configuration from the environment.
 //
 //	ACRON_HOME  data directory (default: ~/.acron)
@@ -30,11 +39,10 @@ type Config struct {
 func Load() (*Config, error) {
 	home := os.Getenv("ACRON_HOME")
 	if home == "" {
-		h, err := os.UserHomeDir()
-		if err != nil {
-			return nil, fmt.Errorf("resolve home directory: %w", err)
+		var err error
+		if home, err = DefaultHome(); err != nil {
+			return nil, err
 		}
-		home = filepath.Join(h, ".acron")
 	}
 	addr := os.Getenv("ACRON_ADDR")
 	if addr == "" {
