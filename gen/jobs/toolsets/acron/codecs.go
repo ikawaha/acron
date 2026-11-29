@@ -3366,7 +3366,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("duration")},
 		JSONType:    "object",
-		Description: "How long its runs usually take, from its latest successful runs; absent until 3 runs succeeded",
+		Description: "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("median_seconds")},
@@ -3382,6 +3382,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("runs")},
 		JSONType:    "integer",
 		Description: "The successful runs it is computed from: the latest, up to 20",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("tentative")},
+		JSONType:    "boolean",
+		Description: "Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then",
 	},
 }
 var getLogPayloadFields = []tools.FieldMetadata{
@@ -18274,7 +18279,7 @@ func validateGetJobResultJSONValue(path string, value any, description string) e
 		case "duration":
 			if err := validateGetJobResultJobDurationTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "How long its runs usually take, from its latest successful runs; absent until 3 runs succeeded",
+				typed[key], "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
 			); err != nil {
 				return err
 			}
@@ -18344,11 +18349,19 @@ func validateGetJobResultJobDurationTransportJSONValue(path string, value any, d
 			); err != nil {
 				return err
 			}
+		case "tentative":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then",
+			); err != nil {
+				return err
+			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
 				"median_seconds",
 				"p90_seconds",
 				"runs",
+				"tentative",
 			})
 		}
 	}
@@ -21764,6 +21777,7 @@ func decodeJobDurationTransportToJobDuration(v *toolhttp.JobDurationTransport) *
 		MedianSeconds: *v.MedianSeconds,
 		P90Seconds:    *v.P90Seconds,
 		Runs:          *v.Runs,
+		Tentative:     *v.Tentative,
 	}
 
 	return res
@@ -21885,6 +21899,7 @@ func encodeJobDurationToJobDurationTransport(v *JobDuration) *toolhttp.JobDurati
 		MedianSeconds: &v.MedianSeconds,
 		P90Seconds:    &v.P90Seconds,
 		Runs:          &v.Runs,
+		Tentative:     &v.Tentative,
 	}
 
 	return res

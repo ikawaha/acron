@@ -415,7 +415,7 @@ type GetResponseBody struct {
 	// Latest runs, newest first
 	Runs []*RunResponseBody `form:"runs,omitempty" json:"runs,omitempty" xml:"runs,omitempty"`
 	// How long its runs usually take, from its latest successful runs; absent
-	// until 3 runs succeeded
+	// until a run succeeded, and tentative until 10 did
 	Duration *JobDurationResponseBody `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
 }
 
@@ -2558,6 +2558,10 @@ type JobDurationResponseBody struct {
 	P90Seconds *int `form:"p90_seconds,omitempty" json:"p90_seconds,omitempty" xml:"p90_seconds,omitempty"`
 	// The successful runs it is computed from: the latest, up to 20
 	Runs *int `form:"runs,omitempty" json:"runs,omitempty" xml:"runs,omitempty"`
+	// Whether it is computed from fewer than 10 successful runs, so that it is
+	// only a hint: a run longer than p90_seconds is not told of as longer than
+	// usual until then
+	Tentative *bool `form:"tentative,omitempty" json:"tentative,omitempty" xml:"tentative,omitempty"`
 }
 
 // BulkItemResponseBody is used to define fields on response body types.
@@ -7400,6 +7404,9 @@ func ValidateJobDurationResponseBody(body *JobDurationResponseBody) (err error) 
 	if body.Runs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
 	}
+	if body.Tentative == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tentative", "body"))
+	}
 	return
 }
 
@@ -7414,6 +7421,9 @@ func validateJobDurationResponseBody(body *JobDurationResponseBody, path string)
 	}
 	if body.Runs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("runs", path))
+	}
+	if body.Tentative == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tentative", path))
 	}
 	return
 }

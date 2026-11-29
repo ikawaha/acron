@@ -519,7 +519,7 @@ type (
 		// Latest runs, newest first
 		Runs []*RunTransport `json:"runs"`
 		// How long its runs usually take, from its latest successful runs; absent
-		// until 3 runs succeeded
+		// until a run succeeded, and tentative until 10 did
 		Duration *JobDurationTransport `json:"duration,omitempty"`
 	}
 	// GetLogPayloadTransport is the internal JSON transport type for GetLogPayload.
@@ -1843,6 +1843,10 @@ type (
 		P90Seconds *int `json:"p90_seconds"`
 		// The successful runs it is computed from: the latest, up to 20
 		Runs *int `json:"runs"`
+		// Whether it is computed from fewer than 10 successful runs, so that it is
+		// only a hint: a run longer than p90_seconds is not told of as longer than
+		// usual until then
+		Tentative *bool `json:"tentative"`
 	}
 	// JobTransport is the internal JSON transport type for JobTransport.
 	// It lives in the toolset-local http package and is used only for JSON

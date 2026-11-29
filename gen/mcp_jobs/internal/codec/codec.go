@@ -1646,6 +1646,10 @@ type GetResultJobDurationTransport struct {
 	P90Seconds *int `json:"p90_seconds"`
 	// The successful runs it is computed from: the latest, up to 20
 	Runs *int `json:"runs"`
+	// Whether it is computed from fewer than 10 successful runs, so that it is
+	// only a hint: a run longer than p90_seconds is not told of as longer than
+	// usual until then
+	Tentative *bool `json:"tentative"`
 }
 
 // ValidateGetResultJobDurationTransport checks decoded JSON before it becomes a service value.
@@ -1661,6 +1665,9 @@ func ValidateGetResultJobDurationTransport(value *GetResultJobDurationTransport)
 	}
 	if value.Runs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if value.Tentative == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tentative", "body"))
 	}
 	return err
 }
@@ -2285,7 +2292,7 @@ type GetResultTransport struct {
 	// Latest runs, newest first
 	Runs []*GetResultRunTransport `json:"runs"`
 	// How long its runs usually take, from its latest successful runs; absent
-	// until 3 runs succeeded
+	// until a run succeeded, and tentative until 10 did
 	Duration *GetResultJobDurationTransport `json:"duration,omitempty"`
 }
 
@@ -11373,6 +11380,7 @@ func encodeJobDurationToGetResultJobDurationTransport(v *jobs.JobDuration) *GetR
 		MedianSeconds: &v.MedianSeconds,
 		P90Seconds:    &v.P90Seconds,
 		Runs:          &v.Runs,
+		Tentative:     &v.Tentative,
 	}
 
 	return res

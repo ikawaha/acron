@@ -2999,6 +2999,7 @@ func unmarshalJobDurationResponseBodyToJobsJobDuration(v *JobDurationResponseBod
 		MedianSeconds: *v.MedianSeconds,
 		P90Seconds:    *v.P90Seconds,
 		Runs:          *v.Runs,
+		Tentative:     *v.Tentative,
 	}
 
 	return res

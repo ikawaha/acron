@@ -1505,6 +1505,7 @@ paths:
                                     median_seconds: 1857726476030762272
                                     p90_seconds: 3536958268794413926
                                     runs: 1497953859444496464
+                                    tentative: false
                                 job:
                                     allowed_tools:
                                         - Read
@@ -8948,6 +8949,7 @@ components:
                     median_seconds: 1857726476030762272
                     p90_seconds: 3536958268794413926
                     runs: 1497953859444496464
+                    tentative: false
                 job:
                     allowed_tools:
                         - Read
@@ -9276,14 +9278,20 @@ components:
                     description: 'The successful runs it is computed from: the latest, up to 20'
                     example: 1497953859444496464
                     format: int64
+                tentative:
+                    type: boolean
+                    description: 'Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then'
+                    example: false
             example:
                 median_seconds: 1857726476030762272
                 p90_seconds: 3536958268794413926
                 runs: 1497953859444496464
+                tentative: false
             required:
                 - median_seconds
                 - p90_seconds
                 - runs
+                - tentative
         JobList:
             type: object
             properties:

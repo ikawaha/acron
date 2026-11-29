@@ -106,7 +106,8 @@ const dur = s => s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s
 const runningNote = (r, du) => {
   if (!du || r.status !== "running") return "";
   const t = r.duration_sec;
-  if (t > du.p90_seconds) return `<div class="desc error" title="10 回に 9 回は ${dur(du.p90_seconds)} 以内に終わっています">ふだんより長い</div>`;
+  // A tentative p90 is about the longest run: past it is not "longer than usual" yet.
+  if (t > du.p90_seconds && !du.tentative) return `<div class="desc error" title="10 回に 9 回は ${dur(du.p90_seconds)} 以内に終わっています">ふだんより長い</div>`;
   if (t < du.median_seconds) return `<div class="desc">あと ${dur(du.median_seconds - t)} ほど</div>`;
   return `<div class="desc">ふだん ${dur(du.median_seconds)}</div>`;
 };
@@ -801,7 +802,9 @@ function renderDetail() {
       ${j.blackout?.length ? `<dt>起動しない時間帯</dt><dd>${j.blackout.map(esc).join("、")}${j.schedule.timezone ? `（${esc(j.schedule.timezone)}）` : ""}<div class="desc">この間に来た実行は、終わるまで待ちます。グループの時間帯も効きます</div></dd>` : ""}
       <dt>グループ</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? `（slot ${j.weight}）` : ""}` : "—"}</dd>
       <dt>最後の成功</dt><dd>${j.last_success ? `<button class="last-ok" data-job="${esc(j.name)}" data-run="${j.last_success.id}">${fmtTime(j.last_success.started_at)}（${rel(j.last_success.started_at)}、#${j.last_success.id}）</button>` : "まだありません"}${j.consecutive_failures ? `<div class="desc error">${j.last_success ? "そのあと" : "これまで"} ${j.consecutive_failures} 回連続で失敗</div>` : ""}</dd>
-      ${detail.duration ? `<dt>ふだんの実行時間</dt><dd>${dur(detail.duration.median_seconds)}ほど<div class="desc">10 回に 9 回は ${dur(detail.duration.p90_seconds)} 以内（直近の成功した ${detail.duration.runs} 回から。待ち行列で待った時間は含めない）</div></dd>` : ""}
+      ${detail.duration ? `<dt>ふだんの実行時間</dt><dd>${detail.duration.tentative
+        ? `<span class="muted">${dur(detail.duration.median_seconds)}ほど（参考値）</span><div class="desc">成功した ${detail.duration.runs} 回から。成功が 10 回たまるまでは参考値で、ふだんより長くても知らせません</div>`
+        : `${dur(detail.duration.median_seconds)}ほど<div class="desc">10 回に 9 回は ${dur(detail.duration.p90_seconds)} 以内（直近の成功した ${detail.duration.runs} 回から。待ち行列で待った時間は含めない）</div>`}</dd>` : ""}
       ${j.usage ? `<dt>起動回数</dt><dd>24 時間で ${j.usage.runs_24h} 回、7 日で ${j.usage.runs_7d} 回${j.usage.cost_usd_7d ? `<div class="desc">費用 24 時間 $${j.usage.cost_usd_24h.toFixed(2)}、7 日 $${j.usage.cost_usd_7d.toFixed(2)}</div>` : ""}</dd>` : ""}
       <dt>タイムアウト</dt><dd>${j.timeout_minutes}分</dd>
       <dt>実行中の停止</dt><dd>${j.interruptible ? "一時停止で止められる" : "一時停止では止めない"}<div class="desc">止めるときは SIGTERM のあと ${esc(j.stop_grace || "10s")} 待って SIGKILL</div></dd>
