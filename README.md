@@ -27,6 +27,8 @@ acron ui        # ダッシュボードを開く
 
 `acron install` は、実行したシェルの `PATH` をサービスに引き継ぎます。ジョブから `claude` や `git` が見つからないときは、`PATH` を整えてから `acron uninstall && acron install` し直してください。
 
+Linux では、systemd のユーザーのユニット `~/.config/systemd/user/acron.service` を登録し、ログインすると起動します（`default.target`）。止まったら 10 秒後に起動し直します。ユーザーのユニットはログアウトすると止まるので、ログアウト中も（サーバーで）動かすときは `loginctl enable-linger <ユーザー>` を有効にしてください（`acron install` は、無効なときにこれを案内します）。前の版で登録したユニットは `multi-user.target` に結び付いていて、ログインしても起動しません。`acron uninstall && acron install` で登録し直してください
+
 Windows では、タスク スケジューラに、ログオン時にあなたのユーザーとしてデーモンを動かすタスク（`acron-<ユーザー名>`）を登録します。管理者の権限は要りません。デーモンは SYSTEM では動かず、ジョブもあなたのユーザーとして動きます。タスクは環境変数を持てないので、引き継ぐ環境変数はデータディレクトリの `service.env` に書き、デーモンはそこから読みます（`acron daemon -env <file>`）。止まったら 1 分後に起動し直します。`acron stop` はソケットからデーモンに止まるよう頼み、20 秒たっても止まらなければタスクを終わらせます。前の版で Windows サービス（SYSTEM で動く）として登録したときは、管理者のコマンドプロンプトで `sc.exe stop acron` と `sc.exe delete acron` を実行してから `acron install` し直してください
 
 ## ジョブ

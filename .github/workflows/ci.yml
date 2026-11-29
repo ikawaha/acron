@@ -33,11 +33,25 @@ jobs:
             go.sum
             .github/workflows/ci.yml
       - run: go vet ./...
+      # On Linux, the systemd user manager of the runner, which the test of
+      # the user unit of the daemon needs (cmd/acron/svc_linux_test.go).
+      - name: start the systemd user manager
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo loginctl enable-linger "$USER"
+          dir="/run/user/$(id -u)"
+          for i in $(seq 30); do [ -S "$dir/bus" ] && break; sleep 1; done
+          echo "XDG_RUNTIME_DIR=$dir" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=unix:path=$dir/bus" >> "$GITHUB_ENV"
+          XDG_RUNTIME_DIR="$dir" systemctl --user is-system-running || true
       - run: go test -race ./...
         env:
           # On Windows, also register the task of the daemon with the Task
           # Scheduler, start it, and remove it (cmd/acron/task_windows_test.go).
           ACRON_TEST_SCHTASKS: ${{ matrix.os == 'windows-latest' && '1' || '' }}
+          # On Linux, also install the systemd user unit of the daemon, start
+          # it, and remove it.
+          ACRON_TEST_SYSTEMD: ${{ matrix.os == 'ubuntu-latest' && '1' || '' }}
 
   lint:
     runs-on: ubuntu-latest
