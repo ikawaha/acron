@@ -37,22 +37,25 @@ func decodeFile(name string, b []byte, checkWorkdir bool) (*store.Job, error) {
 // daemon cannot use. Without checkWorkdir, it does not look whether the
 // workdir is a directory on this machine, as for files checked elsewhere,
 // such as in CI.
-func Format(name string, b []byte, checkWorkdir bool) ([]byte, error) {
+// It returns the job too.
+func Format(name string, b []byte, checkWorkdir bool) (*store.Job, []byte, error) {
 	j, err := decodeFile(name, b, checkWorkdir)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return encode(j, b)
+	out, err := encode(j, b)
+	return j, out, err
 }
 
 // FormatGroup is Format for the file of the group name.
-func FormatGroup(name string, b []byte) ([]byte, error) {
+func FormatGroup(name string, b []byte) (*store.Group, []byte, error) {
 	if !ValidName(name) {
-		return nil, fmt.Errorf("group name %q: use a-z, 0-9, _ and -, up to 64 characters, starting with a letter or digit", name)
+		return nil, nil, fmt.Errorf("group name %q: use a-z, 0-9, _ and -, up to 64 characters, starting with a letter or digit", name)
 	}
 	g, err := decodeGroup(name, b)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return encodeValue(groupFileOf(g), b, nil)
+	out, err := encodeValue(groupFileOf(g), b, nil)
+	return g, out, err
 }

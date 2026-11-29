@@ -172,3 +172,89 @@ func TestFmt(t *testing.T) {
 		t.Error("fmt of a file that cannot be used: no error")
 	}
 }
+
+// captureOutput runs f with stdout and stderr written to buffers.
+func captureOutput(t *testing.T, f func() error) (string, string, error) {
+	t.Helper()
+	var errBuf bytes.Buffer
+	old := stderr
+	stderr = &errBuf
+	defer func() { stderr = old }()
+	out, err := captureStdout(t, f)
+	return out, errBuf.String(), err
+}
+
+// TestFmtChecks: fmt checks what the daemon checks besides a file, and
+// tells the warnings of the jobs.
+func TestFmtChecks(t *testing.T) {
+	t.Setenv("ACRON_LANG", "en")
+	cfg := testConfig(t)
+	root, work := t.TempDir(), t.TempDir()
+	jobs, groups := filepath.Join(root, "jobs"), filepath.Join(root, "groups")
+	for _, d := range []string{jobs, groups} {
+		if err := os.Mkdir(d, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write := func(path, s string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(s), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	job := func(name, rest string) string {
+		path := filepath.Join(jobs, name+".yaml")
+		write(path, "kind: command\nworkdir: "+work+"\ncommand: \"true\"\n"+rest)
+		return path
+	}
+	write(filepath.Join(groups, "night.yaml"), "max_concurrent: 1\nblackout: [\"00:00-12:00\"]\n")
+	write(filepath.Join(groups, "broken.yaml"), "max_concurrent: 0\n")
+	ok := job("ok", "schedule: daily 13:00\ngroups: [night]\n")
+	allDay := job("all-day", "schedule: daily 09:00\nblackout: [\"00:00-24:00\"]\n")
+	withGroup := job("with-group", "schedule: daily 13:00\ngroups: [night]\nblackout: [\"12:00-24:00\"]\n")
+	passed := job("passed", "schedule: once 2020-01-02 10:00\n")
+	ran := job("ran", "id: 5\nschedule: once 2020-01-02 10:00\n")
+	undefined := job("undefined", "schedule: daily 13:00\ngroups: [nowhere]\n")
+	heavy := job("heavy", "schedule: daily 13:00\ngroups: [night]\nweight: 2\n")
+	inBroken := job("in-broken", "schedule: daily 13:00\ngroups: [broken]\nweight: 3\n")
+	copied := job("copied", "id: 5\nschedule: daily 13:00\n")
+	risky := filepath.Join(jobs, "risky.yaml")
+	write(risky, "kind: prompt\nworkdir: "+work+"\nprompt: review\nschedule: daily 13:00\nallowed_tools: [Bash]\ncheck: {command: gh pr list}\n")
+
+	_, errs, err := captureOutput(t, func() error { return cmdFmt(cfg, []string{"-check", jobs, groups}) })
+	if err == nil {
+		t.Error("fmt -check: no error")
+	}
+	lines := map[string]string{}
+	for l := range strings.SplitSeq(strings.TrimSpace(errs), "\n") {
+		path, msg, _ := strings.Cut(l, ": ")
+		lines[path] += msg + "\n"
+	}
+	for path, want := range map[string]string{
+		allDay:                               "cover all the time",
+		withGroup:                            "cover all the time",
+		passed:                               "has passed",
+		undefined:                            "warning: group nowhere is not defined",
+		heavy:                                "warning: the job takes 2 slots",
+		ran:                                  "warning: id 5 is also the id of " + copied, // read after it
+		risky:                                "warning: the items of the check are data from outside",
+		filepath.Join(groups, "broken.yaml"): "max_concurrent 0",
+	} {
+		if !strings.Contains(lines[path], want) {
+			t.Errorf("%s: want %q in\n%s", filepath.Base(path), want, lines[path])
+		}
+	}
+	for _, path := range []string{ok, copied, inBroken} {
+		if lines[path] != "" {
+			t.Errorf("%s: %s", filepath.Base(path), lines[path])
+		}
+	}
+
+	// Without the directory of groups, the checks that need them are left
+	// out: the group is not told of as undefined, and its blackout does not
+	// count.
+	_, errs, _ = captureOutput(t, func() error { return cmdFmt(cfg, []string{"-check", undefined, withGroup}) })
+	if errs != "" {
+		t.Errorf("without the groups:\n%s", errs)
+	}
+}

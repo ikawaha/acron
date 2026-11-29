@@ -9,6 +9,17 @@ import (
 	"github.com/ikawaha/acron/internal/store"
 )
 
+// Warnings tells what may be wrong with the definition of a job, as the
+// warnings of the job do, in lang ("ja" or "en"); with groups, the groups
+// by name, also of the groups in which its runs never start.
+func Warnings(j *store.Job, groups map[string]*store.Group, lang string) []string {
+	w := warningsOf(j, lang)
+	if groups != nil {
+		w = append(w, groupWarnings(j, groups, lang)...)
+	}
+	return w
+}
+
 // warningsOf tells what may be wrong with the definition of a job, in lang
 // ("ja" or "en"). The job is saved all the same.
 func warningsOf(j *store.Job, lang string) []string {
