@@ -230,6 +230,7 @@ var jobAttributes = func() {
 	Attribute("max_wait", String, maxWaitDesc, func() { Example("20m") })
 	Attribute("interruptible", Boolean, interruptibleDesc)
 	Attribute("stop_grace", String, stopGraceDesc, func() { Example("30s") })
+	Attribute("spread", String, spreadDesc, func() { Example("15m") })
 	Attribute("history", Int, historyDesc, func() { Minimum(1); Maximum(10000) })
 	Attribute("notify", Boolean, notifyDesc)
 	Attribute("retry", RetrySpec, retryDesc)
@@ -675,6 +676,7 @@ var _ = Service("jobs", func() {
 			Attribute("max_wait", func() { Description(maxWaitDesc + "; empty to clear") })
 			Attribute("interruptible")
 			Attribute("stop_grace", func() { Description(stopGraceDesc + "; empty for the default") })
+			Attribute("spread", func() { Description(spreadDesc + "; empty to clear") })
 			Attribute("history", func() {
 				Description(historyDesc + "; 0 for the default")
 				Minimum(0)

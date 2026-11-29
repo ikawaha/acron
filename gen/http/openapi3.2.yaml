@@ -829,6 +829,7 @@ paths:
                                         within: 1h
                                       schedule_source: 0 9 * * 1-5
                                       schedule_text: weekdays at 9:00
+                                      spread: 15m
                                       state: overdue
                                       stop_grace: 30s
                                       tags:
@@ -1051,6 +1052,7 @@ paths:
                                         within: 1h
                                       schedule_source: 0 9 * * 1-5
                                       schedule_text: weekdays at 9:00
+                                      spread: 15m
                                       state: overdue
                                       stop_grace: 30s
                                       tags:
@@ -1154,6 +1156,7 @@ paths:
                                 timezone: Asia/Tokyo
                                 type: weekdays
                                 within: 1h
+                            spread: 15m
                             stop_grace: 30s
                             tags:
                                 - backup
@@ -1396,6 +1399,7 @@ paths:
                                     within: 1h
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
+                                spread: 15m
                                 state: done
                                 stop_grace: 30s
                                 tags:
@@ -1723,6 +1727,7 @@ paths:
                                         within: 1h
                                     schedule_source: 0 9 * * 1-5
                                     schedule_text: weekdays at 9:00
+                                    spread: 15m
                                     state: overdue
                                     stop_grace: 30s
                                     tags:
@@ -1938,6 +1943,7 @@ paths:
                                 timezone: Asia/Tokyo
                                 type: weekdays
                                 within: 1h
+                            spread: 15m
                             stop_grace: 30s
                             tags:
                                 - backup
@@ -2135,6 +2141,7 @@ paths:
                                     within: 1h
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
+                                spread: 15m
                                 state: failing
                                 stop_grace: 30s
                                 tags:
@@ -2761,6 +2768,7 @@ paths:
                                     within: 1h
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
+                                spread: 15m
                                 state: done
                                 stop_grace: 30s
                                 tags:
@@ -3003,6 +3011,7 @@ paths:
                                     within: 1h
                                 schedule_source: 0 9 * * 1-5
                                 schedule_text: weekdays at 9:00
+                                spread: 15m
                                 state: running
                                 stop_grace: 30s
                                 tags:
@@ -3627,6 +3636,7 @@ paths:
                                             within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
+                                        spread: 15m
                                         state: overdue
                                         stop_grace: 30s
                                         tags:
@@ -3854,6 +3864,7 @@ paths:
                                             within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
+                                        spread: 15m
                                         state: overdue
                                         stop_grace: 30s
                                         tags:
@@ -4081,6 +4092,7 @@ paths:
                                             within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
+                                        spread: 15m
                                         state: overdue
                                         stop_grace: 30s
                                         tags:
@@ -4308,6 +4320,7 @@ paths:
                                             within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
+                                        spread: 15m
                                         state: overdue
                                         stop_grace: 30s
                                         tags:
@@ -4589,6 +4602,7 @@ paths:
                                             within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
+                                        spread: 15m
                                         state: overdue
                                         stop_grace: 30s
                                         tags:
@@ -4816,6 +4830,7 @@ paths:
                                             within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
+                                        spread: 15m
                                         state: overdue
                                         stop_grace: 30s
                                         tags:
@@ -5043,6 +5058,7 @@ paths:
                                             within: 1h
                                         schedule_source: 0 9 * * 1-5
                                         schedule_text: weekdays at 9:00
+                                        spread: 15m
                                         state: overdue
                                         stop_grace: 30s
                                         tags:
@@ -5931,6 +5947,7 @@ components:
                         within: 1h
                     schedule_source: 0 9 * * 1-5
                     schedule_text: weekdays at 9:00
+                    spread: 15m
                     state: overdue
                     stop_grace: 30s
                     tags:
@@ -6171,6 +6188,7 @@ components:
                                 within: 1h
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
+                            spread: 15m
                             state: overdue
                             stop_grace: 30s
                             tags:
@@ -6398,6 +6416,7 @@ components:
                                 within: 1h
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
+                            spread: 15m
                             state: overdue
                             stop_grace: 30s
                             tags:
@@ -6625,6 +6644,7 @@ components:
                                 within: 1h
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
+                            spread: 15m
                             state: overdue
                             stop_grace: 30s
                             tags:
@@ -6852,6 +6872,7 @@ components:
                                 within: 1h
                             schedule_source: 0 9 * * 1-5
                             schedule_text: weekdays at 9:00
+                            spread: 15m
                             state: overdue
                             stop_grace: 30s
                             tags:
@@ -7081,6 +7102,7 @@ components:
                             within: 1h
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
+                        spread: 15m
                         state: overdue
                         stop_grace: 30s
                         tags:
@@ -7308,6 +7330,7 @@ components:
                             within: 1h
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
+                        spread: 15m
                         state: overdue
                         stop_grace: 30s
                         tags:
@@ -7535,6 +7558,7 @@ components:
                             within: 1h
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
+                        spread: 15m
                         state: overdue
                         stop_grace: 30s
                         tags:
@@ -7762,6 +7786,7 @@ components:
                             within: 1h
                         schedule_source: 0 9 * * 1-5
                         schedule_text: weekdays at 9:00
+                        spread: 15m
                         state: overdue
                         stop_grace: 30s
                         tags:
@@ -8832,6 +8857,10 @@ components:
                     type: string
                     description: The schedule in words, such as 'weekdays at 9:00'
                     example: weekdays at 9:00
+                spread:
+                    type: string
+                    description: 'How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none'
+                    example: 15m
                 state:
                     type: string
                     description: 'Summary for the dashboard: running (now), blocked (a run waits but cannot start until the job or its group is changed: a group is not defined, or the job takes more slots than a group has), overdue (a job with a within schedule past its deadline that has not succeeded, also while its run waits in the queue), queued (a run waits, such as for slots of its groups), paused, failing (the last run did not succeed), stopped (the last run was stopped on purpose, by cancel_job or a pause), ok (the last run succeeded), idle (never ran) or done (a job with a once schedule whose last run succeeded); see recent_runs and last_success for the runs before'
@@ -9105,6 +9134,7 @@ components:
                     within: 1h
                 schedule_source: 0 9 * * 1-5
                 schedule_text: weekdays at 9:00
+                spread: 15m
                 state: overdue
                 stop_grace: 30s
                 tags:
@@ -9455,6 +9485,7 @@ components:
                         within: 1h
                     schedule_source: 0 9 * * 1-5
                     schedule_text: weekdays at 9:00
+                    spread: 15m
                     state: overdue
                     stop_grace: 30s
                     tags:
@@ -9830,6 +9861,7 @@ components:
                             within: 1h
                           schedule_source: 0 9 * * 1-5
                           schedule_text: weekdays at 9:00
+                          spread: 15m
                           state: overdue
                           stop_grace: 30s
                           tags:
@@ -10052,6 +10084,7 @@ components:
                             within: 1h
                           schedule_source: 0 9 * * 1-5
                           schedule_text: weekdays at 9:00
+                          spread: 15m
                           state: overdue
                           stop_grace: 30s
                           tags:
@@ -10311,6 +10344,7 @@ components:
                         within: 1h
                       schedule_source: 0 9 * * 1-5
                       schedule_text: weekdays at 9:00
+                      spread: 15m
                       state: overdue
                       stop_grace: 30s
                       tags:
@@ -10533,6 +10567,7 @@ components:
                         within: 1h
                       schedule_source: 0 9 * * 1-5
                       schedule_text: weekdays at 9:00
+                      spread: 15m
                       state: overdue
                       stop_grace: 30s
                       tags:
@@ -10760,6 +10795,10 @@ components:
                     $ref: '#/components/schemas/Retry'
                 schedule:
                     $ref: '#/components/schemas/Schedule'
+                spread:
+                    type: string
+                    description: 'How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none'
+                    example: 15m
                 stop_grace:
                     type: string
                     description: How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default
@@ -10864,6 +10903,7 @@ components:
                     timezone: Asia/Tokyo
                     type: weekdays
                     within: 1h
+                spread: 15m
                 stop_grace: 30s
                 tags:
                     - backup
@@ -13388,6 +13428,10 @@ components:
                     $ref: '#/components/schemas/Retry'
                 schedule:
                     $ref: '#/components/schemas/Schedule'
+                spread:
+                    type: string
+                    description: 'How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none; empty to clear'
+                    example: 15m
                 stop_grace:
                     type: string
                     description: How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default; empty for the default
@@ -13493,6 +13537,7 @@ components:
                     timezone: Asia/Tokyo
                     type: weekdays
                     within: 1h
+                spread: 15m
                 stop_grace: 30s
                 tags:
                     - backup

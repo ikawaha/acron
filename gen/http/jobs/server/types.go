@@ -72,6 +72,12 @@ type CreateRequestBody struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `form:"spread,omitempty" json:"spread,omitempty" xml:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -190,6 +196,12 @@ type UpdateRequestBody struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default; empty for the default
 	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none; empty to clear
+	Spread *string `form:"spread,omitempty" json:"spread,omitempty" xml:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -481,6 +493,12 @@ type CreateResponseBody struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `form:"spread,omitempty" json:"spread,omitempty" xml:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -647,6 +665,12 @@ type UpdateResponseBody struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `form:"spread,omitempty" json:"spread,omitempty" xml:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -813,6 +837,12 @@ type PauseResponseBody struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `form:"spread,omitempty" json:"spread,omitempty" xml:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -979,6 +1009,12 @@ type ResumeResponseBody struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `form:"spread,omitempty" json:"spread,omitempty" xml:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -2235,6 +2271,12 @@ type JobResponseBody struct {
 	// out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as
 	// 30s; from 1s to 1m, 10s by default
 	StopGrace *string `form:"stop_grace,omitempty" json:"stop_grace,omitempty" xml:"stop_grace,omitempty"`
+	// How far after the times of its schedule its runs may come, in whole minutes
+	// up to 24h, such as 15m: each run comes the same offset after its time, below
+	// spread, which the name of the job sets (as H of Jenkins), so that jobs of
+	// the same schedule do not all start at once. Not for a within or once
+	// schedule. Omit for none
+	Spread *string `form:"spread,omitempty" json:"spread,omitempty" xml:"spread,omitempty"`
 	// How many runs of the job to keep, with their output, besides the latest
 	// success and the first failure of the failures in a row, which are kept as
 	// well; skipped runs are kept apart, the latest 20. By default the history of
@@ -3077,6 +3119,7 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 		MaxWait:             res.MaxWait,
 		Interruptible:       res.Interruptible,
 		StopGrace:           res.StopGrace,
+		Spread:              res.Spread,
 		History:             res.History,
 		Notify:              res.Notify,
 		NotifyCommand:       res.NotifyCommand,
@@ -3197,6 +3240,7 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 		MaxWait:             res.MaxWait,
 		Interruptible:       res.Interruptible,
 		StopGrace:           res.StopGrace,
+		Spread:              res.Spread,
 		History:             res.History,
 		Notify:              res.Notify,
 		NotifyCommand:       res.NotifyCommand,
@@ -3317,6 +3361,7 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 		MaxWait:             res.MaxWait,
 		Interruptible:       res.Interruptible,
 		StopGrace:           res.StopGrace,
+		Spread:              res.Spread,
 		History:             res.History,
 		Notify:              res.Notify,
 		NotifyCommand:       res.NotifyCommand,
@@ -3437,6 +3482,7 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 		MaxWait:             res.MaxWait,
 		Interruptible:       res.Interruptible,
 		StopGrace:           res.StopGrace,
+		Spread:              res.Spread,
 		History:             res.History,
 		Notify:              res.Notify,
 		NotifyCommand:       res.NotifyCommand,
@@ -4582,6 +4628,7 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 		MaxWait:        body.MaxWait,
 		Interruptible:  body.Interruptible,
 		StopGrace:      body.StopGrace,
+		Spread:         body.Spread,
 		History:        body.History,
 		Notify:         body.Notify,
 		NotifyCommand:  body.NotifyCommand,
@@ -4674,6 +4721,7 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		MaxWait:        body.MaxWait,
 		Interruptible:  body.Interruptible,
 		StopGrace:      body.StopGrace,
+		Spread:         body.Spread,
 		History:        body.History,
 		Notify:         body.Notify,
 		NotifyCommand:  body.NotifyCommand,

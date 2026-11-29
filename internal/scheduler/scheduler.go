@@ -15,7 +15,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/ikawaha/acron/internal/schedule"
 	"github.com/ikawaha/acron/internal/store"
 )
 
@@ -461,7 +460,7 @@ func (s *Scheduler) initNextRuns(ctx context.Context) error {
 		if !j.Enabled || j.NextRunAt != nil || j.Schedule.IsWithin() { // checkDue plans a within job
 			continue
 		}
-		next, err := schedule.Next(j.Schedule, now)
+		next, err := j.Next(now)
 		if err != nil {
 			s.log.Error("invalid schedule", "job", j.Name, "err", err)
 			continue
@@ -514,7 +513,7 @@ func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) {
 		s.dispatchWithin(ctx, j, now)
 		return
 	}
-	next, err := schedule.Next(j.Schedule, now)
+	next, err := j.Next(now)
 	if err != nil {
 		s.log.Error("invalid schedule; pausing job", "job", j.Name, "err", err)
 		j.Enabled = false

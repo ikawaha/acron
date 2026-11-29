@@ -44,6 +44,10 @@ func SpecOf(j *store.Job, paused bool) *genjobs.JobSpec {
 		s := catalog.FormatDuration(j.StopGrace)
 		p.StopGrace = &s
 	}
+	if j.Spread > 0 {
+		s := catalog.FormatDuration(j.Spread)
+		p.Spread = &s
+	}
 	if j.Interruptible {
 		t := true
 		p.Interruptible = &t

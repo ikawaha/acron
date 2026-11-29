@@ -38,7 +38,8 @@ import (
 //	17: usage_hours (how often jobs started, by the hour).
 //	18: sessions (the logins of the dashboard).
 //	19: runs.output_truncated (part of the output was left out of the log).
-const schemaVersion = 19
+//	20: jobs.spread_sec (how far the runs of a job may be put off).
+const schemaVersion = 20
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -135,6 +136,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 	max_wait_sec    INTEGER NOT NULL DEFAULT 0,
 	interruptible   INTEGER NOT NULL DEFAULT 0,
 	stop_grace_sec  INTEGER NOT NULL DEFAULT 0,
+	spread_sec      INTEGER NOT NULL DEFAULT 0,
 	history         INTEGER NOT NULL DEFAULT 0,
 	disallowed_tools TEXT NOT NULL DEFAULT '[]',
 	tools           TEXT NOT NULL DEFAULT 'null',
@@ -282,6 +284,7 @@ var upgrades = map[int]string{
 			expires_at INTEGER NOT NULL
 		);`,
 	18: `ALTER TABLE runs ADD COLUMN output_truncated INTEGER NOT NULL DEFAULT 0;`,
+	19: `ALTER TABLE jobs ADD COLUMN spread_sec INTEGER NOT NULL DEFAULT 0;`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -369,7 +372,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, '[]', 'null', 1, '', 'null', '[]', 'null', '',
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, 0, '[]', 'null', 1, '', 'null', '[]', 'null', '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

@@ -41,7 +41,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 		Name:                j.Name,
 		Description:         optional(j.Description),
 		Schedule:            toSchedule(j.Schedule),
-		ScheduleText:        schedule.Text(j.Schedule, s.lang),
+		ScheduleText:        scheduleText(j, s.lang),
 		ScheduleSource:      optional(j.ScheduleSource),
 		Kind:                j.Kind,
 		Prompt:              optional(j.Prompt),
@@ -71,7 +71,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 		res.NextRuns = []string{t}
 		// The next run may be late (catch-up) or moved by hand; the ones
 		// after it follow the schedule.
-		if more, err := schedule.NextN(j.Schedule, *j.NextRunAt, 2); err == nil {
+		if more, err := j.NextN(*j.NextRunAt, 2); err == nil {
 			for _, m := range more {
 				res.NextRuns = append(res.NextRuns, formatTime(m))
 			}
@@ -126,6 +126,10 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 	res.Interruptible = &j.Interruptible
 	grace := catalog.FormatDuration(j.Grace())
 	res.StopGrace = &grace
+	if j.Spread > 0 {
+		spread := catalog.FormatDuration(j.Spread)
+		res.Spread = &spread
+	}
 	if last != nil {
 		res.LastRun = s.toRun(last)
 	}
@@ -247,7 +251,7 @@ func (s *Service) oncePassed(j *store.Job) bool {
 	if !j.Schedule.IsOnce() {
 		return false
 	}
-	next, err := schedule.Next(j.Schedule, s.now())
+	next, err := j.Next(s.now())
 	return err == nil && next == nil
 }
 
@@ -355,4 +359,18 @@ func (s *Service) groupsByName(ctx context.Context) map[string]*store.Group {
 		m[g.Name] = g
 	}
 	return m
+}
+
+// scheduleText is the schedule of a job in words, with how far its runs come
+// after the times of its schedule, if they do.
+func scheduleText(j *store.Job, lang string) string {
+	text := schedule.Text(j.Schedule, lang)
+	if j.Spread <= 0 {
+		return text
+	}
+	off := int(j.Offset() / time.Minute)
+	if lang == "ja" {
+		return fmt.Sprintf("%s（%d 分あと。spread %s）", text, off, catalog.FormatDuration(j.Spread))
+	}
+	return fmt.Sprintf("%s (%dm later; spread %s)", text, off, catalog.FormatDuration(j.Spread))
 }

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"strings"
 	"time"
 
@@ -44,6 +45,7 @@ type Job struct {
 	MaxWait         time.Duration // how long a run may wait in the queue; 0 for no limit
 	Interruptible   bool          // a pause may stop its running run
 	StopGrace       time.Duration // how long a stopped run has from SIGTERM to SIGKILL; 0 for DefaultStopGrace
+	Spread          time.Duration // its runs come up to this much after the times of its schedule (see Offset); 0 for none
 	History         int           // runs to keep; 0 for the default of acron
 	FileHash        string        // SHA-256 of the content of the file, as indexed: the version of the definition
 
@@ -117,7 +119,7 @@ type IndexedFile struct {
 }
 
 const jobColumns = `j.id, j.name, j.description, j.schedule, j.schedule_source, j.kind, j.prompt, j.command, j.workdir, j.allowed_tools,
-	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.history, j.disallowed_tools, j.tools, j.notify, j.notify_command, j.retry, j.blackout, j.check_spec, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
+	j.permission_mode, j.model, j.timeout_sec, j.catch_up, j.groups, j.tags, j.weight, j.max_wait_sec, j.interruptible, j.stop_grace_sec, j.spread_sec, j.history, j.disallowed_tools, j.tools, j.notify, j.notify_command, j.retry, j.blackout, j.check_spec, j.file_hash, st.enabled, st.next_run_at, st.created_at, j.updated_at`
 
 const jobsFrom = ` FROM jobs j JOIN job_state st ON st.id = j.id`
 
@@ -129,6 +131,7 @@ func scanJob(row scanner) (*Job, error) {
 		tags       string
 		maxWait    int64
 		grace      int64
+		spread     int64
 		disallowed string
 		tools2     string
 		notify     int
@@ -143,7 +146,7 @@ func scanJob(row scanner) (*Job, error) {
 		updated    int64
 	)
 	err := row.Scan(&j.ID, &j.Name, &j.Description, &sched, &j.ScheduleSource, &j.Kind, &j.Prompt, &j.Command, &j.Workdir,
-		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &j.History, &disallowed, &tools2, &notify, &j.NotifyCommand, &retry, &blackout, &check, &j.FileHash, &enabled, &next, &created, &updated)
+		&tools, &j.PermissionMode, &j.Model, &j.TimeoutSec, &j.CatchUp, &groups, &tags, &j.Weight, &maxWait, &intr, &grace, &spread, &j.History, &disallowed, &tools2, &notify, &j.NotifyCommand, &retry, &blackout, &check, &j.FileHash, &enabled, &next, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -159,6 +162,7 @@ func scanJob(row scanner) (*Job, error) {
 	j.MaxWait = time.Duration(maxWait) * time.Second
 	j.Interruptible = intr != 0
 	j.StopGrace = time.Duration(grace) * time.Second
+	j.Spread = time.Duration(spread) * time.Second
 	if err := json.Unmarshal([]byte(tags), &j.Tags); err != nil {
 		return nil, fmt.Errorf("job %s: tags: %w", j.Name, err)
 	}
@@ -287,11 +291,11 @@ func putIndex(ctx context.Context, tx *sql.Tx, j *Job, f File, now time.Time) er
 	}
 	_, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO jobs (id, name, description, schedule, schedule_source, kind,
 		prompt, command, workdir, allowed_tools, permission_mode, model, timeout_sec, catch_up, groups, tags, weight, max_wait_sec,
-		interruptible, stop_grace_sec, history, disallowed_tools, tools, notify, notify_command, retry, blackout, check_spec, file_path, file_hash, file_size, file_mtime, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		interruptible, stop_grace_sec, spread_sec, history, disallowed_tools, tools, notify, notify_command, retry, blackout, check_spec, file_path, file_hash, file_size, file_mtime, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		j.ID, j.Name, j.Description, string(sched), j.ScheduleSource, j.Kind, j.Prompt, j.Command, j.Workdir, string(tools),
 		j.PermissionMode, j.Model, j.TimeoutSec, j.CatchUp, string(groups), string(tags), max(j.Weight, 1), int64(j.MaxWait/time.Second),
-		boolInt(j.Interruptible), int64(j.StopGrace/time.Second), j.History,
+		boolInt(j.Interruptible), int64(j.StopGrace/time.Second), int64(j.Spread/time.Second), j.History,
 		string(disallowed), string(builtin), boolInt(!j.Quiet), j.NotifyCommand, string(retry), string(blackout), string(check), f.Path, f.Hash, f.Size, f.ModTime, now.Unix())
 	if err != nil {
 		return err
@@ -468,6 +472,42 @@ func scanSchedule(v string, source *string) (schedule.Spec, error) {
 		*source = v
 	}
 	return schedule.Parse(v)
+}
+
+// Offset is how much the runs of the job come after the times of its
+// schedule: a whole number of minutes below Spread, from the name of the
+// job, so that it is the same at each run (as H of Jenkins), and jobs of the
+// same schedule start at different times. 0 without Spread.
+func (j *Job) Offset() time.Duration {
+	minutes := int64(j.Spread / time.Minute)
+	if minutes <= 1 {
+		return 0
+	}
+	h := fnv.New32a()
+	h.Write([]byte(j.Name))
+	return time.Duration(int64(h.Sum32())%minutes) * time.Minute
+}
+
+// Next is the first run time of the job strictly after t, Offset after a
+// time of its schedule; nil when the schedule has no more runs.
+func (j *Job) Next(t time.Time) (*time.Time, error) {
+	off := j.Offset()
+	next, err := schedule.Next(j.Schedule, t.Add(-off))
+	if err != nil || next == nil {
+		return next, err
+	}
+	n := next.Add(off)
+	return &n, nil
+}
+
+// NextN is up to n run times of the job after t, as Next.
+func (j *Job) NextN(t time.Time, n int) ([]time.Time, error) {
+	off := j.Offset()
+	times, err := schedule.NextN(j.Schedule, t.Add(-off), n)
+	for i := range times {
+		times[i] = times[i].Add(off)
+	}
+	return times, err
 }
 
 // DefaultStopGrace is how long a stopped run has from SIGTERM to SIGKILL,

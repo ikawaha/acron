@@ -142,6 +142,12 @@ func validate(j *store.Job, checkWorkdir bool) error {
 	if j.MaxWait != 0 && j.Schedule.IsWithin() {
 		return errors.New("max_wait: a job of a within schedule is not dropped for waiting; past its deadline it is overdue and starts first")
 	}
+	if j.Spread != 0 && (j.Spread < time.Minute || j.Spread > 24*time.Hour || j.Spread%time.Minute != 0) {
+		return fmt.Errorf("spread %s: give whole minutes from 1m to 24h", FormatDuration(j.Spread))
+	}
+	if j.Spread != 0 && (j.Schedule.IsWithin() || j.Schedule.IsOnce()) {
+		return fmt.Errorf("spread: a job of a %s schedule takes none; it is for the times of a schedule that repeats", j.Schedule.Type)
+	}
 	if j.StopGrace != 0 && (j.StopGrace < time.Second || j.StopGrace > MaxStopGrace || j.StopGrace%time.Second != 0) {
 		return fmt.Errorf("stop_grace %s: give whole seconds from 1s to %s", FormatDuration(j.StopGrace), FormatDuration(MaxStopGrace))
 	}
@@ -485,7 +491,7 @@ func (c *Catalog) load(ctx context.Context, name string, byName map[string]store
 	case !exists:
 		enabled, reschedule = true, true
 	case prev != nil:
-		reschedule = !prev.Schedule.Equal(j.Schedule)
+		reschedule = !prev.Schedule.Equal(j.Schedule) || prev.Spread != j.Spread
 	default:
 		reschedule = next == nil
 	}
@@ -493,7 +499,7 @@ func (c *Catalog) load(ctx context.Context, name string, byName map[string]store
 	case reschedule && enabled && j.Schedule.IsWithin():
 		next = nil // the scheduler plans it from the runs of the job
 	case reschedule && enabled:
-		n, err := schedule.Next(j.Schedule, c.now())
+		n, err := j.Next(c.now())
 		if err != nil {
 			return false, invalid("%w", err)
 		}

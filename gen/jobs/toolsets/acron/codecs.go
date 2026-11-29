@@ -1314,6 +1314,11 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("spread")},
+		JSONType:    "string",
+		Description: "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
 		JSONType:    "integer",
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
@@ -1602,6 +1607,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("stop_grace")},
 		JSONType:    "string",
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("spread")},
+		JSONType:    "string",
+		Description: "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
@@ -2662,6 +2672,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("stop_grace")},
 		JSONType:    "string",
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("spread")},
+		JSONType:    "string",
+		Description: "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("history")},
@@ -4184,6 +4199,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("spread")},
+		JSONType:    "string",
+		Description: "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("history")},
 		JSONType:    "integer",
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
@@ -5689,6 +5709,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("spread")},
+		JSONType:    "string",
+		Description: "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
 		JSONType:    "integer",
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
@@ -6567,6 +6592,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("stop_grace")},
 		JSONType:    "string",
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("spread")},
+		JSONType:    "string",
+		Description: "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("history")},
@@ -7544,6 +7574,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("spread")},
+		JSONType:    "string",
+		Description: "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
 		JSONType:    "integer",
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise",
@@ -8417,6 +8452,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("stop_grace")},
 		JSONType:    "string",
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("spread")},
+		JSONType:    "string",
+		Description: "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("history")},
@@ -9524,6 +9564,11 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default; empty for the default",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("spread")},
+		JSONType:    "string",
+		Description: "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none; empty to clear",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
 		JSONType:    "integer",
 		Description: "How many runs of the job to keep, with their output, besides the latest success and the first failure of the failures in a row, which are kept as well; skipped runs are kept apart, the latest 20. By default the history of ~/.acron/config.yaml, 100 unless it says otherwise; 0 for the default",
@@ -9802,6 +9847,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("stop_grace")},
 		JSONType:    "string",
 		Description: "How long a run that is stopped (canceled, paused with stop_running, timed out, or the daemon stops) has from SIGTERM to SIGKILL, to clean up, such as 30s; from 1s to 1m, 10s by default",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("spread")},
+		JSONType:    "string",
+		Description: "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("history")},
@@ -12823,6 +12873,7 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 		MaxWait:        in.MaxWait,
 		Interruptible:  in.Interruptible,
 		StopGrace:      in.StopGrace,
+		Spread:         in.Spread,
 		History:        in.History,
 		Notify:         in.Notify,
 		NotifyCommand:  in.NotifyCommand,
@@ -12909,6 +12960,7 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 		MaxWait:        in.MaxWait,
 		Interruptible:  in.Interruptible,
 		StopGrace:      in.StopGrace,
+		Spread:         in.Spread,
 		History:        in.History,
 		Notify:         in.Notify,
 		NotifyCommand:  in.NotifyCommand,
@@ -13003,6 +13055,7 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 		MaxWait:             in.MaxWait,
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
+		Spread:              in.Spread,
 		History:             in.History,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
@@ -13134,6 +13187,7 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 		MaxWait:             in.MaxWait,
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
+		Spread:              in.Spread,
 		History:             in.History,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
@@ -14588,6 +14642,7 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 		MaxWait:             in.MaxWait,
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
+		Spread:              in.Spread,
 		History:             in.History,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
@@ -14719,6 +14774,7 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 		MaxWait:             in.MaxWait,
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
+		Spread:              in.Spread,
 		History:             in.History,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
@@ -15253,6 +15309,7 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 		MaxWait:             in.MaxWait,
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
+		Spread:              in.Spread,
 		History:             in.History,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
@@ -15384,6 +15441,7 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 		MaxWait:             in.MaxWait,
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
+		Spread:              in.Spread,
 		History:             in.History,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
@@ -15939,6 +15997,7 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		MaxWait:        in.MaxWait,
 		Interruptible:  in.Interruptible,
 		StopGrace:      in.StopGrace,
+		Spread:         in.Spread,
 		History:        in.History,
 		Notify:         in.Notify,
 		NotifyCommand:  in.NotifyCommand,
@@ -16029,6 +16088,7 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		MaxWait:        in.MaxWait,
 		Interruptible:  in.Interruptible,
 		StopGrace:      in.StopGrace,
+		Spread:         in.Spread,
 		History:        in.History,
 		Notify:         in.Notify,
 		NotifyCommand:  in.NotifyCommand,
@@ -16103,6 +16163,7 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 		MaxWait:             in.MaxWait,
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
+		Spread:              in.Spread,
 		History:             in.History,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
@@ -16234,6 +16295,7 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 		MaxWait:             in.MaxWait,
 		Interruptible:       in.Interruptible,
 		StopGrace:           in.StopGrace,
+		Spread:              in.Spread,
 		History:             in.History,
 		Notify:              in.Notify,
 		NotifyCommand:       in.NotifyCommand,
@@ -17494,6 +17556,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "spread":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none",
+			); err != nil {
+				return err
+			}
 		case "state":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -17609,6 +17678,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"schedule",
 				"schedule_source",
 				"schedule_text",
+				"spread",
 				"state",
 				"stop_grace",
 				"tags",
@@ -18692,6 +18762,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "spread":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none",
+			); err != nil {
+				return err
+			}
 		case "stop_grace":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -18757,6 +18834,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"prompt",
 				"retry",
 				"schedule",
+				"spread",
 				"stop_grace",
 				"tags",
 				"timeout_minutes",
@@ -18943,6 +19021,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "spread":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How far after the times of its schedule its runs may come, in whole minutes up to 24h, such as 15m: each run comes the same offset after its time, below spread, which the name of the job sets (as H of Jenkins), so that jobs of the same schedule do not all start at once. Not for a within or once schedule. Omit for none; empty to clear",
+			); err != nil {
+				return err
+			}
 		case "stop_grace":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -19016,6 +19101,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"prompt",
 				"retry",
 				"schedule",
+				"spread",
 				"stop_grace",
 				"tags",
 				"timeout_minutes",
@@ -21832,6 +21918,7 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 		MaxWait:             v.MaxWait,
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
+		Spread:              v.Spread,
 		History:             v.History,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,
@@ -21954,6 +22041,7 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 		MaxWait:             v.MaxWait,
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
+		Spread:              v.Spread,
 		History:             v.History,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,

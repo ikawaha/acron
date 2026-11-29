@@ -1055,6 +1055,7 @@ function renderEdit() {
       <div class="row">
         <label class="toggle" style="color:var(--text);font-size:13px"><input type="checkbox" name="interruptible" ${j.interruptible ? "checked" : ""}>一時停止で、実行中の回も止めてよい（interruptible）</label>
         <label>止めるときの猶予（SIGTERM から SIGKILL まで。1s〜1m）<input type="text" name="stop_grace" value="${esc(j.stop_grace === "10s" ? "" : j.stop_grace)}" placeholder="10s"></label>
+        <label>ずらす幅（spread。予定の時刻から最大この分だけあとに起動。ずらす量はジョブ名で決まる。1m〜24h、毎回同じ。期限内に実行・1 回だけのジョブには使えない）<input type="text" name="spread" value="${esc(j.spread || "")}" placeholder="なし（例: 15m）"></label>
       </div>
       ${j.schedule.type === "within" ? "" : `<div class="row">
         <label>失敗したときの再試行（全部で何回まで。空でしない）<input type="number" name="retry_attempts" min="2" max="10" value="${j.retry ? j.retry.max_attempts : ""}" placeholder="しない"></label>
@@ -1142,6 +1143,7 @@ function bindEdit() {
       max_wait: f.elements.max_wait.value.trim(),
       interruptible: f.elements.interruptible.checked,
       stop_grace: f.elements.stop_grace.value.trim(),
+      spread: f.elements.spread.value.trim(),
       history: Number(f.elements.history.value) || 0,
       blackout: f.elements.blackout.value.split("\n").map(x => x.trim()).filter(Boolean),
     };

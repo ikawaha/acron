@@ -2052,6 +2052,7 @@ func marshalJobsJobToJobResponseBody(v *jobs.Job) *JobResponseBody {
 		MaxWait:             v.MaxWait,
 		Interruptible:       v.Interruptible,
 		StopGrace:           v.StopGrace,
+		Spread:              v.Spread,
 		History:             v.History,
 		Notify:              v.Notify,
 		NotifyCommand:       v.NotifyCommand,
