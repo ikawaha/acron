@@ -55,6 +55,7 @@ type app struct {
 	win      *application.WebviewWindow
 	tray     *application.SystemTray
 	onTop    *application.MenuItem
+	atLogin  *application.MenuItem
 	notify   bool  // the notifications are allowed
 	lastID   int64 // the last event told of; -1 until the first read
 	quitting bool
@@ -88,6 +89,7 @@ func main() {
 	a.makeTray()
 	a.notes.OnNotificationResponse(a.onNotification)
 	a.wails.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		go a.showAtLogin()
 		go a.allowNotifications()
 		go a.poll()
 	})
@@ -149,6 +151,8 @@ func (a *app) makeTray() {
 		a.set.OnTop = on
 		a.saveFrame()
 	})
+	a.atLogin = m.AddCheckbox(a.texts.atLogin, false)
+	a.atLogin.OnClick(func(*application.Context) { go a.setAtLogin(a.atLogin.Checked()) })
 	m.AddSeparator()
 	m.Add(a.texts.quit).OnClick(func(*application.Context) {
 		a.mu.Lock()
@@ -160,6 +164,31 @@ func (a *app) makeTray() {
 	a.tray.SetTemplateIcon(trayIcon())
 	a.tray.SetTooltip("acron")
 	a.tray.SetMenu(m)
+}
+
+// showAtLogin checks the item of the menu when the app starts at login.
+func (a *app) showAtLogin() {
+	on, err := a.wails.Autostart.IsEnabled()
+	if err != nil {
+		log.Printf("start at login: %v", err)
+		return
+	}
+	a.atLogin.SetChecked(on)
+}
+
+// setAtLogin makes the app start at the login of the user, or not, and
+// shows what became of it.
+func (a *app) setAtLogin(on bool) {
+	var err error
+	if on {
+		err = a.wails.Autostart.Enable()
+	} else {
+		err = a.wails.Autostart.Disable()
+	}
+	if err != nil {
+		log.Printf("start at login: %v", err)
+	}
+	a.showAtLogin()
 }
 
 // poll reads the status for the menu bar and the events for the

@@ -22,6 +22,19 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp Info.plist "$app/Contents/"
 go build -ldflags "-extldflags '-mmacosx-version-min=$macos -Wl,-no_warn_duplicate_libraries'" -o "$app/Contents/MacOS/acron-app" .
 
+# The icon of the app, from icon.png (1024 pixels square) when there is one,
+# at the sizes of an icon of macOS. Without it, the app has no icon of its own.
+if [ -f icon.png ]; then
+	icons=$(mktemp -d)
+	trap 'rm -rf "$icons"' EXIT
+	mkdir "$icons/icon.iconset"
+	for size in 16 32 128 256 512; do
+		sips -s format png -Z "$size" icon.png --out "$icons/icon.iconset/icon_${size}x${size}.png" >/dev/null
+		sips -s format png -Z "$((size * 2))" icon.png --out "$icons/icon.iconset/icon_${size}x${size}@2x.png" >/dev/null
+	done
+	iconutil -c icns -o "$app/Contents/Resources/icon.icns" "$icons/icon.iconset"
+fi
+
 # The version of the app is the one of acron built from the same checkout.
 version=$(cd .. && go run ./cmd/acron version 2>/dev/null || true)
 short=$(printf '%s\n' "$version" | sed -nE 's/^v([0-9]+\.[0-9]+\.[0-9]+).*/\1/p')
