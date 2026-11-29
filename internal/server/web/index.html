@@ -77,11 +77,13 @@
   .nowrap { white-space: nowrap; }
   tr.done-row { opacity: .7; }
   .toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+  .toggle:has(input:disabled) { opacity: .5; cursor: default; }
   .st-success { color: var(--ok); } .st-failed, .st-timeout, .st-aborted, .st-denied { color: var(--fail); }
   .st-running, .st-pending { color: var(--run); } .st-skipped, .st-stopped { color: var(--muted); } .st-queued { color: var(--queue); }
   @keyframes pulse { 50% { opacity: .35; } }
   .muted { color: var(--muted); }
   .empty { padding: 40px 24px; text-align: center; color: var(--muted); }
+  .empty .chip { margin-top: 12px; }
   .detail { padding: 16px 18px; }
   .detail h2 { margin: 0 0 4px; font-size: 17px; }
   .actions { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
