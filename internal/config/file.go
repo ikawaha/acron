@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -26,6 +27,56 @@ type file struct {
 	Env       envFile       `yaml:"env"`
 	Log       logFile       `yaml:"log"`
 	Telemetry telemetryFile `yaml:"telemetry"`
+	Server    serverFile    `yaml:"server"`
+}
+
+type serverFile struct {
+	URL string `yaml:"url"`
+}
+
+// Server is how the daemon serves a team from a server (server mode): the
+// URL the people and the clients reach it at, through a proxy that ends
+// TLS. The zero Server is a daemon of one user on its own machine.
+type Server struct {
+	URL  *url.URL // nil for no server mode
+	Host string   // the host (and port) of URL, as requests name it
+}
+
+// On reports whether the daemon is in server mode.
+func (s Server) On() bool { return s.URL != nil }
+
+// Secure reports whether the people reach the daemon over HTTPS, so that
+// its cookies are sent over HTTPS only.
+func (s Server) Secure() bool { return s.URL != nil && s.URL.Scheme == "https" }
+
+// Origin is the origin of the dashboard as the browsers tell it.
+func (s Server) Origin() string {
+	if s.URL == nil {
+		return ""
+	}
+	return s.URL.Scheme + "://" + s.URL.Host
+}
+
+// Server reads the server mode from config.yaml (server.url, such as
+// https://acron.example.internal): only then may the daemon listen on an
+// address other than the loopback, as its API and dashboard are reached
+// through a proxy that ends TLS and authenticates.
+func (c *Config) Server() (Server, error) {
+	f, err := c.read()
+	if err != nil {
+		return Server{}, err
+	}
+	v := strings.TrimSpace(f.Server.URL)
+	if v == "" {
+		return Server{}, nil
+	}
+	u, err := url.Parse(v)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil ||
+		(u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
+		return Server{}, fmt.Errorf("%s: server.url %q: give the URL people reach acron at, such as https://acron.example.internal (no path)", c.FilePath(), v)
+	}
+	u.Path = ""
+	return Server{URL: u, Host: strings.ToLower(u.Host)}, nil
 }
 
 type telemetryFile struct {

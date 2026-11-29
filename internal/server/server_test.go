@@ -20,7 +20,7 @@ func TestGuard(t *testing.T) {
 		c, err := r.Cookie(cookieName)
 		return err == nil && c.Value == "session"
 	}
-	h := guard(ok, token, "127.0.0.1:7319", session)
+	h := guard(ok, guardConfig{token: token, addr: "127.0.0.1:7319", session: session})
 
 	tests := []struct {
 		name   string

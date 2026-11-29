@@ -564,6 +564,32 @@ telemetry:
 - 試しに見るなら、Grafana の [otel-lgtm](https://github.com/grafana/docker-otel-lgtm) のイメージ 1 つで、受け口と保存と画面がそろいます: `docker run -p 3000:3000 -p 4318:4318 grafana/otel-lgtm` を動かし、`telemetry.endpoint: http://localhost:4318` を書いて `acron restart`。`http://localhost:3000` の Grafana で、トレースは Tempo、メトリクスは Prometheus（`acron_run_duration_seconds` など）、ログは Loki（`{service_name="acron"}`）として見られます
 - acron 用のダッシュボード `docs/grafana/acron.json` があります（終わった回、待っている回の数、実行時間と待った時間の p90、グループの slot、直近の実行のトレース、デーモンのログ）。Grafana の「Dashboards → New → Import」でファイルを読み込むか、`jq '{dashboard: ., overwrite: true}' docs/grafana/acron.json | curl -u admin:admin -H 'Content-Type: application/json' -X POST http://localhost:3000/api/dashboards/db --data @-` で入れます。データソースは otel-lgtm と同じ ID（`prometheus`、`tempo`、`loki`）を使います。ほかの Grafana では、パネルのデータソースを選び直してください
 
+## サーバーで動かす（server モード）
+
+チームのサーバーに acron を置き、TLS を終えるプロキシ（ALB など）の後ろで、複数の人やクライアントから使う形です。個人のマシンで使うときは何も変わりません。
+
+```yaml
+# ~/.acron/config.yaml
+server:
+  url: https://acron.example.internal   # 人とクライアントがつなぐ URL（プロキシの URL）
+```
+
+- `server.url` を書いたときだけ、`ACRON_ADDR` にループバック以外（`0.0.0.0:7319` など）を使えます。acron 自身は HTTP のままなので、TLS はプロキシで終え、acron のポートにはプロキシからだけつながるようにしてください（セキュリティグループなど）
+- `server.url` のホストへの要求と、そのオリジンのダッシュボードからの操作を受け付けます。`https` なら、ダッシュボードの Cookie を HTTPS のときだけ送らせます（`Secure`）
+- **API キー**: クライアント（監視のエージェント、CI など）には、ロールつきのキーを渡します。キーはデーモンのマシンで、ソケットから作ります
+
+  ```sh
+  acron token create -role read monitor   # 見るだけ。キーはこのときだけ表示されます
+  acron token create -role write ci       # 作る・変える・実行もできる
+  acron token ls                          # 名前、ロール、作った時刻、最後に使った時刻
+  acron token rm monitor                  # 取り消す
+  ```
+
+  クライアントは `Authorization: Bearer <キー>` を付けて REST と MCP（`POST /mcp`）を呼びます。Claude Code なら `claude mcp add --transport http acron https://acron.example.internal/mcp --header "Authorization: Bearer <キー>"`。DB にはキーのハッシュだけを残します
+- **ロール**: `read` は見るだけ（一覧、詳細、ログ、実行の履歴、待ち行列、タイムライン、出来事、グループ、状態、スケジュールのプレビュー。MCP は読むだけのツール）。`write` は作る・変える・消す・実行・やり直し・止める・一時停止・再開・項目のリセット・試しに実行（事前チェックを動かすため）もできます。`read` のキーで書き換えの要求を送ると 403 です
+- データディレクトリの `token` と、`acron ui` のログイン、ソケット（同じマシンの CLI）は、今までどおりすべてできます（`write`）
+- まだないもの: ALB の OIDC の身元による人のログインと、人ごとの権限、操作の記録（監査）
+
 ## ヘルスチェック
 
 デーモンが動いていても、スケジューラが止まっていればジョブは起動しません。それに気づけるよう、スケジューラの様子を見張ります。
@@ -590,7 +616,7 @@ telemetry:
 - 別のプロセスが TCP のポートを使っていて待ち受けられないときは、デーモンはソケットだけで動き（CLI と MCP は使える）、OS の通知と `acron status` の警告で知らせる。30 秒ごとに待ち受けを試し、ポートが空けばダッシュボードも使えるようになる。同じデータディレクトリでデーモンが二重に動かないよう、データベースを開く前に `daemon.lock` をロックし（Windows では `LockFileEx`）、ソケットのない古い版のデーモンが動いているときも起動しない
 - 前の版で `acron mcp -add` した（HTTP とトークンのヘッダーで登録した）ときは、もう一度 `acron mcp -add` すると stdio の登録に置き換わる。既定の設定（`CLAUDE_CONFIG_DIR` なし、`~/.claude.json`）と、使っている `CLAUDE_CONFIG_DIR` ごとに 1 回ずつ実行する（`CLAUDE_CONFIG_DIR=~/.claude` は既定とは別の設定 `~/.claude/.claude.json` になる）。古い登録が TCP にトークンを送ってくると、`acron status` とダッシュボードが警告する
 - `Host` ヘッダーが localhost 以外のリクエストは拒否する（DNS リバインディング対策）
-- `ACRON_ADDR` はループバックのアドレス（`127.0.0.1`、`::1`、`localhost`）だけを受け付ける。ほかのアドレスでは、デーモンは起動しない（API とダッシュボードは平文の HTTP で、トークンがネットワークを通るため）
+- `ACRON_ADDR` はループバックのアドレス（`127.0.0.1`、`::1`、`localhost`）だけを受け付ける。ほかのアドレスでは、デーモンは起動しない（API とダッシュボードは平文の HTTP で、トークンがネットワークを通るため）。ただし server モード（`config.yaml` の `server.url`、上の「サーバーで動かす」）では、TLS を終えるプロキシの後ろに置く前提で、ほかのアドレスも使える。`read` のロールの API キーは書き換えの要求を送れない（403）
 - 資源の上限: 接続は待ち受けごとに同時に 64 まで（ほかは受け付けを待つ）、ヘッダーは 10 秒・64 KiB まで、リクエストの読み込みは 1 分まで、使われない接続は 2 分で閉じる、リクエストの本文は 8 MiB まで（超えると 413）。`claude -p` の結果は 16 MiB まで読み、超えたら実行を失敗にして、書かれたものをそのままログに残す
 - デーモンは起動時に、データディレクトリ（`~/.acron`）とトークンの権限を確かめる。ほかのユーザーが読み書きできれば、0700 と 0600 に直して `daemon.log` に書く。持ち主が別のユーザーなら起動しない。Windows では、アクセス権（DACL）に本人、SYSTEM、Administrators 以外が入っていれば、この 3 つだけを許し、親から引き継がない形に直して `daemon.log` に書く（中のファイルにも引き継がれる）。持ち主が本人、SYSTEM、Administrators のどれでもなければ起動しない
 - prompt ジョブの `model`、`permission_mode`、`allowed_tools`、`disallowed_tools`、`tools` は、`-` で始まる値（claude のほかのフラグと取り違えうる）や空の値を受け付けない。ツールの指定はカンマでつないで渡すので、カンマを含む値も受け付けない。保存したときに加えて claude を起動する直前にも確かめるので、前の版で保存した入力の rerun や再試行でも、こうした値で claude は起動しない。`permission_mode` は英字だけ、`model` は英数字で始まり英数字と `.`、`_`、`:`、`/`、`@`、`[`、`]`、`-` だけ

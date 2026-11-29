@@ -127,8 +127,18 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 			}
 		}
 	}()
-	if err := loopbackAddr(cfg.Addr); err != nil {
+	// In server mode a proxy in front of the daemon ends TLS and passes the
+	// requests of the team: then it may listen on another address.
+	public, err := cfg.Server()
+	if err != nil {
 		return err
+	}
+	if !public.On() {
+		if err := loopbackAddr(cfg.Addr); err != nil {
+			return fmt.Errorf("%w (to serve a team through a proxy that ends TLS, set server.url in %s)", err, cfg.FilePath())
+		}
+	} else if _, _, err := net.SplitHostPort(cfg.Addr); err != nil {
+		return fmt.Errorf("ACRON_ADDR %q: give host:port: %w", cfg.Addr, err)
 	}
 	if err := cfg.EnsureDirs(); err != nil {
 		return err
@@ -304,6 +314,11 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 		Lang: lang, Timezone: tz, History: history, Warnings: warnings})
 
 	srv = server.New(svc, token, cfg.Addr, st)
+	srv.SetAPIKeys(st)
+	if public.On() {
+		srv.SetPublic(public.Host, public.Origin(), public.Secure())
+		logger.Info("server mode: the daemon takes the requests of a proxy that ends TLS", "url", public.URL.String(), "addr", cfg.Addr)
+	}
 	srv.SetHealth(svc.Health)
 	srv.SetShutdown(stop) // over the socket only: acron stop on Windows
 	httpSrv := newHTTPServer(srv.Handler())

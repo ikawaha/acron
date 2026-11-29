@@ -39,7 +39,8 @@ import (
 //	18: sessions (the logins of the dashboard).
 //	19: runs.output_truncated (part of the output was left out of the log).
 //	20: jobs.spread_sec (how far the runs of a job may be put off).
-const schemaVersion = 20
+//	21: api_keys (the keys of the clients of a server, with their roles).
+const schemaVersion = 21
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -95,6 +96,13 @@ CREATE TABLE IF NOT EXISTS sessions (
 	hash       TEXT PRIMARY KEY,
 	created_at INTEGER NOT NULL,
 	expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS api_keys (
+	name         TEXT PRIMARY KEY,
+	role         TEXT NOT NULL,
+	hash         TEXT NOT NULL UNIQUE,
+	created_at   INTEGER NOT NULL,
+	last_used_at INTEGER
 );
 CREATE TABLE IF NOT EXISTS seen_items (
 	job_id     INTEGER NOT NULL REFERENCES job_state(id) ON DELETE CASCADE,
@@ -285,6 +293,13 @@ var upgrades = map[int]string{
 		);`,
 	18: `ALTER TABLE runs ADD COLUMN output_truncated INTEGER NOT NULL DEFAULT 0;`,
 	19: `ALTER TABLE jobs ADD COLUMN spread_sec INTEGER NOT NULL DEFAULT 0;`,
+	20: `CREATE TABLE IF NOT EXISTS api_keys (
+			name         TEXT PRIMARY KEY,
+			role         TEXT NOT NULL,
+			hash         TEXT NOT NULL UNIQUE,
+			created_at   INTEGER NOT NULL,
+			last_used_at INTEGER
+		);`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {

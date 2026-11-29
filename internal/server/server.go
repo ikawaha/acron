@@ -27,6 +27,7 @@ import (
 	mcpjobssvr "github.com/ikawaha/acron/gen/jsonrpc/mcp_jobs/server"
 	mcpjobs "github.com/ikawaha/acron/gen/mcp_jobs"
 	"github.com/ikawaha/acron/internal/service"
+	"github.com/ikawaha/acron/internal/store"
 )
 
 //go:embed web/index.html
@@ -100,6 +101,23 @@ type Server struct {
 	health func(context.Context) error
 	// shutdown stops the daemon, for POST /local/shutdown; see SetShutdown.
 	shutdown func()
+	// keys are the API keys of the clients of a server; see SetAPIKeys.
+	keys APIKeys
+	// The server mode (see SetPublic): the host and the origin the people
+	// and the clients reach the daemon at, and whether over HTTPS.
+	publicHost, publicOrigin string
+	secure                   bool
+}
+
+// SetAPIKeys sets the API keys the TCP address takes besides the token, with
+// their roles, and that the socket manages (/local/keys).
+func (s *Server) SetAPIKeys(k APIKeys) { s.keys = k }
+
+// SetPublic puts the daemon in server mode: it takes requests for host (and
+// the dashboard from origin) too, as a proxy in front of it passes them, and
+// its cookies are sent over HTTPS only when secure.
+func (s *Server) SetPublic(host, origin string, secure bool) {
+	s.publicHost, s.publicOrigin, s.secure = strings.ToLower(host), origin, secure
 }
 
 // SetShutdown sets what POST /local/shutdown does: stop the daemon as a
@@ -153,7 +171,9 @@ func (s *Server) Handler() http.Handler {
 	root := http.NewServeMux()
 	root.Handle("/", s.api)
 	root.Handle("/mcp", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "" {
+		// The token of the data directory over TCP is what a registration of
+		// an older acron sends; an API key is sent there on purpose.
+		if IdentityFrom(r.Context()).Kind == KindToken {
 			s.tcpMCP.Store(time.Now().UnixNano())
 		}
 		s.api.ServeHTTP(w, r)
@@ -169,7 +189,8 @@ func (s *Server) Handler() http.Handler {
 		s.deleteSessions(w, r)
 	})
 	handlePage(root)
-	return guard(limitBody(root), s.token, s.addr, s.session)
+	return guard(limitBody(root), guardConfig{token: s.token, addr: s.addr, session: s.session, keys: s.keys,
+		publicHost: s.publicHost, publicOrigin: s.publicOrigin})
 }
 
 // handlePage serves the page of the dashboard and its script: on the TCP
@@ -218,6 +239,7 @@ func (s *Server) LocalHandler() http.Handler {
 		json.NewEncoder(w).Encode(map[string]any{"code": code, "expires_in": int(loginCodeTTL / time.Second)})
 	})
 	root.HandleFunc("DELETE /local/sessions", s.deleteSessions)
+	s.handleKeys(root)
 	root.HandleFunc("POST /local/shutdown", func(w http.ResponseWriter, r *http.Request) {
 		if s.shutdown == nil {
 			http.Error(w, "not available", http.StatusNotFound)
@@ -237,8 +259,19 @@ func (s *Server) LocalHandler() http.Handler {
 // browser tells its Origin, the origin of the dashboard. Every response
 // tells the browser not to frame the page, send no Referer, and not to guess
 // types.
-func guard(next http.Handler, token, addr string, session func(http.ResponseWriter, *http.Request) bool) http.Handler {
-	hosts := allowedHosts(addr)
+func guard(next http.Handler, g guardConfig) http.Handler {
+	hosts := allowedHosts(g.addr)
+	if g.publicHost != "" {
+		hosts[g.publicHost] = true
+	}
+	// origin reports whether o is the origin of the dashboard.
+	origin := func(o string) bool {
+		if g.publicOrigin != "" && strings.EqualFold(o, g.publicOrigin) {
+			return true
+		}
+		h, ok := strings.CutPrefix(o, "http://")
+		return ok && hosts[strings.ToLower(h)]
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("X-Frame-Options", "DENY")
@@ -252,30 +285,55 @@ func guard(next http.Handler, token, addr string, session func(http.ResponseWrit
 			next.ServeHTTP(w, r)
 			return
 		}
+		var id Identity
 		if bearer, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
-			if !equal(bearer, token) {
+			switch {
+			case equal(bearer, g.token):
+				id = Identity{Kind: KindToken, Name: "default", Role: store.RoleWrite}
+			case g.keys != nil:
+				name, role, found, err := g.keys.APIKeyRole(r.Context(), sessionHash(bearer), time.Now())
+				if err != nil {
+					slog.ErrorContext(r.Context(), "read an API key", "error", err)
+					http.Error(w, "cannot read the API keys", http.StatusInternalServerError)
+					return
+				}
+				if found {
+					id = Identity{Kind: KindKey, Name: name, Role: role}
+				}
+			}
+			if id.Kind == "" {
 				http.Error(w, "invalid token", http.StatusUnauthorized)
 				return
 			}
-			next.ServeHTTP(w, r)
-			return
-		}
-		if session(w, r) {
+		} else if g.session(w, r) {
 			if r.Method != http.MethodGet && r.Method != http.MethodHead {
 				if r.Header.Get(csrfHeader) == "" {
 					http.Error(w, "missing "+csrfHeader+" header", http.StatusForbidden)
 					return
 				}
-				if o := r.Header.Get("Origin"); o != "" && !hosts[strings.ToLower(strings.TrimPrefix(o, "http://"))] {
+				if o := r.Header.Get("Origin"); o != "" && !origin(o) {
 					http.Error(w, "forbidden origin", http.StatusForbidden)
 					return
 				}
 			}
-			next.ServeHTTP(w, r)
+			id = Identity{Kind: KindSession, Name: "dashboard", Role: store.RoleWrite}
+		} else {
+			w.Header().Set("WWW-Authenticate", `Bearer realm="acron"`)
+			http.Error(w, "unauthorized: run `acron ui` to open the dashboard, or send Authorization: Bearer <token>", http.StatusUnauthorized)
 			return
 		}
-		w.Header().Set("WWW-Authenticate", `Bearer realm="acron"`)
-		http.Error(w, "unauthorized: run `acron ui` to open the dashboard, or send Authorization: Bearer <token>", http.StatusUnauthorized)
+		if id.Role != store.RoleWrite {
+			write, err := needsWrite(r)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			if write {
+				http.Error(w, fmt.Sprintf("forbidden: %s %q has the role %s, which only reads", id.Kind, id.Name, id.Role), http.StatusForbidden)
+				return
+			}
+		}
+		next.ServeHTTP(w, r.WithContext(WithIdentity(r.Context(), id)))
 	})
 }
 
@@ -301,7 +359,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) bool {
 		if err := s.sessions.ExtendSession(r.Context(), hash, next); err != nil {
 			slog.ErrorContext(r.Context(), "extend a session", "error", err)
 		} else {
-			setSessionCookie(w, c.Value, sessionTTL)
+			s.setSessionCookie(w, c.Value, sessionTTL)
 		}
 	}
 	return true
@@ -336,7 +394,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	setSessionCookie(w, value, sessionTTL)
+	s.setSessionCookie(w, value, sessionTTL)
 	http.SetCookie(w, &http.Cookie{Name: oldCookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode})
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
@@ -362,16 +420,16 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	setSessionCookie(w, "", -1)
+	s.setSessionCookie(w, "", -1)
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func setSessionCookie(w http.ResponseWriter, value string, ttl time.Duration) {
+func (s *Server) setSessionCookie(w http.ResponseWriter, value string, ttl time.Duration) {
 	maxAge := -1
 	if ttl > 0 {
 		maxAge = int(ttl / time.Second)
 	}
-	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: value, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: maxAge})
+	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: value, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: maxAge, Secure: s.secure})
 }
 
 // sessionHash is what the store keeps of a session: its SHA-256, so that a
