@@ -43,6 +43,11 @@ let view = "jobs", queue = null, timeline = null;
 // The summary page (#compact): a narrow page of one column to keep beside
 // other windows (acron ui -compact, the app). What it shows, read together.
 let compact = null;
+// The pages one goes to from the summary page, in the same window: #job/<name>
+// (the detail of a job, #job/<name>/<run> with the output of a run) and
+// #state/<state> (the jobs in a state). cstate is the state, cjobs its jobs.
+// navDepth counts the pages gone to from the summary page, to go back.
+let cstate = null, cjobs = null, navDepth = 0;
 // The span of the timeline before now, in hours, kept in the browser.
 let timelineHours = 24;
 try { timelineHours = Number(localStorage.getItem("acron.timelineHours")) || 24; } catch {}
@@ -50,12 +55,12 @@ function readHash() {
   let h = location.hash.slice(1);
   try { h = decodeURIComponent(h); } catch {}
   view = h === "queue" || h === "timeline" || h === "compact" ? h : "jobs";
-  // #state/<state> opens the jobs filtered by the state (from the summary
-  // page, maybe in another browser than its own).
-  if (h.startsWith("state/")) {
-    stateFilter = h.slice(6) || null; saveFilters();
-    history.replaceState(null, "", "#jobs");
+  if (h.startsWith("job/") && h.length > 4) {
+    const [name, run] = h.slice(4).split("/");
+    view = "cjob"; selected = name; logRun = Number(run) || null;
   }
+  if (h.startsWith("state/")) { view = "cstate"; cstate = h.slice(6); }
+  if (view === "compact") navDepth = 0;
   if (h.startsWith("jobs/") && h.length > 5) {
     const [name, run] = h.slice(5).split("/");
     selected = name; logRun = Number(run) || null;
@@ -269,6 +274,21 @@ async function refresh() {
   try {
     // The header and the events are on every page; each page reads what it shows.
     const common = Promise.all([api("/api/status"), api(`/api/events?${eventsSeen !== null ? `after=${eventsSeen}` : "since=24h"}&limit=100`)]);
+    if (view === "cjob" || view === "cstate") {
+      if (view === "cjob" && !selected) { location.hash = "#compact"; return; }
+      const [list, [st, ev]] = await Promise.all([
+        view === "cstate" ? api(`/api/jobs?state=${encodeURIComponent(cstate)}&limit=200`) : null, common]);
+      if (view === "cjob") {
+        try { await loadDetail(false); }
+        catch (e) { if (e.status === 404) { selected = null; detail = null; location.hash = "#compact"; return; } throw e; }
+      } else { cjobs = list.jobs; counts = list.counts; }
+      unread = ev.events; unreadLast = ev.last_id;
+      tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history;
+      queuedRuns = st.queued_runs; blockedRuns = st.blocked || [];
+      if (!chosenLang) setLang(st.lang);
+      lastError = null;
+      return render();
+    }
     if (view === "compact") {
       const live = ["ok", "idle", "failing", "overdue", "stopped", "queued", "running"].map(st => `state=${st}`).join("&");
       const [att, next, qu, recent, [st, ev]] = await Promise.all([
@@ -738,12 +758,61 @@ function recentRuns(j) {
     title="#${r.id} ${fmtTime(r.started_at)} ${statusLabel[r.status]}${r.error ? `: ${esc(r.error)}` : ""}" aria-label="#${r.id} ${statusLabel[r.status]}">${mark(r)}</button>`).join("")}</span>`;
 }
 
-// openFull opens the full dashboard at hash in another window: in the app
-// of acron, which defines window.acronApp, in the browser (logged in by the
-// app). The summary page stays as it is.
-function openFull(hash) {
-  if (window.acronApp) return window.acronApp.open(hash);
+// go goes from the summary page to one of its pages, in the same window.
+function go(hash) { navDepth++; location.hash = hash; }
+// goBack goes back to the page before, or to the summary page.
+function goBack() {
+  if (editing && !confirm(t("編集中の内容を破棄します。"))) return;
+  editing = null;
+  if (navDepth > 0) { navDepth--; history.back(); } else location.hash = "#compact";
+}
+
+// openBrowser opens the full dashboard at hash in the browser: from the app
+// of acron, which defines window.acronApp, the app logs the browser in and
+// opens it; in a browser, another tab.
+function openBrowser(hash) {
+  if (window.acronApp?.open) return window.acronApp.open(hash);
   window.open("/" + hash, "_blank", "noopener");
+}
+
+// browserHash is the page of the full dashboard for the page shown now.
+function browserHash() {
+  return view === "cjob" && selected ? "#jobs/" + encodeURIComponent(selected) + (logRun ? "/" + logRun : "") : "#jobs";
+}
+
+// compactHead is the header of the summary page and its pages: a way back
+// on these, and a way to the full dashboard in the browser.
+function compactHead(back) {
+  return `<header class="c-head">${back ? `<button class="c-back" data-back>${t("← まとめ")}</button>` : "<h1>acron</h1>"}
+      <div class="updated">${lastError ? `<span class="error">${t("更新失敗: ")}${esc(lastError)}</span>` : new Date().toLocaleTimeString(locale(), { timeZone: tz, hourCycle: "h23", hour: "2-digit", minute: "2-digit" })}</div>
+      <button id="lang" class="logout" title="${t("表示の言語を切り替えます（このブラウザーに覚えます）")}">${uiLang === "en" ? "日本語" : "EN"}</button>
+      <button class="logout" data-browser title="${t("このページをブラウザーのダッシュボードで開きます")}">${t("ブラウザー ↗")}</button></header>`;
+}
+
+// compactReason tells why a job is to be seen to, in a line or two.
+function compactReason(j) {
+  return j.state === "blocked" ? [j.queue_reason, blockedFix(j.queue_wait)].filter(Boolean).join(t("。"))
+    : j.state === "overdue" ? (j.deadline ? t("{at} の期限を過ぎています", { at: fmtTime(j.deadline) }) : t("期限を過ぎています"))
+    : j.state === "queued" ? (j.queue_reason || "")
+    : [j.last_run ? `${statusLabel[j.last_run.status] || j.last_run.status} ${fmtTime(j.last_run.started_at)}` : "", j.consecutive_failures > 1 ? t("{n} 回続けて失敗", { n: j.consecutive_failures }) : "", ["failing", "stopped"].includes(j.state) && j.last_run?.error ? firstLine(j.last_run.error) : ""].filter(Boolean).join(" · ");
+}
+
+// renderCompactPage is a page gone to from the summary page: the detail of
+// a job, or the jobs in a state, in one narrow column.
+function renderCompactPage() {
+  if (view === "cjob") {
+    return compactHead(true) + `<main class="compact">${detail ? renderDetail() : `<section class="panel"><div class="empty">${t("読み込み中…")}</div></section>`}</main>`;
+  }
+  const rows = (cjobs || []).map(j => `<li class="c-row c-link" data-cjob="${esc(j.name)}">
+      <span class="state s-${j.state}"><span class="dot"></span></span>
+      <div class="c-main"><span class="c-job">${esc(j.name)}</span> <span class="desc">${esc(j.schedule_text)}</span>
+        <div class="desc c-reason">${esc(compactReason(j))}</div></div>
+      <span class="c-time">${j.next_run_at ? fmtTime(j.next_run_at) : ""}</span>
+    </li>`).join("");
+  return compactHead(true) + `<main class="compact"><section class="panel c-sec">
+    <h3 class="panel-title"><span class="state s-${esc(cstate)}"><span class="dot"></span>${esc(stateLabel[cstate] || cstate)}</span> <span class="muted">${(cjobs || []).length}</span></h3>
+    ${cjobs === null ? `<div class="c-empty">${t("読み込み中…")}</div>` : rows ? `<ul class="c-list">${rows}</ul>` : `<div class="c-empty">${t("{state}のジョブはありません。", { state: esc(stateLabel[cstate] || cstate) })}</div>`}
+  </section></main>`;
 }
 
 // compactAct runs a job now or stops (or takes off the queue) its run, from
@@ -767,24 +836,18 @@ async function compactAct(action, name) {
 function renderCompact() {
   const c = compact;
   const count = st => counts[st] || 0;
-  const head = `<header class="c-head"><h1>acron</h1>
-      <div class="updated">${lastError ? `<span class="error">${t("更新失敗: ")}${esc(lastError)}</span>` : new Date().toLocaleTimeString(locale(), { timeZone: tz, hourCycle: "h23", hour: "2-digit", minute: "2-digit" })}</div>
-      <button id="lang" class="logout" title="${t("表示の言語を切り替えます（このブラウザーに覚えます）")}">${uiLang === "en" ? "日本語" : "EN"}</button>
-      <button class="logout" data-full="#jobs" title="${t("ダッシュボードを別の窓で開きます")}">${t("ダッシュボード")}</button></header>`;
+  const head = compactHead(false);
   if (!c) return head + `<main class="compact"><section class="panel"><div class="empty">${t("読み込み中…")}</div></section></main>`;
   const stat = (st, cls = "") => `<button class="c-stat ${cls} ${count(st) ? "" : "zero"}" data-cstate="${st}" title="${esc(stateDesc[st] || "")}"><b>${count(st)}</b>${stateLabel[st]}</button>`;
-  const job = name => `<button class="link c-job" data-cjob="${esc(name)}" title="${t("ダッシュボードで開く")}">${esc(name)}</button>`;
+  const job = name => `<button class="link c-job" data-cjob="${esc(name)}">${esc(name)}</button>`;
   const btn = (action, name, label, cls = "") => `<button class="c-act ${cls}" data-cact="${action}" data-cname="${esc(name)}">${label}</button>`;
   const warn = [
     ...daemonWarnings.filter(w => w.kind === "scheduler_stalled").map(() => t("<b>スケジューラが止まっています。</b><code>acron restart</code> で再起動してください。")),
     ...(fileErrors.length ? [t("<b>使えないジョブファイルが {n} 件あります。</b>", { n: fileErrors.length })] : []),
   ];
-  const reasonOf = j => j.state === "blocked" ? [j.queue_reason, blockedFix(j.queue_wait)].filter(Boolean).join(t("。"))
-    : j.state === "overdue" ? (j.deadline ? t("{at} の期限を過ぎています", { at: fmtTime(j.deadline) }) : t("期限を過ぎています"))
-    : [j.last_run ? `${statusLabel[j.last_run.status] || j.last_run.status} ${fmtTime(j.last_run.started_at)}` : "", j.consecutive_failures > 1 ? t("{n} 回続けて失敗", { n: j.consecutive_failures }) : "", j.last_run?.error ? firstLine(j.last_run.error) : ""].filter(Boolean).join(" · ");
   const attention = c.attention.map(j => `<li class="c-row">
       <span class="state s-${j.state}" title="${esc(stateDesc[j.state] || "")}"><span class="dot"></span></span>
-      <div class="c-main">${job(j.name)} <span class="desc">${stateLabel[j.state]}</span><div class="desc c-reason">${esc(reasonOf(j))}</div></div>
+      <div class="c-main">${job(j.name)} <span class="desc">${stateLabel[j.state]}</span><div class="desc c-reason">${esc(compactReason(j))}</div></div>
       ${j.state === "failing" || j.state === "overdue" ? btn("run", j.name, t("今すぐ実行")) : ""}
     </li>`).join("");
   const running = c.running.map(r => {
@@ -838,9 +901,9 @@ function render() {
       try { localStorage.setItem("acron.lang", chosenLang); } catch {}
       setLang(chosenLang); render();
     };
-    $app.querySelectorAll("[data-full]").forEach(b => b.onclick = () => openFull(b.dataset.full));
-    $app.querySelectorAll("[data-cjob]").forEach(b => b.onclick = () => openFull("#jobs/" + encodeURIComponent(b.dataset.cjob)));
-    $app.querySelectorAll("[data-cstate]").forEach(b => b.onclick = () => openFull("#state/" + b.dataset.cstate));
+    $app.querySelectorAll("[data-cjob]").forEach(b => b.onclick = () => go("#job/" + encodeURIComponent(b.dataset.cjob)));
+    $app.querySelectorAll("[data-browser]").forEach(b => b.onclick = () => openBrowser(browserHash()));
+    $app.querySelectorAll("[data-cstate]").forEach(b => b.onclick = () => go("#state/" + b.dataset.cstate));
     $app.querySelectorAll("[data-cact]").forEach(b => b.onclick = () => compactAct(b.dataset.cact, b.dataset.cname));
     const ack = document.getElementById("c-ack");
     if (ack) ack.onclick = async () => {
@@ -891,7 +954,8 @@ function render() {
     : all ? `<div class="empty">${t("完了したジョブだけです。上の「完了も表示」で表示できます。")}</div>`
     : `<div class="empty">${t("ジョブはまだありません。<br>Claude に定期タスクを頼むと、ここに表示されます。")}</div>`);
 
-  $app.innerHTML = `
+  if (view === "cjob" || view === "cstate") $app.innerHTML = renderCompactPage();
+  else $app.innerHTML = `
     <header>
       <h1>acron</h1>
       <nav class="tabs" aria-label="${t("ページ")}">
@@ -929,6 +993,9 @@ function render() {
       ${detail ? renderDetail() : ""}
     </main>`}`;
   $app.querySelectorAll("tbody tr[data-name]").forEach(tr => tr.onclick = () => select(tr.dataset.name));
+  $app.querySelectorAll("[data-back]").forEach(b => b.onclick = goBack);
+  $app.querySelectorAll("[data-browser]").forEach(b => b.onclick = () => openBrowser(browserHash()));
+  if (view === "cstate") $app.querySelectorAll("[data-cjob]").forEach(el => el.onclick = () => go("#job/" + encodeURIComponent(el.dataset.cjob)));
   const lb = document.getElementById("lang");
   if (lb) lb.onclick = () => {
     chosenLang = uiLang === "en" ? "ja" : "en";
@@ -1370,6 +1437,9 @@ function bindEdit() {
   };
 }
 
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !editing && (view === "cjob" || view === "cstate")) goBack();
+});
 window.addEventListener("hashchange", () => {
   if (editing && !confirm(t("編集中の内容を破棄します。"))) { history.replaceState(null, "", "#jobs"); return; }
   editing = null; readHash(); refresh();

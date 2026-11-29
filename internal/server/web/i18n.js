@@ -347,9 +347,7 @@ const EN = {
   "開始した時刻（失敗も含む）": "The start of the last run (failures too)",
   "「{name}」の実行中の回を止め、待っている回を取り消します。": "Stop the running run of \"{name}\" and take its waiting run off the queue.",
   "待ち行列で待っています。": "It waits in the queue.",
-  "ダッシュボードを別の窓で開きます": "Open the dashboard in another window",
   "ダッシュボード": "Dashboard",
-  "ダッシュボードで開く": "Open in the dashboard",
   "<b>スケジューラが止まっています。</b><code>acron restart</code> で再起動してください。": "<b>The scheduler is stuck.</b> Restart it with <code>acron restart</code>.",
   "<b>使えないジョブファイルが {n} 件あります。</b>": "<b>{n} job files cannot be used.</b>",
   "{at} の期限を過ぎています": "past its deadline, {at}",
@@ -367,4 +365,7 @@ const EN = {
   "24 時間の知らせはありません": "No events in 24 hours",
   "縦長の 1 ページのまとめ。横に置いて眺めるのに向きます": "A summary in one narrow column, to keep beside other windows",
   "まとめ": "Summary",
+  "← まとめ": "← Summary",
+  "このページをブラウザーのダッシュボードで開きます": "Open this page in the dashboard in the browser",
+  "ブラウザー ↗": "Browser ↗",
 };

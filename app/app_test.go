@@ -121,6 +121,14 @@ func TestStatusAndEvents(t *testing.T) {
 	}
 }
 
+func TestJobPage(t *testing.T) {
+	for job, want := range map[string]string{"": "/#compact", "pr-review": "/#job/pr-review", "a b": "/#compact", "x/../y": "/#job/x%2F..%2Fy"} {
+		if got := jobPage(job); got != want {
+			t.Errorf("jobPage(%q) = %q, want %q", job, got, want)
+		}
+	}
+}
+
 func TestValidHash(t *testing.T) {
 	for _, h := range []string{"#jobs", "#jobs/a-b_c", "#jobs/a/12", "#queue", "#timeline", "#compact", "#state/failing", "#jobs/%E3%81%82"} {
 		if !validHash(h) {
