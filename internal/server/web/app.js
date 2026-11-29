@@ -102,7 +102,20 @@ const rel = s => {
 const dur = s => s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor(s % 3600 / 60)}m`;
 const firstLine = s => String(s ?? "").trim().split("\n")[0];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const stateLabel = { running: "実行中", queued: "待機中", paused: "停止中", failing: "失敗", blocked: "起動不可", overdue: "遅延", stopped: "中止", ok: "正常", idle: "未実行", done: "完了" };
+const stateLabel = { running: "実行中", queued: "待機中", paused: "一時停止中", failing: "失敗", blocked: "起動不可", overdue: "遅延", stopped: "中止", ok: "正常", idle: "未実行", done: "完了" };
+// What each state means, shown when the pointer is on it.
+const stateDesc = {
+  running: "いま実行している回がある",
+  queued: "回がグループの slot や停止時間帯の終わりなどを待っている",
+  paused: "一時停止中で、スケジュールでは動かない（今すぐ実行はできる）",
+  failing: "最後の回が失敗した（失敗・タイムアウト・中断・拒否）",
+  blocked: "回が待っているが、ジョブかグループを直すまで起動しない（グループが定義されていない、slot が足りない）",
+  overdue: "期限内に実行する（within）ジョブが、期限までに成功していない",
+  stopped: "最後の回を意図して止めた（取り消し、一時停止で止めた）。失敗には数えない",
+  ok: "最後の回が成功した",
+  idle: "まだ一度も実行していない",
+  done: "1 回だけのジョブが成功して終わった",
+};
 // A job with a once schedule whose time has passed cannot be resumed until it gets a new time.
 const isOnce = j => j.schedule.type === "once";
 const oncePassed = j => isOnce(j) && j.schedule.at[0] <= wall(new Date(), j.schedule.timezone || tz);
@@ -327,13 +340,15 @@ function renderStates() {
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const btn = (st, label, n, cls = "") => {
     const on = (stateFilter || "") === st;
-    return `<button class="chip ${cls} ${on ? "on" : ""}" data-state="${st}" aria-pressed="${on}">${label}<b>${n}</b></button>`;
+    const title = stateDesc[st] ? ` title="${esc(stateDesc[st])}"` : "";
+    return `<button class="chip ${cls} ${on ? "on" : ""}" data-state="${st}" aria-pressed="${on}"${title}>${label}<b>${n}</b></button>`;
   };
   return `<div class="filters" role="group" aria-label="状態で絞り込む"><span class="filter-label">状態</span>
     ${btn("", "すべて", showDone ? total : total - (counts.done || 0))}
     ${filterStates.filter(st => alwaysStates.has(st) || counts[st] || stateFilter === st)
       .map(st => btn(st, stateLabel[st], counts[st] || 0, st === "failing" || st === "blocked" ? "bad" : "")).join("")}
-    ${counts.done ? `<label class="toggle"><input type="checkbox" id="show-done" ${showDone ? "checked" : ""}>完了 <b>${counts.done}</b> も表示</label>` : ""}
+    ${counts.done || stateFilter === "done" ? btn("done", stateLabel.done, counts.done || 0) : ""}
+    ${counts.done ? `<label class="toggle" ${stateFilter ? 'title="状態で絞り込んでいる間は、その状態のジョブだけを表示します。完了したジョブは「完了」で絞り込むか、「すべて」でこれをオンにすると表示します"' : ""}><input type="checkbox" id="show-done" ${showDone ? "checked" : ""} ${stateFilter ? "disabled" : ""}>完了 <b>${counts.done}</b> も表示</label>` : ""}
   </div>`;
 }
 
@@ -574,7 +589,7 @@ function render() {
   const row = j => `
     <tr data-name="${esc(j.name)}" class="${j.name === selected ? "selected" : ""} ${j.state === "done" ? "done-row" : ""}">
       <td class="pick"><input type="checkbox" data-pick="${esc(j.name)}" ${checked.has(j.name) ? "checked" : ""} aria-label="${esc(j.name)} を選ぶ"></td>
-      <td><span class="state s-${j.state}"><span class="dot"></span>${stateLabel[j.state]}</span></td>
+      <td><span class="state s-${j.state}" title="${esc(stateDesc[j.state] || "")}"><span class="dot"></span>${stateLabel[j.state]}</span></td>
       <td><div class="name">${esc(j.name)}${j.warnings?.length ? ' <span class="error" title="定義に注意点があります">⚠</span>' : ""}</div>${j.description ? `<div class="desc">${esc(j.description)}</div>` : ""}${tagsOf(j)}${j.usage ? `<div class="desc">7 日で ${j.usage.runs_7d} 回${j.usage.cost_usd_7d ? `（$${j.usage.cost_usd_7d.toFixed(2)}）` : ""}</div>` : ""}</td>
       <td class="hide-sm"><span class="nowrap">${esc(j.schedule_text)}</span><div class="desc">${isOnce(j) ? "1回だけ · " : ""}${j.kind === "prompt" ? "claude" : "command"}</div></td>
       <td class="nowrap">${j.next_run_at ? `${fmtTime(j.next_run_at)}<div class="desc">${rel(j.next_run_at)}</div>` : '<span class="muted">—</span>'}</td>
@@ -594,7 +609,8 @@ function render() {
       <button id="pick-clear">選択を解除</button>
     </div>` : "";
   const list = renderStates() + renderFilters() + bulk + (shown.length ? `<table><thead><tr><th class="pick"><input type="checkbox" id="pick-all" ${allShown ? "checked" : ""} aria-label="表示中のジョブをすべて選ぶ"></th>${th("state", "状態")}${th("name", "ジョブ")}<th class="hide-sm">スケジュール</th>${th("next_run", "次回")}${th("last_run", "直近")}<th class="hide-sm nowrap">最後の成功</th></tr></thead><tbody>${rows}</tbody></table>${pager}${byGroup && total > groupedLimit ? `<div class="desc" style="padding:10px 12px">${groupedLimit} 件まで表示しています（全 ${total} 件）。タグやグループで絞り込んでください。</div>` : ""}`
-    : filtering ? `<div class="empty">条件に合うジョブはありません。</div>`
+    : filtering ? `<div class="empty">条件に合うジョブはありません。<br><button class="chip" id="clear-filters">絞り込みを外す</button></div>`
+    : stateFilter ? `<div class="empty">${esc(stateLabel[stateFilter] || stateFilter)}のジョブはありません。<br><button class="chip" data-state="">すべてを表示</button></div>`
     : all ? `<div class="empty">完了したジョブだけです。上の「完了も表示」で表示できます。</div>`
     : `<div class="empty">ジョブはまだありません。<br>Claude に定期タスクを頼むと、ここに表示されます。</div>`);
 
@@ -687,6 +703,8 @@ function render() {
     stateFilter = stateFilter === st ? null : st; page = 0; saveFilters();
     refresh();
   });
+  const cf = document.getElementById("clear-filters");
+  if (cf) cf.onclick = () => { tagFilter = []; groupFilter = null; stateFilter = null; page = 0; saveFilters(); refresh(); };
   const cg = document.getElementById("clear-group");
   if (cg) cg.onclick = () => { groupFilter = null; page = 0; saveFilters(); refresh(); };
   $app.querySelectorAll("button[data-fold]").forEach(b => b.onclick = () => {
