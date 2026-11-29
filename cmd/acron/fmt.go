@@ -6,13 +6,18 @@ import (
 	"flag"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/ikawaha/acron/internal/catalog"
 	"github.com/ikawaha/acron/internal/config"
+	"github.com/ikawaha/acron/internal/schedule"
+	"github.com/ikawaha/acron/internal/service"
+	"github.com/ikawaha/acron/internal/store"
 )
 
 // cmdFmt checks job and group files, and writes them in the form acron
@@ -29,13 +34,34 @@ func cmdFmt(cfg *config.Config, args []string) error {
 	if len(paths) == 0 {
 		paths = []string{cfg.JobsDir(), cfg.GroupsDir()}
 	}
-	files, err := fmtFiles(paths, len(fset.Args()) == 0)
+	files, allGroups, err := fmtFiles(paths, len(fset.Args()) == 0)
 	if err != nil {
 		return err
 	}
+	lang, err := cfg.Lang()
+	if err != nil {
+		lang = "en"
+	}
+	r := &fmtRun{check: *check, checkWorkdir: !*noWorkdir, now: time.Now(), lang: lang, ids: map[int64]string{}}
+	if allGroups {
+		r.groups = map[string]*store.Group{}
+	}
+	// The groups first: the jobs are checked with them.
+	slices.SortStableFunc(files, func(a, b fmtTarget) int {
+		switch {
+		case a.group == b.group:
+			return 0
+		case a.group:
+			return -1
+		}
+		return 1
+	})
 	var bad, unformatted int
 	for _, f := range files {
-		changed, err := fmtFile(f, *check, !*noWorkdir)
+		changed, warns, err := r.file(f)
+		for _, w := range warns {
+			fmt.Fprintf(stderr, "%s: warning: %s\n", f.path, w)
+		}
 		switch {
 		case err != nil:
 			fmt.Fprintf(stderr, "%s: %v\n", f.path, err)
@@ -48,10 +74,91 @@ func cmdFmt(cfg *config.Config, args []string) error {
 	switch {
 	case bad > 0:
 		return fmt.Errorf("%s cannot be used", plural(bad, "file"))
-	case *check && unformatted > 0:
+	case r.check && unformatted > 0:
 		return fmt.Errorf("%s not in the form: run acron fmt to write them so", plural(unformatted, "file"))
 	}
 	return nil
+}
+
+// fmtRun is what fmt knows from the files it read before.
+type fmtRun struct {
+	check, checkWorkdir bool
+	now                 time.Time
+	lang                string
+	// groups are the groups of the files read, when a directory of groups
+	// is formatted: then the jobs are checked against their groups. A group
+	// whose file cannot be used is there with no limits, as the daemon keeps
+	// its last good definition, which fmt does not know.
+	groups map[string]*store.Group
+	ids    map[int64]string // the job files read, by their IDs
+}
+
+// file formats a file, and reports whether it was not in the form, and the
+// warnings of its job. With check, it writes nothing.
+func (r *fmtRun) file(f fmtTarget) (bool, []string, error) {
+	b, err := os.ReadFile(f.path)
+	if err != nil {
+		return false, nil, err
+	}
+	name := strings.TrimSuffix(filepath.Base(f.path), catalog.Ext)
+	var (
+		out   []byte
+		warns []string
+	)
+	if f.group {
+		var g *store.Group
+		g, out, err = catalog.FormatGroup(name, b)
+		if r.groups != nil {
+			if err != nil {
+				g = &store.Group{Name: name, MaxConcurrent: math.MaxInt}
+			}
+			r.groups[name] = g
+		}
+	} else {
+		var j *store.Job
+		if j, out, err = catalog.Format(name, b, r.checkWorkdir); err == nil {
+			warns, err = r.job(f.path, j)
+		}
+	}
+	if err != nil {
+		return false, warns, err
+	}
+	if bytes.Equal(out, b) {
+		return false, warns, nil
+	}
+	if r.check {
+		return true, warns, nil
+	}
+	return true, warns, replaceFile(f.path, b, out)
+}
+
+// job checks what the daemon checks of a job besides its file: its
+// blackouts with those of its groups, and the time of the once schedule of a
+// new job. It returns the warnings of the job, as create_job tells them,
+// and of an ID that another file has too.
+func (r *fmtRun) job(path string, j *store.Job) ([]string, error) {
+	if err := catalog.CheckBlackouts(j, r.groups, r.now); err != nil {
+		return nil, err
+	}
+	if j.ID == 0 && !j.Schedule.IsWithin() {
+		// A new job runs on schedule from now, which a passed time cannot.
+		next, err := schedule.Next(j.Schedule, r.now)
+		if err != nil {
+			return nil, err
+		}
+		if next == nil {
+			return nil, fmt.Errorf("the time of the once schedule, %s, has passed: the daemon does not take the job", j.Schedule.At[0])
+		}
+	}
+	warns := service.Warnings(j, r.groups, r.lang)
+	if j.ID != 0 {
+		if other, ok := r.ids[j.ID]; ok {
+			warns = append(warns, fmt.Sprintf("id %d is also the id of %s: the daemon gives one of them a new id, and writes it into its file", j.ID, other))
+		} else {
+			r.ids[j.ID] = path
+		}
+	}
+	return warns, nil
 }
 
 func plural(n int, s string) string {
@@ -69,25 +176,31 @@ type fmtTarget struct {
 
 // fmtFiles lists the files to format: the files given, and the .yaml files
 // in the directories given. A file in a directory named groups is of a
-// group; the others are of jobs. A directory that does not exist is
-// skipped when missingOK.
-func fmtFiles(paths []string, missingOK bool) ([]fmtTarget, error) {
-	var files []fmtTarget
+// group; the others are of jobs. It reports whether a directory of groups
+// is given, whose files are then all the groups there are. A directory that
+// does not exist is skipped when missingOK, and its groups are none.
+func fmtFiles(paths []string, missingOK bool) ([]fmtTarget, bool, error) {
+	var (
+		files     []fmtTarget
+		allGroups bool
+	)
 	for _, p := range paths {
 		fi, err := os.Stat(p)
 		if errors.Is(err, fs.ErrNotExist) && missingOK {
+			allGroups = allGroups || isGroupDir(p)
 			continue
 		}
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		if !fi.IsDir() {
 			files = append(files, fmtTarget{p, isGroupDir(filepath.Dir(p))})
 			continue
 		}
+		allGroups = allGroups || isGroupDir(p)
 		entries, err := os.ReadDir(p)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		for _, e := range entries {
 			n := e.Name()
@@ -98,7 +211,7 @@ func fmtFiles(paths []string, missingOK bool) ([]fmtTarget, error) {
 		}
 	}
 	slices.SortStableFunc(files, func(a, b fmtTarget) int { return strings.Compare(a.path, b.path) })
-	return slices.CompactFunc(files, func(a, b fmtTarget) bool { return a.path == b.path }), nil
+	return slices.CompactFunc(files, func(a, b fmtTarget) bool { return a.path == b.path }), allGroups, nil
 }
 
 func isGroupDir(dir string) bool {
@@ -107,33 +220,6 @@ func isGroupDir(dir string) bool {
 		abs = dir
 	}
 	return filepath.Base(abs) == "groups"
-}
-
-// fmtFile formats a file, and reports whether it was not in the form. With
-// check, it writes nothing. Without checkWorkdir, the workdir of a job need
-// not be a directory on this machine.
-func fmtFile(f fmtTarget, check, checkWorkdir bool) (bool, error) {
-	b, err := os.ReadFile(f.path)
-	if err != nil {
-		return false, err
-	}
-	name := strings.TrimSuffix(filepath.Base(f.path), catalog.Ext)
-	var out []byte
-	if f.group {
-		out, err = catalog.FormatGroup(name, b)
-	} else {
-		out, err = catalog.Format(name, b, checkWorkdir)
-	}
-	if err != nil {
-		return false, err
-	}
-	if bytes.Equal(out, b) {
-		return false, nil
-	}
-	if check {
-		return true, nil
-	}
-	return true, replaceFile(f.path, b, out)
 }
 
 // replaceFile replaces the content old of a file with b at once, keeping
