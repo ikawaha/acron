@@ -504,6 +504,22 @@ acron daemon            デーモンをフォアグラウンドで実行
 
 ジョブの出力、事前チェックの項目やエラーには、外部の文が入ることがあります。CLI は端末に出すとき、その中の制御文字（エスケープシーケンス、単独の `\r`、文字の向きを変える文字など）を `\x1b` や `\u202e` のように見える形にします。端末の表示を書き換えられたり、端末に操作をさせられたりしないためです。ファイルやパイプには元のまま出します（`acron logs <name> > out.log` は出力そのもの）。
 
+## テレメトリー
+
+デーモンは、実行の記録を OpenTelemetry のデータとして OTLP/HTTP で送れます。時間帯ごとの傾向や長い期間の分析は、受け取った先の道具（Grafana など）で行います。送り先を設定しなければ何も送りません。
+
+```yaml
+# ~/.acron/config.yaml
+telemetry:
+  endpoint: http://localhost:4318   # OTLP/HTTP の受け口
+```
+
+- 送り先は `config.yaml` の `telemetry.endpoint` か、OpenTelemetry の標準の環境変数（`OTEL_EXPORTER_OTLP_ENDPOINT`、`OTEL_EXPORTER_OTLP_HEADERS` など）で決まります。環境変数があれば、そちらが優先します。`OTEL_SDK_DISABLED=true` で止まります。送るのは OTLP/HTTP（protobuf）だけです
+- トレース: 実行ごとに `acron.job.run` の span（待ち行列に入った時刻、なければ開始から終了まで）。子に、待ち行列で待った `acron.run.wait` と、事前チェックとプロセスの `acron.run.process`。属性は `acron.job.name`、`acron.job.kind`、`acron.job.groups`、`acron.job.tags`、`acron.run.id`、`acron.run.status`、`acron.run.trigger`、`acron.run.attempt`、`process.exit.code`、失敗のとき `error.type`（失敗の種類か状態）。失敗した回は span の状態がエラーです
+- メトリクス（単位は秒など）: `acron.run.duration`（実行時間の分布、ジョブごと）、`acron.run.wait`（待ち行列で待った時間の分布）、`acron.runs`（終わった回の数、ジョブと状態ごと）、`acron.group.slots.used` と `acron.group.slots.limit`（グループの slot の使用数と数）、`acron.queue.runs`（待っている回の数）
+- プロンプト、コマンド、出力、実行のエラーの文は送りません（秘密や外部の文が入りうるため）
+- 試しに見るなら、Grafana の [otel-lgtm](https://github.com/grafana/docker-otel-lgtm) のイメージ 1 つで、受け口と保存と画面がそろいます: `docker run -p 3000:3000 -p 4318:4318 grafana/otel-lgtm` を動かし、`telemetry.endpoint: http://localhost:4318` を書いて `acron restart`。`http://localhost:3000` の Grafana で、トレースは Tempo、メトリクスは Prometheus（`acron_run_duration_seconds` など）として見られます
+
 ## ヘルスチェック
 
 デーモンが動いていても、スケジューラが止まっていればジョブは起動しません。それに気づけるよう、スケジューラの様子を見張ります。

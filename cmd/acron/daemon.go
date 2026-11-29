@@ -29,6 +29,7 @@ import (
 	"github.com/ikawaha/acron/internal/server"
 	jobsvc "github.com/ikawaha/acron/internal/service"
 	"github.com/ikawaha/acron/internal/store"
+	"github.com/ikawaha/acron/internal/telemetry"
 )
 
 // program runs the daemon under the service manager (launchd, systemd or
@@ -227,12 +228,58 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	if err != nil {
 		return fmt.Errorf("log: %w", err)
 	}
+	// Telemetry goes out over OTLP/HTTP when an endpoint is set.
+	endpoint, err := cfg.TelemetryEndpoint()
+	if err != nil {
+		return fmt.Errorf("telemetry: %w", err)
+	}
+	// The gauges read the scheduler, which is made below, from the reader of
+	// the metrics.
+	var schedRef atomic.Pointer[scheduler.Scheduler]
+	tel, err := telemetry.Start(ctx, endpoint, version(), func(ctx context.Context) (map[string]int, map[string]int, int, error) {
+		groups, err := st.ListGroups(ctx)
+		if err != nil {
+			return nil, nil, 0, err
+		}
+		queued, err := st.QueuedRuns(ctx)
+		if err != nil {
+			return nil, nil, 0, err
+		}
+		limit := make(map[string]int, len(groups))
+		for _, g := range groups {
+			limit[g.Name] = g.MaxConcurrent
+		}
+		used := map[string]int{}
+		if sc := schedRef.Load(); sc != nil {
+			used = sc.Snapshot().Usage
+		}
+		return used, limit, len(queued), nil
+	})
+	if err != nil {
+		return fmt.Errorf("telemetry: %w", err)
+	}
+	if tel != nil {
+		to := endpoint
+		if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") != "" || to == "" {
+			to = "the OTEL_EXPORTER_OTLP_* variables"
+		}
+		logger.Info("sending telemetry over OTLP/HTTP", "to", to)
+		defer func() {
+			sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := tel.Shutdown(sctx); err != nil {
+				logger.Warn("send the last telemetry", "err", err)
+			}
+		}()
+	}
 	runner := &scheduler.Runner{LogDir: cfg.LogDir(), StateDir: filepath.Join(cfg.Home, "state"), ClaudeBin: os.Getenv("ACRON_CLAUDE"), Env: env, Log: logger,
 		MaxOutput: maxOutput}
 	sched := scheduler.New(st, runner, logger, scheduler.WithHistory(history), scheduler.WithLang(lang),
 		scheduler.WithFinished(func(j *store.Job, run *store.Run, before store.FailureState) {
 			notifier.RunFinished(context.Background(), j, run, before)
+			tel.RunFinished(j, run)
 		}))
+	schedRef.Store(sched)
 	cat.OnChange(sched.Wake)
 	var srv *server.Server
 	var tcpUp atomic.Bool
