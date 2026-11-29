@@ -98,7 +98,14 @@ type Server struct {
 	tcpMCP atomic.Int64
 	// health tells whether the daemon works, for GET /healthz; see SetHealth.
 	health func(context.Context) error
+	// shutdown stops the daemon, for POST /local/shutdown; see SetShutdown.
+	shutdown func()
 }
+
+// SetShutdown sets what POST /local/shutdown does: stop the daemon as a
+// signal does. Only the socket serves it, as the service manager of Windows
+// (a task at logon) stops a process by killing it.
+func (s *Server) SetShutdown(f func()) { s.shutdown = f }
 
 // SetHealth sets what GET /healthz asks: f returns nil when the daemon
 // works, or an error of one word that tells why not.
@@ -202,6 +209,14 @@ func (s *Server) LocalHandler() http.Handler {
 		json.NewEncoder(w).Encode(map[string]any{"code": code, "expires_in": int(loginCodeTTL / time.Second)})
 	})
 	root.HandleFunc("DELETE /local/sessions", s.deleteSessions)
+	root.HandleFunc("POST /local/shutdown", func(w http.ResponseWriter, r *http.Request) {
+		if s.shutdown == nil {
+			http.Error(w, "not available", http.StatusNotFound)
+			return
+		}
+		w.WriteHeader(http.StatusAccepted)
+		s.shutdown()
+	})
 	root.HandleFunc("GET /healthz", s.healthz)
 	return limitBody(root)
 }

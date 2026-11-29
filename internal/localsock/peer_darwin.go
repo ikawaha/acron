@@ -3,6 +3,7 @@ package localsock
 import (
 	"errors"
 	"net"
+	"strconv"
 
 	"golang.org/x/sys/unix"
 )
@@ -10,24 +11,25 @@ import (
 // Supported tells whether the daemon and the CLI use the socket.
 const Supported = true
 
-func peerUID(c net.Conn) (int, error) {
+// peerUser is the uid of the process at the other end of c.
+func peerUser(c net.Conn) (string, error) {
 	uc, ok := c.(*net.UnixConn)
 	if !ok {
-		return 0, errors.New("not a Unix connection")
+		return "", errors.New("not a Unix connection")
 	}
 	raw, err := uc.SyscallConn()
 	if err != nil {
-		return 0, err
+		return "", err
 	}
 	var cred *unix.Xucred
 	var credErr error
 	if err := raw.Control(func(fd uintptr) {
 		cred, credErr = unix.GetsockoptXucred(int(fd), unix.SOL_LOCAL, unix.LOCAL_PEERCRED)
 	}); err != nil {
-		return 0, err
+		return "", err
 	}
 	if credErr != nil {
-		return 0, credErr
+		return "", credErr
 	}
-	return int(cred.Uid), nil
+	return strconv.Itoa(int(cred.Uid)), nil
 }

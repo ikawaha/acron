@@ -60,6 +60,16 @@ func main() {
 		usage()
 		os.Exit(2)
 	}
+	// The task of the daemon on Windows (see task.go) sets no environment:
+	// it names the file to read it from.
+	if len(os.Args) >= 4 && os.Args[1] == "daemon" && os.Args[2] == "-env" {
+		if err := loadServiceEnv(os.Args[3]); err != nil {
+			fmt.Fprintln(stderr, "acron:", err)
+			os.Exit(1)
+		}
+		hideConsole()
+		os.Args = append(os.Args[:2], os.Args[4:]...)
+	}
 	cfg, err := config.Load()
 	if err == nil {
 		// The CLI tells times in the time zone of acron, as the daemon does.
