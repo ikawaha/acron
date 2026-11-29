@@ -2,6 +2,7 @@ package scheduler
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -86,9 +87,37 @@ func attempts(t *testing.T, j *store.Job) string {
 	return strings.TrimSpace(string(b))
 }
 
+// runKey marks the context of the records of the log about a run.
+type runKey struct{}
+
+// runLog keeps the messages of the records of the log, with the run of
+// their context.
+type runLog struct {
+	mu  sync.Mutex
+	got []string
+}
+
+func (l *runLog) Enabled(context.Context, slog.Level) bool { return true }
+func (l *runLog) Handle(ctx context.Context, r slog.Record) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	id, _ := ctx.Value(runKey{}).(int64)
+	l.got = append(l.got, fmt.Sprintf("%s %d", r.Message, id))
+	return nil
+}
+func (l *runLog) WithAttrs([]slog.Attr) slog.Handler { return l }
+func (l *runLog) WithGroup(string) slog.Handler      { return l }
+
 func TestRetryUntilSuccess(t *testing.T) {
 	s, st, now, told := newRetryScheduler(t)
 	ctx := context.Background()
+	// Each attempt is told of as it ends (WithEnded), and the log about it
+	// has its context (WithRunContext).
+	var ended finishedStatuses
+	s.ended = func(j *store.Job, r *store.Run) { ended.add(j, r, store.FailureState{}) }
+	s.runContext = func(ctx context.Context, id int64) context.Context { return context.WithValue(ctx, runKey{}, id) }
+	logs := &runLog{}
+	s.log = slog.New(logs)
 	due := now.Add(-time.Second)
 	j := retryJob(t, st, *now, &due)
 	failing(t, j, true)
@@ -127,6 +156,16 @@ func TestRetryUntilSuccess(t *testing.T) {
 	// Only the last attempt is told of.
 	if got := told.list(); !slices.Equal(got, []string{store.StatusSuccess}) {
 		t.Errorf("told of %v", got)
+	}
+	if got := ended.list(); !slices.Equal(got, []string{store.StatusFailed, store.StatusFailed, store.StatusSuccess}) {
+		t.Errorf("ended: %v", got)
+	}
+	logs.mu.Lock()
+	defer logs.mu.Unlock()
+	for _, want := range []string{"job started " + itoa(first.ID), "retry queued " + itoa(first.ID), "job finished " + itoa(first.ID)} {
+		if !slices.Contains(logs.got, want) {
+			t.Errorf("no %q in the log: %v", want, logs.got)
+		}
 	}
 }
 

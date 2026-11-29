@@ -71,6 +71,7 @@ type Telemetry struct {
 	tp     *sdktrace.TracerProvider
 	mp     *sdkmetric.MeterProvider
 	lp     *sdklog.LoggerProvider // nil when the log is not sent
+	ids    *idGenerator           // of the traces of the runs; see RunContext
 	tracer trace.Tracer
 	dur    metric.Float64Histogram
 	wait   metric.Float64Histogram
@@ -128,12 +129,14 @@ func Start(ctx context.Context, endpoint, version string, slots Slots) (*Telemet
 	if err != nil {
 		return nil, err
 	}
-	tp := sdktrace.NewTracerProvider(sdktrace.WithBatcher(te), sdktrace.WithResource(res))
+	ids := newIDGenerator()
+	tp := sdktrace.NewTracerProvider(sdktrace.WithBatcher(te), sdktrace.WithResource(res), sdktrace.WithIDGenerator(ids))
 	mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(sdkmetric.NewPeriodicReader(me)), sdkmetric.WithResource(res))
 	t, err := newTelemetry(tp, mp, slots)
 	if err != nil {
 		return nil, err
 	}
+	t.ids = ids
 	t.lp = sdklog.NewLoggerProvider(sdklog.WithProcessor(sdklog.NewBatchProcessor(le)), sdklog.WithResource(res))
 	return t, nil
 }
@@ -201,7 +204,7 @@ func newTelemetry(tp *sdktrace.TracerProvider, mp *sdkmetric.MeterProvider, slot
 
 // RunFinished sends a run that ended: its trace, from when it was queued
 // (or started) to its end, with its wait and its process as children, and
-// its measures.
+// its measures. Each attempt of a job that retries is a run of its own.
 func (t *Telemetry) RunFinished(j *store.Job, r *store.Run) {
 	if t == nil || r == nil {
 		return
@@ -235,7 +238,8 @@ func (t *Telemetry) RunFinished(j *store.Job, r *store.Run) {
 		}
 		attrs = append(attrs, semconv.ErrorTypeKey.String(kind))
 	}
-	ctx, span := t.tracer.Start(context.Background(), SpanRun, trace.WithTimestamp(start), trace.WithAttributes(attrs...),
+	// The root span has the IDs of RunContext.
+	ctx, span := t.tracer.Start(context.WithValue(context.Background(), runKey{}, r.ID), SpanRun, trace.WithTimestamp(start), trace.WithAttributes(attrs...),
 		trace.WithSpanKind(trace.SpanKindInternal))
 	if r.QueuedAt != nil && r.QueuedAt.Before(r.StartedAt) {
 		_, w := t.tracer.Start(ctx, SpanWait, trace.WithTimestamp(*r.QueuedAt))
