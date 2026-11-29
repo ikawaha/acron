@@ -50,13 +50,18 @@ function readHash() {
   let h = location.hash.slice(1);
   try { h = decodeURIComponent(h); } catch {}
   view = h === "queue" || h === "timeline" || h === "compact" ? h : "jobs";
+  // #state/<state> opens the jobs filtered by the state (from the summary
+  // page, maybe in another browser than its own).
+  if (h.startsWith("state/")) {
+    stateFilter = h.slice(6) || null; saveFilters();
+    history.replaceState(null, "", "#jobs");
+  }
   if (h.startsWith("jobs/") && h.length > 5) {
     const [name, run] = h.slice(5).split("/");
     selected = name; logRun = Number(run) || null;
     history.replaceState(null, "", "#jobs");
   }
 }
-readHash();
 // The jobs checked in the list, by name, for an operation on them all; kept
 // across pages and refreshes. bulkStop: a pause also stops the running runs
 // of interruptible jobs.
@@ -81,6 +86,8 @@ try {
 // jobs without groups), kept in the browser.
 let folded = new Set();
 try { folded = new Set(JSON.parse(localStorage.getItem("acron.folded") || "[]")); } catch {}
+// After the filters, which #state/<state> sets.
+readHash();
 function saveFolded() {
   try { localStorage.setItem("acron.folded", JSON.stringify([...folded])); } catch {}
 }
@@ -731,9 +738,13 @@ function recentRuns(j) {
     title="#${r.id} ${fmtTime(r.started_at)} ${statusLabel[r.status]}${r.error ? `: ${esc(r.error)}` : ""}" aria-label="#${r.id} ${statusLabel[r.status]}">${mark(r)}</button>`).join("")}</span>`;
 }
 
-// openFull opens the full dashboard at hash in another window (the browser,
-// from the app): the summary page stays as it is.
-function openFull(hash) { window.open("/" + hash, "_blank", "noopener"); }
+// openFull opens the full dashboard at hash in another window: in the app
+// of acron, which defines window.acronApp, in the browser (logged in by the
+// app). The summary page stays as it is.
+function openFull(hash) {
+  if (window.acronApp) return window.acronApp.open(hash);
+  window.open("/" + hash, "_blank", "noopener");
+}
 
 // compactAct runs a job now or stops (or takes off the queue) its run, from
 // the summary page.
@@ -829,10 +840,7 @@ function render() {
     };
     $app.querySelectorAll("[data-full]").forEach(b => b.onclick = () => openFull(b.dataset.full));
     $app.querySelectorAll("[data-cjob]").forEach(b => b.onclick = () => openFull("#jobs/" + encodeURIComponent(b.dataset.cjob)));
-    $app.querySelectorAll("[data-cstate]").forEach(b => b.onclick = () => {
-      try { localStorage.setItem("acron.state", b.dataset.cstate); } catch {}
-      openFull("#jobs");
-    });
+    $app.querySelectorAll("[data-cstate]").forEach(b => b.onclick = () => openFull("#state/" + b.dataset.cstate));
     $app.querySelectorAll("[data-cact]").forEach(b => b.onclick = () => compactAct(b.dataset.cact, b.dataset.cname));
     const ack = document.getElementById("c-ack");
     if (ack) ack.onclick = async () => {

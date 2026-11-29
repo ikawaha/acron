@@ -31,6 +31,7 @@ jobs:
           # saved by a job that built less is not used forever.
           cache-dependency-path: |
             go.sum
+            app/go.sum
             .github/workflows/ci.yml
       - run: go vet ./...
       # On Linux, the systemd user manager of the runner, which the test of
@@ -52,6 +53,17 @@ jobs:
           # On Linux, also install the systemd user unit of the daemon, start
           # it, and remove it.
           ACRON_TEST_SYSTEMD: ${{ matrix.os == 'ubuntu-latest' && '1' || '' }}
+      # The app of acron (Wails, a module of its own in app/), on macOS only for now.
+      - name: test the app
+        if: matrix.os == 'macos-latest'
+        working-directory: app
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "13.0"
+          CGO_CFLAGS: -O2 -g -mmacosx-version-min=13.0
+          CGO_LDFLAGS: -mmacosx-version-min=13.0 -Wl,-no_warn_duplicate_libraries
+        run: |
+          go vet ./...
+          go test -race ./...
 
   lint:
     runs-on: ubuntu-latest
