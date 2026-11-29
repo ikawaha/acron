@@ -12,6 +12,7 @@
     --code-bg: #f1f1ee;
   }
   @media (prefers-color-scheme: dark) {
+    h1 .logo { filter: invert(.92); }
     :root {
       --bg: #161615; --panel: #1f1f1d; --text: #ecece8; --muted: #9c9c95; --line: #33332f;
       --ok: #4fbf82; --fail: #ec6a55; --run: #5c9bf0; --pause: #7d7d76; --idle: #5a5a54; --queue: #e0a446; --accent: #ecece8;
@@ -23,6 +24,11 @@
     font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif; }
   header { display: flex; align-items: baseline; gap: 16px; padding: 20px 24px 8px; flex-wrap: wrap; }
   h1 { font-size: 20px; margin: 0; letter-spacing: .02em; }
+  h1 { display: flex; align-items: center; gap: 6px; }
+  /* The rabbit runs higher than the line of the name: it may go out of the header a little. */
+  h1 .logo { margin: -10px 0 -6px; }
+  .c-head h1 .logo { width: 32px; height: 30px; margin: -8px 0 -4px; }
+  .login h1 .logo { width: 56px; height: 53px; }
   .updated { margin-left: auto; color: var(--muted); font-size: 12px; }
   .logout { font-size: 12px; padding: 2px 10px; }
   .updated .tz { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; }

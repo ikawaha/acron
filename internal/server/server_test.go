@@ -48,6 +48,7 @@ func TestGuard(t *testing.T) {
 		{"dashboard page without token", "GET", "/", "127.0.0.1:7319", nil, "", http.StatusTeapot},
 		{"script of the dashboard without token", "GET", "/app.js", "127.0.0.1:7319", nil, "", http.StatusTeapot},
 		{"icon of the dashboard without token", "GET", "/icon.svg", "127.0.0.1:7319", nil, "", http.StatusTeapot},
+		{"logo of the dashboard without token", "GET", "/logo.svg", "127.0.0.1:7319", nil, "", http.StatusTeapot},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -300,7 +301,10 @@ func TestDashboardPage(t *testing.T) {
 		t.Errorf("icon.svg: %d %q", w.Code, w.Header().Get("Content-Type"))
 	}
 	// The socket serves them too, for the app of acron.
-	for _, path := range []string{"/", "/app.js", "/icon.svg"} {
+	if w := get(s.Handler(), "GET", "/logo.svg", nil, nil); w.Code != http.StatusOK || w.Header().Get("Content-Type") != "image/svg+xml" {
+		t.Errorf("logo.svg: %d %q", w.Code, w.Header().Get("Content-Type"))
+	}
+	for _, path := range []string{"/", "/app.js", "/icon.svg", "/logo.svg"} {
 		w := httptest.NewRecorder()
 		s.LocalHandler().ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		if w.Code != http.StatusOK || w.Body.Len() < 1000 {
