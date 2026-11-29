@@ -45,6 +45,7 @@ var commands = map[string]command{
 	"cancel":    {"stop the running run of a job: cancel <name>", cmdAction("cancel")},
 	"rm":        {"delete a job with its runs and logs: rm <name>", cmdAction("rm")},
 	"ui":        {"open the dashboard in the browser; -logout ends its logins in every browser", cmdUI},
+	"token":     {"API keys of the clients of a server, with a role: token create [-role read|write] <name> | token ls | token rm <name>", cmdToken},
 	"mcp":       {"print the command that registers acron with Claude Code (-add runs it); mcp serve is the MCP server on stdio it registers", cmdMCP},
 	"version":   {"print the version", func(*config.Config, []string) error { fmt.Fprintln(stdout, version()); return nil }},
 }

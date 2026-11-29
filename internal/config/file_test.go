@@ -204,3 +204,31 @@ func TestMaxOutput(t *testing.T) {
 		}
 	}
 }
+
+func TestServer(t *testing.T) {
+	c := &Config{Home: t.TempDir()}
+	write := func(s string) {
+		t.Helper()
+		if err := os.WriteFile(c.FilePath(), []byte(s), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s, err := c.Server(); err != nil || s.On() {
+		t.Fatalf("no file: %+v, %v", s, err)
+	}
+	write("server:\n  url: https://Acron.Example.internal/\n")
+	s, err := c.Server()
+	if err != nil || !s.On() || !s.Secure() || s.Host != "acron.example.internal" || s.Origin() != "https://Acron.Example.internal" {
+		t.Errorf("https: %+v (%v), %v", s, s.URL, err)
+	}
+	write("server:\n  url: http://10.0.0.5:7319\n")
+	if s, err := c.Server(); err != nil || s.Secure() || s.Host != "10.0.0.5:7319" {
+		t.Errorf("http: %+v, %v", s, err)
+	}
+	for _, bad := range []string{"acron.example.internal", "ftp://x", "https://x/acron", "https://u:p@x", "https://x?a=1", "https://"} {
+		write("server:\n  url: " + bad + "\n")
+		if _, err := c.Server(); err == nil {
+			t.Errorf("server.url %q taken", bad)
+		}
+	}
+}
