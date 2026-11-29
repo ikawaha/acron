@@ -415,7 +415,9 @@ type GetResponseBody struct {
 	// Latest runs, newest first
 	Runs []*RunResponseBody `form:"runs,omitempty" json:"runs,omitempty" xml:"runs,omitempty"`
 	// How long its runs usually take, from its latest successful runs; absent
-	// until a run succeeded, and tentative until 10 did
+	// until a run succeeded, and tentative until 10 did. A running run that takes
+	// more than twice its p90, and 5 minutes past it, is told of as an event of
+	// kind slow
 	Duration *JobDurationResponseBody `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
 }
 
@@ -1152,6 +1154,12 @@ type RunResponseBody2 struct {
 	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `form:"duration_note,omitempty" json:"duration_note,omitempty" xml:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -1213,6 +1221,12 @@ type RerunResponseBody struct {
 	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `form:"duration_note,omitempty" json:"duration_note,omitempty" xml:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -2483,6 +2497,12 @@ type RunResponseBody struct {
 	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `form:"duration_note,omitempty" json:"duration_note,omitempty" xml:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -2771,7 +2791,9 @@ type EventResponseBody struct {
 	// failed (a job began to fail), still_failing (it keeps failing), recovered
 	// (it succeeded after failures that were told of), blocked (a run of the job
 	// waits but cannot start until the job or its group is changed; error tells
-	// why) or file_error (a job or group file cannot be used)
+	// why), slow (a running run takes much longer than the runs of the job usually
+	// do, which may be stuck; error tells how long) or file_error (a job or group
+	// file cannot be used)
 	Kind *string `form:"kind,omitempty" json:"kind,omitempty" xml:"kind,omitempty"`
 	// The job, or the file for a file_error
 	Job *string `form:"job,omitempty" json:"job,omitempty" xml:"job,omitempty"`
@@ -3994,6 +4016,7 @@ func NewRunRunAccepted(body *RunResponseBody2) *jobs.Run {
 		DurationSec:     *body.DurationSec,
 		ExitCode:        body.ExitCode,
 		Error:           body.Error,
+		DurationNote:    body.DurationNote,
 		OutputTruncated: body.OutputTruncated,
 	}
 	if body.DeniedTools != nil {
@@ -4056,6 +4079,7 @@ func NewRerunRunAccepted(body *RerunResponseBody) *jobs.Run {
 		DurationSec:     *body.DurationSec,
 		ExitCode:        body.ExitCode,
 		Error:           body.Error,
+		DurationNote:    body.DurationNote,
 		OutputTruncated: body.OutputTruncated,
 	}
 	if body.DeniedTools != nil {
@@ -5403,6 +5427,11 @@ func ValidateRunResponseBody2(body *RunResponseBody2) (err error) {
 	if body.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *body.FinishedAt, goa.FormatDateTime))
 	}
+	if body.DurationNote != nil {
+		if !(*body.DurationNote == "long" || *body.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *body.DurationNote, []any{"long", "short"}))
+		}
+	}
 	return
 }
 
@@ -5455,6 +5484,11 @@ func ValidateRerunResponseBody(body *RerunResponseBody) (err error) {
 	}
 	if body.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *body.FinishedAt, goa.FormatDateTime))
+	}
+	if body.DurationNote != nil {
+		if !(*body.DurationNote == "long" || *body.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *body.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return
 }
@@ -7166,6 +7200,11 @@ func ValidateRunResponseBody(body *RunResponseBody) (err error) {
 	if body.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *body.FinishedAt, goa.FormatDateTime))
 	}
+	if body.DurationNote != nil {
+		if !(*body.DurationNote == "long" || *body.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *body.DurationNote, []any{"long", "short"}))
+		}
+	}
 	return
 }
 
@@ -7219,6 +7258,11 @@ func validateRunResponseBody(body *RunResponseBody, path string) (err error) {
 	}
 	if body.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".finished_at", *body.FinishedAt, goa.FormatDateTime))
+	}
+	if body.DurationNote != nil {
+		if !(*body.DurationNote == "long" || *body.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".duration_note", *body.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return
 }
@@ -7914,8 +7958,8 @@ func ValidateEventResponseBody(body *EventResponseBody) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
 	}
 	if body.Kind != nil {
-		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "file_error") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "file_error"}))
+		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "slow" || *body.Kind == "file_error") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error"}))
 		}
 	}
 	if body.At != nil {
@@ -7943,8 +7987,8 @@ func validateEventResponseBody(body *EventResponseBody, path string) (err error)
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", path))
 	}
 	if body.Kind != nil {
-		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "file_error") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "file_error"}))
+		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "slow" || *body.Kind == "file_error") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error"}))
 		}
 	}
 	if body.At != nil {

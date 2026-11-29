@@ -2,44 +2,48 @@ package service
 
 import (
 	"context"
-	"slices"
 	"time"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
+	"github.com/ikawaha/acron/internal/store"
 )
 
-// Of the estimate of how long the runs of a job take: the successful runs it
-// looks at, the latest, and how many it needs not to be tentative.
-const (
-	durationRuns     = 20
-	firmDurationRuns = 10
-)
-
-// duration tells how long the runs of a job usually take, from its latest
-// successful runs; nil until one succeeded, and tentative until
-// firmDurationRuns did.
-func (s *Service) duration(ctx context.Context, jobID int64) (*genjobs.JobDuration, error) {
-	ds, err := s.store.Durations(ctx, jobID, durationRuns)
+// estimateOf tells how long the runs of a job usually take, from its latest
+// successful runs; ok is false until one succeeded.
+func (s *Service) estimateOf(ctx context.Context, jobID int64) (store.DurationEstimate, bool, error) {
+	ds, err := s.store.Durations(ctx, jobID, store.DurationRuns)
 	if err != nil || len(ds) == 0 {
-		return nil, err
+		return store.DurationEstimate{}, false, err
 	}
-	return estimate(ds), nil
+	return store.EstimateDurations(ds), true, nil
 }
 
-// estimate is the median and the 90th percentile (the nearest rank) of ds.
-func estimate(ds []time.Duration) *genjobs.JobDuration {
-	ds = slices.Clone(ds)
-	slices.Sort(ds)
-	n := len(ds)
-	median := ds[n/2]
-	if n%2 == 0 {
-		median = (ds[n/2-1] + ds[n/2]) / 2
-	}
-	p90 := ds[(9*n+9)/10-1] // the smallest that 90% of them are not above
+// toDuration describes an estimate.
+func toDuration(e store.DurationEstimate) *genjobs.JobDuration {
 	return &genjobs.JobDuration{
-		MedianSeconds: int(median / time.Second),
-		P90Seconds:    int(p90 / time.Second),
-		Runs:          n,
-		Tentative:     n < firmDurationRuns,
+		MedianSeconds: int(e.Median / time.Second),
+		P90Seconds:    int(e.P90 / time.Second),
+		Runs:          e.Runs,
+		Tentative:     e.Tentative(),
 	}
+}
+
+// durationNote tells whether a successful run took much longer (long) or
+// much shorter (short) than the runs of its job usually do, by a firm
+// estimate; nil for neither.
+func durationNote(r *store.Run, e store.DurationEstimate, ok bool) *string {
+	if !ok || e.Tentative() || r.Status != store.StatusSuccess || r.FinishedAt == nil {
+		return nil
+	}
+	d := r.FinishedAt.Sub(r.StartedAt)
+	var note string
+	switch {
+	case d > e.LongAfter():
+		note = "long"
+	case d < e.ShortBefore():
+		note = "short"
+	default:
+		return nil
+	}
+	return &note
 }

@@ -1007,6 +1007,11 @@ func ValidateRerunJobResultTransport(body *RerunJobResultTransport) (err error) 
 	if body.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *body.FinishedAt, goa.FormatDateTime))
 	}
+	if body.DurationNote != nil {
+		if !(*body.DurationNote == "long" || *body.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *body.DurationNote, []any{"long", "short"}))
+		}
+	}
 	return
 }
 
@@ -1275,6 +1280,11 @@ func ValidateRunJobResultTransport(body *RunJobResultTransport) (err error) {
 	}
 	if body.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *body.FinishedAt, goa.FormatDateTime))
+	}
+	if body.DurationNote != nil {
+		if !(*body.DurationNote == "long" || *body.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *body.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return
 }
@@ -1637,8 +1647,8 @@ func ValidateEventTransport(body *EventTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
 	}
 	if body.Kind != nil {
-		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "file_error") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "file_error"}))
+		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "slow" || *body.Kind == "file_error") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error"}))
 		}
 	}
 	if body.At != nil {
@@ -2033,6 +2043,11 @@ func ValidateRunTransport(body *RunTransport) (err error) {
 	}
 	if body.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *body.FinishedAt, goa.FormatDateTime))
+	}
+	if body.DurationNote != nil {
+		if !(*body.DurationNote == "long" || *body.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *body.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return
 }

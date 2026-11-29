@@ -32,7 +32,8 @@ func cmdEvents(cfg *config.Config, args []string) error {
 	rows := [][]string{{"ID", "AT", "JOB", "EVENT", "ERROR"}}
 	for _, e := range list.Events {
 		msg := ""
-		if e.Error != nil {
+		// The text of these tells their error, which acron wrote.
+		if e.Error != nil && e.Kind != "blocked" && e.Kind != "slow" {
 			msg = firstLineOf(*e.Error)
 		}
 		rows = append(rows, []string{fmt.Sprint(e.ID), shortTime(e.At), e.Job, e.Text, msg})

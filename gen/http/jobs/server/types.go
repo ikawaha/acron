@@ -415,7 +415,9 @@ type GetResponseBody struct {
 	// Latest runs, newest first
 	Runs []*RunResponseBody `form:"runs" json:"runs" xml:"runs"`
 	// How long its runs usually take, from its latest successful runs; absent
-	// until a run succeeded, and tentative until 10 did
+	// until a run succeeded, and tentative until 10 did. A running run that takes
+	// more than twice its p90, and 5 minutes past it, is told of as an event of
+	// kind slow
 	Duration *JobDurationResponseBody `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
 }
 
@@ -1152,6 +1154,12 @@ type RunResponseBody2 struct {
 	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `form:"duration_note,omitempty" json:"duration_note,omitempty" xml:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -1213,6 +1221,12 @@ type RerunResponseBody struct {
 	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `form:"duration_note,omitempty" json:"duration_note,omitempty" xml:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -2483,6 +2497,12 @@ type RunResponseBody struct {
 	ExitCode *int `form:"exit_code,omitempty" json:"exit_code,omitempty" xml:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `form:"error,omitempty" json:"error,omitempty" xml:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `form:"duration_note,omitempty" json:"duration_note,omitempty" xml:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -2771,7 +2791,9 @@ type EventResponseBody struct {
 	// failed (a job began to fail), still_failing (it keeps failing), recovered
 	// (it succeeded after failures that were told of), blocked (a run of the job
 	// waits but cannot start until the job or its group is changed; error tells
-	// why) or file_error (a job or group file cannot be used)
+	// why), slow (a running run takes much longer than the runs of the job usually
+	// do, which may be stuck; error tells how long) or file_error (a job or group
+	// file cannot be used)
 	Kind string `form:"kind" json:"kind" xml:"kind"`
 	// The job, or the file for a file_error
 	Job string `form:"job" json:"job" xml:"job"`
@@ -3522,6 +3544,7 @@ func NewRunResponseBody2(res *jobs.Run) *RunResponseBody2 {
 		DurationSec:     res.DurationSec,
 		ExitCode:        res.ExitCode,
 		Error:           res.Error,
+		DurationNote:    res.DurationNote,
 		OutputTruncated: res.OutputTruncated,
 	}
 	if res.DeniedTools != nil {
@@ -3555,6 +3578,7 @@ func NewRerunResponseBody(res *jobs.Run) *RerunResponseBody {
 		DurationSec:     res.DurationSec,
 		ExitCode:        res.ExitCode,
 		Error:           res.Error,
+		DurationNote:    res.DurationNote,
 		OutputTruncated: res.OutputTruncated,
 	}
 	if res.DeniedTools != nil {

@@ -107,6 +107,8 @@ const runningNote = (r, du) => {
   if (!du || r.status !== "running") return "";
   const t = r.duration_sec;
   // A tentative p90 is about the longest run: past it is not "longer than usual" yet.
+  // Past twice the p90, and 5 minutes past it, the daemon tells of it as slow.
+  if (!du.tentative && t > Math.max(2 * du.p90_seconds, du.p90_seconds + 300)) return `<div class="desc error" title="10 回に 9 回は ${dur(du.p90_seconds)} 以内に終わっています。知らせ（slow）も出しました">ずっと長い（止まっているかもしれません）</div>`;
   if (t > du.p90_seconds && !du.tentative) return `<div class="desc error" title="10 回に 9 回は ${dur(du.p90_seconds)} 以内に終わっています">ふだんより長い</div>`;
   if (t < du.median_seconds) return `<div class="desc">あと ${dur(du.median_seconds - t)} ほど</div>`;
   return `<div class="desc">ふだん ${dur(du.median_seconds)}</div>`;
@@ -640,7 +642,7 @@ function render() {
       <table><tbody>${unread.slice().reverse().map(e => `<tr>
         <td class="nowrap muted">${fmtTime(e.at)}</td>
         <td><button class="link" data-open="${esc(e.job)}">${esc(e.job)}</button></td>
-        <td class="${["failed", "still_failing", "blocked", "file_error"].includes(e.kind) ? "error" : "ok-text"}">${esc(e.text)}${e.error && e.kind !== "blocked" ? `<div class="desc">${esc(firstLine(e.error))}</div>` : ""}</td>
+        <td class="${["failed", "still_failing", "blocked", "slow", "file_error"].includes(e.kind) ? "error" : "ok-text"}">${esc(e.text)}${e.error && e.kind !== "blocked" && e.kind !== "slow" ? `<div class="desc">${esc(firstLine(e.error))}</div>` : ""}</td>
       </tr>`).join("")}</tbody></table>
       <div class="actions" style="padding:0 12px 10px"><button id="events-ack" class="primary">確認済みにする</button><button id="events-close">閉じる</button></div>
     </section>` : ""}
@@ -767,7 +769,7 @@ function renderDetail() {
     <tr data-run="${r.id}" class="${r.id === logRun ? "selected" : ""}" style="cursor:pointer">
       <td class="mono">#${r.id}</td><td>${fmtTime(r.started_at)}</td>
       <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && !["success", "stopped", "denied"].includes(r.status) ? ` (${r.exit_code})` : ""}</td>
-      <td>${r.status === "queued" ? "待機 " : ""}${dur(r.duration_sec)}${runningNote(r, detail.duration)}${r.items ? `<div class="desc">項目 ${r.items}</div>` : ""}${r.cost_usd != null ? `<div class="desc">$${r.cost_usd.toFixed(3)}${r.num_turns ? ` · ${r.num_turns} ターン` : ""}</div>` : ""}</td><td class="muted">${triggerLabel[r.trigger]}${r.attempt > 1 ? ` ${r.attempt}回目` : ""}${r.not_before ? `<div class="desc">${fmtTime(r.not_before)} から</div>` : ""}${r.rerun_of ? `<div class="desc">#${r.rerun_of} の入力で</div>` : ""}</td>
+      <td>${r.status === "queued" ? "待機 " : ""}${dur(r.duration_sec)}${runningNote(r, detail.duration)}${r.duration_note ? `<div class="desc error" title="${r.duration_note === "long" ? "10 回に 9 回が収まる長さの 2 倍（と 5 分）を超えました" : "ふだんの 10 分の 1 未満で終わりました。何もせずに終わったのかもしれません"}">${r.duration_note === "long" ? "ふだんより長い" : "ふだんより短い"}</div>` : ""}${r.items ? `<div class="desc">項目 ${r.items}</div>` : ""}${r.cost_usd != null ? `<div class="desc">$${r.cost_usd.toFixed(3)}${r.num_turns ? ` · ${r.num_turns} ターン` : ""}</div>` : ""}</td><td class="muted">${triggerLabel[r.trigger]}${r.attempt > 1 ? ` ${r.attempt}回目` : ""}${r.not_before ? `<div class="desc">${fmtTime(r.not_before)} から</div>` : ""}${r.rerun_of ? `<div class="desc">#${r.rerun_of} の入力で</div>` : ""}</td>
     </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc ${r.status === "stopped" || r.status === "skipped" ? "" : "error"}">${r.status === "denied" ? `拒否されたツール: ${esc((r.denied_tools || []).join(", "))}（allowed_tools に足すか、プロンプトを見直す）` : esc(r.error)}${r.error_kind ? `<span class="muted">（${errorKindLabel[r.error_kind]}）</span>` : ""}</td></tr>` : ""}`).join("");
   return `<section class="panel detail">
     <h2>${esc(j.name)}</h2>${j.description ? `<div class="muted">${esc(j.description)}</div>` : ""}

@@ -434,7 +434,16 @@ func (s *Store) LastRun(ctx context.Context, jobID int64) (*Run, error) {
 
 // QueuedRuns returns the runs waiting for their groups, oldest first.
 func (s *Store) QueuedRuns(ctx context.Context) ([]*Run, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT `+runColumns+` FROM runs WHERE status=? ORDER BY id`, StatusQueued)
+	return s.runsWithStatus(ctx, StatusQueued)
+}
+
+// RunningRuns returns the runs whose process runs, oldest first.
+func (s *Store) RunningRuns(ctx context.Context) ([]*Run, error) {
+	return s.runsWithStatus(ctx, StatusRunning)
+}
+
+func (s *Store) runsWithStatus(ctx context.Context, status string) ([]*Run, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT `+runColumns+` FROM runs WHERE status=? ORDER BY id`, status)
 	if err != nil {
 		return nil, err
 	}

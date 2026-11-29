@@ -128,6 +128,10 @@ func Text(e store.Event, lang string) string {
 	case store.EventBlocked:
 		// The error is the reason the scheduler tells, not text from outside.
 		return pick("起動できません: "+e.Error, "cannot start: "+e.Error)
+	case store.EventSlow:
+		// The error is what the scheduler tells of the run, in the language
+		// of the daemon.
+		return e.Error
 	case store.EventFileError:
 		return pick("ファイルを使えません", "the file cannot be used")
 	}

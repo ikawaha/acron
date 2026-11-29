@@ -2215,6 +2215,7 @@ func marshalJobsRunToRunResponseBody(v *jobs.Run) *RunResponseBody {
 		DurationSec:     v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
