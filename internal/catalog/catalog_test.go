@@ -194,7 +194,7 @@ func TestEncode(t *testing.T) {
 func TestFormat(t *testing.T) {
 	dir := t.TempDir()
 	in := "# the backup\nkind: command\nschedule: \"0 9 * * *\"   # every morning\nworkdir: " + dir + "\ncommand: true\ntimeout: 90m\nstop_grace: 1m0s\ntags: [b, a]\n"
-	out, err := Format("backup", []byte(in))
+	out, err := Format("backup", []byte(in), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +203,7 @@ func TestFormat(t *testing.T) {
 		t.Errorf("Format =\n%s\nwant\n%s", out, want)
 	}
 	// A file in the form is left as it is.
-	if again, err := Format("backup", out); err != nil || string(again) != string(out) {
+	if again, err := Format("backup", out, true); err != nil || string(again) != string(out) {
 		t.Errorf("Format of a formatted file =\n%s, %v", again, err)
 	}
 	for name, bad := range map[string]string{
@@ -212,9 +212,22 @@ func TestFormat(t *testing.T) {
 		"nowork":   "kind: command\nschedule: daily 09:00\nworkdir: relative\ncommand: x\n",
 		"unknown":  "kind: command\nschedule: daily 09:00\nworkdir: " + dir + "\ncommand: x\ncolor: red\n",
 	} {
-		if out, err := Format(name, []byte(bad)); err == nil {
+		if out, err := Format(name, []byte(bad), true); err == nil {
 			t.Errorf("Format(%s) = %s, want an error", name, out)
 		}
+	}
+
+	// The workdir need not be on this machine when it is not checked; it is
+	// still an absolute path.
+	elsewhere := "kind: command\nschedule: daily 09:00\nworkdir: " + filepath.Join(dir, "gone") + "\ncommand: x\n"
+	if _, err := Format("elsewhere", []byte(elsewhere), true); err == nil {
+		t.Errorf("Format of a workdir not here: no error")
+	}
+	if out, err := Format("elsewhere", []byte(elsewhere), false); err != nil || string(out) != elsewhere {
+		t.Errorf("Format without the workdir checked = %s, %v", out, err)
+	}
+	if _, err := Format("relative", []byte("kind: command\nschedule: daily 09:00\nworkdir: rel\ncommand: x\n"), false); err == nil {
+		t.Errorf("Format of a relative workdir without the workdir checked: no error")
 	}
 
 	g, err := FormatGroup("api", []byte("max_concurrent: 2 # the server takes 2\nmin_gap: 60s\nqueue: strict\n"))

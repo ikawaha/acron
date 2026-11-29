@@ -21,6 +21,7 @@ import (
 func cmdFmt(cfg *config.Config, args []string) error {
 	fset := flag.NewFlagSet("fmt", flag.ContinueOnError)
 	check := fset.Bool("check", false, "write nothing: list the files not in the form, and exit with 1 if there are any")
+	noWorkdir := fset.Bool("no-workdir", false, "do not check that the workdir of a job is a directory on this machine, as for files checked elsewhere, such as in CI")
 	if err := fset.Parse(args); err != nil {
 		return err
 	}
@@ -34,7 +35,7 @@ func cmdFmt(cfg *config.Config, args []string) error {
 	}
 	var bad, unformatted int
 	for _, f := range files {
-		changed, err := fmtFile(f, *check)
+		changed, err := fmtFile(f, *check, !*noWorkdir)
 		switch {
 		case err != nil:
 			fmt.Fprintf(stderr, "%s: %v\n", f.path, err)
@@ -109,8 +110,9 @@ func isGroupDir(dir string) bool {
 }
 
 // fmtFile formats a file, and reports whether it was not in the form. With
-// check, it writes nothing.
-func fmtFile(f fmtTarget, check bool) (bool, error) {
+// check, it writes nothing. Without checkWorkdir, the workdir of a job need
+// not be a directory on this machine.
+func fmtFile(f fmtTarget, check, checkWorkdir bool) (bool, error) {
 	b, err := os.ReadFile(f.path)
 	if err != nil {
 		return false, err
@@ -120,7 +122,7 @@ func fmtFile(f fmtTarget, check bool) (bool, error) {
 	if f.group {
 		out, err = catalog.FormatGroup(name, b)
 	} else {
-		out, err = catalog.Format(name, b)
+		out, err = catalog.Format(name, b, checkWorkdir)
 	}
 	if err != nil {
 		return false, err
