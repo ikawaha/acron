@@ -40,13 +40,16 @@ let groups = { groups: [], undefined: [] };
 // the hash of the URL keeps it across reloads. #jobs/<name> opens the jobs
 // with that job selected, and #jobs/<name>/<run> with the output of that run.
 let view = "jobs", queue = null, timeline = null;
+// The summary page (#compact): a narrow page of one column to keep beside
+// other windows (acron ui -compact, the app). What it shows, read together.
+let compact = null;
 // The span of the timeline before now, in hours, kept in the browser.
 let timelineHours = 24;
 try { timelineHours = Number(localStorage.getItem("acron.timelineHours")) || 24; } catch {}
 function readHash() {
   let h = location.hash.slice(1);
   try { h = decodeURIComponent(h); } catch {}
-  view = h === "queue" || h === "timeline" ? h : "jobs";
+  view = h === "queue" || h === "timeline" || h === "compact" ? h : "jobs";
   if (h.startsWith("jobs/") && h.length > 5) {
     const [name, run] = h.slice(5).split("/");
     selected = name; logRun = Number(run) || null;
@@ -259,6 +262,24 @@ async function refresh() {
   try {
     // The header and the events are on every page; each page reads what it shows.
     const common = Promise.all([api("/api/status"), api(`/api/events?${eventsSeen !== null ? `after=${eventsSeen}` : "since=24h"}&limit=100`)]);
+    if (view === "compact") {
+      const live = ["ok", "idle", "failing", "overdue", "stopped", "queued", "running"].map(st => `state=${st}`).join("&");
+      const [att, next, qu, recent, [st, ev]] = await Promise.all([
+        api("/api/jobs?state=failing&state=blocked&state=overdue&limit=50"),
+        api(`/api/jobs?sort=next_run&limit=8&${live}`),
+        api("/api/queue"), api("/api/events?since=24h&limit=20"), common]);
+      // How long the running runs usually take, from the detail of their jobs.
+      const running = await Promise.all(qu.running.map(r => api(`/api/jobs/${encodeURIComponent(r.job)}?runs=5`)
+        .then(d => ({ ...r, du: d.duration, run: (d.runs || []).find(x => x.id === r.run_id) })).catch(() => r)));
+      compact = { attention: att.jobs, next: next.jobs.filter(j => j.next_run_at), queue: qu, running, recent: recent.events.slice().reverse() };
+      counts = att.counts; fileErrors = att.file_errors || [];
+      unread = ev.events; unreadLast = ev.last_id;
+      tz = st.timezone || undefined; daemonWarnings = st.warnings || []; defaultHistory = st.history;
+      queuedRuns = st.queued_runs; blockedRuns = st.blocked || [];
+      if (!chosenLang) setLang(st.lang);
+      lastError = null;
+      return render();
+    }
     if (view === "timeline") {
       const [tl, res, [st, ev]] = await Promise.all([api(`/api/timeline?hours=${timelineHours}`), api(`/api/jobs?${listQuery(1, 0)}`), common]);
       timeline = tl;
@@ -710,7 +731,117 @@ function recentRuns(j) {
     title="#${r.id} ${fmtTime(r.started_at)} ${statusLabel[r.status]}${r.error ? `: ${esc(r.error)}` : ""}" aria-label="#${r.id} ${statusLabel[r.status]}">${mark(r)}</button>`).join("")}</span>`;
 }
 
+// openFull opens the full dashboard at hash in another window (the browser,
+// from the app): the summary page stays as it is.
+function openFull(hash) { window.open("/" + hash, "_blank", "noopener"); }
+
+// compactAct runs a job now or stops (or takes off the queue) its run, from
+// the summary page.
+async function compactAct(action, name) {
+  const n = encodeURIComponent(name);
+  try {
+    if (action === "cancel") {
+      if (!confirm(t("「{name}」の実行中の回を止め、待っている回を取り消します。", { name }))) return;
+      await api(`/api/jobs/${n}/cancel`, { method: "POST" });
+    } else {
+      const r = await api(`/api/jobs/${n}/run`, { method: "POST" });
+      if (r?.status === "queued") alert(t("待ち行列で待っています。"));
+    }
+  } catch (e) { alert(e.message); }
+  await refresh();
+}
+
+// renderCompact is the summary page: one narrow column of what to see to,
+// what runs, what waits, what comes next and what happened.
+function renderCompact() {
+  const c = compact;
+  const count = st => counts[st] || 0;
+  const head = `<header class="c-head"><h1>acron</h1>
+      <div class="updated">${lastError ? `<span class="error">${t("更新失敗: ")}${esc(lastError)}</span>` : new Date().toLocaleTimeString(locale(), { timeZone: tz, hourCycle: "h23", hour: "2-digit", minute: "2-digit" })}</div>
+      <button id="lang" class="logout" title="${t("表示の言語を切り替えます（このブラウザーに覚えます）")}">${uiLang === "en" ? "日本語" : "EN"}</button>
+      <button class="logout" data-full="#jobs" title="${t("ダッシュボードを別の窓で開きます")}">${t("ダッシュボード")}</button></header>`;
+  if (!c) return head + `<main class="compact"><section class="panel"><div class="empty">${t("読み込み中…")}</div></section></main>`;
+  const stat = (st, cls = "") => `<button class="c-stat ${cls} ${count(st) ? "" : "zero"}" data-cstate="${st}" title="${esc(stateDesc[st] || "")}"><b>${count(st)}</b>${stateLabel[st]}</button>`;
+  const job = name => `<button class="link c-job" data-cjob="${esc(name)}" title="${t("ダッシュボードで開く")}">${esc(name)}</button>`;
+  const btn = (action, name, label, cls = "") => `<button class="c-act ${cls}" data-cact="${action}" data-cname="${esc(name)}">${label}</button>`;
+  const warn = [
+    ...daemonWarnings.filter(w => w.kind === "scheduler_stalled").map(() => t("<b>スケジューラが止まっています。</b><code>acron restart</code> で再起動してください。")),
+    ...(fileErrors.length ? [t("<b>使えないジョブファイルが {n} 件あります。</b>", { n: fileErrors.length })] : []),
+  ];
+  const reasonOf = j => j.state === "blocked" ? [j.queue_reason, blockedFix(j.queue_wait)].filter(Boolean).join(t("。"))
+    : j.state === "overdue" ? (j.deadline ? t("{at} の期限を過ぎています", { at: fmtTime(j.deadline) }) : t("期限を過ぎています"))
+    : [j.last_run ? `${statusLabel[j.last_run.status] || j.last_run.status} ${fmtTime(j.last_run.started_at)}` : "", j.consecutive_failures > 1 ? t("{n} 回続けて失敗", { n: j.consecutive_failures }) : "", j.last_run?.error ? firstLine(j.last_run.error) : ""].filter(Boolean).join(" · ");
+  const attention = c.attention.map(j => `<li class="c-row">
+      <span class="state s-${j.state}" title="${esc(stateDesc[j.state] || "")}"><span class="dot"></span></span>
+      <div class="c-main">${job(j.name)} <span class="desc">${stateLabel[j.state]}</span><div class="desc c-reason">${esc(reasonOf(j))}</div></div>
+      ${j.state === "failing" || j.state === "overdue" ? btn("run", j.name, t("今すぐ実行")) : ""}
+    </li>`).join("");
+  const running = c.running.map(r => {
+    const du = r.du, mid = du && !du.tentative ? du.median_seconds : 0;
+    const to = mid ? new Date(Date.parse(r.started_at) + mid * 1000).toISOString() : r.timeout_at;
+    return `<li class="c-row">
+      <span class="state s-running"><span class="dot"></span></span>
+      <div class="c-main">${job(r.job)} <span class="desc" data-since="${esc(r.started_at)}">${elapsed(r.started_at)}</span>
+        ${to ? `<span class="bar c-bar" title="${mid ? t("ふだん {d}", { d: dur(mid) }) : t("タイムアウトまで")}"><i data-progress="${esc(r.started_at)}|${esc(to)}"></i></span>` : ""}
+        ${r.run && du ? runningNote(r.run, du) : ""}</div>
+      ${btn("cancel", r.job, t("止める"), "danger")}
+    </li>`;
+  }).join("");
+  const q = c.queue;
+  const slots = (q.groups || []).filter(g => g.in_use || (q.queued || []).some(r => (r.groups || []).includes(g.name)))
+    .map(g => `<span class="c-slot ${g.in_use >= g.max_concurrent ? "full" : ""}" title="${esc(groupRules(g))}">${esc(g.name)} <b>${g.in_use}/${g.max_concurrent}</b></span>`).join("");
+  const waiting = [...(q.blocked || []), ...(q.queued || [])].map(r => `<li class="c-row">
+      <span class="qpos">${r.position || "—"}</span>
+      <div class="c-main">${job(r.job)} ${waitBadge(r)} <span class="desc" data-since="${esc(r.queued_at)}">${elapsed(r.queued_at)}</span>
+        ${r.deadline ? `<div class="desc">${esc(deadlineText(r))}</div>` : ""}</div>
+      ${btn("cancel", r.job, t("取り消す"), "danger")}
+    </li>`).join("");
+  const next = c.next.map(j => `<li class="c-row">
+      <span class="c-time">${fmtTime(j.next_run_at)}</span>
+      <div class="c-main">${job(j.name)} <span class="desc">${rel(j.next_run_at)}</span></div>
+      ${j.state === "running" || j.state === "queued" ? "" : btn("run", j.name, t("今すぐ実行"))}
+    </li>`).join("");
+  const seen = eventsSeen ?? 0;
+  const events = c.recent.map(e => `<li class="c-row ${e.id > seen ? "unread" : ""}">
+      <span class="c-time">${fmtTime(e.at)}</span>
+      <div class="c-main">${job(e.job)} <span class="${["failed", "still_failing", "blocked", "slow", "file_error"].includes(e.kind) ? "error" : "ok-text"}">${esc(e.text)}</span></div>
+    </li>`).join("");
+  const sec = (title, body, empty, extra = "") => `<section class="panel c-sec"><h3 class="panel-title">${title}${extra}</h3>${body ? `<ul class="c-list">${body}</ul>` : `<div class="c-empty">${empty}</div>`}</section>`;
+  return head + `<main class="compact">
+    ${warn.map(w => `<section class="file-errors c-warn" role="alert">${w}</section>`).join("")}
+    <section class="c-stats">${stat("failing", "bad")}${stat("blocked", "bad")}${stat("overdue", "bad")}${stat("running")}${stat("queued")}</section>
+    ${sec(t("要対応"), attention, t("ありません"))}
+    ${sec(t("実行中"), running, t("ありません"))}
+    ${sec(t("待ち行列"), waiting, t("待っている回はありません"), slots ? `<div class="c-slots">${slots}</div>` : "")}
+    ${sec(t("次の予定"), next, t("予定はありません"))}
+    ${sec(t("最近の知らせ"), events, t("24 時間の知らせはありません"), unread.length ? ` <button class="c-act" id="c-ack">${t("確認済みにする")}</button>` : "")}
+  </main>`;
+}
+
 function render() {
+  if (view === "compact") {
+    $app.innerHTML = renderCompact();
+    const lb = document.getElementById("lang");
+    if (lb) lb.onclick = () => {
+      chosenLang = uiLang === "en" ? "ja" : "en";
+      try { localStorage.setItem("acron.lang", chosenLang); } catch {}
+      setLang(chosenLang); render();
+    };
+    $app.querySelectorAll("[data-full]").forEach(b => b.onclick = () => openFull(b.dataset.full));
+    $app.querySelectorAll("[data-cjob]").forEach(b => b.onclick = () => openFull("#jobs/" + encodeURIComponent(b.dataset.cjob)));
+    $app.querySelectorAll("[data-cstate]").forEach(b => b.onclick = () => {
+      try { localStorage.setItem("acron.state", b.dataset.cstate); } catch {}
+      openFull("#jobs");
+    });
+    $app.querySelectorAll("[data-cact]").forEach(b => b.onclick = () => compactAct(b.dataset.cact, b.dataset.cname));
+    const ack = document.getElementById("c-ack");
+    if (ack) ack.onclick = async () => {
+      eventsSeen = unreadLast;
+      try { localStorage.setItem("acron.eventsSeen", String(eventsSeen)); } catch {}
+      await refresh();
+    };
+    return tick();
+  }
   const count = st => counts[st] || 0;
   const all = Object.values(counts).reduce((a, b) => a + b, 0);
   const attention = count("failing") + count("blocked");
@@ -759,6 +890,7 @@ function render() {
         <a href="#jobs" class="${view === "jobs" ? "on" : ""}" ${view === "jobs" ? 'aria-current="page"' : ""}>${t("ジョブ")}${attention ? ` <b class="tab-alert" title="${esc([count("failing") && `${stateLabel.failing} ${count("failing")}`, count("blocked") && `${stateLabel.blocked} ${count("blocked")}`].filter(Boolean).join(" · "))}">${attention}</b>` : ""}</a>
         <a href="#queue" class="${view === "queue" ? "on" : ""}" ${view === "queue" ? 'aria-current="page"' : ""}>${t("待ち行列")}${queuedRuns ? ` <b>${queuedRuns}</b>` : ""}</a>
         <a href="#timeline" class="${view === "timeline" ? "on" : ""}" ${view === "timeline" ? 'aria-current="page"' : ""}>${t("タイムライン")}</a>
+        <a href="#compact" title="${t("縦長の 1 ページのまとめ。横に置いて眺めるのに向きます")}">${t("まとめ")}</a>
       </nav>
       ${unread.length ? `<button id="events-btn" class="events-btn" aria-expanded="${showEvents}">${t("未確認の知らせ")} <b>${unread.length}</b></button>` : ""}
       <div class="updated">${lastError ? `<span class="error">${t("更新失敗: ")}${esc(lastError)}</span>` : t("更新 ") + new Date().toLocaleTimeString(locale(), { timeZone: tz, hourCycle: "h23" })}<span class="tz" title="${t("acron のタイムゾーン。時刻はすべてこのタイムゾーンで表示します")}">${esc(tz || t("システムのローカル時刻"))}</span></div>
