@@ -598,7 +598,7 @@ type JobDetail struct {
 	// Latest runs, newest first
 	Runs []*Run
 	// How long its runs usually take, from its latest successful runs; absent
-	// until 3 runs succeeded
+	// until a run succeeded, and tentative until 10 did
 	Duration *JobDuration
 }
 
@@ -611,6 +611,10 @@ type JobDuration struct {
 	P90Seconds int
 	// The successful runs it is computed from: the latest, up to 20
 	Runs int
+	// Whether it is computed from fewer than 10 successful runs, so that it is
+	// only a hint: a run longer than p90_seconds is not told of as longer than
+	// usual until then
+	Tentative bool
 }
 
 // JobList is the result type of the jobs service list method.
@@ -2261,7 +2265,7 @@ type jsonJobDetailTransport struct {
 	// Latest runs, newest first
 	Runs []*jsonRunTransport `json:"runs"`
 	// How long its runs usually take, from its latest successful runs; absent
-	// until 3 runs succeeded
+	// until a run succeeded, and tentative until 10 did
 	Duration *jsonJobDurationTransport `json:"duration,omitempty"`
 }
 
@@ -2306,6 +2310,10 @@ type jsonJobDurationTransport struct {
 	P90Seconds *jobDetailIntTransport `json:"p90_seconds"`
 	// The successful runs it is computed from: the latest, up to 20
 	Runs *jobDetailIntTransport `json:"runs"`
+	// Whether it is computed from fewer than 10 successful runs, so that it is
+	// only a hint: a run longer than p90_seconds is not told of as longer than
+	// usual until then
+	Tentative *bool `json:"tentative"`
 }
 
 // validatejsonJobDurationTransport checks decoded JSON before it becomes a service value.
@@ -2321,6 +2329,9 @@ func validatejsonJobDurationTransport(value *jsonJobDurationTransport) (err erro
 	}
 	if value.Runs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if value.Tentative == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tentative", "body"))
 	}
 	return err
 }
@@ -6616,7 +6627,9 @@ func EncodeJobDuration(in *JobDuration) ([]byte, error) {
 	}
 	var body *jsonJobDurationTransport
 	{
-		body = &jsonJobDurationTransport{}
+		body = &jsonJobDurationTransport{
+			Tentative: &in.Tentative,
+		}
 		medianSeconds := jobDetailIntTransport(in.MedianSeconds)
 		body.MedianSeconds = &medianSeconds
 		p90Seconds := jobDetailIntTransport(in.P90Seconds)
@@ -6648,7 +6661,9 @@ func ValidateJobDurationValue(in *JobDuration) error {
 
 	var body *jsonJobDurationTransport
 	{
-		body = &jsonJobDurationTransport{}
+		body = &jsonJobDurationTransport{
+			Tentative: &in.Tentative,
+		}
 		medianSeconds := jobDetailIntTransport(in.MedianSeconds)
 		body.MedianSeconds = &medianSeconds
 		p90Seconds := jobDetailIntTransport(in.P90Seconds)
@@ -6691,6 +6706,7 @@ func DecodeJobDuration(data []byte) (out *JobDuration, err error) {
 			MedianSeconds: int(*body.MedianSeconds),
 			P90Seconds:    int(*body.P90Seconds),
 			Runs:          int(*body.Runs),
+			Tentative:     *body.Tentative,
 		}
 	}
 	return out, nil
@@ -9602,6 +9618,7 @@ func decodeJobDurationTransportToJobDuration(v *jsonJobDurationTransport) *JobDu
 		MedianSeconds: int(*v.MedianSeconds),
 		P90Seconds:    int(*v.P90Seconds),
 		Runs:          int(*v.Runs),
+		Tentative:     *v.Tentative,
 	}
 
 	return res
@@ -10127,7 +10144,9 @@ func encodeGroupToGroupTransport(v *Group) *jsonGroupTransport {
 }
 
 func encodeJobDurationToJobDurationTransport(v *JobDuration) *jsonJobDurationTransport {
-	res := &jsonJobDurationTransport{}
+	res := &jsonJobDurationTransport{
+		Tentative: &v.Tentative,
+	}
 	medianSeconds := jobDetailIntTransport(v.MedianSeconds)
 	res.MedianSeconds = &medianSeconds
 	p90Seconds := jobDetailIntTransport(v.P90Seconds)
@@ -13517,7 +13536,7 @@ func validateJobDetailJSONValue(path string, value any, description string) erro
 		case "duration":
 			if err := validateJobDetailJSONValue2(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "How long its runs usually take, from its latest successful runs; absent until 3 runs succeeded",
+				typed[key], "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
 			); err != nil {
 				return err
 			}
@@ -13587,11 +13606,19 @@ func validateJobDetailJSONValue2(path string, value any, description string) err
 			); err != nil {
 				return err
 			}
+		case "tentative":
+			if err := validateBulkItemJSONValue18(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether it is computed from fewer than 10 successful runs, so that it is only a hint: a run longer than p90_seconds is not told of as longer than usual until then",
+			); err != nil {
+				return err
+			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
 				"median_seconds",
 				"p90_seconds",
 				"runs",
+				"tentative",
 			})
 		}
 	}

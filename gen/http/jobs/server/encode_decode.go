@@ -2290,6 +2290,7 @@ func marshalJobsJobDurationToJobDurationResponseBody(v *jobs.JobDuration) *JobDu
 		MedianSeconds: v.MedianSeconds,
 		P90Seconds:    v.P90Seconds,
 		Runs:          v.Runs,
+		Tentative:     v.Tentative,
 	}
 
 	return res

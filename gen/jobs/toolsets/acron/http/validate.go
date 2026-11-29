@@ -1724,6 +1724,9 @@ func ValidateJobDurationTransport(body *JobDurationTransport) (err error) {
 	if body.Runs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
 	}
+	if body.Tentative == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("tentative", "body"))
+	}
 	return
 }
 

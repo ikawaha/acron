@@ -29,6 +29,14 @@ func TestRunningNote(t *testing.T) {
 			t.Errorf("after %s: %q, want %q in it", ago, got, want)
 		}
 	}
+	// A tentative estimate tells what is left, but not "longer than usual".
+	tentative := &genjobs.JobDuration{MedianSeconds: 120, P90Seconds: 180, Runs: 3, Tentative: true}
+	if got := runningNote(start(30*time.Second), tentative, now); !strings.Contains(got, "about 1m30s left") {
+		t.Errorf("tentative, after 30s: %q", got)
+	}
+	if got := runningNote(start(200*time.Second), tentative, now); strings.Contains(got, "longer") || !strings.Contains(got, "usually 2m") {
+		t.Errorf("tentative, after 200s: %q", got)
+	}
 	if got := runningNote(start(time.Minute), nil, now); got != "" {
 		t.Errorf("without an estimate: %q", got)
 	}

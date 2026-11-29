@@ -393,7 +393,11 @@ func cmdShow(cfg *config.Config, args []string) error {
 		fmt.Fprintf(w, "started\t%d in 24h, %d in 7d%s\n", u.Runs24h, u.Runs7d, cost)
 	}
 	if du := d.Duration; du != nil {
-		fmt.Fprintf(w, "duration\tusually %s, 9 runs in 10 within %s (from the latest %d successful runs)\n", secText(du.MedianSeconds), secText(du.P90Seconds), du.Runs)
+		if du.Tentative {
+			fmt.Fprintf(w, "duration\tabout %s (tentative: from %s)\n", secText(du.MedianSeconds), plural(du.Runs, "successful run"))
+		} else {
+			fmt.Fprintf(w, "duration\tusually %s, 9 runs in 10 within %s (from the latest %d successful runs)\n", secText(du.MedianSeconds), secText(du.P90Seconds), du.Runs)
+		}
 	}
 	// The running run, which a queued one may come before.
 	if i := slices.IndexFunc(d.Runs, func(r *genjobs.Run) bool { return r.Status == "running" }); i >= 0 {
@@ -944,7 +948,7 @@ func runningNote(s string, du *genjobs.JobDuration, now time.Time) string {
 	}
 	took := int(now.Sub(t).Seconds())
 	switch {
-	case took > du.P90Seconds:
+	case took > du.P90Seconds && !du.Tentative: // a tentative p90 is about the longest run
 		return fmt.Sprintf(" (longer than usual: 9 runs in 10 took at most %s)", secText(du.P90Seconds))
 	case took < du.MedianSeconds:
 		return fmt.Sprintf(" (usually %s: about %s left)", secText(du.MedianSeconds), secText(du.MedianSeconds-took))

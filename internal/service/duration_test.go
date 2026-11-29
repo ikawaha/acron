@@ -28,7 +28,7 @@ func TestEstimate(t *testing.T) {
 		{sec(5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 60, 60, 60), 5, 60},
 	} {
 		got := estimate(c.ds)
-		if got.MedianSeconds != c.median || got.P90Seconds != c.p90 || got.Runs != len(c.ds) {
+		if got.MedianSeconds != c.median || got.P90Seconds != c.p90 || got.Runs != len(c.ds) || got.Tentative != (len(c.ds) < 10) {
 			t.Errorf("estimate(%v) = %+v, want median %d, p90 %d", c.ds, got, c.median, c.p90)
 		}
 	}
@@ -59,23 +59,33 @@ func TestDuration(t *testing.T) {
 		}
 		return d.Duration
 	}
-	// Failures do not count, and 2 successes are too few.
+	// None until a run succeeded: failures do not count.
 	add(store.StatusFailed, time.Hour)
 	add(store.StatusTimeout, 2*time.Hour)
-	add(store.StatusSuccess, time.Minute)
-	add(store.StatusSuccess, 2*time.Minute)
 	if d := get(); d != nil {
-		t.Errorf("with 2 successes: %+v", d)
+		t.Errorf("with no success: %+v", d)
 	}
+	// Tentative from the first success.
+	add(store.StatusSuccess, time.Minute)
+	if d := get(); d == nil || d.MedianSeconds != 60 || d.Runs != 1 || !d.Tentative {
+		t.Errorf("with 1 success: %+v", d)
+	}
+	add(store.StatusSuccess, 2*time.Minute)
 	add(store.StatusSuccess, 3*time.Minute)
-	if d := get(); d == nil || d.MedianSeconds != 120 || d.P90Seconds != 180 || d.Runs != 3 {
+	if d := get(); d == nil || d.MedianSeconds != 120 || d.P90Seconds != 180 || d.Runs != 3 || !d.Tentative {
 		t.Errorf("with 3 successes: %+v", d)
 	}
-	// Only the latest 20 successes count.
-	for range 25 {
+	// Firm from the 10th; only the latest 20 successes count.
+	for range 7 {
 		add(store.StatusSuccess, 10*time.Second)
 	}
-	if d := get(); d == nil || d.MedianSeconds != 10 || d.P90Seconds != 10 || d.Runs != 20 {
-		t.Errorf("after 25 more: %+v", d)
+	if d := get(); d == nil || d.Runs != 10 || d.Tentative {
+		t.Errorf("with 10 successes: %+v", d)
+	}
+	for range 18 {
+		add(store.StatusSuccess, 10*time.Second)
+	}
+	if d := get(); d == nil || d.MedianSeconds != 10 || d.P90Seconds != 10 || d.Runs != 20 || d.Tentative {
+		t.Errorf("after 18 more: %+v", d)
 	}
 }

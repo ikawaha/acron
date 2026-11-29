@@ -480,7 +480,7 @@ type (
 		// Latest runs, newest first
 		Runs []*Run
 		// How long its runs usually take, from its latest successful runs; absent
-		// until 3 runs succeeded
+		// until a run succeeded, and tentative until 10 did
 		Duration *JobDuration
 	}
 	// GetLogPayload defines the JSON payload for the acron.get_log tool.
@@ -1848,6 +1848,10 @@ type (
 		P90Seconds int
 		// The successful runs it is computed from: the latest, up to 20
 		Runs int
+		// Whether it is computed from fewer than 10 successful runs, so that it is
+		// only a hint: a run longer than p90_seconds is not told of as longer than
+		// usual until then
+		Tentative bool
 	}
 	// JobUsage is a nested type used by the generated JSON contract.
 	JobUsage = struct {
