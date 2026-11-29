@@ -123,21 +123,21 @@ func TestFmt(t *testing.T) {
 	write(filepath.Join(groups, "api.yaml"), "max_concurrent: 1\nmin_gap: 60s\n", 0o600)
 	write(filepath.Join(jobs, ".hidden.yaml"), "not: a job\n", 0o600)
 
-	// -check writes nothing, and fails for the files not in the form.
-	out, err := captureStdout(t, func() error { return cmdFmt(cfg, []string{"-check"}) })
+	// Without -w, fmt writes nothing, and fails for the files not in the form.
+	out, err := captureStdout(t, func() error { return cmdFmt(cfg, nil) })
 	if err == nil {
-		t.Error("fmt -check of files not in the form: no error")
+		t.Error("fmt of files not in the form: no error")
 	}
 	if want := filepath.Join(groups, "api.yaml") + "\n" + filepath.Join(jobs, "loose.yaml") + "\n"; out != want {
-		t.Errorf("fmt -check listed\n%s\nwant\n%s", out, want)
+		t.Errorf("fmt listed\n%s\nwant\n%s", out, want)
 	}
 	b, _ := os.ReadFile(filepath.Join(jobs, "loose.yaml"))
 	if !strings.Contains(string(b), "120m") {
-		t.Errorf("fmt -check wrote the file:\n%s", b)
+		t.Errorf("fmt wrote the file:\n%s", b)
 	}
 
-	// fmt writes them, keeping the comments and the mode.
-	if _, err := captureStdout(t, func() error { return cmdFmt(cfg, nil) }); err != nil {
+	// fmt -w writes them, keeping the comments and the mode.
+	if _, err := captureStdout(t, func() error { return cmdFmt(cfg, []string{"-w"}) }); err != nil {
 		t.Fatal(err)
 	}
 	b, _ = os.ReadFile(filepath.Join(jobs, "loose.yaml"))
@@ -151,25 +151,29 @@ func TestFmt(t *testing.T) {
 	if string(b) != "max_concurrent: 1\nmin_gap: 1m\n" {
 		t.Errorf("formatted group =\n%s", b)
 	}
-	if _, err := captureStdout(t, func() error { return cmdFmt(cfg, []string{"-check"}) }); err != nil {
-		t.Errorf("fmt -check after fmt: %v", err)
+	if _, err := captureStdout(t, func() error { return cmdFmt(cfg, nil) }); err != nil {
+		t.Errorf("fmt after fmt: %v", err)
 	}
 
 	// -no-workdir: a workdir of another machine, as in CI.
 	elsewhere := filepath.Join(work, "elsewhere.yaml")
 	write(elsewhere, "kind: command\nschedule: daily 09:00\nworkdir: "+filepath.Join(work, "gone")+"\ncommand: x\n", 0o600)
-	if _, err := captureStdout(t, func() error { return cmdFmt(cfg, []string{"-check", elsewhere}) }); err == nil {
-		t.Error("fmt -check of a workdir not here: no error")
+	if _, err := captureStdout(t, func() error { return cmdFmt(cfg, []string{elsewhere}) }); err == nil {
+		t.Error("fmt of a workdir not here: no error")
 	}
-	if _, err := captureStdout(t, func() error { return cmdFmt(cfg, []string{"-check", "-no-workdir", elsewhere}) }); err != nil {
-		t.Errorf("fmt -check -no-workdir: %v", err)
+	if _, err := captureStdout(t, func() error { return cmdFmt(cfg, []string{"-no-workdir", elsewhere}) }); err != nil {
+		t.Errorf("fmt -no-workdir: %v", err)
 	}
 
-	// A file that cannot be used is told of and left as it is.
+	// A file that cannot be used is told of and left as it is, with -w too.
 	bad := filepath.Join(work, "bad.yaml")
-	write(bad, "kind: command\nschedule: daily 25:00\nworkdir: "+work+"\ncommand: x\n", 0o600)
-	if _, err := captureStdout(t, func() error { return cmdFmt(cfg, []string{bad}) }); err == nil {
-		t.Error("fmt of a file that cannot be used: no error")
+	badContent := "kind: command\nschedule: daily 25:00\nworkdir: " + work + "\ncommand: true\n"
+	write(bad, badContent, 0o600)
+	if _, _, err := captureOutput(t, func() error { return cmdFmt(cfg, []string{"-w", bad}) }); err == nil {
+		t.Error("fmt -w of a file that cannot be used: no error")
+	}
+	if b, _ := os.ReadFile(bad); string(b) != badContent {
+		t.Errorf("fmt -w wrote a file that cannot be used:\n%s", b)
 	}
 }
 
@@ -221,9 +225,9 @@ func TestFmtChecks(t *testing.T) {
 	risky := filepath.Join(jobs, "risky.yaml")
 	write(risky, "kind: prompt\nworkdir: "+work+"\nprompt: review\nschedule: daily 13:00\nallowed_tools: [Bash]\ncheck: {command: gh pr list}\n")
 
-	_, errs, err := captureOutput(t, func() error { return cmdFmt(cfg, []string{"-check", jobs, groups}) })
+	_, errs, err := captureOutput(t, func() error { return cmdFmt(cfg, []string{jobs, groups}) })
 	if err == nil {
-		t.Error("fmt -check: no error")
+		t.Error("fmt: no error")
 	}
 	lines := map[string]string{}
 	for l := range strings.SplitSeq(strings.TrimSpace(errs), "\n") {
@@ -253,7 +257,7 @@ func TestFmtChecks(t *testing.T) {
 	// Without the directory of groups, the checks that need them are left
 	// out: the group is not told of as undefined, and its blackout does not
 	// count.
-	_, errs, _ = captureOutput(t, func() error { return cmdFmt(cfg, []string{"-check", undefined, withGroup}) })
+	_, errs, _ = captureOutput(t, func() error { return cmdFmt(cfg, []string{undefined, withGroup}) })
 	if errs != "" {
 		t.Errorf("without the groups:\n%s", errs)
 	}
