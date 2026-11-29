@@ -20,12 +20,13 @@ import (
 	"github.com/ikawaha/acron/internal/store"
 )
 
-// cmdFmt checks job and group files, and writes them in the form acron
-// writes them, keeping their comments and the order of their fields. It
-// reads the files only, so it works while the daemon is down.
+// cmdFmt checks job and group files, and lists those not in the form acron
+// writes them; with -w, it writes them so, keeping their comments and the
+// order of their fields. It reads the files only, so it works while the
+// daemon is down.
 func cmdFmt(cfg *config.Config, args []string) error {
 	fset := flag.NewFlagSet("fmt", flag.ContinueOnError)
-	check := fset.Bool("check", false, "write nothing: list the files not in the form, and exit with 1 if there are any")
+	write := fset.Bool("w", false, "write the files not in the form in it; without it, fmt lists them and exits with 1 if there are any")
 	noWorkdir := fset.Bool("no-workdir", false, "do not check that the workdir of a job is a directory on this machine, as for files checked elsewhere, such as in CI")
 	if err := fset.Parse(args); err != nil {
 		return err
@@ -42,7 +43,7 @@ func cmdFmt(cfg *config.Config, args []string) error {
 	if err != nil {
 		lang = "en"
 	}
-	r := &fmtRun{check: *check, checkWorkdir: !*noWorkdir, now: time.Now(), lang: lang, ids: map[int64]string{}}
+	r := &fmtRun{write: *write, checkWorkdir: !*noWorkdir, now: time.Now(), lang: lang, ids: map[int64]string{}}
 	if allGroups {
 		r.groups = map[string]*store.Group{}
 	}
@@ -74,15 +75,15 @@ func cmdFmt(cfg *config.Config, args []string) error {
 	switch {
 	case bad > 0:
 		return fmt.Errorf("%s cannot be used", plural(bad, "file"))
-	case r.check && unformatted > 0:
-		return fmt.Errorf("%s not in the form: run acron fmt to write them so", plural(unformatted, "file"))
+	case !r.write && unformatted > 0:
+		return fmt.Errorf("%s not in the form: acron fmt -w writes them so", plural(unformatted, "file"))
 	}
 	return nil
 }
 
 // fmtRun is what fmt knows from the files it read before.
 type fmtRun struct {
-	check, checkWorkdir bool
+	write, checkWorkdir bool
 	now                 time.Time
 	lang                string
 	// groups are the groups of the files read, when a directory of groups
@@ -94,7 +95,7 @@ type fmtRun struct {
 }
 
 // file formats a file, and reports whether it was not in the form, and the
-// warnings of its job. With check, it writes nothing.
+// warnings of its job. With write, it writes it in the form.
 func (r *fmtRun) file(f fmtTarget) (bool, []string, error) {
 	b, err := os.ReadFile(f.path)
 	if err != nil {
@@ -126,7 +127,7 @@ func (r *fmtRun) file(f fmtTarget) (bool, []string, error) {
 	if bytes.Equal(out, b) {
 		return false, warns, nil
 	}
-	if r.check {
+	if !r.write {
 		return true, warns, nil
 	}
 	return true, warns, replaceFile(f.path, b, out)
