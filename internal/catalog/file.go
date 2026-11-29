@@ -317,10 +317,21 @@ func formatTimeout(d time.Duration) string {
 // encode writes a job as a file. Given the content of the file it replaces,
 // it changes only the fields that differ, so that comments and the order the
 // user gave stay.
-func encode(j *store.Job, old []byte) ([]byte, error) { return encodeValue(toFile(j), old) }
+func encode(j *store.Job, old []byte) ([]byte, error) {
+	return encodeValue(toFile(j), old, impliedJobFields)
+}
 
-// encodeValue writes v, a struct of a file, as encode does.
-func encodeValue(v any, old []byte) ([]byte, error) {
+// impliedJobFields are the fields of a job file that a new file writes, but
+// that a file which leaves them out is not given while they keep their
+// default: a change of another field does not add them.
+var impliedJobFields = map[string]string{
+	"timeout":  formatTimeout(defaultTimeout),
+	"catch_up": store.CatchUpOnce,
+}
+
+// encodeValue writes v, a struct of a file, as encode does. A field of
+// implied with that value is not added to old.
+func encodeValue(v any, old []byte, implied map[string]string) ([]byte, error) {
 	var fresh yaml.Node
 	if err := fresh.Encode(v); err != nil {
 		return nil, err
@@ -329,7 +340,7 @@ func encodeValue(v any, old []byte) ([]byte, error) {
 	if len(old) > 0 {
 		var prev yaml.Node
 		if err := yaml.Unmarshal(old, &prev); err == nil && len(prev.Content) == 1 && prev.Content[0].Kind == yaml.MappingNode {
-			merge(prev.Content[0], &fresh)
+			merge(prev.Content[0], &fresh, implied)
 			doc = &prev
 		}
 	}
@@ -346,9 +357,10 @@ func encodeValue(v any, old []byte) ([]byte, error) {
 }
 
 // merge makes the mapping dst hold the keys and values of src: it replaces
-// the values that differ, appends the new keys and removes the keys src does
-// not have. The keys it keeps keep their comments and their order.
-func merge(dst, src *yaml.Node) {
+// the values that differ, appends the new keys (but those of implied with
+// that value) and removes the keys src does not have. The keys it keeps keep
+// their comments and their order.
+func merge(dst, src *yaml.Node, implied map[string]string) {
 	want := map[string]*yaml.Node{}
 	var order []string
 	for i := 0; i+1 < len(src.Content); i += 2 {
@@ -385,6 +397,9 @@ func merge(dst, src *yaml.Node) {
 	}
 	for i, k := range order {
 		if seen[k] {
+			continue
+		}
+		if v, ok := implied[k]; ok && src.Content[2*i+1].Kind == yaml.ScalarNode && src.Content[2*i+1].Value == v {
 			continue
 		}
 		content = append(content, src.Content[2*i], src.Content[2*i+1])

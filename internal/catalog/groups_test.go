@@ -218,7 +218,7 @@ func TestGroupTiming(t *testing.T) {
 		}
 	}
 	// The API writes only what is not the default.
-	b, err := encodeValue(groupFileOf(g), nil)
+	b, err := encodeValue(groupFileOf(g), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
