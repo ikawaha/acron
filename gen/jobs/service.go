@@ -597,6 +597,20 @@ type JobDetail struct {
 	Job *Job
 	// Latest runs, newest first
 	Runs []*Run
+	// How long its runs usually take, from its latest successful runs; absent
+	// until 3 runs succeeded
+	Duration *JobDuration
+}
+
+type JobDuration struct {
+	// The median of how long the runs took, from start to end (the wait in the
+	// queue left out)
+	MedianSeconds int
+	// How long 9 runs in 10 took at most; a run longer than it takes longer than
+	// usual
+	P90Seconds int
+	// The successful runs it is computed from: the latest, up to 20
+	Runs int
 }
 
 // JobList is the result type of the jobs service list method.
@@ -1608,6 +1622,26 @@ func ValidategroupIntTransport(value groupIntTransport) (err error) {
 	return err
 }
 
+// jobDetailIntTransport stores JSON fields until they have been validated.
+type jobDetailIntTransport int
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *jobDetailIntTransport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int](data)
+	if err != nil {
+		return fmt.Errorf("decode jobDetailIntTransport integer: %w", err)
+	}
+	*value = jobDetailIntTransport(number)
+	return nil
+}
+
+// ValidatejobDetailIntTransport checks decoded JSON before it becomes a service value.
+func ValidatejobDetailIntTransport(value jobDetailIntTransport) (err error) {
+
+	return err
+}
+
 // jobListIntTransport stores JSON fields until they have been validated.
 type jobListIntTransport int
 
@@ -2226,6 +2260,9 @@ type jsonJobDetailTransport struct {
 	Job *jsonJobTransport `json:"job"`
 	// Latest runs, newest first
 	Runs []*jsonRunTransport `json:"runs"`
+	// How long its runs usually take, from its latest successful runs; absent
+	// until 3 runs succeeded
+	Duration *jsonJobDurationTransport `json:"duration,omitempty"`
 }
 
 // validatejsonJobDetailTransport checks decoded JSON before it becomes a service value.
@@ -2250,6 +2287,40 @@ func validatejsonJobDetailTransport(value *jsonJobDetailTransport) (err error) {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
+	}
+	if value.Duration != nil {
+		if err2 := validatejsonJobDurationTransport(value.Duration); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return err
+}
+
+// jsonJobDurationTransport stores JSON fields until they have been validated.
+type jsonJobDurationTransport struct {
+	// The median of how long the runs took, from start to end (the wait in the
+	// queue left out)
+	MedianSeconds *jobDetailIntTransport `json:"median_seconds"`
+	// How long 9 runs in 10 took at most; a run longer than it takes longer than
+	// usual
+	P90Seconds *jobDetailIntTransport `json:"p90_seconds"`
+	// The successful runs it is computed from: the latest, up to 20
+	Runs *jobDetailIntTransport `json:"runs"`
+}
+
+// validatejsonJobDurationTransport checks decoded JSON before it becomes a service value.
+func validatejsonJobDurationTransport(value *jsonJobDurationTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MedianSeconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("median_seconds", "body"))
+	}
+	if value.P90Seconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("p90_seconds", "body"))
+	}
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
 	}
 	return err
 }
@@ -6445,6 +6516,9 @@ func EncodeJobDetail(in *JobDetail) ([]byte, error) {
 			}
 			body.Runs[i] = encodeRunToRunTransport3(val)
 		}
+		if in.Duration != nil {
+			body.Duration = encodeJobDurationToJobDurationTransport(in.Duration)
+		}
 	}
 	if err := validatejsonJobDetailTransport(body); err != nil {
 		return nil, fmt.Errorf("validate JobDetail JSON: %w", err)
@@ -6482,6 +6556,9 @@ func ValidateJobDetailValue(in *JobDetail) error {
 				continue
 			}
 			body.Runs[i] = encodeRunToRunTransport3(val)
+		}
+		if in.Duration != nil {
+			body.Duration = encodeJobDurationToJobDurationTransport(in.Duration)
 		}
 	}
 	if err := validatejsonJobDetailTransport(body); err != nil {
@@ -6524,6 +6601,96 @@ func DecodeJobDetail(data []byte) (out *JobDetail, err error) {
 				continue
 			}
 			out.Runs[i] = decodeRunTransportToRun(val)
+		}
+		if body.Duration != nil {
+			out.Duration = decodeJobDurationTransportToJobDuration(body.Duration)
+		}
+	}
+	return out, nil
+}
+
+// EncodeJobDuration turns a service value into JSON using the field names in the Goa design.
+func EncodeJobDuration(in *JobDuration) ([]byte, error) {
+	if err := checkJobDurationValue(in); err != nil {
+		return nil, fmt.Errorf("encode JobDuration JSON: %w", err)
+	}
+	var body *jsonJobDurationTransport
+	{
+		body = &jsonJobDurationTransport{}
+		medianSeconds := jobDetailIntTransport(in.MedianSeconds)
+		body.MedianSeconds = &medianSeconds
+		p90Seconds := jobDetailIntTransport(in.P90Seconds)
+		body.P90Seconds = &p90Seconds
+		runs := jobDetailIntTransport(in.Runs)
+		body.Runs = &runs
+	}
+	if err := validatejsonJobDurationTransport(body); err != nil {
+		return nil, fmt.Errorf("validate JobDuration JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode JobDuration JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateJobDurationValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateJobDurationValue(in *JobDuration) error {
+	if err := checkJobDurationValue(in); err != nil {
+		return fmt.Errorf("validate JobDuration value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "JobDuration")
+	}
+
+	var body *jsonJobDurationTransport
+	{
+		body = &jsonJobDurationTransport{}
+		medianSeconds := jobDetailIntTransport(in.MedianSeconds)
+		body.MedianSeconds = &medianSeconds
+		p90Seconds := jobDetailIntTransport(in.P90Seconds)
+		body.P90Seconds = &p90Seconds
+		runs := jobDetailIntTransport(in.Runs)
+		body.Runs = &runs
+	}
+	if err := validatejsonJobDurationTransport(body); err != nil {
+		return fmt.Errorf("validate JobDuration value: %w", err)
+	}
+	return nil
+}
+
+// DecodeJobDuration checks JSON field names from the Goa design and returns a service value.
+func DecodeJobDuration(data []byte) (out *JobDuration, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode JobDuration JSON: %w", err)
+	}
+	if err := validateJobDetailJSONValue2("", root, ""); err != nil {
+		return out, fmt.Errorf("decode JobDuration JSON: %w", err)
+	}
+	var body *jsonJobDurationTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode JobDuration JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode JobDuration JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode JobDuration JSON after first value: %w", err)
+	}
+	if err := validatejsonJobDurationTransport(body); err != nil {
+		return out, fmt.Errorf("validate JobDuration JSON: %w", err)
+	}
+	{
+		out = &JobDuration{
+			MedianSeconds: int(*body.MedianSeconds),
+			P90Seconds:    int(*body.P90Seconds),
+			Runs:          int(*body.Runs),
 		}
 	}
 	return out, nil
@@ -9430,6 +9597,16 @@ func decodeGroupTransportToGroup(v *jsonGroupTransport) *Group {
 	return res
 }
 
+func decodeJobDurationTransportToJobDuration(v *jsonJobDurationTransport) *JobDuration {
+	res := &JobDuration{
+		MedianSeconds: int(*v.MedianSeconds),
+		P90Seconds:    int(*v.P90Seconds),
+		Runs:          int(*v.Runs),
+	}
+
+	return res
+}
+
 func decodeJobTransportToJob(v *jsonJobTransport) *Job {
 	res := &Job{
 		Name:                *v.Name,
@@ -9945,6 +10122,18 @@ func encodeGroupToGroupTransport(v *Group) *jsonGroupTransport {
 	for i, val := range v.Waiting {
 		res.Waiting[i] = val
 	}
+
+	return res
+}
+
+func encodeJobDurationToJobDurationTransport(v *JobDuration) *jsonJobDurationTransport {
+	res := &jsonJobDurationTransport{}
+	medianSeconds := jobDetailIntTransport(v.MedianSeconds)
+	res.MedianSeconds = &medianSeconds
+	p90Seconds := jobDetailIntTransport(v.P90Seconds)
+	res.P90Seconds = &p90Seconds
+	runs := jobDetailIntTransport(v.Runs)
+	res.Runs = &runs
 
 	return res
 }
@@ -13325,6 +13514,13 @@ func validateJobDetailJSONValue(path string, value any, description string) erro
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "duration":
+			if err := validateJobDetailJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long its runs usually take, from its latest successful runs; absent until 3 runs succeeded",
+			); err != nil {
+				return err
+			}
 		case "job":
 			if err := validateBulkItemJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -13333,7 +13529,7 @@ func validateJobDetailJSONValue(path string, value any, description string) erro
 				return err
 			}
 		case "runs":
-			if err := validateJobDetailJSONValue2(
+			if err := validateJobDetailJSONValue3(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Latest runs, newest first",
 			); err != nil {
@@ -13341,6 +13537,7 @@ func validateJobDetailJSONValue(path string, value any, description string) erro
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"duration",
 				"job",
 				"runs",
 			})
@@ -13351,6 +13548,58 @@ func validateJobDetailJSONValue(path string, value any, description string) erro
 
 // validateJobDetailJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
 func validateJobDetailJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "median_seconds":
+			if err := validateBlockedRunJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The median of how long the runs took, from start to end (the wait in the queue left out)",
+			); err != nil {
+				return err
+			}
+		case "p90_seconds":
+			if err := validateBlockedRunJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long 9 runs in 10 took at most; a run longer than it takes longer than usual",
+			); err != nil {
+				return err
+			}
+		case "runs":
+			if err := validateBlockedRunJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The successful runs it is computed from: the latest, up to 20",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"median_seconds",
+				"p90_seconds",
+				"runs",
+			})
+		}
+	}
+	return nil
+}
+
+// validateJobDetailJSONValue3 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateJobDetailJSONValue3(path string, value any, description string) error {
 	field := path
 	if field == "" {
 		field = "$payload"
@@ -16565,6 +16814,36 @@ func checkJobDetailJobDetailValue(in *JobDetail, field string, active map[any]bo
 				return err
 			}
 		}
+		if err := checkJobDetailJobDurationValue(in.Duration, generatedJSONChildPath(field, "duration", false), active); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkJobDetailJobDurationValue checks one generated value on the active path.
+func checkJobDetailJobDurationValue(in *JobDuration, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+	}
+	return nil
+}
+
+// checkJobDurationValue checks text and cycles before conversion.
+func checkJobDurationValue(in *JobDuration) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkJobDetailJobDurationValue(in, "$", active); err != nil {
+		return err
 	}
 	return nil
 }

@@ -479,6 +479,9 @@ type (
 		Job *Job
 		// Latest runs, newest first
 		Runs []*Run
+		// How long its runs usually take, from its latest successful runs; absent
+		// until 3 runs succeeded
+		Duration *JobDuration
 	}
 	// GetLogPayload defines the JSON payload for the acron.get_log tool.
 	GetLogPayload = struct {
@@ -1834,6 +1837,17 @@ type (
 		// Why the job file, as it is now, cannot be used; the job runs with its last
 		// good definition until the file is fixed
 		FileError *string
+	}
+	// JobDuration is a nested type used by the generated JSON contract.
+	JobDuration = struct {
+		// The median of how long the runs took, from start to end (the wait in the
+		// queue left out)
+		MedianSeconds int
+		// How long 9 runs in 10 took at most; a run longer than it takes longer than
+		// usual
+		P90Seconds int
+		// The successful runs it is computed from: the latest, up to 20
+		Runs int
 	}
 	// JobUsage is a nested type used by the generated JSON contract.
 	JobUsage = struct {

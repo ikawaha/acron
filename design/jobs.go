@@ -89,6 +89,13 @@ var JobUsage = Type("JobUsage", func() {
 	RequiredAttribute("cost_usd_7d", Float64, "kind=prompt: what they cost in the last 7 days")
 })
 
+// JobDuration is how long the runs of a job usually take.
+var JobDuration = Type("JobDuration", func() {
+	RequiredAttribute("median_seconds", Int, "The median of how long the runs took, from start to end (the wait in the queue left out)")
+	RequiredAttribute("p90_seconds", Int, "How long 9 runs in 10 took at most; a run longer than it takes longer than usual")
+	RequiredAttribute("runs", Int, "The successful runs it is computed from: the latest, up to 20")
+})
+
 // SeenItem is an item that runs of a job took.
 var SeenItem = Type("SeenItem", func() {
 	RequiredAttribute("key", String, "The key of the item, as the check wrote it")
@@ -417,6 +424,7 @@ var GroupList = Type("GroupList", func() {
 var JobDetail = Type("JobDetail", func() {
 	RequiredAttribute("job", Job, "The job")
 	RequiredAttribute("runs", ArrayOf(Run), "Latest runs, newest first")
+	Attribute("duration", JobDuration, "How long its runs usually take, from its latest successful runs; absent until 3 runs succeeded")
 })
 
 // RunList is a page of the runs of a job.

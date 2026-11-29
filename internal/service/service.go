@@ -91,6 +91,9 @@ func (s *Service) Get(ctx context.Context, p *genjobs.GetPayload) (*genjobs.JobD
 	for _, r := range runs {
 		res.Runs = append(res.Runs, s.toRun(r))
 	}
+	if res.Duration, err = s.duration(ctx, j.ID); err != nil {
+		return nil, err
+	}
 	return res, nil
 }
 

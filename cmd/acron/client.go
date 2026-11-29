@@ -392,6 +392,13 @@ func cmdShow(cfg *config.Config, args []string) error {
 		}
 		fmt.Fprintf(w, "started\t%d in 24h, %d in 7d%s\n", u.Runs24h, u.Runs7d, cost)
 	}
+	if du := d.Duration; du != nil {
+		fmt.Fprintf(w, "duration\tusually %s, 9 runs in 10 within %s (from the latest %d successful runs)\n", secText(du.MedianSeconds), secText(du.P90Seconds), du.Runs)
+	}
+	// The running run, which a queued one may come before.
+	if i := slices.IndexFunc(d.Runs, func(r *genjobs.Run) bool { return r.Status == "running" }); i >= 0 {
+		fmt.Fprintf(w, "running\tfor %s%s\n", since(d.Runs[i].StartedAt, time.Now()), runningNote(d.Runs[i].StartedAt, d.Duration, time.Now()))
+	}
 	if j.FileError != nil {
 		fmt.Fprintf(w, "file_error\t%s (runs with its last good definition)\n", *j.FileError)
 	}
@@ -910,6 +917,39 @@ func blockedFix(w *genjobs.QueueWait) string {
 		return fmt.Sprintf("lower the weight of the job, or raise max_concurrent of group %s", g)
 	}
 	return "-"
+}
+
+// secText is a number of seconds in a few characters, such as 45s, 2m30s or
+// 1h5m.
+func secText(n int) string {
+	d := time.Duration(n) * time.Second
+	switch {
+	case d < time.Minute:
+		return fmt.Sprintf("%ds", n)
+	case d < time.Hour && d%time.Minute == 0:
+		return fmt.Sprintf("%dm", int(d.Minutes()))
+	case d < time.Hour:
+		return fmt.Sprintf("%dm%ds", int(d.Minutes()), n%60)
+	}
+	return fmt.Sprintf("%dh%dm", int(d.Hours()), int(d.Minutes())%60)
+}
+
+// runningNote tells how a run that started at s compares with the usual
+// duration of the job: about how long it has left, or that it takes longer
+// than usual.
+func runningNote(s string, du *genjobs.JobDuration, now time.Time) string {
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil || du == nil {
+		return ""
+	}
+	took := int(now.Sub(t).Seconds())
+	switch {
+	case took > du.P90Seconds:
+		return fmt.Sprintf(" (longer than usual: 9 runs in 10 took at most %s)", secText(du.P90Seconds))
+	case took < du.MedianSeconds:
+		return fmt.Sprintf(" (usually %s: about %s left)", secText(du.MedianSeconds), secText(du.MedianSeconds-took))
+	}
+	return fmt.Sprintf(" (usually %s)", secText(du.MedianSeconds))
 }
 
 // since tells how long ago the time s was, such as 12m or 1h5m.
