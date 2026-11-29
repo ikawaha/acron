@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -31,8 +32,8 @@ const toApp = `(window.webkit?.messageHandlers?.external ?? window.chrome?.webvi
 
 // pageJS runs in each page of the window: it tells Wails the page is up,
 // and gives the page window.acronApp, with which the summary page opens the
-// dashboard in the browser (openFull of app.js) and the page shown when the
-// daemon is down starts it.
+// dashboard in the browser (openBrowser of app.js) and the page shown when
+// the daemon is down starts it.
 const pageJS = toApp + `?.postMessage("wails:runtime:ready");
 window.acronApp = {
   open: hash => ` + toApp + `.postMessage("acron:open:" + hash),
@@ -240,17 +241,23 @@ func (a *app) allowNotifications() {
 	a.mu.Unlock()
 }
 
-// onNotification opens the job of a notification clicked, in the dashboard.
+// onNotification opens the job of a notification clicked, in the window.
 func (a *app) onNotification(r notifications.NotificationResult) {
 	if r.Error != nil {
 		return
 	}
 	job, _ := r.Response.UserInfo["job"].(string)
-	hash := "#jobs"
-	if job != "" {
-		hash = "#jobs/" + job
+	a.win.SetURL(jobPage(job))
+	a.show()
+}
+
+// jobPage is the page of the window for job: its detail, or the summary
+// page for no job (or a name that is not one).
+func jobPage(job string) string {
+	if job == "" || !validHash("#jobs/"+job) {
+		return "/#compact"
 	}
-	go a.openDashboard(hash)
+	return "/#job/" + url.PathEscape(job)
 }
 
 // openDashboard opens the dashboard at hash in the browser, logged in.
@@ -268,8 +275,9 @@ func (a *app) openDashboard(hash string) {
 }
 
 // onMessage takes the messages of the page: acron:open:<hash> to open the
-// dashboard there, acron:start to start the daemon. Only the pages of the
-// window send them; the pages come from the daemon or from the app.
+// dashboard there in the browser (loginURL takes only its pages), and
+// acron:start to start the daemon. Only the pages of the window send them;
+// the pages come from the daemon or from the app.
 func (a *app) onMessage(from application.Window, message string, _ *application.OriginInfo) {
 	if a.win == nil || from.ID() != a.win.ID() {
 		return
