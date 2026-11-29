@@ -989,8 +989,8 @@ var _ = Service("jobs", func() {
 	Method("list_timeline", func() {
 		Description("List the runs of all jobs over the last hours, and their runs planned for a quarter of that after now, for the timeline of the dashboard.")
 		Payload(func() {
-			Attribute("hours", Int, "The span before now, in hours: 6, 24 or 168 (7 days)", func() {
-				Enum(6, 24, 168)
+			Attribute("hours", Int, "The span before now, in hours: 1, 3, 6, 24 or 168 (7 days)", func() {
+				Enum(1, 3, 6, 24, 168)
 				Default(24)
 			})
 		})

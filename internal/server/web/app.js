@@ -542,7 +542,7 @@ function renderTimelinePage() {
   const pct = t => Math.min(100, Math.max(0, (t - from) / (to - from) * 100));
   const span = (a, b) => [pct(a), Math.max(pct(b) - pct(a), 0.25)];
   // Ticks at whole hours (or days) of the time zone of acron.
-  const step = (timelineHours <= 6 ? 1 : timelineHours <= 24 ? 3 : 24) * 3600e3;
+  const step = (timelineHours <= 1 ? 0.25 : timelineHours <= 3 ? 0.5 : timelineHours <= 6 ? 1 : timelineHours <= 24 ? 3 : 24) * 3600e3;
   const offset = Date.parse(wall(new Date(from), tz) + ":00Z") - from;
   const ticks = [];
   for (let t = Math.ceil((from + offset) / step) * step - offset; t <= to; t += step) ticks.push(t);
@@ -594,7 +594,7 @@ function renderTimelinePage() {
     }).join("");
   const hoursBtn = (h, label) => `<button class="chip ${timelineHours === h ? "on" : ""}" data-tl-hours="${h}" aria-pressed="${timelineHours === h}">${label}</button>`;
   return `<main><div class="col"><section class="panel timeline">
-    <div class="filters" role="group" aria-label="期間"><span class="filter-label">期間</span>${hoursBtn(6, "6 時間")}${hoursBtn(24, "24 時間")}${hoursBtn(168, "7 日")}
+    <div class="filters" role="group" aria-label="期間"><span class="filter-label">期間</span>${hoursBtn(1, "1 時間")}${hoursBtn(3, "3 時間")}${hoursBtn(6, "6 時間")}${hoursBtn(24, "24 時間")}${hoursBtn(168, "7 日")}
       <span class="tl-legend"><i class="tl-key tl-success"></i>成功 <i class="tl-key tl-failed"></i>失敗 <i class="tl-key tl-running"></i>実行中 <i class="tl-key tl-wait"></i>待ち行列 <i class="tl-key tl-plan"></i>予定 <i class="tl-key tl-window"></i>期限内に実行</span></div>
     <div class="tl-row tl-axis"><span class="tl-name"></span><div class="tl-ticks">${ticks.filter((t, i) => pct(t) > 2 && pct(t) < 96 && (innerWidth >= 700 || ticks.length <= 6 || i % 2 === 0)).map(t => `<span style="left:${pct(t)}%">${tickLabel(t)}</span>`).join("")}<span class="tl-now-label" style="left:${pct(now)}%">今</span></div></div>
     ${body}

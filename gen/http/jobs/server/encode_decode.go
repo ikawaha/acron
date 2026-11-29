@@ -1503,8 +1503,8 @@ func DecodeListTimelineRequest(mux goahttp.Muxer, decoder func(*http.Request) go
 				hours = int(v)
 			}
 		}
-		if !(hours == 6 || hours == 24 || hours == 168) {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("hours", hours, []any{6, 24, 168}))
+		if !(hours == 1 || hours == 3 || hours == 6 || hours == 24 || hours == 168) {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("hours", hours, []any{1, 3, 6, 24, 168}))
 		}
 		if err != nil {
 			return payload, err

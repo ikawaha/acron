@@ -5495,14 +5495,16 @@ paths:
             parameters:
                 - name: hours
                   in: query
-                  description: 'The span before now, in hours: 6, 24 or 168 (7 days)'
+                  description: 'The span before now, in hours: 1, 3, 6, 24 or 168 (7 days)'
                   allowEmptyValue: true
                   schema:
                     type: integer
-                    description: 'The span before now, in hours: 6, 24 or 168 (7 days)'
+                    description: 'The span before now, in hours: 1, 3, 6, 24 or 168 (7 days)'
                     default: 24
                     example: 6
                     enum:
+                        - 1
+                        - 3
                         - 6
                         - 24
                         - 168
