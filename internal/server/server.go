@@ -168,6 +168,14 @@ func (s *Server) Handler() http.Handler {
 		}
 		s.deleteSessions(w, r)
 	})
+	handlePage(root)
+	return guard(limitBody(root), s.token, s.addr, s.session)
+}
+
+// handlePage serves the page of the dashboard and its script: on the TCP
+// address, and on the socket for the app of acron, whose window shows the
+// page through it.
+func handlePage(root *http.ServeMux) {
 	root.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		// Inline styles stay (the page writes style attributes); scripts
@@ -180,7 +188,6 @@ func (s *Server) Handler() http.Handler {
 		w.Write(i18nJS)
 		w.Write(appJS)
 	})
-	return guard(limitBody(root), s.token, s.addr, s.session)
 }
 
 // LastTCPMCP is when an MCP client last sent a request with the token to
@@ -195,10 +202,12 @@ func (s *Server) LastTCPMCP() time.Time {
 
 // LocalHandler is the handler of the socket. It asks for no token: the
 // socket takes only the connections of the user who runs the daemon. It also
-// gives the codes that `acron ui` opens the dashboard with.
+// gives the codes that `acron ui` opens the dashboard with, and the page of
+// the dashboard, which the app of acron shows.
 func (s *Server) LocalHandler() http.Handler {
 	root := http.NewServeMux()
 	root.Handle("/", s.api)
+	handlePage(root)
 	root.HandleFunc("POST /local/login-code", func(w http.ResponseWriter, r *http.Request) {
 		code, err := s.codes.issue(time.Now())
 		if err != nil {

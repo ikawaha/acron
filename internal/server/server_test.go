@@ -295,6 +295,14 @@ func TestDashboardPage(t *testing.T) {
 	if w := get(s.Handler(), "GET", "/app.js", nil, nil); w.Code != http.StatusOK || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/javascript") || w.Body.Len() < 1000 {
 		t.Errorf("app.js: %d %q %d bytes", w.Code, w.Header().Get("Content-Type"), w.Body.Len())
 	}
+	// The socket serves them too, for the app of acron.
+	for _, path := range []string{"/", "/app.js"} {
+		w := httptest.NewRecorder()
+		s.LocalHandler().ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Code != http.StatusOK || w.Body.Len() < 1000 {
+			t.Errorf("socket %s: %d, %d bytes", path, w.Code, w.Body.Len())
+		}
+	}
 }
 
 func TestLocalHandler(t *testing.T) {
