@@ -99,6 +99,11 @@ func ListQueueJobsPath() string {
 	return "/api/queue"
 }
 
+// ListTimelineJobsPath returns the URL path to the jobs service list_timeline HTTP endpoint.
+func ListTimelineJobsPath() string {
+	return "/api/timeline"
+}
+
 // ListGroupsJobsPath returns the URL path to the jobs service list_groups HTTP endpoint.
 func ListGroupsJobsPath() string {
 	return "/api/groups"

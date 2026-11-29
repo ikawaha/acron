@@ -75,6 +75,9 @@ type Service interface {
 	// List the runs that wait in the queue, in their order, with why each waits,
 	// and the runs that take slots now.
 	ListQueue(context.Context, *ListQueuePayload) (res *Queue, err error)
+	// List the runs of all jobs over the last hours, and their runs planned for a
+	// quarter of that after now, for the timeline of the dashboard.
+	ListTimeline(context.Context, *ListTimelinePayload) (res *Timeline, err error)
 	// List the groups of jobs with the slots in use and the jobs that wait.
 	ListGroups(context.Context) (res *GroupList, err error)
 	// Get a group of jobs.
@@ -110,7 +113,7 @@ const ServiceName = "jobs"
 // MethodNames lists the service method names as defined in the design. These
 // are the same values that are set in the endpoint request contexts under the
 // MethodKey key.
-var MethodNames = [26]string{"list", "get", "create", "update", "delete", "pause", "resume", "pause_jobs", "resume_jobs", "run", "rerun", "dry_run", "list_items", "reset_items", "cancel", "log", "list_runs", "list_queue", "list_groups", "get_group", "create_group", "update_group", "delete_group", "list_events", "preview_schedule", "status"}
+var MethodNames = [27]string{"list", "get", "create", "update", "delete", "pause", "resume", "pause_jobs", "resume_jobs", "run", "rerun", "dry_run", "list_items", "reset_items", "cancel", "log", "list_runs", "list_queue", "list_timeline", "list_groups", "get_group", "create_group", "update_group", "delete_group", "list_events", "preview_schedule", "status"}
 
 type BlockedRun struct {
 	// Job name
@@ -835,6 +838,13 @@ type ListRunsPayload struct {
 	Limit int
 }
 
+// ListTimelinePayload is the payload type of the jobs service list_timeline
+// method.
+type ListTimelinePayload struct {
+	// The span before now, in hours: 6, 24 or 168 (7 days)
+	Hours int
+}
+
 // LogPayload is the payload type of the jobs service log method.
 type LogPayload struct {
 	// Job name
@@ -1286,6 +1296,60 @@ type TagCount struct {
 	Name string
 	// Number of jobs with the tag
 	Jobs int
+}
+
+// Timeline is the result type of the jobs service list_timeline method.
+type Timeline struct {
+	// The start of the span: hours before now
+	From string
+	// Now, from which the runs are planned
+	Now string
+	// The end of the span: a quarter of hours after now
+	To string
+	// The jobs, by name
+	Jobs []*TimelineJob
+}
+
+type TimelineJob struct {
+	// Job name
+	Name string
+	// Groups of the job
+	Groups []string
+	// The state of the job, as list_jobs tells it
+	State string
+	// Its runs kept that overlap the span, oldest first
+	Runs []*TimelineRun
+	// Its runs planned before the end of the span, from its schedule; none while
+	// paused
+	Planned []*TimelinePlan
+	// How long its runs usually take (the median of its latest successful runs),
+	// for the length of the planned runs; absent until a run succeeded
+	MedianSeconds *int
+}
+
+type TimelinePlan struct {
+	// When the run is planned; for a within schedule, the earliest it is queued
+	At string
+	// For a within schedule, when the run is due: it runs at some time between at
+	// and deadline
+	Deadline *string
+}
+
+type TimelineRun struct {
+	// Run ID
+	ID int64
+	// Status of the run, as for a run
+	Status string
+	// What started it, as for a run
+	Trigger string
+	// When it was queued, when it waited for slots
+	QueuedAt *string
+	// When it started, or for a queued run when it was queued
+	StartedAt string
+	// When it finished; absent while it runs or waits
+	FinishedAt *string
+	// long or short, as for a run
+	DurationNote *string
 }
 
 // UpdateGroupPayload is the payload type of the jobs service update_group
@@ -3853,6 +3917,192 @@ func validatejsonTagCountTransport(value *jsonTagCountTransport) (err error) {
 	return err
 }
 
+// jsonTimelineJobTransport stores JSON fields until they have been validated.
+type jsonTimelineJobTransport struct {
+	// Job name
+	Name *string `json:"name"`
+	// Groups of the job
+	Groups []string `json:"groups"`
+	// The state of the job, as list_jobs tells it
+	State *string `json:"state"`
+	// Its runs kept that overlap the span, oldest first
+	Runs []*jsonTimelineRunTransport `json:"runs"`
+	// Its runs planned before the end of the span, from its schedule; none while
+	// paused
+	Planned []*jsonTimelinePlanTransport `json:"planned"`
+	// How long its runs usually take (the median of its latest successful runs),
+	// for the length of the planned runs; absent until a run succeeded
+	MedianSeconds *timelineIntTransport `json:"median_seconds,omitempty"`
+}
+
+// validatejsonTimelineJobTransport checks decoded JSON before it becomes a service value.
+func validatejsonTimelineJobTransport(value *jsonTimelineJobTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if value.Groups == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("groups", "body"))
+	}
+	if value.State == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
+	}
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if value.Planned == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("planned", "body"))
+	}
+	if value.State != nil {
+		if !(*value.State == "failing" || *value.State == "blocked" || *value.State == "overdue" || *value.State == "stopped" || *value.State == "running" || *value.State == "queued" || *value.State == "ok" || *value.State == "idle" || *value.State == "paused" || *value.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *value.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	for _, e := range value.Runs {
+		if e != nil {
+			if err2 := validatejsonTimelineRunTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range value.Planned {
+		if e != nil {
+			if err2 := validatejsonTimelinePlanTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
+// jsonTimelinePlanTransport stores JSON fields until they have been validated.
+type jsonTimelinePlanTransport struct {
+	// When the run is planned; for a within schedule, the earliest it is queued
+	At *string `json:"at"`
+	// For a within schedule, when the run is due: it runs at some time between at
+	// and deadline
+	Deadline *string `json:"deadline,omitempty"`
+}
+
+// validatejsonTimelinePlanTransport checks decoded JSON before it becomes a service value.
+func validatejsonTimelinePlanTransport(value *jsonTimelinePlanTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if value.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
+	}
+	if value.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *value.Deadline, goa.FormatDateTime))
+	}
+	return err
+}
+
+// jsonTimelineRunTransport stores JSON fields until they have been validated.
+type jsonTimelineRunTransport struct {
+	// Run ID
+	ID *timelineInt64Transport `json:"id"`
+	// Status of the run, as for a run
+	Status *string `json:"status"`
+	// What started it, as for a run
+	Trigger *string `json:"trigger"`
+	// When it was queued, when it waited for slots
+	QueuedAt *string `json:"queued_at,omitempty"`
+	// When it started, or for a queued run when it was queued
+	StartedAt *string `json:"started_at"`
+	// When it finished; absent while it runs or waits
+	FinishedAt *string `json:"finished_at,omitempty"`
+	// long or short, as for a run
+	DurationNote *string `json:"duration_note,omitempty"`
+}
+
+// validatejsonTimelineRunTransport checks decoded JSON before it becomes a service value.
+func validatejsonTimelineRunTransport(value *jsonTimelineRunTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if value.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if value.Trigger == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
+	}
+	if value.StartedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("started_at", "body"))
+	}
+	if value.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queued_at", *value.QueuedAt, goa.FormatDateTime))
+	}
+	if value.StartedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *value.StartedAt, goa.FormatDateTime))
+	}
+	if value.FinishedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
+	}
+	return err
+}
+
+// jsonTimelineTransport stores JSON fields until they have been validated.
+type jsonTimelineTransport struct {
+	// The start of the span: hours before now
+	From *string `json:"from"`
+	// Now, from which the runs are planned
+	Now *string `json:"now"`
+	// The end of the span: a quarter of hours after now
+	To *string `json:"to"`
+	// The jobs, by name
+	Jobs []*jsonTimelineJobTransport `json:"jobs"`
+}
+
+// validatejsonTimelineTransport checks decoded JSON before it becomes a service value.
+func validatejsonTimelineTransport(value *jsonTimelineTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.From == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("from", "body"))
+	}
+	if value.Now == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("now", "body"))
+	}
+	if value.To == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("to", "body"))
+	}
+	if value.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	if value.From != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.from", *value.From, goa.FormatDateTime))
+	}
+	if value.Now != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.now", *value.Now, goa.FormatDateTime))
+	}
+	if value.To != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.to", *value.To, goa.FormatDateTime))
+	}
+	for _, e := range value.Jobs {
+		if e != nil {
+			if err2 := validatejsonTimelineJobTransport(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
 // queueInt64Transport stores JSON fields until they have been validated.
 type queueInt64Transport int64
 
@@ -4009,6 +4259,46 @@ func (value *statusIntTransport) UnmarshalJSON(data []byte) error {
 
 // ValidatestatusIntTransport checks decoded JSON before it becomes a service value.
 func ValidatestatusIntTransport(value statusIntTransport) (err error) {
+
+	return err
+}
+
+// timelineInt64Transport stores JSON fields until they have been validated.
+type timelineInt64Transport int64
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *timelineInt64Transport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int64](data)
+	if err != nil {
+		return fmt.Errorf("decode timelineInt64Transport integer: %w", err)
+	}
+	*value = timelineInt64Transport(number)
+	return nil
+}
+
+// ValidatetimelineInt64Transport checks decoded JSON before it becomes a service value.
+func ValidatetimelineInt64Transport(value timelineInt64Transport) (err error) {
+
+	return err
+}
+
+// timelineIntTransport stores JSON fields until they have been validated.
+type timelineIntTransport int
+
+// UnmarshalJSON reads an exact whole JSON number and stores it within this type's
+// declared range. Decimal and exponent spellings do not change its value.
+func (value *timelineIntTransport) UnmarshalJSON(data []byte) error {
+	number, err := rawjson.DecodeInteger[int](data)
+	if err != nil {
+		return fmt.Errorf("decode timelineIntTransport integer: %w", err)
+	}
+	*value = timelineIntTransport(number)
+	return nil
+}
+
+// ValidatetimelineIntTransport checks decoded JSON before it becomes a service value.
+func ValidatetimelineIntTransport(value timelineIntTransport) (err error) {
 
 	return err
 }
@@ -4647,6 +4937,81 @@ func validateStatusOriginal(value *Status) (err error) {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
+	}
+	return err
+}
+
+// validateTimelineOriginal checks the original typed value before JSON conversion.
+func validateTimelineOriginal(value *Timeline) (err error) {
+	if value.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "value"))
+	}
+	err = goa.MergeErrors(err, goa.ValidateFormat("value.from", value.From, goa.FormatDateTime))
+	err = goa.MergeErrors(err, goa.ValidateFormat("value.now", value.Now, goa.FormatDateTime))
+	err = goa.MergeErrors(err, goa.ValidateFormat("value.to", value.To, goa.FormatDateTime))
+	for _, e := range value.Jobs {
+		if e != nil {
+			if err2 := validateTimelineJobOriginal(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
+// validateTimelineJobOriginal checks the original typed value before JSON conversion.
+func validateTimelineJobOriginal(value *TimelineJob) (err error) {
+	if value.Groups == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("groups", "value"))
+	}
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "value"))
+	}
+	if value.Planned == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("planned", "value"))
+	}
+	if !(value.State == "failing" || value.State == "blocked" || value.State == "overdue" || value.State == "stopped" || value.State == "running" || value.State == "queued" || value.State == "ok" || value.State == "idle" || value.State == "paused" || value.State == "done") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.state", value.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+	}
+	for _, e := range value.Runs {
+		if e != nil {
+			if err2 := validateTimelineRunOriginal(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range value.Planned {
+		if e != nil {
+			if err2 := validateTimelinePlanOriginal(e); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return err
+}
+
+// validateTimelineRunOriginal checks the original typed value before JSON conversion.
+func validateTimelineRunOriginal(value *TimelineRun) (err error) {
+	if value.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("value.queued_at", *value.QueuedAt, goa.FormatDateTime))
+	}
+	err = goa.MergeErrors(err, goa.ValidateFormat("value.started_at", value.StartedAt, goa.FormatDateTime))
+	if value.FinishedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("value.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
+	}
+	return err
+}
+
+// validateTimelinePlanOriginal checks the original typed value before JSON conversion.
+func validateTimelinePlanOriginal(value *TimelinePlan) (err error) {
+	err = goa.MergeErrors(err, goa.ValidateFormat("value.at", value.At, goa.FormatDateTime))
+	if value.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("value.deadline", *value.Deadline, goa.FormatDateTime))
 	}
 	return err
 }
@@ -9494,6 +9859,466 @@ func DecodeTagCount(data []byte) (out *TagCount, err error) {
 	return out, nil
 }
 
+// EncodeTimeline turns a service value into JSON using the field names in the Goa design.
+func EncodeTimeline(in *Timeline) ([]byte, error) {
+	if err := checkTimelineValue(in); err != nil {
+		return nil, fmt.Errorf("encode Timeline JSON: %w", err)
+	}
+	if err := validateTimelineOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate Timeline value: %w", err)
+	}
+	var body *jsonTimelineTransport
+	{
+		body = &jsonTimelineTransport{
+			From: &in.From,
+			Now:  &in.Now,
+			To:   &in.To,
+		}
+		body.Jobs = make([]*jsonTimelineJobTransport, len(in.Jobs))
+		for i, val := range in.Jobs {
+			if val == nil {
+				body.Jobs[i] = nil
+				continue
+			}
+			body.Jobs[i] = encodeTimelineJobToTimelineJobTransport(val)
+		}
+	}
+	if err := validatejsonTimelineTransport(body); err != nil {
+		return nil, fmt.Errorf("validate Timeline JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode Timeline JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateTimelineValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateTimelineValue(in *Timeline) error {
+	if err := checkTimelineValue(in); err != nil {
+		return fmt.Errorf("validate Timeline value: %w", err)
+	}
+	if err := validateTimelineOriginal(in); err != nil {
+		return fmt.Errorf("validate Timeline value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "Timeline")
+	}
+
+	var body *jsonTimelineTransport
+	{
+		body = &jsonTimelineTransport{
+			From: &in.From,
+			Now:  &in.Now,
+			To:   &in.To,
+		}
+		body.Jobs = make([]*jsonTimelineJobTransport, len(in.Jobs))
+		for i, val := range in.Jobs {
+			if val == nil {
+				body.Jobs[i] = nil
+				continue
+			}
+			body.Jobs[i] = encodeTimelineJobToTimelineJobTransport(val)
+		}
+	}
+	if err := validatejsonTimelineTransport(body); err != nil {
+		return fmt.Errorf("validate Timeline value: %w", err)
+	}
+	return nil
+}
+
+// DecodeTimeline checks JSON field names from the Goa design and returns a service value.
+func DecodeTimeline(data []byte) (out *Timeline, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode Timeline JSON: %w", err)
+	}
+	if err := validateTimelineJSONValue("", root, ""); err != nil {
+		return out, fmt.Errorf("decode Timeline JSON: %w", err)
+	}
+	var body *jsonTimelineTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode Timeline JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode Timeline JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode Timeline JSON after first value: %w", err)
+	}
+	if err := validatejsonTimelineTransport(body); err != nil {
+		return out, fmt.Errorf("validate Timeline JSON: %w", err)
+	}
+	{
+		out = &Timeline{
+			From: *body.From,
+			Now:  *body.Now,
+			To:   *body.To,
+		}
+		out.Jobs = make([]*TimelineJob, len(body.Jobs))
+		for i, val := range body.Jobs {
+			if val == nil {
+				out.Jobs[i] = nil
+				continue
+			}
+			out.Jobs[i] = decodeTimelineJobTransportToTimelineJob(val)
+		}
+	}
+	return out, nil
+}
+
+// EncodeTimelineJob turns a service value into JSON using the field names in the Goa design.
+func EncodeTimelineJob(in *TimelineJob) ([]byte, error) {
+	if err := checkTimelineJobValue(in); err != nil {
+		return nil, fmt.Errorf("encode TimelineJob JSON: %w", err)
+	}
+	if err := validateTimelineJobOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate TimelineJob value: %w", err)
+	}
+	var body *jsonTimelineJobTransport
+	{
+		body = &jsonTimelineJobTransport{
+			Name:  &in.Name,
+			State: &in.State,
+		}
+		if in.MedianSeconds != nil {
+			medianSeconds := timelineIntTransport(*in.MedianSeconds)
+			body.MedianSeconds = &medianSeconds
+		}
+		body.Groups = make([]string, len(in.Groups))
+		for i, val := range in.Groups {
+			body.Groups[i] = val
+		}
+		body.Runs = make([]*jsonTimelineRunTransport, len(in.Runs))
+		for i, val := range in.Runs {
+			if val == nil {
+				body.Runs[i] = nil
+				continue
+			}
+			body.Runs[i] = encodeTimelineRunToTimelineRunTransport(val)
+		}
+		body.Planned = make([]*jsonTimelinePlanTransport, len(in.Planned))
+		for i, val := range in.Planned {
+			if val == nil {
+				body.Planned[i] = nil
+				continue
+			}
+			body.Planned[i] = encodeTimelinePlanToTimelinePlanTransport(val)
+		}
+	}
+	if err := validatejsonTimelineJobTransport(body); err != nil {
+		return nil, fmt.Errorf("validate TimelineJob JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode TimelineJob JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateTimelineJobValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateTimelineJobValue(in *TimelineJob) error {
+	if err := checkTimelineJobValue(in); err != nil {
+		return fmt.Errorf("validate TimelineJob value: %w", err)
+	}
+	if err := validateTimelineJobOriginal(in); err != nil {
+		return fmt.Errorf("validate TimelineJob value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "TimelineJob")
+	}
+
+	var body *jsonTimelineJobTransport
+	{
+		body = &jsonTimelineJobTransport{
+			Name:  &in.Name,
+			State: &in.State,
+		}
+		if in.MedianSeconds != nil {
+			medianSeconds := timelineIntTransport(*in.MedianSeconds)
+			body.MedianSeconds = &medianSeconds
+		}
+		body.Groups = make([]string, len(in.Groups))
+		for i, val := range in.Groups {
+			body.Groups[i] = val
+		}
+		body.Runs = make([]*jsonTimelineRunTransport, len(in.Runs))
+		for i, val := range in.Runs {
+			if val == nil {
+				body.Runs[i] = nil
+				continue
+			}
+			body.Runs[i] = encodeTimelineRunToTimelineRunTransport(val)
+		}
+		body.Planned = make([]*jsonTimelinePlanTransport, len(in.Planned))
+		for i, val := range in.Planned {
+			if val == nil {
+				body.Planned[i] = nil
+				continue
+			}
+			body.Planned[i] = encodeTimelinePlanToTimelinePlanTransport(val)
+		}
+	}
+	if err := validatejsonTimelineJobTransport(body); err != nil {
+		return fmt.Errorf("validate TimelineJob value: %w", err)
+	}
+	return nil
+}
+
+// DecodeTimelineJob checks JSON field names from the Goa design and returns a service value.
+func DecodeTimelineJob(data []byte) (out *TimelineJob, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode TimelineJob JSON: %w", err)
+	}
+	if err := validateTimelineJSONValue3("", root, ""); err != nil {
+		return out, fmt.Errorf("decode TimelineJob JSON: %w", err)
+	}
+	var body *jsonTimelineJobTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode TimelineJob JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode TimelineJob JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode TimelineJob JSON after first value: %w", err)
+	}
+	if err := validatejsonTimelineJobTransport(body); err != nil {
+		return out, fmt.Errorf("validate TimelineJob JSON: %w", err)
+	}
+	{
+		out = &TimelineJob{
+			Name:  *body.Name,
+			State: *body.State,
+		}
+		if body.MedianSeconds != nil {
+			medianSeconds := int(*body.MedianSeconds)
+			out.MedianSeconds = &medianSeconds
+		}
+		out.Groups = make([]string, len(body.Groups))
+		for i, val := range body.Groups {
+			out.Groups[i] = val
+		}
+		out.Runs = make([]*TimelineRun, len(body.Runs))
+		for i, val := range body.Runs {
+			if val == nil {
+				out.Runs[i] = nil
+				continue
+			}
+			out.Runs[i] = decodeTimelineRunTransportToTimelineRun(val)
+		}
+		out.Planned = make([]*TimelinePlan, len(body.Planned))
+		for i, val := range body.Planned {
+			if val == nil {
+				out.Planned[i] = nil
+				continue
+			}
+			out.Planned[i] = decodeTimelinePlanTransportToTimelinePlan(val)
+		}
+	}
+	return out, nil
+}
+
+// EncodeTimelinePlan turns a service value into JSON using the field names in the Goa design.
+func EncodeTimelinePlan(in *TimelinePlan) ([]byte, error) {
+	if err := checkTimelinePlanValue(in); err != nil {
+		return nil, fmt.Errorf("encode TimelinePlan JSON: %w", err)
+	}
+	if err := validateTimelinePlanOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate TimelinePlan value: %w", err)
+	}
+	var body *jsonTimelinePlanTransport
+	{
+		body = &jsonTimelinePlanTransport{
+			At:       &in.At,
+			Deadline: in.Deadline,
+		}
+	}
+	if err := validatejsonTimelinePlanTransport(body); err != nil {
+		return nil, fmt.Errorf("validate TimelinePlan JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode TimelinePlan JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateTimelinePlanValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateTimelinePlanValue(in *TimelinePlan) error {
+	if err := checkTimelinePlanValue(in); err != nil {
+		return fmt.Errorf("validate TimelinePlan value: %w", err)
+	}
+	if err := validateTimelinePlanOriginal(in); err != nil {
+		return fmt.Errorf("validate TimelinePlan value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "TimelinePlan")
+	}
+
+	var body *jsonTimelinePlanTransport
+	{
+		body = &jsonTimelinePlanTransport{
+			At:       &in.At,
+			Deadline: in.Deadline,
+		}
+	}
+	if err := validatejsonTimelinePlanTransport(body); err != nil {
+		return fmt.Errorf("validate TimelinePlan value: %w", err)
+	}
+	return nil
+}
+
+// DecodeTimelinePlan checks JSON field names from the Goa design and returns a service value.
+func DecodeTimelinePlan(data []byte) (out *TimelinePlan, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode TimelinePlan JSON: %w", err)
+	}
+	if err := validateTimelineJSONValue6("", root, ""); err != nil {
+		return out, fmt.Errorf("decode TimelinePlan JSON: %w", err)
+	}
+	var body *jsonTimelinePlanTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode TimelinePlan JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode TimelinePlan JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode TimelinePlan JSON after first value: %w", err)
+	}
+	if err := validatejsonTimelinePlanTransport(body); err != nil {
+		return out, fmt.Errorf("validate TimelinePlan JSON: %w", err)
+	}
+	{
+		out = &TimelinePlan{
+			At:       *body.At,
+			Deadline: body.Deadline,
+		}
+	}
+	return out, nil
+}
+
+// EncodeTimelineRun turns a service value into JSON using the field names in the Goa design.
+func EncodeTimelineRun(in *TimelineRun) ([]byte, error) {
+	if err := checkTimelineRunValue(in); err != nil {
+		return nil, fmt.Errorf("encode TimelineRun JSON: %w", err)
+	}
+	if err := validateTimelineRunOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate TimelineRun value: %w", err)
+	}
+	var body *jsonTimelineRunTransport
+	{
+		body = &jsonTimelineRunTransport{
+			Status:       &in.Status,
+			Trigger:      &in.Trigger,
+			QueuedAt:     in.QueuedAt,
+			StartedAt:    &in.StartedAt,
+			FinishedAt:   in.FinishedAt,
+			DurationNote: in.DurationNote,
+		}
+		id := timelineInt64Transport(in.ID)
+		body.ID = &id
+	}
+	if err := validatejsonTimelineRunTransport(body); err != nil {
+		return nil, fmt.Errorf("validate TimelineRun JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode TimelineRun JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateTimelineRunValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateTimelineRunValue(in *TimelineRun) error {
+	if err := checkTimelineRunValue(in); err != nil {
+		return fmt.Errorf("validate TimelineRun value: %w", err)
+	}
+	if err := validateTimelineRunOriginal(in); err != nil {
+		return fmt.Errorf("validate TimelineRun value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "TimelineRun")
+	}
+
+	var body *jsonTimelineRunTransport
+	{
+		body = &jsonTimelineRunTransport{
+			Status:       &in.Status,
+			Trigger:      &in.Trigger,
+			QueuedAt:     in.QueuedAt,
+			StartedAt:    &in.StartedAt,
+			FinishedAt:   in.FinishedAt,
+			DurationNote: in.DurationNote,
+		}
+		id := timelineInt64Transport(in.ID)
+		body.ID = &id
+	}
+	if err := validatejsonTimelineRunTransport(body); err != nil {
+		return fmt.Errorf("validate TimelineRun value: %w", err)
+	}
+	return nil
+}
+
+// DecodeTimelineRun checks JSON field names from the Goa design and returns a service value.
+func DecodeTimelineRun(data []byte) (out *TimelineRun, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode TimelineRun JSON: %w", err)
+	}
+	if err := validateTimelineJSONValue8("", root, ""); err != nil {
+		return out, fmt.Errorf("decode TimelineRun JSON: %w", err)
+	}
+	var body *jsonTimelineRunTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode TimelineRun JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode TimelineRun JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode TimelineRun JSON after first value: %w", err)
+	}
+	if err := validatejsonTimelineRunTransport(body); err != nil {
+		return out, fmt.Errorf("validate TimelineRun JSON: %w", err)
+	}
+	{
+		out = &TimelineRun{
+			ID:           int64(*body.ID),
+			Status:       *body.Status,
+			Trigger:      *body.Trigger,
+			QueuedAt:     body.QueuedAt,
+			StartedAt:    *body.StartedAt,
+			FinishedAt:   body.FinishedAt,
+			DurationNote: body.DurationNote,
+		}
+	}
+	return out, nil
+}
+
 func decodeBlockedRunTransportToBlockedRun(v *jsonBlockedRunTransport) *BlockedRun {
 	res := &BlockedRun{
 		Job:      *v.Job,
@@ -10016,6 +10841,62 @@ func decodeTagCountTransportToTagCount(v *jsonTagCountTransport) *TagCount {
 	res := &TagCount{
 		Name: *v.Name,
 		Jobs: int(*v.Jobs),
+	}
+
+	return res
+}
+
+func decodeTimelineJobTransportToTimelineJob(v *jsonTimelineJobTransport) *TimelineJob {
+	res := &TimelineJob{
+		Name:  *v.Name,
+		State: *v.State,
+	}
+	if v.MedianSeconds != nil {
+		medianSeconds := int(*v.MedianSeconds)
+		res.MedianSeconds = &medianSeconds
+	}
+	res.Groups = make([]string, len(v.Groups))
+	for i, val := range v.Groups {
+		res.Groups[i] = val
+	}
+	res.Runs = make([]*TimelineRun, len(v.Runs))
+	for i, val := range v.Runs {
+		if val == nil {
+			res.Runs[i] = nil
+			continue
+		}
+		res.Runs[i] = decodeTimelineRunTransportToTimelineRun(val)
+	}
+	res.Planned = make([]*TimelinePlan, len(v.Planned))
+	for i, val := range v.Planned {
+		if val == nil {
+			res.Planned[i] = nil
+			continue
+		}
+		res.Planned[i] = decodeTimelinePlanTransportToTimelinePlan(val)
+	}
+
+	return res
+}
+
+func decodeTimelinePlanTransportToTimelinePlan(v *jsonTimelinePlanTransport) *TimelinePlan {
+	res := &TimelinePlan{
+		At:       *v.At,
+		Deadline: v.Deadline,
+	}
+
+	return res
+}
+
+func decodeTimelineRunTransportToTimelineRun(v *jsonTimelineRunTransport) *TimelineRun {
+	res := &TimelineRun{
+		ID:           int64(*v.ID),
+		Status:       *v.Status,
+		Trigger:      *v.Trigger,
+		QueuedAt:     v.QueuedAt,
+		StartedAt:    *v.StartedAt,
+		FinishedAt:   v.FinishedAt,
+		DurationNote: v.DurationNote,
 	}
 
 	return res
@@ -11056,6 +11937,63 @@ func encodeTagCountToTagCountTransport(v *TagCount) *jsonTagCountTransport {
 	}
 	jobs := jobListIntTransport(v.Jobs)
 	res.Jobs = &jobs
+
+	return res
+}
+
+func encodeTimelineJobToTimelineJobTransport(v *TimelineJob) *jsonTimelineJobTransport {
+	res := &jsonTimelineJobTransport{
+		Name:  &v.Name,
+		State: &v.State,
+	}
+	if v.MedianSeconds != nil {
+		medianSeconds := timelineIntTransport(*v.MedianSeconds)
+		res.MedianSeconds = &medianSeconds
+	}
+	res.Groups = make([]string, len(v.Groups))
+	for i, val := range v.Groups {
+		res.Groups[i] = val
+	}
+	res.Runs = make([]*jsonTimelineRunTransport, len(v.Runs))
+	for i, val := range v.Runs {
+		if val == nil {
+			res.Runs[i] = nil
+			continue
+		}
+		res.Runs[i] = encodeTimelineRunToTimelineRunTransport(val)
+	}
+	res.Planned = make([]*jsonTimelinePlanTransport, len(v.Planned))
+	for i, val := range v.Planned {
+		if val == nil {
+			res.Planned[i] = nil
+			continue
+		}
+		res.Planned[i] = encodeTimelinePlanToTimelinePlanTransport(val)
+	}
+
+	return res
+}
+
+func encodeTimelinePlanToTimelinePlanTransport(v *TimelinePlan) *jsonTimelinePlanTransport {
+	res := &jsonTimelinePlanTransport{
+		At:       &v.At,
+		Deadline: v.Deadline,
+	}
+
+	return res
+}
+
+func encodeTimelineRunToTimelineRunTransport(v *TimelineRun) *jsonTimelineRunTransport {
+	res := &jsonTimelineRunTransport{
+		Status:       &v.Status,
+		Trigger:      &v.Trigger,
+		QueuedAt:     v.QueuedAt,
+		StartedAt:    &v.StartedAt,
+		FinishedAt:   v.FinishedAt,
+		DurationNote: v.DurationNote,
+	}
+	id := timelineInt64Transport(v.ID)
+	res.ID = &id
 
 	return res
 }
@@ -15696,6 +16634,375 @@ func validateStatusJSONValue3(path string, value any, description string) error 
 	return nil
 }
 
+// validateTimelineJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateTimelineJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "from":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The start of the span: hours before now",
+			); err != nil {
+				return err
+			}
+		case "jobs":
+			if err := validateTimelineJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The jobs, by name",
+			); err != nil {
+				return err
+			}
+		case "now":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Now, from which the runs are planned",
+			); err != nil {
+				return err
+			}
+		case "to":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The end of the span: a quarter of hours after now",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"from",
+				"jobs",
+				"now",
+				"to",
+			})
+		}
+	}
+	return nil
+}
+
+// validateTimelineJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateTimelineJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if item == nil {
+			continue
+		}
+		if err := validateTimelineJSONValue3(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateTimelineJSONValue3 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateTimelineJSONValue3(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "groups":
+			if err := validateTimelineJSONValue4(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Groups of the job",
+			); err != nil {
+				return err
+			}
+		case "median_seconds":
+			if err := validateBlockedRunJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long its runs usually take (the median of its latest successful runs), for the length of the planned runs; absent until a run succeeded",
+			); err != nil {
+				return err
+			}
+		case "name":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Job name",
+			); err != nil {
+				return err
+			}
+		case "planned":
+			if err := validateTimelineJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Its runs planned before the end of the span, from its schedule; none while paused",
+			); err != nil {
+				return err
+			}
+		case "runs":
+			if err := validateTimelineJSONValue7(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Its runs kept that overlap the span, oldest first",
+			); err != nil {
+				return err
+			}
+		case "state":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The state of the job, as list_jobs tells it",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"groups",
+				"median_seconds",
+				"name",
+				"planned",
+				"runs",
+				"state",
+			})
+		}
+	}
+	return nil
+}
+
+// validateTimelineJSONValue4 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateTimelineJSONValue4(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if err := validateBlockedRunJSONValue2(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateTimelineJSONValue5 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateTimelineJSONValue5(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if item == nil {
+			continue
+		}
+		if err := validateTimelineJSONValue6(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateTimelineJSONValue6 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateTimelineJSONValue6(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "at":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When the run is planned; for a within schedule, the earliest it is queued",
+			); err != nil {
+				return err
+			}
+		case "deadline":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "For a within schedule, when the run is due: it runs at some time between at and deadline",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"at",
+				"deadline",
+			})
+		}
+	}
+	return nil
+}
+
+// validateTimelineJSONValue7 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateTimelineJSONValue7(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "array", "null", description)
+	}
+	typed, ok := value.([]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "array", decodedJSONType(value), description)
+	}
+	for index, item := range typed {
+		if item == nil {
+			continue
+		}
+		if err := validateTimelineJSONValue8(
+			generatedJSONChildPath(path, strconv.Itoa(index), true),
+			item, description,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateTimelineJSONValue8 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateTimelineJSONValue8(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "duration_note":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "long or short, as for a run",
+			); err != nil {
+				return err
+			}
+		case "finished_at":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When it finished; absent while it runs or waits",
+			); err != nil {
+				return err
+			}
+		case "id":
+			if err := validateBlockedRunJSONValue3(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Run ID",
+			); err != nil {
+				return err
+			}
+		case "queued_at":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When it was queued, when it waited for slots",
+			); err != nil {
+				return err
+			}
+		case "started_at":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "When it started, or for a queued run when it was queued",
+			); err != nil {
+				return err
+			}
+		case "status":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Status of the run, as for a run",
+			); err != nil {
+				return err
+			}
+		case "trigger":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What started it, as for a run",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"duration_note",
+				"finished_at",
+				"id",
+				"queued_at",
+				"started_at",
+				"status",
+				"trigger",
+			})
+		}
+	}
+	return nil
+}
+
 // readStrictJSON checks the complete JSON document for malformed text and
 // duplicate members, then returns values with their original number text.
 func readStrictJSON(data []byte) (any, error) {
@@ -17741,6 +19048,189 @@ func checkTagCountValue(in *TagCount) error {
 	}
 	active := make(map[any]bool)
 	if err := checkJobListTagCountValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkTimelineValue checks text and cycles before conversion.
+func checkTimelineValue(in *Timeline) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkTimelineTimelineValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkTimelineTimelineValue checks one generated value on the active path.
+func checkTimelineTimelineValue(in *Timeline, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.From)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "from", false))
+		}
+		if !utf8.ValidString(string(in.Now)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "now", false))
+		}
+		if !utf8.ValidString(string(in.To)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "to", false))
+		}
+		for index1, item1 := range in.Jobs {
+			_ = index1
+			_ = item1
+			if err := checkTimelineTimelineJobValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "jobs", false), strconv.Itoa(index1), true), active); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// checkTimelineTimelineJobValue checks one generated value on the active path.
+func checkTimelineTimelineJobValue(in *TimelineJob, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.Name)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "name", false))
+		}
+		for index1, item1 := range in.Groups {
+			_ = index1
+			_ = item1
+			if !utf8.ValidString(string(item1)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(generatedJSONChildPath(field, "groups", false), strconv.Itoa(index1), true))
+			}
+		}
+		if !utf8.ValidString(string(in.State)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "state", false))
+		}
+		for index1, item1 := range in.Runs {
+			_ = index1
+			_ = item1
+			if err := checkTimelineTimelineRunValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "runs", false), strconv.Itoa(index1), true), active); err != nil {
+				return err
+			}
+		}
+		for index1, item1 := range in.Planned {
+			_ = index1
+			_ = item1
+			if err := checkTimelineTimelinePlanValue(item1, generatedJSONChildPath(generatedJSONChildPath(field, "planned", false), strconv.Itoa(index1), true), active); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// checkTimelineTimelineRunValue checks one generated value on the active path.
+func checkTimelineTimelineRunValue(in *TimelineRun, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.Status)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "status", false))
+		}
+		if !utf8.ValidString(string(in.Trigger)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "trigger", false))
+		}
+		if in.QueuedAt != nil {
+			if !utf8.ValidString(string(*in.QueuedAt)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "queued_at", false))
+			}
+		}
+		if !utf8.ValidString(string(in.StartedAt)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "started_at", false))
+		}
+		if in.FinishedAt != nil {
+			if !utf8.ValidString(string(*in.FinishedAt)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "finished_at", false))
+			}
+		}
+		if in.DurationNote != nil {
+			if !utf8.ValidString(string(*in.DurationNote)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "duration_note", false))
+			}
+		}
+	}
+	return nil
+}
+
+// checkTimelineTimelinePlanValue checks one generated value on the active path.
+func checkTimelineTimelinePlanValue(in *TimelinePlan, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.At)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "at", false))
+		}
+		if in.Deadline != nil {
+			if !utf8.ValidString(string(*in.Deadline)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "deadline", false))
+			}
+		}
+	}
+	return nil
+}
+
+// checkTimelineJobValue checks text and cycles before conversion.
+func checkTimelineJobValue(in *TimelineJob) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkTimelineTimelineJobValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkTimelinePlanValue checks text and cycles before conversion.
+func checkTimelinePlanValue(in *TimelinePlan) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkTimelineTimelinePlanValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkTimelineRunValue checks text and cycles before conversion.
+func checkTimelineRunValue(in *TimelineRun) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkTimelineTimelineRunValue(in, "$", active); err != nil {
 		return err
 	}
 	return nil

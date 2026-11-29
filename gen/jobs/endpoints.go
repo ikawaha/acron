@@ -33,6 +33,7 @@ type Endpoints struct {
 	Log             goa.Endpoint
 	ListRuns        goa.Endpoint
 	ListQueue       goa.Endpoint
+	ListTimeline    goa.Endpoint
 	ListGroups      goa.Endpoint
 	GetGroup        goa.Endpoint
 	CreateGroup     goa.Endpoint
@@ -64,6 +65,7 @@ func NewEndpoints(s Service) *Endpoints {
 		Log:             NewLogEndpoint(s),
 		ListRuns:        NewListRunsEndpoint(s),
 		ListQueue:       NewListQueueEndpoint(s),
+		ListTimeline:    NewListTimelineEndpoint(s),
 		ListGroups:      NewListGroupsEndpoint(s),
 		GetGroup:        NewGetGroupEndpoint(s),
 		CreateGroup:     NewCreateGroupEndpoint(s),
@@ -95,6 +97,7 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.Log = m(e.Log)
 	e.ListRuns = m(e.ListRuns)
 	e.ListQueue = m(e.ListQueue)
+	e.ListTimeline = m(e.ListTimeline)
 	e.ListGroups = m(e.ListGroups)
 	e.GetGroup = m(e.GetGroup)
 	e.CreateGroup = m(e.CreateGroup)
@@ -264,6 +267,15 @@ func NewListQueueEndpoint(s Service) goa.Endpoint {
 	return func(ctx context.Context, req any) (any, error) {
 		p := req.(*ListQueuePayload)
 		return s.ListQueue(ctx, p)
+	}
+}
+
+// NewListTimelineEndpoint returns an endpoint function that calls the method
+// "list_timeline" of service "jobs".
+func NewListTimelineEndpoint(s Service) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*ListTimelinePayload)
+		return s.ListTimeline(ctx, p)
 	}
 }
 

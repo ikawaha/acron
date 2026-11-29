@@ -1325,6 +1325,19 @@ type ListQueueResponseBody struct {
 	Undefined []string `form:"undefined,omitempty" json:"undefined,omitempty" xml:"undefined,omitempty"`
 }
 
+// ListTimelineResponseBody is the type of the "jobs" service "list_timeline"
+// endpoint HTTP response body.
+type ListTimelineResponseBody struct {
+	// The start of the span: hours before now
+	From *string `form:"from,omitempty" json:"from,omitempty" xml:"from,omitempty"`
+	// Now, from which the runs are planned
+	Now *string `form:"now,omitempty" json:"now,omitempty" xml:"now,omitempty"`
+	// The end of the span: a quarter of hours after now
+	To *string `form:"to,omitempty" json:"to,omitempty" xml:"to,omitempty"`
+	// The jobs, by name
+	Jobs []*TimelineJobResponseBody `form:"jobs,omitempty" json:"jobs,omitempty" xml:"jobs,omitempty"`
+}
+
 // ListGroupsResponseBody is the type of the "jobs" service "list_groups"
 // endpoint HTTP response body.
 type ListGroupsResponseBody struct {
@@ -2782,6 +2795,51 @@ type GroupResponseBody struct {
 	Waiting []string `form:"waiting,omitempty" json:"waiting,omitempty" xml:"waiting,omitempty"`
 	// Version of the definition of the group; it changes whenever its file changes
 	Version *string `form:"version,omitempty" json:"version,omitempty" xml:"version,omitempty"`
+}
+
+// TimelineJobResponseBody is used to define fields on response body types.
+type TimelineJobResponseBody struct {
+	// Job name
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// Groups of the job
+	Groups []string `form:"groups,omitempty" json:"groups,omitempty" xml:"groups,omitempty"`
+	// The state of the job, as list_jobs tells it
+	State *string `form:"state,omitempty" json:"state,omitempty" xml:"state,omitempty"`
+	// Its runs kept that overlap the span, oldest first
+	Runs []*TimelineRunResponseBody `form:"runs,omitempty" json:"runs,omitempty" xml:"runs,omitempty"`
+	// Its runs planned before the end of the span, from its schedule; none while
+	// paused
+	Planned []*TimelinePlanResponseBody `form:"planned,omitempty" json:"planned,omitempty" xml:"planned,omitempty"`
+	// How long its runs usually take (the median of its latest successful runs),
+	// for the length of the planned runs; absent until a run succeeded
+	MedianSeconds *int `form:"median_seconds,omitempty" json:"median_seconds,omitempty" xml:"median_seconds,omitempty"`
+}
+
+// TimelineRunResponseBody is used to define fields on response body types.
+type TimelineRunResponseBody struct {
+	// Run ID
+	ID *int64 `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Status of the run, as for a run
+	Status *string `form:"status,omitempty" json:"status,omitempty" xml:"status,omitempty"`
+	// What started it, as for a run
+	Trigger *string `form:"trigger,omitempty" json:"trigger,omitempty" xml:"trigger,omitempty"`
+	// When it was queued, when it waited for slots
+	QueuedAt *string `form:"queued_at,omitempty" json:"queued_at,omitempty" xml:"queued_at,omitempty"`
+	// When it started, or for a queued run when it was queued
+	StartedAt *string `form:"started_at,omitempty" json:"started_at,omitempty" xml:"started_at,omitempty"`
+	// When it finished; absent while it runs or waits
+	FinishedAt *string `form:"finished_at,omitempty" json:"finished_at,omitempty" xml:"finished_at,omitempty"`
+	// long or short, as for a run
+	DurationNote *string `form:"duration_note,omitempty" json:"duration_note,omitempty" xml:"duration_note,omitempty"`
+}
+
+// TimelinePlanResponseBody is used to define fields on response body types.
+type TimelinePlanResponseBody struct {
+	// When the run is planned; for a within schedule, the earliest it is queued
+	At *string `form:"at,omitempty" json:"at,omitempty" xml:"at,omitempty"`
+	// For a within schedule, when the run is due: it runs at some time between at
+	// and deadline
+	Deadline *string `form:"deadline,omitempty" json:"deadline,omitempty" xml:"deadline,omitempty"`
 }
 
 // EventResponseBody is used to define fields on response body types.
@@ -4370,6 +4428,26 @@ func NewListQueueQueueOK(body *ListQueueResponseBody) *jobs.Queue {
 	return v
 }
 
+// NewListTimelineTimelineOK builds a "jobs" service "list_timeline" endpoint
+// result from a HTTP "OK" response.
+func NewListTimelineTimelineOK(body *ListTimelineResponseBody) *jobs.Timeline {
+	v := &jobs.Timeline{
+		From: *body.From,
+		Now:  *body.Now,
+		To:   *body.To,
+	}
+	v.Jobs = make([]*jobs.TimelineJob, len(body.Jobs))
+	for i, val := range body.Jobs {
+		if val == nil {
+			v.Jobs[i] = nil
+			continue
+		}
+		v.Jobs[i] = unmarshalTimelineJobResponseBodyToJobsTimelineJob(val)
+	}
+
+	return v
+}
+
 // NewListGroupsGroupListOK builds a "jobs" service "list_groups" endpoint
 // result from a HTTP "OK" response.
 func NewListGroupsGroupListOK(body *ListGroupsResponseBody) *jobs.GroupList {
@@ -5628,6 +5706,40 @@ func ValidateListQueueResponseBody(body *ListQueueResponseBody) (err error) {
 	for _, e := range body.Groups {
 		if e != nil {
 			if err2 := validateGroupResponseBody(e, "body.groups[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
+// ValidateListTimelineResponseBody runs the validations defined on
+// ListTimelineResponseBody
+func ValidateListTimelineResponseBody(body *ListTimelineResponseBody) (err error) {
+	if body.From == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("from", "body"))
+	}
+	if body.Now == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("now", "body"))
+	}
+	if body.To == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("to", "body"))
+	}
+	if body.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	if body.From != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.from", *body.From, goa.FormatDateTime))
+	}
+	if body.Now != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.now", *body.Now, goa.FormatDateTime))
+	}
+	if body.To != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.to", *body.To, goa.FormatDateTime))
+	}
+	for _, e := range body.Jobs {
+		if e != nil {
+			if err2 := validateTimelineJobResponseBody(e, "body.jobs[*]"); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
@@ -7936,6 +8048,177 @@ func validateGroupResponseBody(body *GroupResponseBody, path string) (err error)
 	}
 	if body.NextStartAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".next_start_at", *body.NextStartAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateTimelineJobResponseBody runs the validations defined on TimelineJob
+func ValidateTimelineJobResponseBody(body *TimelineJobResponseBody) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.Groups == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("groups", "body"))
+	}
+	if body.State == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("state", "body"))
+	}
+	if body.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	if body.Planned == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("planned", "body"))
+	}
+	if body.State != nil {
+		if !(*body.State == "failing" || *body.State == "blocked" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.state", *body.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	for _, e := range body.Runs {
+		if e != nil {
+			if err2 := validateTimelineRunResponseBody(e, "body.runs[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range body.Planned {
+		if e != nil {
+			if err2 := validateTimelinePlanResponseBody(e, "body.planned[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
+// validateTimelineJobResponseBody checks TimelineJob and reports errors using
+// the path supplied by its caller
+func validateTimelineJobResponseBody(body *TimelineJobResponseBody, path string) (err error) {
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", path))
+	}
+	if body.Groups == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("groups", path))
+	}
+	if body.State == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("state", path))
+	}
+	if body.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", path))
+	}
+	if body.Planned == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("planned", path))
+	}
+	if body.State != nil {
+		if !(*body.State == "failing" || *body.State == "blocked" || *body.State == "overdue" || *body.State == "stopped" || *body.State == "running" || *body.State == "queued" || *body.State == "ok" || *body.State == "idle" || *body.State == "paused" || *body.State == "done") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".state", *body.State, []any{"failing", "blocked", "overdue", "stopped", "running", "queued", "ok", "idle", "paused", "done"}))
+		}
+	}
+	for _, e := range body.Runs {
+		if e != nil {
+			if err2 := validateTimelineRunResponseBody(e, path+".runs[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range body.Planned {
+		if e != nil {
+			if err2 := validateTimelinePlanResponseBody(e, path+".planned[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
+// ValidateTimelineRunResponseBody runs the validations defined on TimelineRun
+func ValidateTimelineRunResponseBody(body *TimelineRunResponseBody) (err error) {
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", "body"))
+	}
+	if body.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", "body"))
+	}
+	if body.Trigger == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", "body"))
+	}
+	if body.StartedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("started_at", "body"))
+	}
+	if body.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.queued_at", *body.QueuedAt, goa.FormatDateTime))
+	}
+	if body.StartedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.started_at", *body.StartedAt, goa.FormatDateTime))
+	}
+	if body.FinishedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *body.FinishedAt, goa.FormatDateTime))
+	}
+	if body.DurationNote != nil {
+		if !(*body.DurationNote == "long" || *body.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *body.DurationNote, []any{"long", "short"}))
+		}
+	}
+	return
+}
+
+// validateTimelineRunResponseBody checks TimelineRun and reports errors using
+// the path supplied by its caller
+func validateTimelineRunResponseBody(body *TimelineRunResponseBody, path string) (err error) {
+	if body.ID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("id", path))
+	}
+	if body.Status == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("status", path))
+	}
+	if body.Trigger == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("trigger", path))
+	}
+	if body.StartedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("started_at", path))
+	}
+	if body.QueuedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".queued_at", *body.QueuedAt, goa.FormatDateTime))
+	}
+	if body.StartedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".started_at", *body.StartedAt, goa.FormatDateTime))
+	}
+	if body.FinishedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".finished_at", *body.FinishedAt, goa.FormatDateTime))
+	}
+	if body.DurationNote != nil {
+		if !(*body.DurationNote == "long" || *body.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".duration_note", *body.DurationNote, []any{"long", "short"}))
+		}
+	}
+	return
+}
+
+// ValidateTimelinePlanResponseBody runs the validations defined on TimelinePlan
+func ValidateTimelinePlanResponseBody(body *TimelinePlanResponseBody) (err error) {
+	if body.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", "body"))
+	}
+	if body.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *body.At, goa.FormatDateTime))
+	}
+	if body.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deadline", *body.Deadline, goa.FormatDateTime))
+	}
+	return
+}
+
+// validateTimelinePlanResponseBody checks TimelinePlan and reports errors
+// using the path supplied by its caller
+func validateTimelinePlanResponseBody(body *TimelinePlanResponseBody, path string) (err error) {
+	if body.At == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("at", path))
+	}
+	if body.At != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".at", *body.At, goa.FormatDateTime))
+	}
+	if body.Deadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".deadline", *body.Deadline, goa.FormatDateTime))
 	}
 	return
 }

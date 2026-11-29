@@ -77,6 +77,10 @@ type Client struct {
 	// endpoint.
 	ListQueueDoer goahttp.Doer
 
+	// ListTimeline Doer is the HTTP client used to make requests to the
+	// list_timeline endpoint.
+	ListTimelineDoer goahttp.Doer
+
 	// ListGroups Doer is the HTTP client used to make requests to the list_groups
 	// endpoint.
 	ListGroupsDoer goahttp.Doer
@@ -146,6 +150,7 @@ func NewClient(
 		LogDoer:             doer,
 		ListRunsDoer:        doer,
 		ListQueueDoer:       doer,
+		ListTimelineDoer:    doer,
 		ListGroupsDoer:      doer,
 		GetGroupDoer:        doer,
 		CreateGroupDoer:     doer,
@@ -569,6 +574,30 @@ func (c *Client) ListQueue() goa.Endpoint {
 		resp, err := c.ListQueueDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("jobs", "list_queue", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// ListTimeline returns an endpoint that makes HTTP requests to the jobs
+// service list_timeline server.
+func (c *Client) ListTimeline() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeListTimelineRequest(c.encoder)
+		decodeResponse = DecodeListTimelineResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildListTimelineRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.ListTimelineDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("jobs", "list_timeline", err)
 		}
 		return decodeResponse(resp)
 	}
