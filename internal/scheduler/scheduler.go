@@ -100,6 +100,21 @@ type slot struct {
 	// mono is since with its monotonic reading, which does not advance while
 	// the machine sleeps (as the run does not): checkSlow measures with it.
 	mono time.Time
+	// est is how long the run takes at most, mostly: the p90 of a firm
+	// estimate of its job; zero while there is none (see firmP90).
+	est time.Duration
+}
+
+// end is when the run of the slot is expected to end, not before now;
+// false while its job has no firm estimate.
+func (sl *slot) end(now time.Time) (time.Time, bool) {
+	if sl.est <= 0 {
+		return time.Time{}, false
+	}
+	if e := sl.since.Add(sl.est); e.After(now) {
+		return e, true
+	}
+	return now, true // it runs longer than usual: it may end at any time
 }
 
 // Why a run is stopped, as its error tells.
@@ -715,6 +730,12 @@ func (s *Scheduler) admit(ctx context.Context) {
 		groups[g.Name] = g
 	}
 	dues := s.deadlines(ctx, runs, byID)
+	ests := make(map[int64]time.Duration, len(runs))
+	for _, r := range runs {
+		if _, ok := byID[r.JobID]; ok {
+			ests[r.JobID] = s.firmP90(ctx, r.JobID)
+		}
+	}
 	// Earliest deadline first; runs without one keep the order of the queue.
 	slices.SortStableFunc(runs, func(a, b *store.Run) int {
 		da, db := dues[a.JobID], dues[b.JobID]
@@ -753,6 +774,9 @@ func (s *Scheduler) admit(ctx context.Context) {
 	s.mu.Lock()
 	usage := s.usage()
 	blocked := map[string]bool{} // groups in which an earlier run keeps the later ones waiting
+	// In a backfill group, the first run with a deadline that waits for its
+	// slots keeps them for when it is expected to have them (lookahead).
+	reserved := map[string]*reservation{}
 	// The marks are updated for the runs read here only: a job reserved
 	// after they were read keeps its mark, as its run is not recorded yet.
 	waiting := s.waiting
@@ -821,6 +845,16 @@ func (s *Scheduler) admit(ctx context.Context) {
 					w.HoldsBack = true
 				}
 			}
+			if !due.IsZero() {
+				for _, g := range stuck {
+					if blocked[g] || reserved[g] != nil || groups[g].Queue != store.QueueBackfill {
+						continue
+					}
+					if at, extra, ok := s.shadow(g, groups[g], j.Weight, usage, now); ok {
+						reserved[g] = &reservation{job: j.Name, deadline: due, at: at, extra: extra}
+					}
+				}
+			}
 			waiting[j.ID] = w
 			order = append(order, j.ID)
 			if w.Blocked() {
@@ -828,12 +862,19 @@ func (s *Scheduler) admit(ctx context.Context) {
 			}
 			continue
 		}
+		if w, ok := lookahead(j, r, ests[j.ID], groups, reserved, now); !ok {
+			w.Deadline = due
+			soonest(dropAt)
+			waiting[j.ID] = w
+			order = append(order, j.ID)
+			continue
+		}
 		for _, g := range j.Groups {
 			usage[g] += j.Weight
 			s.activity(g).LastStart = now
 		}
 		runCtx, cancel := context.WithCancelCause(context.WithoutCancel(ctx))
-		s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight, grace: j.Grace(), since: now, mono: time.Now()}
+		s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight, grace: j.Grace(), since: now, mono: time.Now(), est: ests[j.ID]}
 		delete(waiting, j.ID)
 		starts = append(starts, admission{j, r, runCtx})
 	}
@@ -906,6 +947,93 @@ func starving(j *store.Job, r *store.Run, g *store.Group, now time.Time) bool {
 	return waited >= g.StarveAfter || (j.MaxWait > 0 && waited >= j.MaxWait/2)
 }
 
+// reservation is the slots of a backfill group that the first run with a
+// deadline waiting for them keeps: it is expected to have them at at, when
+// extra slots are left over besides its own.
+type reservation struct {
+	job      string    // the job of the run
+	deadline time.Time // of the run
+	at       time.Time
+	extra    int
+}
+
+// firmP90 is how long the runs of a job take at most, mostly: the p90 of
+// its latest successful runs, once they are enough for a firm estimate
+// (store.DurationEstimate.Tentative); zero before.
+func (s *Scheduler) firmP90(ctx context.Context, jobID int64) time.Duration {
+	ds, err := s.store.Durations(ctx, jobID, store.DurationRuns)
+	if err != nil {
+		s.log.Error("read the durations", "job", jobID, "err", err)
+		return 0
+	}
+	if len(ds) < store.FirmDurationRuns {
+		return 0
+	}
+	if e := store.EstimateDurations(ds); !e.Tentative() {
+		return e.P90
+	}
+	return 0
+}
+
+// shadow tells when a run of weight is expected to have its slots in group
+// name, by the expected ends of the runs that take them, and how many
+// slots are left over then; false when a run in the group has no firm
+// estimate, which tells nothing of when it ends. It holds s.mu.
+func (s *Scheduler) shadow(name string, g *store.Group, weight int, usage map[string]int, now time.Time) (time.Time, int, bool) {
+	type end struct {
+		at     time.Time
+		weight int
+	}
+	var ends []end
+	for _, sl := range s.running {
+		if !slices.Contains(sl.groups, name) {
+			continue
+		}
+		at, ok := sl.end(now)
+		if !ok {
+			return time.Time{}, 0, false
+		}
+		ends = append(ends, end{at, sl.weight})
+	}
+	slices.SortFunc(ends, func(a, b end) int { return a.at.Compare(b.at) })
+	free, at := g.MaxConcurrent-usage[name], now
+	for _, e := range ends {
+		if free >= weight {
+			break
+		}
+		free, at = free+e.weight, e.at
+	}
+	if free < weight {
+		return time.Time{}, 0, false
+	}
+	return at, free - weight, true
+}
+
+// lookahead tells whether a run that can take its slots now may take them
+// past the reservations of its groups: when it is expected to end before
+// the reserved run has them (by est, the p90 of a firm estimate), or when
+// it fits in the slots left over then. A run without a firm estimate, and
+// one that waited so long that it is no longer overtaken (starving), take
+// them as before. It takes the left-over slots it uses.
+func lookahead(j *store.Job, r *store.Run, est time.Duration, groups map[string]*store.Group, reserved map[string]*reservation, now time.Time) (Wait, bool) {
+	var take []*reservation
+	for _, g := range j.Groups {
+		res := reserved[g]
+		if res == nil || est <= 0 || !now.Add(est).After(res.at) || starving(j, r, groups[g], now) {
+			continue
+		}
+		if j.Weight <= res.extra {
+			take = append(take, res)
+			continue
+		}
+		return Wait{Kind: WaitLookahead, Group: g, AheadOf: res.job, AheadDeadline: res.deadline}, false
+	}
+	for _, res := range take {
+		res.extra -= j.Weight
+	}
+	return Wait{}, true
+}
+
 // fits tells why a job cannot take its slots now, and the groups in which
 // it waits for them; a Wait of no Kind means it can. It holds s.mu.
 func (s *Scheduler) fits(j *store.Job, groups map[string]*store.Group, usage map[string]int, blocked map[string]bool, now time.Time) (Wait, []string) {
@@ -954,6 +1082,7 @@ type advance struct{ next *time.Time }
 // startRun records run, a manual run or a rerun, and starts it at once,
 // whatever the slots of its groups.
 func (s *Scheduler) startRun(ctx context.Context, j *store.Job, run *store.Run) (*store.Run, error) {
+	est := s.firmP90(ctx, j.ID)
 	s.mu.Lock()
 	if _, ok := s.running[j.ID]; ok {
 		s.mu.Unlock()
@@ -961,7 +1090,7 @@ func (s *Scheduler) startRun(ctx context.Context, j *store.Job, run *store.Run) 
 	}
 	// Runs outlive the request that started them; they stop only on timeout or shutdown.
 	runCtx, cancel := context.WithCancelCause(context.WithoutCancel(ctx))
-	s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight, grace: j.Grace(), since: s.now(), mono: time.Now()}
+	s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight, grace: j.Grace(), since: s.now(), mono: time.Now(), est: est}
 	for _, g := range j.Groups {
 		s.activity(g).LastStart = s.now() // a forced start counts for the gaps of the others
 	}

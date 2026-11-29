@@ -16,6 +16,10 @@ const (
 	WaitCooldown  = "cooldown"  // the cooldown of a group since its last end is not over
 	WaitRetry     = "retry"     // a run again of a failed run, which does not start before Until
 	WaitBlackout  = "blackout"  // a blackout window of the job or of its groups, until Until
+	// WaitLookahead: the run could take its slots, but is expected to keep
+	// them past when an earlier run with a deadline (AheadOf) is expected to
+	// have them, in a backfill group.
+	WaitLookahead = "lookahead"
 )
 
 // Wait tells why a queued run waits. Its Kind is empty while the run is
@@ -33,6 +37,9 @@ type Wait struct {
 	// (WaitBehind): its group is strict, or it waited so long in a backfill
 	// group that it is no longer overtaken.
 	HoldsBack bool
+	// lookahead: the job of the run it keeps the slots for, and its deadline.
+	AheadOf       string
+	AheadDeadline time.Time
 }
 
 // Blocked reports whether the wait does not end by itself: a group of the
@@ -74,6 +81,10 @@ func (w Wait) Text(lang string) string {
 	case WaitBlackout:
 		return pick(fmt.Sprintf("起動しない時間帯（blackout）です。%s まで", until),
 			fmt.Sprintf("in a blackout window until %s", until))
+	case WaitLookahead:
+		due := w.AheadDeadline.Local().Format("15:04:05")
+		return pick(fmt.Sprintf("グループ %s の slot を、期限 %s のジョブ %s の実行のために空けています（先読み）", w.Group, due, w.AheadOf),
+			fmt.Sprintf("group %s: keeps the slots for the run of %s, due %s (lookahead)", w.Group, w.AheadOf, due))
 	case WaitRetry:
 		return pick(fmt.Sprintf("再試行（%d / %d 回目）を %s から", w.Attempt, w.Max, until),
 			fmt.Sprintf("retry (attempt %d of %d) from %s", w.Attempt, w.Max, until))

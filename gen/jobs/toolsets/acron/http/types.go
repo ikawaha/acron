@@ -2098,8 +2098,10 @@ type (
 		// (of a group, until until), behind (an earlier run waits for a group and is
 		// not overtaken), too_heavy (the job takes more slots than a group has),
 		// undefined (a group is not defined), blackout (until until), retry (a run
-		// again of a failed run, not before until) or running (the job runs, started
-		// by hand with force)
+		// again of a failed run, not before until), running (the job runs, started by
+		// hand with force) or lookahead (in a backfill group, the run could take its
+		// slots but is expected to keep them past when an earlier run with a deadline,
+		// ahead_of, is expected to have them)
 		Kind *string `json:"kind"`
 		// The group it waits for; absent for blackout, retry and running
 		Group *string `json:"group,omitempty"`
@@ -2115,6 +2117,10 @@ type (
 		MaxAttempts *int `json:"max_attempts,omitempty"`
 		// min_gap, cooldown, blackout, retry: when the wait is over
 		Until *string `json:"until,omitempty"`
+		// lookahead: the job of the run whose slots it keeps free
+		AheadOf *string `json:"ahead_of,omitempty"`
+		// lookahead: the deadline of that run
+		AheadDeadline *string `json:"ahead_deadline,omitempty"`
 	}
 	// QueuedRunTransport is the internal JSON transport type for QueuedRunTransport.
 	// It lives in the toolset-local http package and is used only for JSON

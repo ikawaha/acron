@@ -724,9 +724,11 @@ paths:
                                       queue_deadline: "2026-11-26T09:00:00+09:00"
                                       queue_reason: 'group example-api: 1 of 1 slots in use'
                                       queue_wait:
+                                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                        ahead_of: Mollitia omnis eaque.
                                         attempt: 3220250869104360717
                                         group: Voluptate et nulla.
-                                        kind: blackout
+                                        kind: lookahead
                                         max: 621829675523503342
                                         max_attempts: 4378896804993650084
                                         until: "2026-11-26T09:00:00+09:00"
@@ -947,9 +949,11 @@ paths:
                                       queue_deadline: "2026-11-26T09:00:00+09:00"
                                       queue_reason: 'group example-api: 1 of 1 slots in use'
                                       queue_wait:
+                                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                        ahead_of: Mollitia omnis eaque.
                                         attempt: 3220250869104360717
                                         group: Voluptate et nulla.
-                                        kind: blackout
+                                        kind: lookahead
                                         max: 621829675523503342
                                         max_attempts: 4378896804993650084
                                         until: "2026-11-26T09:00:00+09:00"
@@ -1271,9 +1275,11 @@ paths:
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
                                 queue_reason: 'group example-api: 1 of 1 slots in use'
                                 queue_wait:
+                                    ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                    ahead_of: Mollitia omnis eaque.
                                     attempt: 3220250869104360717
                                     group: Voluptate et nulla.
-                                    kind: blackout
+                                    kind: lookahead
                                     max: 621829675523503342
                                     max_attempts: 4378896804993650084
                                     until: "2026-11-26T09:00:00+09:00"
@@ -1622,9 +1628,11 @@ paths:
                                     queue_deadline: "2026-11-26T09:00:00+09:00"
                                     queue_reason: 'group example-api: 1 of 1 slots in use'
                                     queue_wait:
+                                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                        ahead_of: Mollitia omnis eaque.
                                         attempt: 3220250869104360717
                                         group: Voluptate et nulla.
-                                        kind: blackout
+                                        kind: lookahead
                                         max: 621829675523503342
                                         max_attempts: 4378896804993650084
                                         until: "2026-11-26T09:00:00+09:00"
@@ -2059,9 +2067,11 @@ paths:
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
                                 queue_reason: 'group example-api: 1 of 1 slots in use'
                                 queue_wait:
+                                    ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                    ahead_of: Mollitia omnis eaque.
                                     attempt: 3220250869104360717
                                     group: Voluptate et nulla.
-                                    kind: blackout
+                                    kind: lookahead
                                     max: 621829675523503342
                                     max_attempts: 4378896804993650084
                                     until: "2026-11-26T09:00:00+09:00"
@@ -2686,9 +2696,11 @@ paths:
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
                                 queue_reason: 'group example-api: 1 of 1 slots in use'
                                 queue_wait:
+                                    ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                    ahead_of: Mollitia omnis eaque.
                                     attempt: 3220250869104360717
                                     group: Voluptate et nulla.
-                                    kind: blackout
+                                    kind: lookahead
                                     max: 621829675523503342
                                     max_attempts: 4378896804993650084
                                     until: "2026-11-26T09:00:00+09:00"
@@ -2929,9 +2941,11 @@ paths:
                                 queue_deadline: "2026-11-26T09:00:00+09:00"
                                 queue_reason: 'group example-api: 1 of 1 slots in use'
                                 queue_wait:
+                                    ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                    ahead_of: Mollitia omnis eaque.
                                     attempt: 3220250869104360717
                                     group: Voluptate et nulla.
-                                    kind: blackout
+                                    kind: lookahead
                                     max: 621829675523503342
                                     max_attempts: 4378896804993650084
                                     until: "2026-11-26T09:00:00+09:00"
@@ -3531,9 +3545,11 @@ paths:
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
                                         queue_wait:
+                                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                            ahead_of: Mollitia omnis eaque.
                                             attempt: 3220250869104360717
                                             group: Voluptate et nulla.
-                                            kind: blackout
+                                            kind: lookahead
                                             max: 621829675523503342
                                             max_attempts: 4378896804993650084
                                             until: "2026-11-26T09:00:00+09:00"
@@ -3759,9 +3775,11 @@ paths:
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
                                         queue_wait:
+                                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                            ahead_of: Mollitia omnis eaque.
                                             attempt: 3220250869104360717
                                             group: Voluptate et nulla.
-                                            kind: blackout
+                                            kind: lookahead
                                             max: 621829675523503342
                                             max_attempts: 4378896804993650084
                                             until: "2026-11-26T09:00:00+09:00"
@@ -3987,9 +4005,11 @@ paths:
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
                                         queue_wait:
+                                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                            ahead_of: Mollitia omnis eaque.
                                             attempt: 3220250869104360717
                                             group: Voluptate et nulla.
-                                            kind: blackout
+                                            kind: lookahead
                                             max: 621829675523503342
                                             max_attempts: 4378896804993650084
                                             until: "2026-11-26T09:00:00+09:00"
@@ -4215,9 +4235,11 @@ paths:
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
                                         queue_wait:
+                                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                            ahead_of: Mollitia omnis eaque.
                                             attempt: 3220250869104360717
                                             group: Voluptate et nulla.
-                                            kind: blackout
+                                            kind: lookahead
                                             max: 621829675523503342
                                             max_attempts: 4378896804993650084
                                             until: "2026-11-26T09:00:00+09:00"
@@ -4497,9 +4519,11 @@ paths:
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
                                         queue_wait:
+                                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                            ahead_of: Mollitia omnis eaque.
                                             attempt: 3220250869104360717
                                             group: Voluptate et nulla.
-                                            kind: blackout
+                                            kind: lookahead
                                             max: 621829675523503342
                                             max_attempts: 4378896804993650084
                                             until: "2026-11-26T09:00:00+09:00"
@@ -4725,9 +4749,11 @@ paths:
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
                                         queue_wait:
+                                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                            ahead_of: Mollitia omnis eaque.
                                             attempt: 3220250869104360717
                                             group: Voluptate et nulla.
-                                            kind: blackout
+                                            kind: lookahead
                                             max: 621829675523503342
                                             max_attempts: 4378896804993650084
                                             until: "2026-11-26T09:00:00+09:00"
@@ -4953,9 +4979,11 @@ paths:
                                         queue_deadline: "2026-11-26T09:00:00+09:00"
                                         queue_reason: 'group example-api: 1 of 1 slots in use'
                                         queue_wait:
+                                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                            ahead_of: Mollitia omnis eaque.
                                             attempt: 3220250869104360717
                                             group: Voluptate et nulla.
-                                            kind: blackout
+                                            kind: lookahead
                                             max: 621829675523503342
                                             max_attempts: 4378896804993650084
                                             until: "2026-11-26T09:00:00+09:00"
@@ -5156,9 +5184,11 @@ paths:
                                       run_id: 7169956368906164465
                                       trigger: Totam ut inventore ipsam maiores.
                                       wait:
+                                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                        ahead_of: Mollitia omnis eaque.
                                         attempt: 3220250869104360717
                                         group: Voluptate et nulla.
-                                        kind: blackout
+                                        kind: lookahead
                                         max: 621829675523503342
                                         max_attempts: 4378896804993650084
                                         until: "2026-11-26T09:00:00+09:00"
@@ -5178,9 +5208,11 @@ paths:
                                       run_id: 7169956368906164465
                                       trigger: Totam ut inventore ipsam maiores.
                                       wait:
+                                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                        ahead_of: Mollitia omnis eaque.
                                         attempt: 3220250869104360717
                                         group: Voluptate et nulla.
-                                        kind: blackout
+                                        kind: lookahead
                                         max: 621829675523503342
                                         max_attempts: 4378896804993650084
                                         until: "2026-11-26T09:00:00+09:00"
@@ -5200,9 +5232,11 @@ paths:
                                       run_id: 7169956368906164465
                                       trigger: Totam ut inventore ipsam maiores.
                                       wait:
+                                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                        ahead_of: Mollitia omnis eaque.
                                         attempt: 3220250869104360717
                                         group: Voluptate et nulla.
-                                        kind: blackout
+                                        kind: lookahead
                                         max: 621829675523503342
                                         max_attempts: 4378896804993650084
                                         until: "2026-11-26T09:00:00+09:00"
@@ -5272,9 +5306,11 @@ paths:
                                       run_id: 7169956368906164465
                                       trigger: Totam ut inventore ipsam maiores.
                                       wait:
+                                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                        ahead_of: Mollitia omnis eaque.
                                         attempt: 3220250869104360717
                                         group: Voluptate et nulla.
-                                        kind: blackout
+                                        kind: lookahead
                                         max: 621829675523503342
                                         max_attempts: 4378896804993650084
                                         until: "2026-11-26T09:00:00+09:00"
@@ -5294,9 +5330,11 @@ paths:
                                       run_id: 7169956368906164465
                                       trigger: Totam ut inventore ipsam maiores.
                                       wait:
+                                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                        ahead_of: Mollitia omnis eaque.
                                         attempt: 3220250869104360717
                                         group: Voluptate et nulla.
-                                        kind: blackout
+                                        kind: lookahead
                                         max: 621829675523503342
                                         max_attempts: 4378896804993650084
                                         until: "2026-11-26T09:00:00+09:00"
@@ -5316,9 +5354,11 @@ paths:
                                       run_id: 7169956368906164465
                                       trigger: Totam ut inventore ipsam maiores.
                                       wait:
+                                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                        ahead_of: Mollitia omnis eaque.
                                         attempt: 3220250869104360717
                                         group: Voluptate et nulla.
-                                        kind: blackout
+                                        kind: lookahead
                                         max: 621829675523503342
                                         max_attempts: 4378896804993650084
                                         until: "2026-11-26T09:00:00+09:00"
@@ -5338,9 +5378,11 @@ paths:
                                       run_id: 7169956368906164465
                                       trigger: Totam ut inventore ipsam maiores.
                                       wait:
+                                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                        ahead_of: Mollitia omnis eaque.
                                         attempt: 3220250869104360717
                                         group: Voluptate et nulla.
-                                        kind: blackout
+                                        kind: lookahead
                                         max: 621829675523503342
                                         max_attempts: 4378896804993650084
                                         until: "2026-11-26T09:00:00+09:00"
@@ -5461,9 +5503,11 @@ paths:
                                       reason: Dolores sunt ipsam et maxime.
                                       run_id: 1006698233276614963
                                       wait:
+                                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                        ahead_of: Mollitia omnis eaque.
                                         attempt: 3220250869104360717
                                         group: Voluptate et nulla.
-                                        kind: blackout
+                                        kind: lookahead
                                         max: 621829675523503342
                                         max_attempts: 4378896804993650084
                                         until: "2026-11-26T09:00:00+09:00"
@@ -5474,9 +5518,11 @@ paths:
                                       reason: Dolores sunt ipsam et maxime.
                                       run_id: 1006698233276614963
                                       wait:
+                                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                        ahead_of: Mollitia omnis eaque.
                                         attempt: 3220250869104360717
                                         group: Voluptate et nulla.
-                                        kind: blackout
+                                        kind: lookahead
                                         max: 621829675523503342
                                         max_attempts: 4378896804993650084
                                         until: "2026-11-26T09:00:00+09:00"
@@ -5701,9 +5747,11 @@ components:
                 reason: Dolores sunt ipsam et maxime.
                 run_id: 1006698233276614963
                 wait:
+                    ahead_deadline: "2026-11-26T09:00:00+09:00"
+                    ahead_of: Mollitia omnis eaque.
                     attempt: 3220250869104360717
                     group: Voluptate et nulla.
-                    kind: blackout
+                    kind: lookahead
                     max: 621829675523503342
                     max_attempts: 4378896804993650084
                     until: "2026-11-26T09:00:00+09:00"
@@ -5843,9 +5891,11 @@ components:
                     queue_deadline: "2026-11-26T09:00:00+09:00"
                     queue_reason: 'group example-api: 1 of 1 slots in use'
                     queue_wait:
+                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                        ahead_of: Mollitia omnis eaque.
                         attempt: 3220250869104360717
                         group: Voluptate et nulla.
-                        kind: blackout
+                        kind: lookahead
                         max: 621829675523503342
                         max_attempts: 4378896804993650084
                         until: "2026-11-26T09:00:00+09:00"
@@ -6084,9 +6134,11 @@ components:
                             queue_deadline: "2026-11-26T09:00:00+09:00"
                             queue_reason: 'group example-api: 1 of 1 slots in use'
                             queue_wait:
+                                ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                ahead_of: Mollitia omnis eaque.
                                 attempt: 3220250869104360717
                                 group: Voluptate et nulla.
-                                kind: blackout
+                                kind: lookahead
                                 max: 621829675523503342
                                 max_attempts: 4378896804993650084
                                 until: "2026-11-26T09:00:00+09:00"
@@ -6312,9 +6364,11 @@ components:
                             queue_deadline: "2026-11-26T09:00:00+09:00"
                             queue_reason: 'group example-api: 1 of 1 slots in use'
                             queue_wait:
+                                ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                ahead_of: Mollitia omnis eaque.
                                 attempt: 3220250869104360717
                                 group: Voluptate et nulla.
-                                kind: blackout
+                                kind: lookahead
                                 max: 621829675523503342
                                 max_attempts: 4378896804993650084
                                 until: "2026-11-26T09:00:00+09:00"
@@ -6540,9 +6594,11 @@ components:
                             queue_deadline: "2026-11-26T09:00:00+09:00"
                             queue_reason: 'group example-api: 1 of 1 slots in use'
                             queue_wait:
+                                ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                ahead_of: Mollitia omnis eaque.
                                 attempt: 3220250869104360717
                                 group: Voluptate et nulla.
-                                kind: blackout
+                                kind: lookahead
                                 max: 621829675523503342
                                 max_attempts: 4378896804993650084
                                 until: "2026-11-26T09:00:00+09:00"
@@ -6768,9 +6824,11 @@ components:
                             queue_deadline: "2026-11-26T09:00:00+09:00"
                             queue_reason: 'group example-api: 1 of 1 slots in use'
                             queue_wait:
+                                ahead_deadline: "2026-11-26T09:00:00+09:00"
+                                ahead_of: Mollitia omnis eaque.
                                 attempt: 3220250869104360717
                                 group: Voluptate et nulla.
-                                kind: blackout
+                                kind: lookahead
                                 max: 621829675523503342
                                 max_attempts: 4378896804993650084
                                 until: "2026-11-26T09:00:00+09:00"
@@ -6998,9 +7056,11 @@ components:
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
                         queue_wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -7226,9 +7286,11 @@ components:
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
                         queue_wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -7454,9 +7516,11 @@ components:
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
                         queue_wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -7682,9 +7746,11 @@ components:
                         queue_deadline: "2026-11-26T09:00:00+09:00"
                         queue_reason: 'group example-api: 1 of 1 slots in use'
                         queue_wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -9030,9 +9096,11 @@ components:
                 queue_deadline: "2026-11-26T09:00:00+09:00"
                 queue_reason: 'group example-api: 1 of 1 slots in use'
                 queue_wait:
+                    ahead_deadline: "2026-11-26T09:00:00+09:00"
+                    ahead_of: Mollitia omnis eaque.
                     attempt: 3220250869104360717
                     group: Voluptate et nulla.
-                    kind: blackout
+                    kind: lookahead
                     max: 621829675523503342
                     max_attempts: 4378896804993650084
                     until: "2026-11-26T09:00:00+09:00"
@@ -9381,9 +9449,11 @@ components:
                     queue_deadline: "2026-11-26T09:00:00+09:00"
                     queue_reason: 'group example-api: 1 of 1 slots in use'
                     queue_wait:
+                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                        ahead_of: Mollitia omnis eaque.
                         attempt: 3220250869104360717
                         group: Voluptate et nulla.
-                        kind: blackout
+                        kind: lookahead
                         max: 621829675523503342
                         max_attempts: 4378896804993650084
                         until: "2026-11-26T09:00:00+09:00"
@@ -9757,9 +9827,11 @@ components:
                           queue_deadline: "2026-11-26T09:00:00+09:00"
                           queue_reason: 'group example-api: 1 of 1 slots in use'
                           queue_wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -9980,9 +10052,11 @@ components:
                           queue_deadline: "2026-11-26T09:00:00+09:00"
                           queue_reason: 'group example-api: 1 of 1 slots in use'
                           queue_wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -10240,9 +10314,11 @@ components:
                       queue_deadline: "2026-11-26T09:00:00+09:00"
                       queue_reason: 'group example-api: 1 of 1 slots in use'
                       queue_wait:
+                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                        ahead_of: Mollitia omnis eaque.
                         attempt: 3220250869104360717
                         group: Voluptate et nulla.
-                        kind: blackout
+                        kind: lookahead
                         max: 621829675523503342
                         max_attempts: 4378896804993650084
                         until: "2026-11-26T09:00:00+09:00"
@@ -10463,9 +10539,11 @@ components:
                       queue_deadline: "2026-11-26T09:00:00+09:00"
                       queue_reason: 'group example-api: 1 of 1 slots in use'
                       queue_wait:
+                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                        ahead_of: Mollitia omnis eaque.
                         attempt: 3220250869104360717
                         group: Voluptate et nulla.
-                        kind: blackout
+                        kind: lookahead
                         max: 621829675523503342
                         max_attempts: 4378896804993650084
                         until: "2026-11-26T09:00:00+09:00"
@@ -11084,9 +11162,11 @@ components:
                           run_id: 7169956368906164465
                           trigger: Totam ut inventore ipsam maiores.
                           wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -11106,9 +11186,11 @@ components:
                           run_id: 7169956368906164465
                           trigger: Totam ut inventore ipsam maiores.
                           wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -11128,9 +11210,11 @@ components:
                           run_id: 7169956368906164465
                           trigger: Totam ut inventore ipsam maiores.
                           wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -11210,9 +11294,11 @@ components:
                           run_id: 7169956368906164465
                           trigger: Totam ut inventore ipsam maiores.
                           wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -11232,9 +11318,11 @@ components:
                           run_id: 7169956368906164465
                           trigger: Totam ut inventore ipsam maiores.
                           wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -11254,9 +11342,11 @@ components:
                           run_id: 7169956368906164465
                           trigger: Totam ut inventore ipsam maiores.
                           wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -11276,9 +11366,11 @@ components:
                           run_id: 7169956368906164465
                           trigger: Totam ut inventore ipsam maiores.
                           wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -11333,9 +11425,11 @@ components:
                       run_id: 7169956368906164465
                       trigger: Totam ut inventore ipsam maiores.
                       wait:
+                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                        ahead_of: Mollitia omnis eaque.
                         attempt: 3220250869104360717
                         group: Voluptate et nulla.
-                        kind: blackout
+                        kind: lookahead
                         max: 621829675523503342
                         max_attempts: 4378896804993650084
                         until: "2026-11-26T09:00:00+09:00"
@@ -11355,9 +11449,11 @@ components:
                       run_id: 7169956368906164465
                       trigger: Totam ut inventore ipsam maiores.
                       wait:
+                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                        ahead_of: Mollitia omnis eaque.
                         attempt: 3220250869104360717
                         group: Voluptate et nulla.
-                        kind: blackout
+                        kind: lookahead
                         max: 621829675523503342
                         max_attempts: 4378896804993650084
                         until: "2026-11-26T09:00:00+09:00"
@@ -11377,9 +11473,11 @@ components:
                       run_id: 7169956368906164465
                       trigger: Totam ut inventore ipsam maiores.
                       wait:
+                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                        ahead_of: Mollitia omnis eaque.
                         attempt: 3220250869104360717
                         group: Voluptate et nulla.
-                        kind: blackout
+                        kind: lookahead
                         max: 621829675523503342
                         max_attempts: 4378896804993650084
                         until: "2026-11-26T09:00:00+09:00"
@@ -11449,9 +11547,11 @@ components:
                       run_id: 7169956368906164465
                       trigger: Totam ut inventore ipsam maiores.
                       wait:
+                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                        ahead_of: Mollitia omnis eaque.
                         attempt: 3220250869104360717
                         group: Voluptate et nulla.
-                        kind: blackout
+                        kind: lookahead
                         max: 621829675523503342
                         max_attempts: 4378896804993650084
                         until: "2026-11-26T09:00:00+09:00"
@@ -11471,9 +11571,11 @@ components:
                       run_id: 7169956368906164465
                       trigger: Totam ut inventore ipsam maiores.
                       wait:
+                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                        ahead_of: Mollitia omnis eaque.
                         attempt: 3220250869104360717
                         group: Voluptate et nulla.
-                        kind: blackout
+                        kind: lookahead
                         max: 621829675523503342
                         max_attempts: 4378896804993650084
                         until: "2026-11-26T09:00:00+09:00"
@@ -11493,9 +11595,11 @@ components:
                       run_id: 7169956368906164465
                       trigger: Totam ut inventore ipsam maiores.
                       wait:
+                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                        ahead_of: Mollitia omnis eaque.
                         attempt: 3220250869104360717
                         group: Voluptate et nulla.
-                        kind: blackout
+                        kind: lookahead
                         max: 621829675523503342
                         max_attempts: 4378896804993650084
                         until: "2026-11-26T09:00:00+09:00"
@@ -11515,9 +11619,11 @@ components:
                       run_id: 7169956368906164465
                       trigger: Totam ut inventore ipsam maiores.
                       wait:
+                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                        ahead_of: Mollitia omnis eaque.
                         attempt: 3220250869104360717
                         group: Voluptate et nulla.
-                        kind: blackout
+                        kind: lookahead
                         max: 621829675523503342
                         max_attempts: 4378896804993650084
                         until: "2026-11-26T09:00:00+09:00"
@@ -11555,6 +11661,15 @@ components:
         QueueWait:
             type: object
             properties:
+                ahead_deadline:
+                    type: string
+                    description: 'lookahead: the deadline of that run'
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                ahead_of:
+                    type: string
+                    description: 'lookahead: the job of the run whose slots it keeps free'
+                    example: Mollitia omnis eaque.
                 attempt:
                     type: integer
                     description: 'retry: the attempt the run is'
@@ -11566,8 +11681,8 @@ components:
                     example: Voluptate et nulla.
                 kind:
                     type: string
-                    description: 'Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)'
-                    example: blackout
+                    description: 'Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until), running (the job runs, started by hand with force) or lookahead (in a backfill group, the run could take its slots but is expected to keep them past when an earlier run with a deadline, ahead_of, is expected to have them)'
+                    example: lookahead
                     enum:
                         - slots
                         - min_gap
@@ -11578,6 +11693,7 @@ components:
                         - blackout
                         - retry
                         - running
+                        - lookahead
                 max:
                     type: integer
                     description: 'slots, too_heavy: the slots of the group'
@@ -11604,9 +11720,11 @@ components:
                     example: 1612488848775515649
                     format: int64
             example:
+                ahead_deadline: "2026-11-26T09:00:00+09:00"
+                ahead_of: Mollitia omnis eaque.
                 attempt: 3220250869104360717
                 group: Voluptate et nulla.
-                kind: blackout
+                kind: lookahead
                 max: 621829675523503342
                 max_attempts: 4378896804993650084
                 until: "2026-11-26T09:00:00+09:00"
@@ -11690,9 +11808,11 @@ components:
                 run_id: 7169956368906164465
                 trigger: Totam ut inventore ipsam maiores.
                 wait:
+                    ahead_deadline: "2026-11-26T09:00:00+09:00"
+                    ahead_of: Mollitia omnis eaque.
                     attempt: 3220250869104360717
                     group: Voluptate et nulla.
-                    kind: blackout
+                    kind: lookahead
                     max: 621829675523503342
                     max_attempts: 4378896804993650084
                     until: "2026-11-26T09:00:00+09:00"
@@ -12594,9 +12714,11 @@ components:
                           reason: Dolores sunt ipsam et maxime.
                           run_id: 1006698233276614963
                           wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -12607,9 +12729,11 @@ components:
                           reason: Dolores sunt ipsam et maxime.
                           run_id: 1006698233276614963
                           wait:
+                            ahead_deadline: "2026-11-26T09:00:00+09:00"
+                            ahead_of: Mollitia omnis eaque.
                             attempt: 3220250869104360717
                             group: Voluptate et nulla.
-                            kind: blackout
+                            kind: lookahead
                             max: 621829675523503342
                             max_attempts: 4378896804993650084
                             until: "2026-11-26T09:00:00+09:00"
@@ -12693,9 +12817,11 @@ components:
                       reason: Dolores sunt ipsam et maxime.
                       run_id: 1006698233276614963
                       wait:
+                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                        ahead_of: Mollitia omnis eaque.
                         attempt: 3220250869104360717
                         group: Voluptate et nulla.
-                        kind: blackout
+                        kind: lookahead
                         max: 621829675523503342
                         max_attempts: 4378896804993650084
                         until: "2026-11-26T09:00:00+09:00"
@@ -12706,9 +12832,11 @@ components:
                       reason: Dolores sunt ipsam et maxime.
                       run_id: 1006698233276614963
                       wait:
+                        ahead_deadline: "2026-11-26T09:00:00+09:00"
+                        ahead_of: Mollitia omnis eaque.
                         attempt: 3220250869104360717
                         group: Voluptate et nulla.
-                        kind: blackout
+                        kind: lookahead
                         max: 621829675523503342
                         max_attempts: 4378896804993650084
                         until: "2026-11-26T09:00:00+09:00"

@@ -213,6 +213,12 @@ func toQueueWait(w scheduler.Wait) *genjobs.QueueWait {
 		q.Max, q.Weight = num(w.Max), num(w.Weight)
 	case scheduler.WaitRetry:
 		q.Attempt, q.MaxAttempts = num(w.Attempt), num(w.Max)
+	case scheduler.WaitLookahead:
+		q.AheadOf = optional(w.AheadOf)
+		if !w.AheadDeadline.IsZero() {
+			t := formatTime(w.AheadDeadline)
+			q.AheadDeadline = &t
+		}
 	}
 	if !w.Until.IsZero() {
 		t := formatTime(w.Until)

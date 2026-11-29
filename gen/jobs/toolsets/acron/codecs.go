@@ -1756,7 +1756,7 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("kind")},
 		JSONType:    "string",
-		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until), running (the job runs, started by hand with force) or lookahead (in a backfill group, the run could take its slots but is expected to keep them past when an earlier run with a deadline, ahead_of, is expected to have them)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("group")},
@@ -1792,6 +1792,16 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("until")},
 		JSONType:    "string",
 		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("ahead_of")},
+		JSONType:    "string",
+		Description: "lookahead: the job of the run whose slots it keeps free",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("ahead_deadline")},
+		JSONType:    "string",
+		Description: "lookahead: the deadline of that run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
@@ -2821,7 +2831,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("kind")},
 		JSONType:    "string",
-		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until), running (the job runs, started by hand with force) or lookahead (in a backfill group, the run could take its slots but is expected to keep them past when an earlier run with a deadline, ahead_of, is expected to have them)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("group")},
@@ -2857,6 +2867,16 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("until")},
 		JSONType:    "string",
 		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("ahead_of")},
+		JSONType:    "string",
+		Description: "lookahead: the job of the run whose slots it keeps free",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("ahead_deadline")},
+		JSONType:    "string",
+		Description: "lookahead: the deadline of that run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("queue_deadline")},
@@ -4346,7 +4366,7 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_wait"), tools.FixedField("kind")},
 		JSONType:    "string",
-		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until), running (the job runs, started by hand with force) or lookahead (in a backfill group, the run could take its slots but is expected to keep them past when an earlier run with a deadline, ahead_of, is expected to have them)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_wait"), tools.FixedField("group")},
@@ -4382,6 +4402,16 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_wait"), tools.FixedField("until")},
 		JSONType:    "string",
 		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_wait"), tools.FixedField("ahead_of")},
+		JSONType:    "string",
+		Description: "lookahead: the job of the run whose slots it keeps free",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_wait"), tools.FixedField("ahead_deadline")},
+		JSONType:    "string",
+		Description: "lookahead: the deadline of that run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("queue_deadline")},
@@ -5011,7 +5041,7 @@ var listQueueResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("kind")},
 		JSONType:    "string",
-		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until), running (the job runs, started by hand with force) or lookahead (in a backfill group, the run could take its slots but is expected to keep them past when an earlier run with a deadline, ahead_of, is expected to have them)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("group")},
@@ -5047,6 +5077,16 @@ var listQueueResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("until")},
 		JSONType:    "string",
 		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("ahead_of")},
+		JSONType:    "string",
+		Description: "lookahead: the job of the run whose slots it keeps free",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("ahead_deadline")},
+		JSONType:    "string",
+		Description: "lookahead: the deadline of that run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queued"), tools.DynamicField{}, tools.FixedField("reason")},
@@ -5126,7 +5166,7 @@ var listQueueResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("blocked"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("kind")},
 		JSONType:    "string",
-		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until), running (the job runs, started by hand with force) or lookahead (in a backfill group, the run could take its slots but is expected to keep them past when an earlier run with a deadline, ahead_of, is expected to have them)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("blocked"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("group")},
@@ -5162,6 +5202,16 @@ var listQueueResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("blocked"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("until")},
 		JSONType:    "string",
 		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blocked"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("ahead_of")},
+		JSONType:    "string",
+		Description: "lookahead: the job of the run whose slots it keeps free",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("blocked"), tools.DynamicField{}, tools.FixedField("wait"), tools.FixedField("ahead_deadline")},
+		JSONType:    "string",
+		Description: "lookahead: the deadline of that run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("blocked"), tools.DynamicField{}, tools.FixedField("reason")},
@@ -5856,7 +5906,7 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("kind")},
 		JSONType:    "string",
-		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until), running (the job runs, started by hand with force) or lookahead (in a backfill group, the run could take its slots but is expected to keep them past when an earlier run with a deadline, ahead_of, is expected to have them)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("group")},
@@ -5892,6 +5942,16 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("until")},
 		JSONType:    "string",
 		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("ahead_of")},
+		JSONType:    "string",
+		Description: "lookahead: the job of the run whose slots it keeps free",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("ahead_deadline")},
+		JSONType:    "string",
+		Description: "lookahead: the deadline of that run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
@@ -6741,7 +6801,7 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("kind")},
 		JSONType:    "string",
-		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until), running (the job runs, started by hand with force) or lookahead (in a backfill group, the run could take its slots but is expected to keep them past when an earlier run with a deadline, ahead_of, is expected to have them)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("group")},
@@ -6777,6 +6837,16 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("until")},
 		JSONType:    "string",
 		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("ahead_of")},
+		JSONType:    "string",
+		Description: "lookahead: the job of the run whose slots it keeps free",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("ahead_deadline")},
+		JSONType:    "string",
+		Description: "lookahead: the deadline of that run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_deadline")},
@@ -7721,7 +7791,7 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("kind")},
 		JSONType:    "string",
-		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until), running (the job runs, started by hand with force) or lookahead (in a backfill group, the run could take its slots but is expected to keep them past when an earlier run with a deadline, ahead_of, is expected to have them)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("group")},
@@ -7757,6 +7827,16 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("until")},
 		JSONType:    "string",
 		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("ahead_of")},
+		JSONType:    "string",
+		Description: "lookahead: the job of the run whose slots it keeps free",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("ahead_deadline")},
+		JSONType:    "string",
+		Description: "lookahead: the deadline of that run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
@@ -8601,7 +8681,7 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("kind")},
 		JSONType:    "string",
-		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until), running (the job runs, started by hand with force) or lookahead (in a backfill group, the run could take its slots but is expected to keep them past when an earlier run with a deadline, ahead_of, is expected to have them)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("group")},
@@ -8637,6 +8717,16 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("until")},
 		JSONType:    "string",
 		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("ahead_of")},
+		JSONType:    "string",
+		Description: "lookahead: the job of the run whose slots it keeps free",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_wait"), tools.FixedField("ahead_deadline")},
+		JSONType:    "string",
+		Description: "lookahead: the deadline of that run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("queue_deadline")},
@@ -9996,7 +10086,7 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("kind")},
 		JSONType:    "string",
-		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+		Description: "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until), running (the job runs, started by hand with force) or lookahead (in a backfill group, the run could take its slots but is expected to keep them past when an earlier run with a deadline, ahead_of, is expected to have them)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("group")},
@@ -10032,6 +10122,16 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("until")},
 		JSONType:    "string",
 		Description: "min_gap, cooldown, blackout, retry: when the wait is over",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("ahead_of")},
+		JSONType:    "string",
+		Description: "lookahead: the job of the run whose slots it keeps free",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("queue_wait"), tools.FixedField("ahead_deadline")},
+		JSONType:    "string",
+		Description: "lookahead: the deadline of that run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("queue_deadline")},
@@ -18047,6 +18147,20 @@ func validateListJobsResultQueueWaitTransportJSONValue(path string, value any, d
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "ahead_deadline":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "lookahead: the deadline of that run",
+			); err != nil {
+				return err
+			}
+		case "ahead_of":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "lookahead: the job of the run whose slots it keeps free",
+			); err != nil {
+				return err
+			}
 		case "attempt":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -18064,7 +18178,7 @@ func validateListJobsResultQueueWaitTransportJSONValue(path string, value any, d
 		case "kind":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+				typed[key], "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until), running (the job runs, started by hand with force) or lookahead (in a backfill group, the run could take its slots but is expected to keep them past when an earlier run with a deadline, ahead_of, is expected to have them)",
 			); err != nil {
 				return err
 			}
@@ -18105,6 +18219,8 @@ func validateListJobsResultQueueWaitTransportJSONValue(path string, value any, d
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"ahead_deadline",
+				"ahead_of",
 				"attempt",
 				"group",
 				"kind",
@@ -21743,14 +21859,16 @@ func encodeCheckToCheckTransport(v *Check) *toolhttp.CheckTransport {
 }
 func decodeQueueWaitTransportToQueueWait(v *toolhttp.QueueWaitTransport) *QueueWait {
 	res := &QueueWait{
-		Kind:        *v.Kind,
-		Group:       v.Group,
-		Used:        v.Used,
-		Max:         v.Max,
-		Weight:      v.Weight,
-		Attempt:     v.Attempt,
-		MaxAttempts: v.MaxAttempts,
-		Until:       v.Until,
+		Kind:          *v.Kind,
+		Group:         v.Group,
+		Used:          v.Used,
+		Max:           v.Max,
+		Weight:        v.Weight,
+		Attempt:       v.Attempt,
+		MaxAttempts:   v.MaxAttempts,
+		Until:         v.Until,
+		AheadOf:       v.AheadOf,
+		AheadDeadline: v.AheadDeadline,
 	}
 
 	return res
@@ -21799,14 +21917,16 @@ func decodeJobUsageTransportToJobUsage(v *toolhttp.JobUsageTransport) *JobUsage 
 }
 func encodeQueueWaitToQueueWaitTransport(v *QueueWait) *toolhttp.QueueWaitTransport {
 	res := &toolhttp.QueueWaitTransport{
-		Kind:        &v.Kind,
-		Group:       v.Group,
-		Used:        v.Used,
-		Max:         v.Max,
-		Weight:      v.Weight,
-		Attempt:     v.Attempt,
-		MaxAttempts: v.MaxAttempts,
-		Until:       v.Until,
+		Kind:          &v.Kind,
+		Group:         v.Group,
+		Used:          v.Used,
+		Max:           v.Max,
+		Weight:        v.Weight,
+		Attempt:       v.Attempt,
+		MaxAttempts:   v.MaxAttempts,
+		Until:         v.Until,
+		AheadOf:       v.AheadOf,
+		AheadDeadline: v.AheadDeadline,
 	}
 
 	return res

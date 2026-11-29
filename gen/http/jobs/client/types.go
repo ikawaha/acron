@@ -2483,8 +2483,10 @@ type QueueWaitResponseBody struct {
 	// (of a group, until until), behind (an earlier run waits for a group and is
 	// not overtaken), too_heavy (the job takes more slots than a group has),
 	// undefined (a group is not defined), blackout (until until), retry (a run
-	// again of a failed run, not before until) or running (the job runs, started
-	// by hand with force)
+	// again of a failed run, not before until), running (the job runs, started by
+	// hand with force) or lookahead (in a backfill group, the run could take its
+	// slots but is expected to keep them past when an earlier run with a deadline,
+	// ahead_of, is expected to have them)
 	Kind *string `form:"kind,omitempty" json:"kind,omitempty" xml:"kind,omitempty"`
 	// The group it waits for; absent for blackout, retry and running
 	Group *string `form:"group,omitempty" json:"group,omitempty" xml:"group,omitempty"`
@@ -2500,6 +2502,10 @@ type QueueWaitResponseBody struct {
 	MaxAttempts *int `form:"max_attempts,omitempty" json:"max_attempts,omitempty" xml:"max_attempts,omitempty"`
 	// min_gap, cooldown, blackout, retry: when the wait is over
 	Until *string `form:"until,omitempty" json:"until,omitempty" xml:"until,omitempty"`
+	// lookahead: the job of the run whose slots it keeps free
+	AheadOf *string `form:"ahead_of,omitempty" json:"ahead_of,omitempty" xml:"ahead_of,omitempty"`
+	// lookahead: the deadline of that run
+	AheadDeadline *string `form:"ahead_deadline,omitempty" json:"ahead_deadline,omitempty" xml:"ahead_deadline,omitempty"`
 }
 
 // RunResponseBody is used to define fields on response body types.
@@ -7296,12 +7302,15 @@ func ValidateQueueWaitResponseBody(body *QueueWaitResponseBody) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
 	}
 	if body.Kind != nil {
-		if !(*body.Kind == "slots" || *body.Kind == "min_gap" || *body.Kind == "cooldown" || *body.Kind == "behind" || *body.Kind == "too_heavy" || *body.Kind == "undefined" || *body.Kind == "blackout" || *body.Kind == "retry" || *body.Kind == "running") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+		if !(*body.Kind == "slots" || *body.Kind == "min_gap" || *body.Kind == "cooldown" || *body.Kind == "behind" || *body.Kind == "too_heavy" || *body.Kind == "undefined" || *body.Kind == "blackout" || *body.Kind == "retry" || *body.Kind == "running" || *body.Kind == "lookahead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running", "lookahead"}))
 		}
 	}
 	if body.Until != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.until", *body.Until, goa.FormatDateTime))
+	}
+	if body.AheadDeadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.ahead_deadline", *body.AheadDeadline, goa.FormatDateTime))
 	}
 	return
 }
@@ -7313,12 +7322,15 @@ func validateQueueWaitResponseBody(body *QueueWaitResponseBody, path string) (er
 		err = goa.MergeErrors(err, goa.MissingFieldError("kind", path))
 	}
 	if body.Kind != nil {
-		if !(*body.Kind == "slots" || *body.Kind == "min_gap" || *body.Kind == "cooldown" || *body.Kind == "behind" || *body.Kind == "too_heavy" || *body.Kind == "undefined" || *body.Kind == "blackout" || *body.Kind == "retry" || *body.Kind == "running") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".kind", *body.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+		if !(*body.Kind == "slots" || *body.Kind == "min_gap" || *body.Kind == "cooldown" || *body.Kind == "behind" || *body.Kind == "too_heavy" || *body.Kind == "undefined" || *body.Kind == "blackout" || *body.Kind == "retry" || *body.Kind == "running" || *body.Kind == "lookahead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".kind", *body.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running", "lookahead"}))
 		}
 	}
 	if body.Until != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".until", *body.Until, goa.FormatDateTime))
+	}
+	if body.AheadDeadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".ahead_deadline", *body.AheadDeadline, goa.FormatDateTime))
 	}
 	return
 }

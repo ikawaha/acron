@@ -452,7 +452,7 @@ function groupRules(g) {
 // What each kind of wait of a queued run is called, and whether it is
 // something to fix rather than to wait for.
 const waitLabel = translated({ slots: "slot 待ち", min_gap: "間隔待ち", cooldown: "クールダウン", behind: "順番待ち", too_heavy: "slot が足りない",
-  undefined: "グループ未定義", blackout: "停止時間帯", retry: "再試行待ち", running: "実行中" });
+  undefined: "グループ未定義", blackout: "停止時間帯", retry: "再試行待ち", running: "実行中", lookahead: "先読みで見送り" });
 const waitBad = new Set(["too_heavy", "undefined"]);
 
 // elapsed tells how long ago the time s was, such as 12分 or 1時間5分.

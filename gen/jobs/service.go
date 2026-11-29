@@ -917,8 +917,10 @@ type QueueWait struct {
 	// (of a group, until until), behind (an earlier run waits for a group and is
 	// not overtaken), too_heavy (the job takes more slots than a group has),
 	// undefined (a group is not defined), blackout (until until), retry (a run
-	// again of a failed run, not before until) or running (the job runs, started
-	// by hand with force)
+	// again of a failed run, not before until), running (the job runs, started by
+	// hand with force) or lookahead (in a backfill group, the run could take its
+	// slots but is expected to keep them past when an earlier run with a deadline,
+	// ahead_of, is expected to have them)
 	Kind string
 	// The group it waits for; absent for blackout, retry and running
 	Group *string
@@ -934,6 +936,10 @@ type QueueWait struct {
 	MaxAttempts *int
 	// min_gap, cooldown, blackout, retry: when the wait is over
 	Until *string
+	// lookahead: the job of the run whose slots it keeps free
+	AheadOf *string
+	// lookahead: the deadline of that run
+	AheadDeadline *string
 }
 
 type QueuedRun struct {
@@ -3135,8 +3141,10 @@ type jsonQueueWaitTransport struct {
 	// (of a group, until until), behind (an earlier run waits for a group and is
 	// not overtaken), too_heavy (the job takes more slots than a group has),
 	// undefined (a group is not defined), blackout (until until), retry (a run
-	// again of a failed run, not before until) or running (the job runs, started
-	// by hand with force)
+	// again of a failed run, not before until), running (the job runs, started by
+	// hand with force) or lookahead (in a backfill group, the run could take its
+	// slots but is expected to keep them past when an earlier run with a deadline,
+	// ahead_of, is expected to have them)
 	Kind *string `json:"kind"`
 	// The group it waits for; absent for blackout, retry and running
 	Group *string `json:"group,omitempty"`
@@ -3152,6 +3160,10 @@ type jsonQueueWaitTransport struct {
 	MaxAttempts *blockedRunIntTransport `json:"max_attempts,omitempty"`
 	// min_gap, cooldown, blackout, retry: when the wait is over
 	Until *string `json:"until,omitempty"`
+	// lookahead: the job of the run whose slots it keeps free
+	AheadOf *string `json:"ahead_of,omitempty"`
+	// lookahead: the deadline of that run
+	AheadDeadline *string `json:"ahead_deadline,omitempty"`
 }
 
 // validatejsonQueueWaitTransport checks decoded JSON before it becomes a service value.
@@ -3163,12 +3175,15 @@ func validatejsonQueueWaitTransport(value *jsonQueueWaitTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
 	}
 	if value.Kind != nil {
-		if !(*value.Kind == "slots" || *value.Kind == "min_gap" || *value.Kind == "cooldown" || *value.Kind == "behind" || *value.Kind == "too_heavy" || *value.Kind == "undefined" || *value.Kind == "blackout" || *value.Kind == "retry" || *value.Kind == "running") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+		if !(*value.Kind == "slots" || *value.Kind == "min_gap" || *value.Kind == "cooldown" || *value.Kind == "behind" || *value.Kind == "too_heavy" || *value.Kind == "undefined" || *value.Kind == "blackout" || *value.Kind == "retry" || *value.Kind == "running" || *value.Kind == "lookahead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running", "lookahead"}))
 		}
 	}
 	if value.Until != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.until", *value.Until, goa.FormatDateTime))
+	}
+	if value.AheadDeadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.ahead_deadline", *value.AheadDeadline, goa.FormatDateTime))
 	}
 	return err
 }
@@ -4365,11 +4380,14 @@ func validateBlockedRunOriginal(value *BlockedRun) (err error) {
 
 // validateQueueWaitOriginal checks the original typed value before JSON conversion.
 func validateQueueWaitOriginal(value *QueueWait) (err error) {
-	if !(value.Kind == "slots" || value.Kind == "min_gap" || value.Kind == "cooldown" || value.Kind == "behind" || value.Kind == "too_heavy" || value.Kind == "undefined" || value.Kind == "blackout" || value.Kind == "retry" || value.Kind == "running") {
-		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.kind", value.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+	if !(value.Kind == "slots" || value.Kind == "min_gap" || value.Kind == "cooldown" || value.Kind == "behind" || value.Kind == "too_heavy" || value.Kind == "undefined" || value.Kind == "blackout" || value.Kind == "retry" || value.Kind == "running" || value.Kind == "lookahead") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.kind", value.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running", "lookahead"}))
 	}
 	if value.Until != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("value.until", *value.Until, goa.FormatDateTime))
+	}
+	if value.AheadDeadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("value.ahead_deadline", *value.AheadDeadline, goa.FormatDateTime))
 	}
 	return err
 }
@@ -8053,9 +8071,11 @@ func EncodeQueueWait(in *QueueWait) ([]byte, error) {
 	var body *jsonQueueWaitTransport
 	{
 		body = &jsonQueueWaitTransport{
-			Kind:  &in.Kind,
-			Group: in.Group,
-			Until: in.Until,
+			Kind:          &in.Kind,
+			Group:         in.Group,
+			Until:         in.Until,
+			AheadOf:       in.AheadOf,
+			AheadDeadline: in.AheadDeadline,
 		}
 		if in.Used != nil {
 			used := blockedRunIntTransport(*in.Used)
@@ -8106,9 +8126,11 @@ func ValidateQueueWaitValue(in *QueueWait) error {
 	var body *jsonQueueWaitTransport
 	{
 		body = &jsonQueueWaitTransport{
-			Kind:  &in.Kind,
-			Group: in.Group,
-			Until: in.Until,
+			Kind:          &in.Kind,
+			Group:         in.Group,
+			Until:         in.Until,
+			AheadOf:       in.AheadOf,
+			AheadDeadline: in.AheadDeadline,
 		}
 		if in.Used != nil {
 			used := blockedRunIntTransport(*in.Used)
@@ -8163,9 +8185,11 @@ func DecodeQueueWait(data []byte) (out *QueueWait, err error) {
 	}
 	{
 		out = &QueueWait{
-			Kind:  *body.Kind,
-			Group: body.Group,
-			Until: body.Until,
+			Kind:          *body.Kind,
+			Group:         body.Group,
+			Until:         body.Until,
+			AheadOf:       body.AheadOf,
+			AheadDeadline: body.AheadDeadline,
 		}
 		if body.Used != nil {
 			used := int(*body.Used)
@@ -10670,9 +10694,11 @@ func decodeJobUsageTransportToJobUsage(v *jsonJobUsageTransport) *JobUsage {
 
 func decodeQueueWaitTransportToQueueWait(v *jsonQueueWaitTransport) *QueueWait {
 	res := &QueueWait{
-		Kind:  *v.Kind,
-		Group: v.Group,
-		Until: v.Until,
+		Kind:          *v.Kind,
+		Group:         v.Group,
+		Until:         v.Until,
+		AheadOf:       v.AheadOf,
+		AheadDeadline: v.AheadDeadline,
 	}
 	if v.Used != nil {
 		used := int(*v.Used)
@@ -11506,9 +11532,11 @@ func encodeJobUsageToJobUsageTransport(v *JobUsage) *jsonJobUsageTransport {
 
 func encodeQueueWaitToQueueWaitTransport(v *QueueWait) *jsonQueueWaitTransport {
 	res := &jsonQueueWaitTransport{
-		Kind:  &v.Kind,
-		Group: v.Group,
-		Until: v.Until,
+		Kind:          &v.Kind,
+		Group:         v.Group,
+		Until:         v.Until,
+		AheadOf:       v.AheadOf,
+		AheadDeadline: v.AheadDeadline,
 	}
 	if v.Used != nil {
 		used := blockedRunIntTransport(*v.Used)
@@ -11536,9 +11564,11 @@ func encodeQueueWaitToQueueWaitTransport(v *QueueWait) *jsonQueueWaitTransport {
 
 func encodeQueueWaitToQueueWaitTransport2(v *QueueWait) *jsonQueueWaitTransport {
 	res := &jsonQueueWaitTransport{
-		Kind:  &v.Kind,
-		Group: v.Group,
-		Until: v.Until,
+		Kind:          &v.Kind,
+		Group:         v.Group,
+		Until:         v.Until,
+		AheadOf:       v.AheadOf,
+		AheadDeadline: v.AheadDeadline,
 	}
 	if v.Used != nil {
 		used := blockedRunIntTransport(*v.Used)
@@ -11566,9 +11596,11 @@ func encodeQueueWaitToQueueWaitTransport2(v *QueueWait) *jsonQueueWaitTransport 
 
 func encodeQueueWaitToQueueWaitTransport3(v *QueueWait) *jsonQueueWaitTransport {
 	res := &jsonQueueWaitTransport{
-		Kind:  &v.Kind,
-		Group: v.Group,
-		Until: v.Until,
+		Kind:          &v.Kind,
+		Group:         v.Group,
+		Until:         v.Until,
+		AheadOf:       v.AheadOf,
+		AheadDeadline: v.AheadDeadline,
 	}
 	if v.Used != nil {
 		used := blockedRunIntTransport(*v.Used)
@@ -12180,6 +12212,20 @@ func validateBlockedRunJSONValue4(path string, value any, description string) er
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "ahead_deadline":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "lookahead: the deadline of that run",
+			); err != nil {
+				return err
+			}
+		case "ahead_of":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "lookahead: the job of the run whose slots it keeps free",
+			); err != nil {
+				return err
+			}
 		case "attempt":
 			if err := validateBlockedRunJSONValue5(
 				generatedJSONChildPath(path, key, false),
@@ -12197,7 +12243,7 @@ func validateBlockedRunJSONValue4(path string, value any, description string) er
 		case "kind":
 			if err := validateBlockedRunJSONValue2(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)",
+				typed[key], "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until), running (the job runs, started by hand with force) or lookahead (in a backfill group, the run could take its slots but is expected to keep them past when an earlier run with a deadline, ahead_of, is expected to have them)",
 			); err != nil {
 				return err
 			}
@@ -12238,6 +12284,8 @@ func validateBlockedRunJSONValue4(path string, value any, description string) er
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"ahead_deadline",
+				"ahead_of",
 				"attempt",
 				"group",
 				"kind",
@@ -17307,6 +17355,16 @@ func checkBlockedRunQueueWaitValue(in *QueueWait, field string, active map[any]b
 		if in.Until != nil {
 			if !utf8.ValidString(string(*in.Until)) {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "until", false))
+			}
+		}
+		if in.AheadOf != nil {
+			if !utf8.ValidString(string(*in.AheadOf)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "ahead_of", false))
+			}
+		}
+		if in.AheadDeadline != nil {
+			if !utf8.ValidString(string(*in.AheadDeadline)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "ahead_deadline", false))
 			}
 		}
 	}

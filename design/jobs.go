@@ -405,8 +405,8 @@ var Group = Type("Group", func() {
 
 // QueueWait is why a queued run waits, in fields; queue_reason tells it in words.
 var QueueWait = Type("QueueWait", func() {
-	RequiredAttribute("kind", String, "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until) or running (the job runs, started by hand with force)", func() {
-		Enum("slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running")
+	RequiredAttribute("kind", String, "Why the run waits: slots (a group has no free slots), min_gap or cooldown (of a group, until until), behind (an earlier run waits for a group and is not overtaken), too_heavy (the job takes more slots than a group has), undefined (a group is not defined), blackout (until until), retry (a run again of a failed run, not before until), running (the job runs, started by hand with force) or lookahead (in a backfill group, the run could take its slots but is expected to keep them past when an earlier run with a deadline, ahead_of, is expected to have them)", func() {
+		Enum("slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running", "lookahead")
 	})
 	Attribute("group", String, "The group it waits for; absent for blackout, retry and running")
 	Attribute("used", Int, "slots: the slots in use in the group")
@@ -415,6 +415,8 @@ var QueueWait = Type("QueueWait", func() {
 	Attribute("attempt", Int, "retry: the attempt the run is")
 	Attribute("max_attempts", Int, "retry: the attempts the job makes at most")
 	Attribute("until", String, "min_gap, cooldown, blackout, retry: when the wait is over", timeDSL)
+	Attribute("ahead_of", String, "lookahead: the job of the run whose slots it keeps free")
+	Attribute("ahead_deadline", String, "lookahead: the deadline of that run", timeDSL)
 })
 
 // QueuedRun is a run that waits in the queue.

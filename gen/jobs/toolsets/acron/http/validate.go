@@ -1902,12 +1902,15 @@ func ValidateQueueWaitTransport(body *QueueWaitTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("kind", "body"))
 	}
 	if body.Kind != nil {
-		if !(*body.Kind == "slots" || *body.Kind == "min_gap" || *body.Kind == "cooldown" || *body.Kind == "behind" || *body.Kind == "too_heavy" || *body.Kind == "undefined" || *body.Kind == "blackout" || *body.Kind == "retry" || *body.Kind == "running") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running"}))
+		if !(*body.Kind == "slots" || *body.Kind == "min_gap" || *body.Kind == "cooldown" || *body.Kind == "behind" || *body.Kind == "too_heavy" || *body.Kind == "undefined" || *body.Kind == "blackout" || *body.Kind == "retry" || *body.Kind == "running" || *body.Kind == "lookahead") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"slots", "min_gap", "cooldown", "behind", "too_heavy", "undefined", "blackout", "retry", "running", "lookahead"}))
 		}
 	}
 	if body.Until != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.until", *body.Until, goa.FormatDateTime))
+	}
+	if body.AheadDeadline != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.ahead_deadline", *body.AheadDeadline, goa.FormatDateTime))
 	}
 	return
 }

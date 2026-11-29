@@ -320,6 +320,7 @@ const EN = {
   "間隔待ち": "min gap",
   "クールダウン": "cooldown",
   "順番待ち": "behind",
+  "先読みで見送り": "lookahead",
   "slot が足りない": "too heavy",
   "グループ未定義": "undefined group",
   "停止時間帯": "blackout",
