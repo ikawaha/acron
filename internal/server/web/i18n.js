@@ -367,5 +367,4 @@ const EN = {
   "まとめ": "Summary",
   "← まとめ": "← Summary",
   "このページをブラウザーのダッシュボードで開きます": "Open this page in the dashboard in the browser",
-  "ブラウザー ↗": "Browser ↗",
 };
