@@ -985,6 +985,7 @@ func since(s string, now time.Time) string {
 func cmdUI(cfg *config.Config, args []string) error {
 	fs := flag.NewFlagSet("ui", flag.ContinueOnError)
 	logout := fs.Bool("logout", false, "end the logins of the dashboard in every browser")
+	compact := fs.Bool("compact", false, "open the summary page, one narrow column, in a window of its own (of Chrome or Edge, when there is one)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -994,6 +995,16 @@ func cmdUI(cfg *config.Config, args []string) error {
 	u, err := loginURL(cfg)
 	if err != nil {
 		return err
+	}
+	if *compact {
+		// The login redirects to the dashboard, and the browser keeps the fragment.
+		u += "#compact"
+		if cmd := appWindow(u); cmd != nil {
+			if err := cmd.Start(); err == nil {
+				fmt.Fprintln(stdout, "opened the summary page:", cfg.BaseURL()+"/#compact")
+				return nil
+			}
+		}
 	}
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
