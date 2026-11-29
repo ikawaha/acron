@@ -382,6 +382,26 @@ func (s *Store) PageRuns(ctx context.Context, jobID int64, statuses []string, be
 	return runs, total, rows.Err()
 }
 
+// Durations returns how long the latest successful runs of a job took, from
+// start to end, newest first, up to n.
+func (s *Store) Durations(ctx context.Context, jobID int64, n int) ([]time.Duration, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT finished_at - started_at FROM runs
+		WHERE job_id=? AND status=? AND finished_at IS NOT NULL ORDER BY id DESC LIMIT ?`, jobID, StatusSuccess, n)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ds []time.Duration
+	for rows.Next() {
+		var sec int64
+		if err := rows.Scan(&sec); err != nil {
+			return nil, err
+		}
+		ds = append(ds, time.Duration(max(sec, 0))*time.Second)
+	}
+	return ds, rows.Err()
+}
+
 // LastRuns returns the latest run of each job that was not skipped and is
 // not queued, by job ID.
 func (s *Store) LastRuns(ctx context.Context) (map[int64]*Run, error) {

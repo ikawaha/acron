@@ -1,0 +1,81 @@
+package service
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	genjobs "github.com/ikawaha/acron/gen/jobs"
+	"github.com/ikawaha/acron/internal/store"
+)
+
+func TestEstimate(t *testing.T) {
+	sec := func(v ...int) []time.Duration {
+		var ds []time.Duration
+		for _, s := range v {
+			ds = append(ds, time.Duration(s)*time.Second)
+		}
+		return ds
+	}
+	for _, c := range []struct {
+		ds          []time.Duration
+		median, p90 int
+	}{
+		{sec(30, 10, 20), 20, 30},
+		{sec(10, 20, 30, 40), 25, 40},
+		{sec(1, 2, 3, 4, 5, 6, 7, 8, 9, 100), 5, 9},                               // one long run is above the p90
+		{sec(5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 60, 60), 5, 5}, // the 18th of 20
+		{sec(5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 60, 60, 60), 5, 60},
+	} {
+		got := estimate(c.ds)
+		if got.MedianSeconds != c.median || got.P90Seconds != c.p90 || got.Runs != len(c.ds) {
+			t.Errorf("estimate(%v) = %+v, want median %d, p90 %d", c.ds, got, c.median, c.p90)
+		}
+	}
+}
+
+func TestDuration(t *testing.T) {
+	ctx := context.Background()
+	s, st := newTestService(t, time.Now())
+	sp := onceSpec(t, "daily 09:00")
+	sp.Name = "a"
+	if _, err := s.Create(ctx, sp); err != nil {
+		t.Fatal(err)
+	}
+	id := mustJob(t, st, "a").ID
+	add := func(status string, took time.Duration) {
+		t.Helper()
+		start := time.Now().Add(-time.Hour)
+		end := start.Add(took)
+		if err := st.CreateRun(ctx, &store.Run{JobID: id, Trigger: store.TriggerSchedule, Status: status, StartedAt: start, FinishedAt: &end}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	get := func() *genjobs.JobDuration {
+		t.Helper()
+		d, err := s.Get(ctx, &genjobs.GetPayload{Name: "a", Runs: 5})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d.Duration
+	}
+	// Failures do not count, and 2 successes are too few.
+	add(store.StatusFailed, time.Hour)
+	add(store.StatusTimeout, 2*time.Hour)
+	add(store.StatusSuccess, time.Minute)
+	add(store.StatusSuccess, 2*time.Minute)
+	if d := get(); d != nil {
+		t.Errorf("with 2 successes: %+v", d)
+	}
+	add(store.StatusSuccess, 3*time.Minute)
+	if d := get(); d == nil || d.MedianSeconds != 120 || d.P90Seconds != 180 || d.Runs != 3 {
+		t.Errorf("with 3 successes: %+v", d)
+	}
+	// Only the latest 20 successes count.
+	for range 25 {
+		add(store.StatusSuccess, 10*time.Second)
+	}
+	if d := get(); d == nil || d.MedianSeconds != 10 || d.P90Seconds != 10 || d.Runs != 20 {
+		t.Errorf("after 25 more: %+v", d)
+	}
+}

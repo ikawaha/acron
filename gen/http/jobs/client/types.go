@@ -414,6 +414,9 @@ type GetResponseBody struct {
 	Job *JobResponseBody `form:"job,omitempty" json:"job,omitempty" xml:"job,omitempty"`
 	// Latest runs, newest first
 	Runs []*RunResponseBody `form:"runs,omitempty" json:"runs,omitempty" xml:"runs,omitempty"`
+	// How long its runs usually take, from its latest successful runs; absent
+	// until 3 runs succeeded
+	Duration *JobDurationResponseBody `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
 }
 
 // CreateResponseBody is the type of the "jobs" service "create" endpoint HTTP
@@ -2545,6 +2548,18 @@ type TagCountResponseBody struct {
 	Jobs *int `form:"jobs,omitempty" json:"jobs,omitempty" xml:"jobs,omitempty"`
 }
 
+// JobDurationResponseBody is used to define fields on response body types.
+type JobDurationResponseBody struct {
+	// The median of how long the runs took, from start to end (the wait in the
+	// queue left out)
+	MedianSeconds *int `form:"median_seconds,omitempty" json:"median_seconds,omitempty" xml:"median_seconds,omitempty"`
+	// How long 9 runs in 10 took at most; a run longer than it takes longer than
+	// usual
+	P90Seconds *int `form:"p90_seconds,omitempty" json:"p90_seconds,omitempty" xml:"p90_seconds,omitempty"`
+	// The successful runs it is computed from: the latest, up to 20
+	Runs *int `form:"runs,omitempty" json:"runs,omitempty" xml:"runs,omitempty"`
+}
+
 // BulkItemResponseBody is used to define fields on response body types.
 type BulkItemResponseBody struct {
 	// Job name
@@ -3283,6 +3298,9 @@ func NewGetJobDetailOK(body *GetResponseBody) *jobs.JobDetail {
 			continue
 		}
 		v.Runs[i] = unmarshalRunResponseBodyToJobsRun(val)
+	}
+	if body.Duration != nil {
+		v.Duration = unmarshalJobDurationResponseBodyToJobsJobDuration(body.Duration)
 	}
 
 	return v
@@ -4733,6 +4751,11 @@ func ValidateGetResponseBody(body *GetResponseBody) (err error) {
 			if err2 := validateRunResponseBody(e, "body.runs[*]"); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
+		}
+	}
+	if body.Duration != nil {
+		if err2 := validateJobDurationResponseBody(body.Duration, "body.duration"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	return
@@ -7362,6 +7385,35 @@ func validateTagCountResponseBody(body *TagCountResponseBody, path string) (err 
 	}
 	if body.Jobs == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", path))
+	}
+	return
+}
+
+// ValidateJobDurationResponseBody runs the validations defined on JobDuration
+func ValidateJobDurationResponseBody(body *JobDurationResponseBody) (err error) {
+	if body.MedianSeconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("median_seconds", "body"))
+	}
+	if body.P90Seconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("p90_seconds", "body"))
+	}
+	if body.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	return
+}
+
+// validateJobDurationResponseBody checks JobDuration and reports errors using
+// the path supplied by its caller
+func validateJobDurationResponseBody(body *JobDurationResponseBody, path string) (err error) {
+	if body.MedianSeconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("median_seconds", path))
+	}
+	if body.P90Seconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("p90_seconds", path))
+	}
+	if body.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", path))
 	}
 	return
 }

@@ -1,0 +1,35 @@
+package main
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	genjobs "github.com/ikawaha/acron/gen/jobs"
+)
+
+func TestSecText(t *testing.T) {
+	for n, want := range map[int]string{0: "0s", 45: "45s", 60: "1m", 150: "2m30s", 3900: "1h5m"} {
+		if got := secText(n); got != want {
+			t.Errorf("secText(%d) = %q, want %q", n, got, want)
+		}
+	}
+}
+
+func TestRunningNote(t *testing.T) {
+	now := time.Now()
+	du := &genjobs.JobDuration{MedianSeconds: 120, P90Seconds: 180, Runs: 10}
+	start := func(ago time.Duration) string { return now.Add(-ago).Format(time.RFC3339) }
+	for ago, want := range map[time.Duration]string{
+		30 * time.Second:  "about 1m30s left",
+		150 * time.Second: "(usually 2m)",
+		200 * time.Second: "longer than usual",
+	} {
+		if got := runningNote(start(ago), du, now); !strings.Contains(got, want) {
+			t.Errorf("after %s: %q, want %q in it", ago, got, want)
+		}
+	}
+	if got := runningNote(start(time.Minute), nil, now); got != "" {
+		t.Errorf("without an estimate: %q", got)
+	}
+}

@@ -100,6 +100,16 @@ const rel = s => {
   return diff >= 0 ? `${v}後` : `${v}前`;
 };
 const dur = s => s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor(s % 3600 / 60)}m`;
+// runningNote compares a running run with how long the runs of its job
+// usually take (du of the detail): about how long it has left, or that it
+// takes longer than usual.
+const runningNote = (r, du) => {
+  if (!du || r.status !== "running") return "";
+  const t = r.duration_sec;
+  if (t > du.p90_seconds) return `<div class="desc error" title="10 回に 9 回は ${dur(du.p90_seconds)} 以内に終わっています">ふだんより長い</div>`;
+  if (t < du.median_seconds) return `<div class="desc">あと ${dur(du.median_seconds - t)} ほど</div>`;
+  return `<div class="desc">ふだん ${dur(du.median_seconds)}</div>`;
+};
 const firstLine = s => String(s ?? "").trim().split("\n")[0];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const stateLabel = { running: "実行中", queued: "待機中", paused: "一時停止中", failing: "失敗", blocked: "起動不可", overdue: "遅延", stopped: "中止", ok: "正常", idle: "未実行", done: "完了" };
@@ -756,7 +766,7 @@ function renderDetail() {
     <tr data-run="${r.id}" class="${r.id === logRun ? "selected" : ""}" style="cursor:pointer">
       <td class="mono">#${r.id}</td><td>${fmtTime(r.started_at)}</td>
       <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && !["success", "stopped", "denied"].includes(r.status) ? ` (${r.exit_code})` : ""}</td>
-      <td>${r.status === "queued" ? "待機 " : ""}${dur(r.duration_sec)}${r.items ? `<div class="desc">項目 ${r.items}</div>` : ""}${r.cost_usd != null ? `<div class="desc">$${r.cost_usd.toFixed(3)}${r.num_turns ? ` · ${r.num_turns} ターン` : ""}</div>` : ""}</td><td class="muted">${triggerLabel[r.trigger]}${r.attempt > 1 ? ` ${r.attempt}回目` : ""}${r.not_before ? `<div class="desc">${fmtTime(r.not_before)} から</div>` : ""}${r.rerun_of ? `<div class="desc">#${r.rerun_of} の入力で</div>` : ""}</td>
+      <td>${r.status === "queued" ? "待機 " : ""}${dur(r.duration_sec)}${runningNote(r, detail.duration)}${r.items ? `<div class="desc">項目 ${r.items}</div>` : ""}${r.cost_usd != null ? `<div class="desc">$${r.cost_usd.toFixed(3)}${r.num_turns ? ` · ${r.num_turns} ターン` : ""}</div>` : ""}</td><td class="muted">${triggerLabel[r.trigger]}${r.attempt > 1 ? ` ${r.attempt}回目` : ""}${r.not_before ? `<div class="desc">${fmtTime(r.not_before)} から</div>` : ""}${r.rerun_of ? `<div class="desc">#${r.rerun_of} の入力で</div>` : ""}</td>
     </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc ${r.status === "stopped" || r.status === "skipped" ? "" : "error"}">${r.status === "denied" ? `拒否されたツール: ${esc((r.denied_tools || []).join(", "))}（allowed_tools に足すか、プロンプトを見直す）` : esc(r.error)}${r.error_kind ? `<span class="muted">（${errorKindLabel[r.error_kind]}）</span>` : ""}</td></tr>` : ""}`).join("");
   return `<section class="panel detail">
     <h2>${esc(j.name)}</h2>${j.description ? `<div class="muted">${esc(j.description)}</div>` : ""}
@@ -791,6 +801,7 @@ function renderDetail() {
       ${j.blackout?.length ? `<dt>起動しない時間帯</dt><dd>${j.blackout.map(esc).join("、")}${j.schedule.timezone ? `（${esc(j.schedule.timezone)}）` : ""}<div class="desc">この間に来た実行は、終わるまで待ちます。グループの時間帯も効きます</div></dd>` : ""}
       <dt>グループ</dt><dd>${j.groups?.length ? `${j.groups.map(esc).join(", ")}${j.weight > 1 ? `（slot ${j.weight}）` : ""}` : "—"}</dd>
       <dt>最後の成功</dt><dd>${j.last_success ? `<button class="last-ok" data-job="${esc(j.name)}" data-run="${j.last_success.id}">${fmtTime(j.last_success.started_at)}（${rel(j.last_success.started_at)}、#${j.last_success.id}）</button>` : "まだありません"}${j.consecutive_failures ? `<div class="desc error">${j.last_success ? "そのあと" : "これまで"} ${j.consecutive_failures} 回連続で失敗</div>` : ""}</dd>
+      ${detail.duration ? `<dt>ふだんの実行時間</dt><dd>${dur(detail.duration.median_seconds)}ほど<div class="desc">10 回に 9 回は ${dur(detail.duration.p90_seconds)} 以内（直近の成功した ${detail.duration.runs} 回から。待ち行列で待った時間は含めない）</div></dd>` : ""}
       ${j.usage ? `<dt>起動回数</dt><dd>24 時間で ${j.usage.runs_24h} 回、7 日で ${j.usage.runs_7d} 回${j.usage.cost_usd_7d ? `<div class="desc">費用 24 時間 $${j.usage.cost_usd_24h.toFixed(2)}、7 日 $${j.usage.cost_usd_7d.toFixed(2)}</div>` : ""}</dd>` : ""}
       <dt>タイムアウト</dt><dd>${j.timeout_minutes}分</dd>
       <dt>実行中の停止</dt><dd>${j.interruptible ? "一時停止で止められる" : "一時停止では止めない"}<div class="desc">止めるときは SIGTERM のあと ${esc(j.stop_grace || "10s")} 待って SIGKILL</div></dd>

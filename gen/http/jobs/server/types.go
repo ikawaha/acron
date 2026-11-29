@@ -414,6 +414,9 @@ type GetResponseBody struct {
 	Job *JobResponseBody `form:"job" json:"job" xml:"job"`
 	// Latest runs, newest first
 	Runs []*RunResponseBody `form:"runs" json:"runs" xml:"runs"`
+	// How long its runs usually take, from its latest successful runs; absent
+	// until 3 runs succeeded
+	Duration *JobDurationResponseBody `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
 }
 
 // CreateResponseBody is the type of the "jobs" service "create" endpoint HTTP
@@ -2545,6 +2548,18 @@ type TagCountResponseBody struct {
 	Jobs int `form:"jobs" json:"jobs" xml:"jobs"`
 }
 
+// JobDurationResponseBody is used to define fields on response body types.
+type JobDurationResponseBody struct {
+	// The median of how long the runs took, from start to end (the wait in the
+	// queue left out)
+	MedianSeconds int `form:"median_seconds" json:"median_seconds" xml:"median_seconds"`
+	// How long 9 runs in 10 took at most; a run longer than it takes longer than
+	// usual
+	P90Seconds int `form:"p90_seconds" json:"p90_seconds" xml:"p90_seconds"`
+	// The successful runs it is computed from: the latest, up to 20
+	Runs int `form:"runs" json:"runs" xml:"runs"`
+}
+
 // BulkItemResponseBody is used to define fields on response body types.
 type BulkItemResponseBody struct {
 	// Job name
@@ -2956,6 +2971,9 @@ func NewGetResponseBody(res *jobs.JobDetail) *GetResponseBody {
 		}
 	} else {
 		body.Runs = []*RunResponseBody{}
+	}
+	if res.Duration != nil {
+		body.Duration = marshalJobsJobDurationToJobDurationResponseBody(res.Duration)
 	}
 	return body
 }

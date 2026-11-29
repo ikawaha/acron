@@ -2992,6 +2992,18 @@ func unmarshalTagCountResponseBodyToJobsTagCount(v *TagCountResponseBody) *jobs.
 	return res
 }
 
+// unmarshalJobDurationResponseBodyToJobsJobDuration builds a value of type
+// *jobs.JobDuration from a value of type *JobDurationResponseBody.
+func unmarshalJobDurationResponseBodyToJobsJobDuration(v *JobDurationResponseBody) *jobs.JobDuration {
+	res := &jobs.JobDuration{
+		MedianSeconds: *v.MedianSeconds,
+		P90Seconds:    *v.P90Seconds,
+		Runs:          *v.Runs,
+	}
+
+	return res
+}
+
 // marshalJobsScheduleToScheduleRequestBody builds a value of type
 // *ScheduleRequestBody from a value of type *jobs.Schedule.
 func marshalJobsScheduleToScheduleRequestBody(v *jobs.Schedule) *ScheduleRequestBody {

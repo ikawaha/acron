@@ -3363,6 +3363,26 @@ var getJobResultFields = []tools.FieldMetadata{
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration")},
+		JSONType:    "object",
+		Description: "How long its runs usually take, from its latest successful runs; absent until 3 runs succeeded",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("median_seconds")},
+		JSONType:    "integer",
+		Description: "The median of how long the runs took, from start to end (the wait in the queue left out)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("p90_seconds")},
+		JSONType:    "integer",
+		Description: "How long 9 runs in 10 took at most; a run longer than it takes longer than usual",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("runs")},
+		JSONType:    "integer",
+		Description: "The successful runs it is computed from: the latest, up to 20",
+	},
 }
 var getLogPayloadFields = []tools.FieldMetadata{
 	{
@@ -13462,6 +13482,9 @@ func MarshalGetJobResult(v *GetJobResult) ([]byte, error) {
 		}
 		out.Runs[i] = encodeRunToRunTransport(val)
 	}
+	if in.Duration != nil {
+		out.Duration = encodeJobDurationToJobDurationTransport(in.Duration)
+	}
 	return json.Marshal(out)
 }
 
@@ -13494,6 +13517,9 @@ func UnmarshalGetJobResult(data []byte) (*GetJobResult, error) {
 			continue
 		}
 		out.Runs[i] = decodeRunTransportToRun(val)
+	}
+	if in.Duration != nil {
+		out.Duration = decodeJobDurationTransportToJobDuration(in.Duration)
 	}
 	return out, nil
 }
@@ -18245,6 +18271,13 @@ func validateGetJobResultJSONValue(path string, value any, description string) e
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
+		case "duration":
+			if err := validateGetJobResultJobDurationTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long its runs usually take, from its latest successful runs; absent until 3 runs succeeded",
+			); err != nil {
+				return err
+			}
 		case "job":
 			if err := validateListJobsResultJobTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -18261,7 +18294,60 @@ func validateGetJobResultJSONValue(path string, value any, description string) e
 			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
+				"duration",
 				"job",
+				"runs",
+			})
+		}
+	}
+	return nil
+}
+
+// validateGetJobResultJobDurationTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateGetJobResultJobDurationTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "median_seconds":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The median of how long the runs took, from start to end (the wait in the queue left out)",
+			); err != nil {
+				return err
+			}
+		case "p90_seconds":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How long 9 runs in 10 took at most; a run longer than it takes longer than usual",
+			); err != nil {
+				return err
+			}
+		case "runs":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The successful runs it is computed from: the latest, up to 20",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"median_seconds",
+				"p90_seconds",
 				"runs",
 			})
 		}
@@ -21673,6 +21759,15 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 
 	return res
 }
+func decodeJobDurationTransportToJobDuration(v *toolhttp.JobDurationTransport) *JobDuration {
+	res := &JobDuration{
+		MedianSeconds: *v.MedianSeconds,
+		P90Seconds:    *v.P90Seconds,
+		Runs:          *v.Runs,
+	}
+
+	return res
+}
 func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 	res := &toolhttp.JobTransport{
 		Name:                &v.Name,
@@ -21781,6 +21876,15 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 	}
 	if v.LastRun != nil {
 		res.LastRun = encodeRunToRunTransport(v.LastRun)
+	}
+
+	return res
+}
+func encodeJobDurationToJobDurationTransport(v *JobDuration) *toolhttp.JobDurationTransport {
+	res := &toolhttp.JobDurationTransport{
+		MedianSeconds: &v.MedianSeconds,
+		P90Seconds:    &v.P90Seconds,
+		Runs:          &v.Runs,
 	}
 
 	return res

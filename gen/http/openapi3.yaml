@@ -1500,6 +1500,10 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/JobDetail'
                             example:
+                                duration:
+                                    median_seconds: 1857726476030762272
+                                    p90_seconds: 3536958268794413926
+                                    runs: 1497953859444496464
                                 job:
                                     allowed_tools:
                                         - Read
@@ -8840,6 +8844,8 @@ components:
         JobDetail:
             type: object
             properties:
+                duration:
+                    $ref: '#/components/schemas/JobDuration'
                 job:
                     $ref: '#/components/schemas/Job'
                 runs:
@@ -8937,6 +8943,10 @@ components:
                           status: aborted
                           trigger: schedule
             example:
+                duration:
+                    median_seconds: 1857726476030762272
+                    p90_seconds: 3536958268794413926
+                    runs: 1497953859444496464
                 job:
                     allowed_tools:
                         - Read
@@ -9246,6 +9256,32 @@ components:
                       trigger: schedule
             required:
                 - job
+                - runs
+        JobDuration:
+            type: object
+            properties:
+                median_seconds:
+                    type: integer
+                    description: The median of how long the runs took, from start to end (the wait in the queue left out)
+                    example: 1857726476030762272
+                    format: int64
+                p90_seconds:
+                    type: integer
+                    description: How long 9 runs in 10 took at most; a run longer than it takes longer than usual
+                    example: 3536958268794413926
+                    format: int64
+                runs:
+                    type: integer
+                    description: 'The successful runs it is computed from: the latest, up to 20'
+                    example: 1497953859444496464
+                    format: int64
+            example:
+                median_seconds: 1857726476030762272
+                p90_seconds: 3536958268794413926
+                runs: 1497953859444496464
+            required:
+                - median_seconds
+                - p90_seconds
                 - runs
         JobList:
             type: object

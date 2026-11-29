@@ -443,6 +443,11 @@ func ValidateGetJobResultTransport(body *GetJobResultTransport) (err error) {
 			}
 		}
 	}
+	if body.Duration != nil {
+		if err2 := ValidateJobDurationTransport(body.Duration); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	return
 }
 
@@ -1704,6 +1709,20 @@ func ValidateGroupTransport(body *GroupTransport) (err error) {
 	}
 	if body.NextStartAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_start_at", *body.NextStartAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateJobDurationTransport runs the validations defined on JobDurationTransport.
+func ValidateJobDurationTransport(body *JobDurationTransport) (err error) {
+	if body.MedianSeconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("median_seconds", "body"))
+	}
+	if body.P90Seconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("p90_seconds", "body"))
+	}
+	if body.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
 	}
 	return
 }

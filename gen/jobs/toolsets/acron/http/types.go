@@ -518,6 +518,9 @@ type (
 		Job *JobTransport `json:"job"`
 		// Latest runs, newest first
 		Runs []*RunTransport `json:"runs"`
+		// How long its runs usually take, from its latest successful runs; absent
+		// until 3 runs succeeded
+		Duration *JobDurationTransport `json:"duration,omitempty"`
 	}
 	// GetLogPayloadTransport is the internal JSON transport type for GetLogPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1826,6 +1829,20 @@ type (
 		Waiting []string `json:"waiting"`
 		// Version of the definition of the group; it changes whenever its file changes
 		Version *string `json:"version"`
+	}
+	// JobDurationTransport is the internal JSON transport type for JobDurationTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	JobDurationTransport struct {
+		// The median of how long the runs took, from start to end (the wait in the
+		// queue left out)
+		MedianSeconds *int `json:"median_seconds"`
+		// How long 9 runs in 10 took at most; a run longer than it takes longer than
+		// usual
+		P90Seconds *int `json:"p90_seconds"`
+		// The successful runs it is computed from: the latest, up to 20
+		Runs *int `json:"runs"`
 	}
 	// JobTransport is the internal JSON transport type for JobTransport.
 	// It lives in the toolset-local http package and is used only for JSON

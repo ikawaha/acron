@@ -1636,6 +1636,35 @@ func ValidateGetResultCheckTransport(value *GetResultCheckTransport) (err error)
 	return err
 }
 
+// GetResultJobDurationTransport stores JSON fields until they have been validated.
+type GetResultJobDurationTransport struct {
+	// The median of how long the runs took, from start to end (the wait in the
+	// queue left out)
+	MedianSeconds *int `json:"median_seconds"`
+	// How long 9 runs in 10 took at most; a run longer than it takes longer than
+	// usual
+	P90Seconds *int `json:"p90_seconds"`
+	// The successful runs it is computed from: the latest, up to 20
+	Runs *int `json:"runs"`
+}
+
+// ValidateGetResultJobDurationTransport checks decoded JSON before it becomes a service value.
+func ValidateGetResultJobDurationTransport(value *GetResultJobDurationTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.MedianSeconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("median_seconds", "body"))
+	}
+	if value.P90Seconds == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("p90_seconds", "body"))
+	}
+	if value.Runs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("runs", "body"))
+	}
+	return err
+}
+
 // GetResultJobTransport stores JSON fields until they have been validated.
 type GetResultJobTransport struct {
 	// Unique job name
@@ -2255,6 +2284,9 @@ type GetResultTransport struct {
 	Job *GetResultJobTransport `json:"job"`
 	// Latest runs, newest first
 	Runs []*GetResultRunTransport `json:"runs"`
+	// How long its runs usually take, from its latest successful runs; absent
+	// until 3 runs succeeded
+	Duration *GetResultJobDurationTransport `json:"duration,omitempty"`
 }
 
 // ValidateGetResultTransport checks decoded JSON before it becomes a service value.
@@ -2278,6 +2310,11 @@ func ValidateGetResultTransport(value *GetResultTransport) (err error) {
 			if err2 := ValidateGetResultRunTransport(e); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
+		}
+	}
+	if value.Duration != nil {
+		if err2 := ValidateGetResultJobDurationTransport(value.Duration); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	return err
@@ -9507,6 +9544,9 @@ func EncodeGetResult(in *jobs.JobDetail) ([]byte, error) {
 			}
 			body.Runs[i] = encodeRunToGetResultRunTransport4(val)
 		}
+		if in.Duration != nil {
+			body.Duration = encodeJobDurationToGetResultJobDurationTransport(in.Duration)
+		}
 	}
 	if err := ValidateGetResultTransport(body); err != nil {
 		return nil, fmt.Errorf("validate GetResult JSON: %w", err)
@@ -11323,6 +11363,16 @@ func encodeGroupToListQueueResultGroupTransport(v *jobs.Group) *ListQueueResultG
 	res.Waiting = make([]string, len(v.Waiting))
 	for i, val := range v.Waiting {
 		res.Waiting[i] = val
+	}
+
+	return res
+}
+
+func encodeJobDurationToGetResultJobDurationTransport(v *jobs.JobDuration) *GetResultJobDurationTransport {
+	res := &GetResultJobDurationTransport{
+		MedianSeconds: &v.MedianSeconds,
+		P90Seconds:    &v.P90Seconds,
+		Runs:          &v.Runs,
 	}
 
 	return res
