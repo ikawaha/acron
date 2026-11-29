@@ -19,12 +19,33 @@ func (c *Config) FilePath() string { return filepath.Join(c.Home, "config.yaml")
 
 // file is what config.yaml holds.
 type file struct {
-	Timezone string     `yaml:"timezone"`
-	Lang     string     `yaml:"lang"`
-	History  int        `yaml:"history"`
-	Notify   notifyFile `yaml:"notify"`
-	Env      envFile    `yaml:"env"`
-	Log      logFile    `yaml:"log"`
+	Timezone  string        `yaml:"timezone"`
+	Lang      string        `yaml:"lang"`
+	History   int           `yaml:"history"`
+	Notify    notifyFile    `yaml:"notify"`
+	Env       envFile       `yaml:"env"`
+	Log       logFile       `yaml:"log"`
+	Telemetry telemetryFile `yaml:"telemetry"`
+}
+
+type telemetryFile struct {
+	Endpoint string `yaml:"endpoint"`
+}
+
+// TelemetryEndpoint reads from config.yaml where the daemon sends its
+// telemetry (telemetry.endpoint, the base URL of an OTLP/HTTP receiver such
+// as http://localhost:4318); empty when the file does not say, and then the
+// OTEL_EXPORTER_OTLP_* variables of the environment decide.
+func (c *Config) TelemetryEndpoint() (string, error) {
+	f, err := c.read()
+	if err != nil {
+		return "", err
+	}
+	v := strings.TrimSpace(f.Telemetry.Endpoint)
+	if v != "" && !strings.HasPrefix(v, "http://") && !strings.HasPrefix(v, "https://") {
+		return "", fmt.Errorf("%s: telemetry.endpoint %q: give the URL of an OTLP/HTTP receiver, such as http://localhost:4318", c.FilePath(), v)
+	}
+	return v, nil
 }
 
 type logFile struct {
