@@ -751,8 +751,11 @@ function renderQueuePage() {
   </main>`;
 }
 
+// logo is the icon of acron before the name in the headers.
+const logo = `<img class="logo" src="/logo.svg" alt="" width="40" height="38">`;
+
 function renderLogin() {
-  $app.innerHTML = `<div class="login"><h1>acron</h1>
+  $app.innerHTML = `<div class="login"><h1>${logo}acron</h1>
     <p>${t("ダッシュボードを開くには、ターミナルで次のコマンドを実行してください。")}</p><pre>acron ui</pre></div>`;
 }
 
@@ -791,7 +794,7 @@ function browserHash() {
 // compactHead is the header of the summary page and its pages: a way back
 // on these, and a way to the full dashboard in the browser.
 function compactHead(back) {
-  return `<header class="c-head">${back ? `<button class="c-back" data-back>${t("← まとめ")}</button>` : "<h1>acron</h1>"}
+  return `<header class="c-head">${back ? `<button class="c-back" data-back>${t("← まとめ")}</button>` : `<h1>${logo}acron</h1>`}
       <div class="updated">${lastError ? `<span class="error">${t("更新失敗: ")}${esc(lastError)}</span>` : new Date().toLocaleTimeString(locale(), { timeZone: tz, hourCycle: "h23", hour: "2-digit", minute: "2-digit" })}</div>
       ${viewerBadge()}
       <button id="lang" class="logout" title="${t("表示の言語を切り替えます（このブラウザーに覚えます）")}">${uiLang === "en" ? "日本語" : "EN"}</button>
@@ -975,7 +978,7 @@ function render() {
   if (view === "cjob" || view === "cstate") $app.innerHTML = renderCompactPage();
   else $app.innerHTML = `
     <header>
-      <h1>acron</h1>
+      <h1>${logo}acron</h1>
       <nav class="tabs" aria-label="${t("ページ")}">
         <a href="#jobs" class="${view === "jobs" ? "on" : ""}" ${view === "jobs" ? 'aria-current="page"' : ""}>${t("ジョブ")}${attention ? ` <b class="tab-alert" title="${esc([count("failing") && `${stateLabel.failing} ${count("failing")}`, count("blocked") && `${stateLabel.blocked} ${count("blocked")}`].filter(Boolean).join(" · "))}">${attention}</b>` : ""}</a>
         <a href="#queue" class="${view === "queue" ? "on" : ""}" ${view === "queue" ? 'aria-current="page"' : ""}>${t("待ち行列")}${queuedRuns ? ` <b>${queuedRuns}</b>` : ""}</a>

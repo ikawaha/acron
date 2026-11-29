@@ -47,6 +47,12 @@ var i18nJS []byte
 //go:embed web/icon.svg
 var iconSVG []byte
 
+// logoSVG is the rabbit of the icon alone, before the name in the headers
+// of the page.
+//
+//go:embed web/logo.svg
+var logoSVG []byte
+
 // cookieName is the cookie of the dashboard, holding a session.
 const cookieName = "acron_session"
 
@@ -245,6 +251,11 @@ func handlePage(root *http.ServeMux) {
 		w.Header().Set("Cache-Control", "max-age=86400")
 		w.Write(iconSVG)
 	})
+	root.HandleFunc("GET /logo.svg", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/svg+xml")
+		w.Header().Set("Cache-Control", "max-age=86400")
+		w.Write(logoSVG)
+	})
 }
 
 // LastTCPMCP is when an MCP client last sent a request with the token to
@@ -318,7 +329,7 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 			http.Error(w, "forbidden host", http.StatusForbidden)
 			return
 		}
-		if r.URL.Path == "/" || r.URL.Path == "/login" || r.URL.Path == "/app.js" || r.URL.Path == "/icon.svg" || r.URL.Path == "/healthz" {
+		if r.URL.Path == "/" || r.URL.Path == "/login" || r.URL.Path == "/app.js" || r.URL.Path == "/icon.svg" || r.URL.Path == "/logo.svg" || r.URL.Path == "/healthz" {
 			next.ServeHTTP(w, r)
 			return
 		}
