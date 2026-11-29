@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -32,6 +33,14 @@ type file struct {
 
 type serverFile struct {
 	URL string `yaml:"url"`
+	ALB *struct {
+		Region string `yaml:"region"`
+		Signer string `yaml:"signer"`
+	} `yaml:"alb"`
+	Users struct {
+		Write []string `yaml:"write"`
+		Read  []string `yaml:"read"`
+	} `yaml:"users"`
 }
 
 // Server is how the daemon serves a team from a server (server mode): the
@@ -40,6 +49,19 @@ type serverFile struct {
 type Server struct {
 	URL  *url.URL // nil for no server mode
 	Host string   // the host (and port) of URL, as requests name it
+	// ALB is the load balancer of AWS that logs the people in (OIDC) and
+	// tells who they are, signed; nil for none.
+	ALB *ALB
+	// Writers and Readers are the people (e-mail addresses, or *@domain)
+	// who may change and run, or only see.
+	Writers, Readers []string
+}
+
+// ALB is a load balancer of AWS whose OIDC authentication tells the daemon
+// who the people are, in a JWT it signs (x-amzn-oidc-data).
+type ALB struct {
+	Region string // whose public keys check the signatures
+	Signer string // the ARN of the load balancer, which the JWT names
 }
 
 // On reports whether the daemon is in server mode.
@@ -76,7 +98,60 @@ func (c *Config) Server() (Server, error) {
 		return Server{}, fmt.Errorf("%s: server.url %q: give the URL people reach acron at, such as https://acron.example.internal (no path)", c.FilePath(), v)
 	}
 	u.Path = ""
-	return Server{URL: u, Host: strings.ToLower(u.Host)}, nil
+	out := Server{URL: u, Host: strings.ToLower(u.Host)}
+	if a := f.Server.ALB; a != nil {
+		region, signer := strings.TrimSpace(a.Region), strings.TrimSpace(a.Signer)
+		if !regexp.MustCompile(`^[a-z]{2}(-[a-z]+)+-[0-9]$`).MatchString(region) {
+			return Server{}, fmt.Errorf("%s: server.alb.region %q: give the region of the load balancer, such as ap-northeast-1", c.FilePath(), region)
+		}
+		if !strings.HasPrefix(signer, "arn:aws:elasticloadbalancing:") {
+			return Server{}, fmt.Errorf("%s: server.alb.signer %q: give the ARN of the load balancer (arn:aws:elasticloadbalancing:...)", c.FilePath(), signer)
+		}
+		out.ALB = &ALB{Region: region, Signer: signer}
+	}
+	for _, l := range []struct {
+		key  string
+		in   []string
+		dest *[]string
+	}{{"write", f.Server.Users.Write, &out.Writers}, {"read", f.Server.Users.Read, &out.Readers}} {
+		for _, v := range l.in {
+			v = strings.ToLower(strings.TrimSpace(v))
+			local, domain, ok := strings.Cut(v, "@")
+			if !ok || local == "" || domain == "" || strings.ContainsAny(domain, "@*") || (strings.Contains(local, "*") && local != "*") {
+				return Server{}, fmt.Errorf("%s: server.users.%s %q: give an e-mail address, or *@domain for all of the domain", c.FilePath(), l.key, v)
+			}
+			*l.dest = append(*l.dest, v)
+		}
+	}
+	if (len(out.Writers) > 0 || len(out.Readers) > 0) && out.ALB == nil {
+		return Server{}, fmt.Errorf("%s: server.users needs server.alb, which tells who the people are", c.FilePath())
+	}
+	return out, nil
+}
+
+// RoleOf is the role of the person of the e-mail address email: write when
+// Writers has it, else read when Readers has it, else none ("").
+func (s Server) RoleOf(email string) string {
+	email = strings.ToLower(strings.TrimSpace(email))
+	_, domain, ok := strings.Cut(email, "@")
+	if !ok || domain == "" {
+		return ""
+	}
+	match := func(list []string) bool {
+		for _, v := range list {
+			if v == email || v == "*@"+domain {
+				return true
+			}
+		}
+		return false
+	}
+	switch {
+	case match(s.Writers):
+		return "write"
+	case match(s.Readers):
+		return "read"
+	}
+	return ""
 }
 
 type telemetryFile struct {

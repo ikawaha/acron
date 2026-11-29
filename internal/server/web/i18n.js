@@ -367,4 +367,8 @@ const EN = {
   "まとめ": "Summary",
   "← まとめ": "← Summary",
   "このページをブラウザーのダッシュボードで開きます": "Open this page in the dashboard in the browser",
+  "見るだけの権限です。操作するには server.users の write に入れてもらってください": "You may only see. Ask to be added to server.users.write to operate",
+  "ジョブの操作もできる権限です": "You may operate the jobs too",
+  "見るだけ": "read only",
+  "操作できます": "can operate",
 };

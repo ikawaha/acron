@@ -232,3 +232,47 @@ func TestServer(t *testing.T) {
 		}
 	}
 }
+
+func TestServerUsers(t *testing.T) {
+	c := &Config{Home: t.TempDir()}
+	write := func(s string) {
+		t.Helper()
+		if err := os.WriteFile(c.FilePath(), []byte(s), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(`server:
+  url: https://acron.example.internal
+  alb:
+    region: ap-northeast-1
+    signer: arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:loadbalancer/app/acron/abc
+  users:
+    write: [Alice@Example.com, bob@example.com]
+    read: ["*@example.com", carol@partner.example]
+`)
+	s, err := c.Server()
+	if err != nil || s.ALB == nil || s.ALB.Region != "ap-northeast-1" {
+		t.Fatalf("%+v, %v", s, err)
+	}
+	for email, want := range map[string]string{
+		"alice@example.com": "write", "ALICE@example.com": "write", "bob@example.com": "write",
+		"dave@example.com": "read", "carol@partner.example": "read",
+		"eve@other.example": "", "": "", "noat": "", "x@sub.example.com": "",
+	} {
+		if got := s.RoleOf(email); got != want {
+			t.Errorf("RoleOf(%q) = %q, want %q", email, got, want)
+		}
+	}
+	for _, bad := range []string{
+		"server:\n  url: https://x\n  users:\n    read: [a@x]\n", // no alb
+		"server:\n  url: https://x\n  alb: {region: tokyo, signer: arn:aws:elasticloadbalancing:x}\n",
+		"server:\n  url: https://x\n  alb: {region: ap-northeast-1, signer: abc}\n",
+		"server:\n  url: https://x\n  alb: {region: ap-northeast-1, signer: arn:aws:elasticloadbalancing:x}\n  users: {read: [a*@x]}\n",
+		"server:\n  url: https://x\n  alb: {region: ap-northeast-1, signer: arn:aws:elasticloadbalancing:x}\n  users: {write: [example.com]}\n",
+	} {
+		write(bad)
+		if _, err := c.Server(); err == nil {
+			t.Errorf("taken:\n%s", bad)
+		}
+	}
+}

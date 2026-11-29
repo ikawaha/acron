@@ -317,6 +317,12 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	srv.SetAPIKeys(st)
 	if public.On() {
 		srv.SetPublic(public.Host, public.Origin(), public.Secure())
+		if public.ALB != nil {
+			srv.SetUsers(public.ALB.Region, public.ALB.Signer, public.RoleOf)
+			if len(public.Writers)+len(public.Readers) == 0 {
+				logger.Warn("server.alb is set but server.users is empty: nobody the load balancer logs in may use acron")
+			}
+		}
 		logger.Info("server mode: the daemon takes the requests of a proxy that ends TLS", "url", public.URL.String(), "addr", cfg.Addr)
 	}
 	srv.SetHealth(svc.Health)

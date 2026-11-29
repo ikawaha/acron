@@ -107,6 +107,17 @@ type Server struct {
 	// and the clients reach the daemon at, and whether over HTTPS.
 	publicHost, publicOrigin string
 	secure                   bool
+	// alb checks the people the load balancer logged in, and roleOf gives
+	// their role; see SetUsers.
+	alb    *albVerifier
+	roleOf func(email string) string
+}
+
+// SetUsers makes the daemon take the people that the load balancer of AWS
+// of signer, in region, logged in with OIDC, with the role roleOf gives
+// their e-mail address (none, "", keeps them out).
+func (s *Server) SetUsers(region, signer string, roleOf func(email string) string) {
+	s.alb, s.roleOf = newALBVerifier(region, signer), roleOf
 }
 
 // SetAPIKeys sets the API keys the TCP address takes besides the token, with
@@ -189,8 +200,15 @@ func (s *Server) Handler() http.Handler {
 		s.deleteSessions(w, r)
 	})
 	handlePage(root)
+	// Who the request is from, for the dashboard: its kind, name and role.
+	root.HandleFunc("GET /whoami", func(w http.ResponseWriter, r *http.Request) {
+		id := IdentityFrom(r.Context())
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		json.NewEncoder(w).Encode(map[string]string{"kind": id.Kind, "name": id.Name, "role": id.Role})
+	})
 	return guard(limitBody(root), guardConfig{token: s.token, addr: s.addr, session: s.session, keys: s.keys,
-		publicHost: s.publicHost, publicOrigin: s.publicOrigin})
+		publicHost: s.publicHost, publicOrigin: s.publicOrigin, alb: s.alb, roleOf: s.roleOf})
 }
 
 // handlePage serves the page of the dashboard and its script: on the TCP
@@ -286,7 +304,25 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 			return
 		}
 		var id Identity
-		if bearer, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
+		// cookie tells that the browser sends the identity by itself (a
+		// cookie of the dashboard or of the load balancer): then a change
+		// needs the csrfHeader, and the origin of the dashboard.
+		cookie := false
+		if data := r.Header.Get(albHeader); data != "" && g.alb != nil {
+			email, err := g.alb.verify(r.Context(), data)
+			if err != nil {
+				slog.WarnContext(r.Context(), "a request with an identity of the load balancer that is not good", "error", err)
+				http.Error(w, "unauthorized: "+err.Error(), http.StatusUnauthorized)
+				return
+			}
+			role := g.roleOf(email)
+			if role == "" {
+				http.Error(w, fmt.Sprintf("forbidden: %s is not in server.users of acron", email), http.StatusForbidden)
+				return
+			}
+			id = Identity{Kind: KindUser, Name: email, Role: role}
+			cookie = true
+		} else if bearer, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
 			switch {
 			case equal(bearer, g.token):
 				id = Identity{Kind: KindToken, Name: "default", Role: store.RoleWrite}
@@ -306,21 +342,22 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 				return
 			}
 		} else if g.session(w, r) {
-			if r.Method != http.MethodGet && r.Method != http.MethodHead {
-				if r.Header.Get(csrfHeader) == "" {
-					http.Error(w, "missing "+csrfHeader+" header", http.StatusForbidden)
-					return
-				}
-				if o := r.Header.Get("Origin"); o != "" && !origin(o) {
-					http.Error(w, "forbidden origin", http.StatusForbidden)
-					return
-				}
-			}
 			id = Identity{Kind: KindSession, Name: "dashboard", Role: store.RoleWrite}
+			cookie = true
 		} else {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="acron"`)
 			http.Error(w, "unauthorized: run `acron ui` to open the dashboard, or send Authorization: Bearer <token>", http.StatusUnauthorized)
 			return
+		}
+		if cookie && r.Method != http.MethodGet && r.Method != http.MethodHead {
+			if r.Header.Get(csrfHeader) == "" {
+				http.Error(w, "missing "+csrfHeader+" header", http.StatusForbidden)
+				return
+			}
+			if o := r.Header.Get("Origin"); o != "" && !origin(o) {
+				http.Error(w, "forbidden origin", http.StatusForbidden)
+				return
+			}
 		}
 		if id.Role != store.RoleWrite {
 			write, err := needsWrite(r)
