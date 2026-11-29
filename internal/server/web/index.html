@@ -238,6 +238,11 @@
   .c-slots { display: flex; gap: 6px; flex-wrap: wrap; font-weight: 400; }
   .c-slot { font-size: 11px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
   .c-slot.full { border-color: var(--queue); color: var(--queue); }
+  /* The overview of the dashboard (#overview): the counts across, the sections in columns. */
+  main.overview .c-stats { gap: 10px; }
+  main.overview .c-stat { padding: 10px 4px; font-size: 12px; }
+  main.overview .c-stat b { font-size: 24px; }
+  .o-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); align-items: start; }
   /* A person who may only see (server mode): no operations. */
   .ro [data-act], .ro [data-cact], .ro [data-bulk], .ro .bulk, .ro #pick-all, .ro input[data-pick], .ro td.pick, .ro th.pick,
   .ro [data-rerun], .ro [data-reset-items] { display: none !important; }

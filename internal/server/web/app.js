@@ -41,12 +41,14 @@ let showDone = false;
 let editing = null;
 // The groups of jobs, with their slots and the jobs that wait.
 let groups = { groups: [], undefined: [] };
-// The page shown: the jobs, the queue (#queue) or the timeline (#timeline);
+// The page shown: the jobs, the overview (#overview), the queue (#queue) or
+// the timeline (#timeline);
 // the hash of the URL keeps it across reloads. #jobs/<name> opens the jobs
 // with that job selected, and #jobs/<name>/<run> with the output of that run.
 let view = "jobs", queue = null, timeline = null;
 // The summary page (#compact): a narrow page of one column to keep beside
-// other windows (acron ui -compact, the app). What it shows, read together.
+// other windows (acron ui -compact, the app). What it shows, read together;
+// the overview of the dashboard (#overview) shows the same in its own page.
 let compact = null;
 // The pages one goes to from the summary page, in the same window: #job/<name>
 // (the detail of a job, #job/<name>/<run> with the output of a run) and
@@ -59,7 +61,7 @@ try { timelineHours = Number(localStorage.getItem("acron.timelineHours")) || 24;
 function readHash() {
   let h = location.hash.slice(1);
   try { h = decodeURIComponent(h); } catch {}
-  view = h === "queue" || h === "timeline" || h === "compact" ? h : "jobs";
+  view = h === "queue" || h === "timeline" || h === "compact" || h === "overview" ? h : "jobs";
   if (h.startsWith("job/") && h.length > 4) {
     const [name, run] = h.slice(4).split("/");
     view = "cjob"; selected = name; logRun = Number(run) || null;
@@ -296,7 +298,7 @@ async function refresh() {
       lastError = null;
       return render();
     }
-    if (view === "compact") {
+    if (view === "compact" || view === "overview") {
       const live = ["ok", "idle", "failing", "overdue", "stopped", "queued", "running"].map(st => `state=${st}`).join("&");
       const [att, next, qu, recent, [st, ev]] = await Promise.all([
         api("/api/jobs?state=failing&state=blocked&state=overdue&limit=50"),
@@ -788,7 +790,8 @@ function openBrowser(hash) {
 
 // browserHash is the page of the full dashboard for the page shown now.
 function browserHash() {
-  return view === "cjob" && selected ? "#jobs/" + encodeURIComponent(selected) + (logRun ? "/" + logRun : "") : "#jobs";
+  if (view === "cjob" && selected) return "#jobs/" + encodeURIComponent(selected) + (logRun ? "/" + logRun : "");
+  return view === "compact" ? "#overview" : "#jobs";
 }
 
 // compactHead is the header of the summary page and its pages: a way back
@@ -843,15 +846,16 @@ async function compactAct(action, name) {
   await refresh();
 }
 
-// renderCompact is the summary page: one narrow column of what to see to,
-// what runs, what waits, what comes next and what happened.
-function renderCompact() {
+// summary is what the summary pages show, from compact: the warnings, the
+// counts by state and the sections (what to see to, what runs, what waits,
+// what comes next and what happened). web is for the overview of the
+// dashboard, whose links go to its other pages; otherwise for the summary
+// page of the app, whose links go to its own pages.
+function summary(web) {
   const c = compact;
   const count = st => counts[st] || 0;
-  const head = compactHead(false);
-  if (!c) return head + `<main class="compact"><section class="panel"><div class="empty">${t("読み込み中…")}</div></section></main>`;
-  const stat = (st, cls = "") => `<button class="c-stat ${cls} ${count(st) ? "" : "zero"}" data-cstate="${st}" title="${esc(stateDesc[st] || "")}"><b>${count(st)}</b>${stateLabel[st]}</button>`;
-  const job = name => `<button class="link c-job" data-cjob="${esc(name)}">${esc(name)}</button>`;
+  const stat = (st, cls = "") => `<button class="c-stat ${cls} ${count(st) ? "" : "zero"}" ${web ? "data-ostate" : "data-cstate"}="${st}" title="${esc(stateDesc[st] || "")}"><b>${count(st)}</b>${stateLabel[st]}</button>`;
+  const job = name => `<button class="link c-job" ${web ? "data-qjob" : "data-cjob"}="${esc(name)}">${esc(name)}</button>`;
   const btn = (action, name, label, cls = "") => `<button class="c-act ${cls}" data-cact="${action}" data-cname="${esc(name)}">${label}</button>`;
   const warn = [
     ...daemonWarnings.filter(w => w.kind === "scheduler_stalled").map(() => t("<b>スケジューラが止まっています。</b><code>acron restart</code> で再起動してください。")),
@@ -893,15 +897,34 @@ function renderCompact() {
       <div class="c-main">${job(e.job)} <span class="${["failed", "still_failing", "blocked", "slow", "file_error"].includes(e.kind) ? "error" : "ok-text"}">${esc(e.text)}</span></div>
     </li>`).join("");
   const sec = (title, body, empty, extra = "") => `<section class="panel c-sec"><h3 class="panel-title">${title}${extra}</h3>${body ? `<ul class="c-list">${body}</ul>` : `<div class="c-empty">${empty}</div>`}</section>`;
-  return head + `<main class="compact">
-    ${warn.map(w => `<section class="file-errors c-warn" role="alert">${w}</section>`).join("")}
-    <section class="c-stats">${stat("failing", "bad")}${stat("blocked", "bad")}${stat("overdue", "bad")}${stat("running")}${stat("queued")}</section>
-    ${sec(t("要対応"), attention, t("ありません"))}
-    ${sec(t("実行中"), running, t("ありません"))}
-    ${sec(t("待ち行列"), waiting, t("待っている回はありません"), slots ? `<div class="c-slots">${slots}</div>` : "")}
-    ${sec(t("次の予定"), next, t("予定はありません"))}
-    ${sec(t("最近の知らせ"), events, t("24 時間の知らせはありません"), unread.length ? ` <button class="c-act" id="c-ack">${t("確認済みにする")}</button>` : "")}
-  </main>`;
+  return {
+    warn: warn.map(w => `<section class="file-errors c-warn" role="alert">${w}</section>`).join(""),
+    stats: `<section class="c-stats">${stat("failing", "bad")}${stat("blocked", "bad")}${stat("overdue", "bad")}${stat("running")}${stat("queued")}</section>`,
+    sections: [
+      sec(t("要対応"), attention, t("ありません")),
+      sec(t("実行中"), running, t("ありません")),
+      sec(t("待ち行列"), waiting, t("待っている回はありません"), slots ? `<div class="c-slots">${slots}</div>` : ""),
+      sec(t("次の予定"), next, t("予定はありません")),
+      sec(t("最近の知らせ"), events, t("24 時間の知らせはありません"), unread.length ? ` <button class="c-act" id="c-ack">${t("確認済みにする")}</button>` : ""),
+    ],
+  };
+}
+
+// renderCompact is the summary page of the app: one narrow column.
+function renderCompact() {
+  const head = compactHead(false);
+  if (!compact) return head + `<main class="compact"><section class="panel"><div class="empty">${t("読み込み中…")}</div></section></main>`;
+  const s = summary(false);
+  return head + `<main class="compact">${s.warn}${s.stats}${s.sections.join("")}</main>`;
+}
+
+// renderOverview is the overview of the dashboard: the same as the summary
+// page, the counts across the page and the sections in columns as wide as
+// the window lets. The header of the dashboard tells the warnings.
+function renderOverview() {
+  if (!compact) return `<main class="overview"><section class="panel"><div class="empty">${t("読み込み中…")}</div></section></main>`;
+  const s = summary(true);
+  return `<main class="overview">${s.stats}<div class="o-grid">${s.sections.join("")}</div></main>`;
 }
 
 // viewerBadge tells who looks and what they may do, for a person the load
@@ -980,10 +1003,10 @@ function render() {
     <header>
       <h1>${logo}acron</h1>
       <nav class="tabs" aria-label="${t("ページ")}">
+        <a href="#overview" class="${view === "overview" ? "on" : ""}" ${view === "overview" ? 'aria-current="page"' : ""}>${t("概要")}</a>
         <a href="#jobs" class="${view === "jobs" ? "on" : ""}" ${view === "jobs" ? 'aria-current="page"' : ""}>${t("ジョブ")}${attention ? ` <b class="tab-alert" title="${esc([count("failing") && `${stateLabel.failing} ${count("failing")}`, count("blocked") && `${stateLabel.blocked} ${count("blocked")}`].filter(Boolean).join(" · "))}">${attention}</b>` : ""}</a>
         <a href="#queue" class="${view === "queue" ? "on" : ""}" ${view === "queue" ? 'aria-current="page"' : ""}>${t("待ち行列")}${queuedRuns ? ` <b>${queuedRuns}</b>` : ""}</a>
         <a href="#timeline" class="${view === "timeline" ? "on" : ""}" ${view === "timeline" ? 'aria-current="page"' : ""}>${t("タイムライン")}</a>
-        <a href="#compact" title="${t("縦長の 1 ページのまとめ。横に置いて眺めるのに向きます")}">${t("まとめ")}</a>
       </nav>
       ${unread.length ? `<button id="events-btn" class="events-btn" aria-expanded="${showEvents}">${t("未確認の知らせ")} <b>${unread.length}</b></button>` : ""}
       <div class="updated">${lastError ? `<span class="error">${t("更新失敗: ")}${esc(lastError)}</span>` : t("更新 ") + new Date().toLocaleTimeString(locale(), { timeZone: tz, hourCycle: "h23" })}<span class="tz" title="${t("acron のタイムゾーン。時刻はすべてこのタイムゾーンで表示します")}">${esc(tz || t("システムのローカル時刻"))}</span></div>
@@ -1010,13 +1033,28 @@ function render() {
       ${t("<b>使えないジョブファイルが {n} 件あります。</b>以前に読めたジョブは、最後に読めた定義のまま動きます。", { n: fileErrors.length })}
       <ul>${fileErrors.map(e => `<li><code>${esc(e.file)}</code>: ${esc(e.error)}</li>`).join("")}</ul>
     </section>` : ""}
-    ${view === "queue" ? renderQueuePage() : view === "timeline" ? renderTimelinePage() : `<main class="${detail ? "has-detail" : ""}">
+    ${view === "queue" ? renderQueuePage() : view === "timeline" ? renderTimelinePage() : view === "overview" ? renderOverview() : `<main class="${detail ? "has-detail" : ""}">
       <div class="col"><section class="panel">${list}</section></div>
       ${detail ? renderDetail() : ""}
     </main>`}`;
   $app.querySelectorAll("tbody tr[data-name]").forEach(tr => tr.onclick = () => select(tr.dataset.name));
   $app.querySelectorAll("[data-back]").forEach(b => b.onclick = goBack);
   $app.querySelectorAll("[data-browser]").forEach(b => b.onclick = () => openBrowser(browserHash()));
+  // In the overview: a count lists the jobs in that state (the waiting runs:
+  // the queue), and its buttons act as on the summary page.
+  $app.querySelectorAll("[data-ostate]").forEach(b => b.onclick = () => {
+    const st = b.dataset.ostate;
+    if (st === "queued") { location.hash = "#queue"; return; }
+    stateFilter = st; tagFilter = []; groupFilter = null; page = 0; saveFilters();
+    location.hash = "#jobs";
+  });
+  $app.querySelectorAll("[data-cact]").forEach(b => b.onclick = () => compactAct(b.dataset.cact, b.dataset.cname));
+  const oack = view === "overview" && document.getElementById("c-ack");
+  if (oack) oack.onclick = async () => {
+    eventsSeen = unreadLast;
+    try { localStorage.setItem("acron.eventsSeen", String(eventsSeen)); } catch {}
+    await refresh();
+  };
   if (view === "cstate") $app.querySelectorAll("[data-cjob]").forEach(el => el.onclick = () => go("#job/" + encodeURIComponent(el.dataset.cjob)));
   const lb = document.getElementById("lang");
   if (lb) lb.onclick = () => {
