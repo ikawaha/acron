@@ -1303,11 +1303,13 @@ paths:
             parameters:
                 - name: hours
                   in: query
-                  description: 'The span before now, in hours: 6, 24 or 168 (7 days)'
+                  description: 'The span before now, in hours: 1, 3, 6, 24 or 168 (7 days)'
                   required: false
                   type: integer
                   default: 24
                   enum:
+                    - 1
+                    - 3
                     - 6
                     - 24
                     - 168

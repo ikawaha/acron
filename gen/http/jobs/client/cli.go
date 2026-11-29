@@ -987,8 +987,8 @@ func BuildListTimelinePayload(jobsListTimelineHours string) (*jobs.ListTimelineP
 		if err != nil {
 			return nil, fmt.Errorf("invalid value for hours, must be INT")
 		}
-		if !(hours == 6 || hours == 24 || hours == 168) {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("hours", hours, []any{6, 24, 168}))
+		if !(hours == 1 || hours == 3 || hours == 6 || hours == 24 || hours == 168) {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("hours", hours, []any{1, 3, 6, 24, 168}))
 		}
 		if err != nil {
 			return nil, err

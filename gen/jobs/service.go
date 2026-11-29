@@ -841,7 +841,7 @@ type ListRunsPayload struct {
 // ListTimelinePayload is the payload type of the jobs service list_timeline
 // method.
 type ListTimelinePayload struct {
-	// The span before now, in hours: 6, 24 or 168 (7 days)
+	// The span before now, in hours: 1, 3, 6, 24 or 168 (7 days)
 	Hours int
 }
 

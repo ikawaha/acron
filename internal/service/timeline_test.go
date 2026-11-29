@@ -80,6 +80,20 @@ func TestListTimeline(t *testing.T) {
 		t.Errorf("within planned = %+v", p)
 	}
 
+	// 1 hour: only the running run; planned for 15 minutes.
+	tl, err = s.ListTimeline(ctx, &genjobs.ListTimelinePayload{Hours: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tl.To != formatTime(now.Add(15*time.Minute)) {
+		t.Errorf("1 hour: to %s", tl.To)
+	}
+	for _, j := range tl.Jobs {
+		if j.Name == "every" && (len(j.Runs) != 1 || j.Runs[0].ID != running) {
+			t.Errorf("runs in 1 hour = %+v", j.Runs)
+		}
+	}
+
 	// 6 hours: the run 2 hours ago is in it, the one 24 hours ago is not.
 	tl, err = s.ListTimeline(ctx, &genjobs.ListTimelinePayload{Hours: 6})
 	if err != nil {
