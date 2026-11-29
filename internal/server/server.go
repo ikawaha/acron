@@ -111,6 +111,8 @@ type Server struct {
 	// their role; see SetUsers.
 	alb    *albVerifier
 	roleOf func(email string) string
+	// audit records the operations; see SetAudit.
+	audit Auditor
 }
 
 // SetUsers makes the daemon take the people that the load balancer of AWS
@@ -207,8 +209,14 @@ func (s *Server) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		json.NewEncoder(w).Encode(map[string]string{"kind": id.Kind, "name": id.Name, "role": id.Role})
 	})
-	return guard(limitBody(root), guardConfig{token: s.token, addr: s.addr, session: s.session, keys: s.keys,
-		publicHost: s.publicHost, publicOrigin: s.publicOrigin, alb: s.alb, roleOf: s.roleOf})
+	s.handleAudit(root)
+	return guard(limitBody(s.audited(root, false)), guardConfig{token: s.token, addr: s.addr, session: s.session, keys: s.keys,
+		publicHost: s.publicHost, publicOrigin: s.publicOrigin, alb: s.alb, roleOf: s.roleOf,
+		refused: func(r *http.Request, id Identity) {
+			if action, target, ok := auditAction(r); ok {
+				s.record(r.Context(), id, action, target, http.StatusForbidden)
+			}
+		}})
 }
 
 // handlePage serves the page of the dashboard and its script: on the TCP
@@ -267,7 +275,8 @@ func (s *Server) LocalHandler() http.Handler {
 		s.shutdown()
 	})
 	root.HandleFunc("GET /healthz", s.healthz)
-	return limitBody(root)
+	s.handleAudit(root)
+	return limitBody(s.audited(root, true))
 }
 
 // guard refuses requests for other hosts and, but for the dashboard page,
@@ -366,6 +375,9 @@ func guard(next http.Handler, g guardConfig) http.Handler {
 				return
 			}
 			if write {
+				if g.refused != nil {
+					g.refused(r, id)
+				}
 				http.Error(w, fmt.Sprintf("forbidden: %s %q has the role %s, which only reads", id.Kind, id.Name, id.Role), http.StatusForbidden)
 				return
 			}

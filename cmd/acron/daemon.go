@@ -315,6 +315,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 
 	srv = server.New(svc, token, cfg.Addr, st)
 	srv.SetAPIKeys(st)
+	srv.SetAudit(st)
 	if public.On() {
 		srv.SetPublic(public.Host, public.Origin(), public.Secure())
 		if public.ALB != nil {
