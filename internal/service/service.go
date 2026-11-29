@@ -87,12 +87,18 @@ func (s *Service) Get(ctx context.Context, p *genjobs.GetPayload) (*genjobs.JobD
 	if err != nil {
 		return nil, err
 	}
+	est, ok, err := s.estimateOf(ctx, j.ID)
+	if err != nil {
+		return nil, err
+	}
 	res := &genjobs.JobDetail{Job: job, Runs: make([]*genjobs.Run, 0, len(runs))}
 	for _, r := range runs {
-		res.Runs = append(res.Runs, s.toRun(r))
+		run := s.toRun(r)
+		run.DurationNote = durationNote(r, est, ok)
+		res.Runs = append(res.Runs, run)
 	}
-	if res.Duration, err = s.duration(ctx, j.ID); err != nil {
-		return nil, err
+	if ok {
+		res.Duration = toDuration(est)
 	}
 	return res, nil
 }
@@ -717,8 +723,14 @@ func (s *Service) ListRuns(ctx context.Context, p *genjobs.ListRunsPayload) (*ge
 		next := runs[len(runs)-1].ID
 		res.NextBefore = &next
 	}
+	est, ok, err := s.estimateOf(ctx, j.ID)
+	if err != nil {
+		return nil, err
+	}
 	for _, r := range runs {
-		res.Runs = append(res.Runs, s.toRun(r))
+		run := s.toRun(r)
+		run.DurationNote = durationNote(r, est, ok)
+		res.Runs = append(res.Runs, run)
 	}
 	return res, nil
 }

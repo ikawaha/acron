@@ -1914,6 +1914,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
@@ -2022,6 +2027,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
@@ -2177,6 +2187,11 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
@@ -2959,6 +2974,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
@@ -3067,6 +3087,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_truncated")},
@@ -3224,6 +3249,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
@@ -3359,6 +3389,11 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
@@ -3366,7 +3401,7 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("duration")},
 		JSONType:    "object",
-		Description: "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
+		Description: "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did. A running run that takes more than twice its p90, and 5 minutes past it, is told of as an event of kind slow",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("duration"), tools.FixedField("median_seconds")},
@@ -3524,6 +3559,11 @@ var getLogResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
@@ -3671,7 +3711,7 @@ var listEventsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("kind")},
 		JSONType:    "string",
-		Description: "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why) or file_error (a job or group file cannot be used)",
+		Description: "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long) or file_error (a job or group file cannot be used)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("job")},
@@ -4454,6 +4494,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
@@ -4562,6 +4607,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("output_truncated")},
@@ -4717,6 +4767,11 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("output_truncated")},
@@ -5419,6 +5474,11 @@ var listRunsResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
@@ -5939,6 +5999,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
@@ -6047,6 +6112,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
@@ -6202,6 +6272,11 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
@@ -6804,6 +6879,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
@@ -6912,6 +6992,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_truncated")},
@@ -7069,6 +7154,11 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
@@ -7217,6 +7307,11 @@ var rerunJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("output_truncated")},
@@ -7759,6 +7854,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
@@ -7867,6 +7967,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
@@ -8022,6 +8127,11 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
@@ -8619,6 +8729,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
@@ -8727,6 +8842,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_truncated")},
@@ -8884,6 +9004,11 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
@@ -9027,6 +9152,11 @@ var runJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("output_truncated")},
@@ -9984,6 +10114,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Description: "Why the run failed or was skipped",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
@@ -10092,6 +10227,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
@@ -10247,6 +10387,11 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("error")},
 		JSONType:    "string",
 		Description: "Why the run failed or was skipped",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("duration_note")},
+		JSONType:    "string",
+		Description: "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
@@ -14891,6 +15036,7 @@ func MarshalRerunJobResult(v *RerunJobResult) ([]byte, error) {
 		DurationSec:     &in.DurationSec,
 		ExitCode:        in.ExitCode,
 		Error:           in.Error,
+		DurationNote:    in.DurationNote,
 		OutputTruncated: in.OutputTruncated,
 	}
 	if in.DeniedTools != nil {
@@ -14941,6 +15087,7 @@ func UnmarshalRerunJobResult(data []byte) (*RerunJobResult, error) {
 		DurationSec:     *in.DurationSec,
 		ExitCode:        in.ExitCode,
 		Error:           in.Error,
+		DurationNote:    in.DurationNote,
 		OutputTruncated: in.OutputTruncated,
 	}
 	if in.DeniedTools != nil {
@@ -15545,6 +15692,7 @@ func MarshalRunJobResult(v *RunJobResult) ([]byte, error) {
 		DurationSec:     &in.DurationSec,
 		ExitCode:        in.ExitCode,
 		Error:           in.Error,
+		DurationNote:    in.DurationNote,
 		OutputTruncated: in.OutputTruncated,
 	}
 	if in.DeniedTools != nil {
@@ -15595,6 +15743,7 @@ func UnmarshalRunJobResult(data []byte) (*RunJobResult, error) {
 		DurationSec:     *in.DurationSec,
 		ExitCode:        in.ExitCode,
 		Error:           in.Error,
+		DurationNote:    in.DurationNote,
 		OutputTruncated: in.OutputTruncated,
 	}
 	if in.DeniedTools != nil {
@@ -17618,6 +17767,13 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "duration_note":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+			); err != nil {
+				return err
+			}
 		case "duration_sec":
 			if err := validateInt64JSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -17742,6 +17898,7 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 				"attempt",
 				"cost_usd",
 				"denied_tools",
+				"duration_note",
 				"duration_sec",
 				"error",
 				"error_kind",
@@ -18279,7 +18436,7 @@ func validateGetJobResultJSONValue(path string, value any, description string) e
 		case "duration":
 			if err := validateGetJobResultJobDurationTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
+				typed[key], "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did. A running run that takes more than twice its p90, and 5 minutes past it, is told of as an event of kind slow",
 			); err != nil {
 				return err
 			}
@@ -21244,7 +21401,7 @@ func validateListEventsResultEventTransportJSONValue(path string, value any, des
 		case "kind":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why) or file_error (a job or group file cannot be used)",
+				typed[key], "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long) or file_error (a job or group file cannot be used)",
 			); err != nil {
 				return err
 			}
@@ -21532,6 +21689,7 @@ func decodeRunTransportToRun(v *toolhttp.RunTransport) *Run {
 		DurationSec:     *v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -21587,6 +21745,7 @@ func encodeRunToRunTransport(v *Run) *toolhttp.RunTransport {
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {

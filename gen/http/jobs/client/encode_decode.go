@@ -2924,6 +2924,7 @@ func unmarshalRunResponseBodyToJobsRun(v *RunResponseBody) *jobs.Run {
 		DurationSec:     *v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {

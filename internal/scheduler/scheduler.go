@@ -70,6 +70,7 @@ type Scheduler struct {
 	waiting map[int64]Wait                  // job ID -> why its queued run waits; Kind "" until admit has looked at it
 	order   []int64                         // job IDs of the queued runs in the order admit last looked at them
 	told    map[int64]bool                  // queued runs that cannot start whose event was recorded; guarded by admitMu
+	slow    map[int64]bool                  // running runs told of as slow; guarded by admitMu
 	act     map[string]*store.GroupActivity // group -> its last start and end
 	wakeAt  time.Time                       // when a wait ends (a gap, a deadline); zero for none
 	wg      sync.WaitGroup
@@ -97,6 +98,9 @@ type slot struct {
 	weight int
 	grace  time.Duration // from SIGTERM to SIGKILL when it is stopped
 	since  time.Time     // when it took its slots
+	// mono is since with its monotonic reading, which does not advance while
+	// the machine sleeps (as the run does not): checkSlow measures with it.
+	mono time.Time
 }
 
 // Why a run is stopped, as its error tells.
@@ -173,6 +177,7 @@ func New(st *store.Store, runner Executor, log *slog.Logger, opts ...Option) *Sc
 		running: map[int64]*slot{},
 		waiting: map[int64]Wait{},
 		told:    map[int64]bool{},
+		slow:    map[int64]bool{},
 		act:     map[string]*store.GroupActivity{},
 		history: store.DefaultHistory,
 	}
@@ -362,8 +367,87 @@ func (s *Scheduler) Check(ctx context.Context) { s.step(ctx) }
 func (s *Scheduler) step(ctx context.Context) {
 	s.checkDue(ctx)
 	s.admit(ctx)
+	s.checkSlow(ctx)
 	now := time.Now() // with its monotonic reading
 	s.checkedAt.Store(&now)
+}
+
+// checkSlow tells of each running run that takes much longer than the runs
+// of its job usually do (store.DurationEstimate.LongAfter, by a firm
+// estimate), once, as an event: it may be stuck. The run goes on.
+func (s *Scheduler) checkSlow(ctx context.Context) {
+	runs, err := s.store.RunningRuns(ctx)
+	if err != nil {
+		s.log.Error("list running runs", "err", err)
+		return
+	}
+	s.admitMu.Lock()
+	defer s.admitMu.Unlock()
+	now := s.now()
+	running := make(map[int64]bool, len(runs))
+	for _, r := range runs {
+		running[r.ID] = true
+		if s.slow[r.ID] {
+			continue
+		}
+		ds, err := s.store.Durations(ctx, r.JobID, store.DurationRuns)
+		if err != nil || len(ds) == 0 {
+			continue
+		}
+		e := store.EstimateDurations(ds)
+		// The time it ran, without the sleep of the machine when its slot
+		// tells; by the wall clock otherwise.
+		took := now.Sub(r.StartedAt)
+		s.mu.Lock()
+		if sl, ok := s.running[r.JobID]; ok && !sl.mono.IsZero() {
+			took = time.Since(sl.mono)
+		}
+		s.mu.Unlock()
+		if e.Tentative() || took <= e.LongAfter() {
+			continue
+		}
+		s.slow[r.ID] = true
+		j, err := s.store.GetJob(ctx, r.JobID)
+		if err != nil || j.Quiet {
+			continue
+		}
+		if done, err := s.store.HasRunEvent(ctx, r.ID, store.EventSlow); err != nil || done {
+			continue // told of before the daemon restarted
+		}
+		ev := &store.Event{Kind: store.EventSlow, JobID: j.ID, JobName: j.Name, RunID: r.ID,
+			Status: store.StatusRunning, Error: slowText(took, e, s.lang)}
+		if err := s.store.AddEvent(ctx, ev); err != nil {
+			s.log.Error("record event", "job", j.Name, "err", err)
+		}
+	}
+	for id := range s.slow {
+		if !running[id] {
+			delete(s.slow, id)
+		}
+	}
+}
+
+// slowText tells that a run has taken took, much longer than e, in lang.
+func slowText(took time.Duration, e store.DurationEstimate, lang string) string {
+	if lang == "ja" {
+		return fmt.Sprintf("%s たっても終わりません（ふだん %s、10 回に 9 回は %s 以内）", shortDuration(took), shortDuration(e.Median), shortDuration(e.P90))
+	}
+	return fmt.Sprintf("still running after %s (usually %s, 9 runs in 10 within %s)", shortDuration(took), shortDuration(e.Median), shortDuration(e.P90))
+}
+
+// shortDuration is a duration in a few characters, such as 45s, 2m30s or
+// 1h5m.
+func shortDuration(d time.Duration) string {
+	d = d.Round(time.Second)
+	switch {
+	case d < time.Minute:
+		return fmt.Sprintf("%ds", int(d.Seconds()))
+	case d < time.Hour && d%time.Minute == 0:
+		return fmt.Sprintf("%dm", int(d.Minutes()))
+	case d < time.Hour:
+		return fmt.Sprintf("%dm%ds", int(d.Minutes()), int(d.Seconds())%60)
+	}
+	return fmt.Sprintf("%dh%dm", int(d.Hours()), int(d.Minutes())%60)
 }
 
 // initNextRuns sets the next run of enabled jobs that have none (e.g. jobs whose schedule was fixed by hand).
@@ -750,7 +834,7 @@ func (s *Scheduler) admit(ctx context.Context) {
 			s.activity(g).LastStart = now
 		}
 		runCtx, cancel := context.WithCancelCause(context.WithoutCancel(ctx))
-		s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight, grace: j.Grace(), since: now}
+		s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight, grace: j.Grace(), since: now, mono: time.Now()}
 		delete(waiting, j.ID)
 		starts = append(starts, admission{j, r, runCtx})
 	}
@@ -878,7 +962,7 @@ func (s *Scheduler) startRun(ctx context.Context, j *store.Job, run *store.Run) 
 	}
 	// Runs outlive the request that started them; they stop only on timeout or shutdown.
 	runCtx, cancel := context.WithCancelCause(context.WithoutCancel(ctx))
-	s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight, grace: j.Grace(), since: s.now()}
+	s.running[j.ID] = &slot{cancel: cancel, groups: j.Groups, weight: j.Weight, grace: j.Grace(), since: s.now(), mono: time.Now()}
 	for _, g := range j.Groups {
 		s.activity(g).LastStart = s.now() // a forced start counts for the gaps of the others
 	}

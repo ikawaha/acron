@@ -23,7 +23,8 @@ func TestRunningNote(t *testing.T) {
 	for ago, want := range map[time.Duration]string{
 		30 * time.Second:  "about 1m30s left",
 		150 * time.Second: "(usually 2m)",
-		200 * time.Second: "longer than usual",
+		200 * time.Second: "(longer than usual",
+		500 * time.Second: "much longer than usual", // past max(360s, 480s)
 	} {
 		if got := runningNote(start(ago), du, now); !strings.Contains(got, want) {
 			t.Errorf("after %s: %q, want %q in it", ago, got, want)

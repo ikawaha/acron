@@ -480,7 +480,9 @@ type (
 		// Latest runs, newest first
 		Runs []*Run
 		// How long its runs usually take, from its latest successful runs; absent
-		// until a run succeeded, and tentative until 10 did
+		// until a run succeeded, and tentative until 10 did. A running run that takes
+		// more than twice its p90, and 5 minutes past it, is told of as an event of
+		// kind slow
 		Duration *JobDuration
 	}
 	// GetLogPayload defines the JSON payload for the acron.get_log tool.
@@ -882,6 +884,12 @@ type (
 		ExitCode *int
 		// Why the run failed or was skipped
 		Error *string
+		// For a successful run, in get_job and list_runs: long when it took much
+		// longer than the runs of the job usually do (more than twice their p90, and 5
+		// minutes past it), short when much shorter (less than a tenth of their
+		// median, for a job that usually takes a minute or more), which may mean it
+		// did nothing; absent otherwise, and until 10 runs succeeded
+		DurationNote *string
 		// Whether the output was larger than the limit of the log (log.max_size in
 		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 		// with a line that tells how much was left out between; absent when it was not
@@ -1150,6 +1158,12 @@ type (
 		ExitCode *int
 		// Why the run failed or was skipped
 		Error *string
+		// For a successful run, in get_job and list_runs: long when it took much
+		// longer than the runs of the job usually do (more than twice their p90, and 5
+		// minutes past it), short when much shorter (less than a tenth of their
+		// median, for a job that usually takes a minute or more), which may mean it
+		// did nothing; absent otherwise, and until 10 runs succeeded
+		DurationNote *string
 		// Whether the output was larger than the limit of the log (log.max_size in
 		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 		// with a line that tells how much was left out between; absent when it was not
@@ -1593,7 +1607,9 @@ type (
 		// failed (a job began to fail), still_failing (it keeps failing), recovered
 		// (it succeeded after failures that were told of), blocked (a run of the job
 		// waits but cannot start until the job or its group is changed; error tells
-		// why) or file_error (a job or group file cannot be used)
+		// why), slow (a running run takes much longer than the runs of the job usually
+		// do, which may be stuck; error tells how long) or file_error (a job or group
+		// file cannot be used)
 		Kind string
 		// The job, or the file for a file_error
 		Job string
@@ -1992,6 +2008,12 @@ type (
 		ExitCode *int
 		// Why the run failed or was skipped
 		Error *string
+		// For a successful run, in get_job and list_runs: long when it took much
+		// longer than the runs of the job usually do (more than twice their p90, and 5
+		// minutes past it), short when much shorter (less than a tenth of their
+		// median, for a job that usually takes a minute or more), which may mean it
+		// did nothing; absent otherwise, and until 10 runs succeeded
+		DurationNote *string
 		// Whether the output was larger than the limit of the log (log.max_size in
 		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 		// with a line that tells how much was left out between; absent when it was not

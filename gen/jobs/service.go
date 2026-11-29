@@ -311,7 +311,9 @@ type Event struct {
 	// failed (a job began to fail), still_failing (it keeps failing), recovered
 	// (it succeeded after failures that were told of), blocked (a run of the job
 	// waits but cannot start until the job or its group is changed; error tells
-	// why) or file_error (a job or group file cannot be used)
+	// why), slow (a running run takes much longer than the runs of the job usually
+	// do, which may be stuck; error tells how long) or file_error (a job or group
+	// file cannot be used)
 	Kind string
 	// The job, or the file for a file_error
 	Job string
@@ -598,7 +600,9 @@ type JobDetail struct {
 	// Latest runs, newest first
 	Runs []*Run
 	// How long its runs usually take, from its latest successful runs; absent
-	// until a run succeeded, and tentative until 10 did
+	// until a run succeeded, and tentative until 10 did. A running run that takes
+	// more than twice its p90, and 5 minutes past it, is told of as an event of
+	// kind slow
 	Duration *JobDuration
 }
 
@@ -1044,6 +1048,12 @@ type Run struct {
 	ExitCode *int
 	// Why the run failed or was skipped
 	Error *string
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -2041,7 +2051,9 @@ type jsonEventTransport struct {
 	// failed (a job began to fail), still_failing (it keeps failing), recovered
 	// (it succeeded after failures that were told of), blocked (a run of the job
 	// waits but cannot start until the job or its group is changed; error tells
-	// why) or file_error (a job or group file cannot be used)
+	// why), slow (a running run takes much longer than the runs of the job usually
+	// do, which may be stuck; error tells how long) or file_error (a job or group
+	// file cannot be used)
 	Kind *string `json:"kind"`
 	// The job, or the file for a file_error
 	Job *string `json:"job"`
@@ -2083,8 +2095,8 @@ func validatejsonEventTransport(value *jsonEventTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
 	}
 	if value.Kind != nil {
-		if !(*value.Kind == "failed" || *value.Kind == "still_failing" || *value.Kind == "recovered" || *value.Kind == "blocked" || *value.Kind == "file_error") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "file_error"}))
+		if !(*value.Kind == "failed" || *value.Kind == "still_failing" || *value.Kind == "recovered" || *value.Kind == "blocked" || *value.Kind == "slow" || *value.Kind == "file_error") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error"}))
 		}
 	}
 	if value.At != nil {
@@ -2265,7 +2277,9 @@ type jsonJobDetailTransport struct {
 	// Latest runs, newest first
 	Runs []*jsonRunTransport `json:"runs"`
 	// How long its runs usually take, from its latest successful runs; absent
-	// until a run succeeded, and tentative until 10 did
+	// until a run succeeded, and tentative until 10 did. A running run that takes
+	// more than twice its p90, and 5 minutes past it, is told of as an event of
+	// kind slow
 	Duration *jsonJobDurationTransport `json:"duration,omitempty"`
 }
 
@@ -3376,6 +3390,12 @@ type jsonRunTransport struct {
 	ExitCode *bulkItemIntTransport `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `json:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -3434,6 +3454,11 @@ func validatejsonRunTransport(value *jsonRunTransport) (err error) {
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return err
 }
@@ -4194,6 +4219,11 @@ func validateRunOriginal(value *Run) (err error) {
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("value.finished_at", *value.FinishedAt, goa.FormatDateTime))
 	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
+	}
 	return err
 }
 
@@ -4255,8 +4285,8 @@ func validateDryRunOriginal(value *DryRun) (err error) {
 
 // validateEventOriginal checks the original typed value before JSON conversion.
 func validateEventOriginal(value *Event) (err error) {
-	if !(value.Kind == "failed" || value.Kind == "still_failing" || value.Kind == "recovered" || value.Kind == "blocked" || value.Kind == "file_error") {
-		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.kind", value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "file_error"}))
+	if !(value.Kind == "failed" || value.Kind == "still_failing" || value.Kind == "recovered" || value.Kind == "blocked" || value.Kind == "slow" || value.Kind == "file_error") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.kind", value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error"}))
 	}
 	err = goa.MergeErrors(err, goa.ValidateFormat("value.at", value.At, goa.FormatDateTime))
 	return err
@@ -8012,6 +8042,7 @@ func EncodeRun(in *Run) ([]byte, error) {
 			StartedAt:       &in.StartedAt,
 			FinishedAt:      in.FinishedAt,
 			Error:           in.Error,
+			DurationNote:    in.DurationNote,
 			OutputTruncated: in.OutputTruncated,
 		}
 		id := bulkItemInt64Transport(in.ID)
@@ -8085,6 +8116,7 @@ func ValidateRunValue(in *Run) error {
 			StartedAt:       &in.StartedAt,
 			FinishedAt:      in.FinishedAt,
 			Error:           in.Error,
+			DurationNote:    in.DurationNote,
 			OutputTruncated: in.OutputTruncated,
 		}
 		id := bulkItemInt64Transport(in.ID)
@@ -8165,6 +8197,7 @@ func DecodeRun(data []byte) (out *Run, err error) {
 			FinishedAt:      body.FinishedAt,
 			DurationSec:     int64(*body.DurationSec),
 			Error:           body.Error,
+			DurationNote:    body.DurationNote,
 			OutputTruncated: body.OutputTruncated,
 		}
 		if body.RerunOf != nil {
@@ -9878,6 +9911,7 @@ func decodeRunTransportToRun(v *jsonRunTransport) *Run {
 		FinishedAt:      v.FinishedAt,
 		DurationSec:     int64(*v.DurationSec),
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.RerunOf != nil {
@@ -10715,6 +10749,7 @@ func encodeRunToRunTransport(v *Run) *jsonRunTransport {
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	id := bulkItemInt64Transport(v.ID)
@@ -10765,6 +10800,7 @@ func encodeRunToRunTransport2(v *Run) *jsonRunTransport {
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	id := bulkItemInt64Transport(v.ID)
@@ -10815,6 +10851,7 @@ func encodeRunToRunTransport3(v *Run) *jsonRunTransport {
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	id := bulkItemInt64Transport(v.ID)
@@ -10865,6 +10902,7 @@ func encodeRunToRunTransport4(v *Run) *jsonRunTransport {
 		StartedAt:       &v.StartedAt,
 		FinishedAt:      v.FinishedAt,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	id := bulkItemInt64Transport(v.ID)
@@ -11939,6 +11977,13 @@ func validateBulkItemJSONValue21(path string, value any, description string) err
 			); err != nil {
 				return err
 			}
+		case "duration_note":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded",
+			); err != nil {
+				return err
+			}
 		case "duration_sec":
 			if err := validateBlockedRunJSONValue3(
 				generatedJSONChildPath(path, key, false),
@@ -12063,6 +12108,7 @@ func validateBulkItemJSONValue21(path string, value any, description string) err
 				"attempt",
 				"cost_usd",
 				"denied_tools",
+				"duration_note",
 				"duration_sec",
 				"error",
 				"error_kind",
@@ -13016,7 +13062,7 @@ func validateEventJSONValue(path string, value any, description string) error {
 		case "kind":
 			if err := validateBlockedRunJSONValue2(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why) or file_error (a job or group file cannot be used)",
+				typed[key], "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long) or file_error (a job or group file cannot be used)",
 			); err != nil {
 				return err
 			}
@@ -13536,7 +13582,7 @@ func validateJobDetailJSONValue(path string, value any, description string) erro
 		case "duration":
 			if err := validateJobDetailJSONValue2(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did",
+				typed[key], "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did. A running run that takes more than twice its p90, and 5 minutes past it, is told of as an event of kind slow",
 			); err != nil {
 				return err
 			}
@@ -16288,6 +16334,11 @@ func checkBulkItemRunValue(in *Run, field string, active map[any]bool) error {
 		if in.Error != nil {
 			if !utf8.ValidString(string(*in.Error)) {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "error", false))
+			}
+		}
+		if in.DurationNote != nil {
+			if !utf8.ValidString(string(*in.DurationNote)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "duration_note", false))
 			}
 		}
 	}

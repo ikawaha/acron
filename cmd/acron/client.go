@@ -521,6 +521,12 @@ func printRunRows(runs []*genjobs.Run) {
 		if r.CostUsd != nil {
 			msg = strings.TrimSpace(fmt.Sprintf("$%.3f %s", *r.CostUsd, msg))
 		}
+		switch deref(r.DurationNote) {
+		case "long":
+			msg = strings.TrimSpace("much longer than usual " + msg)
+		case "short":
+			msg = strings.TrimSpace("much shorter than usual " + msg)
+		}
 		trigger := r.Trigger
 		if r.Attempt > 1 {
 			trigger = fmt.Sprintf("%s %d", trigger, r.Attempt)
@@ -948,6 +954,8 @@ func runningNote(s string, du *genjobs.JobDuration, now time.Time) string {
 	}
 	took := int(now.Sub(t).Seconds())
 	switch {
+	case !du.Tentative && took > max(2*du.P90Seconds, du.P90Seconds+300): // as the daemon tells of a slow run
+		return fmt.Sprintf(" (much longer than usual: 9 runs in 10 took at most %s; it may be stuck)", secText(du.P90Seconds))
 	case took > du.P90Seconds && !du.Tentative: // a tentative p90 is about the longest run
 		return fmt.Sprintf(" (longer than usual: 9 runs in 10 took at most %s)", secText(du.P90Seconds))
 	case took < du.MedianSeconds:

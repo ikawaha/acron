@@ -16,6 +16,7 @@ const (
 	EventRecovered    = "recovered"     // a job that failed succeeded
 	EventFileError    = "file_error"    // a job or group file cannot be used
 	EventBlocked      = "blocked"       // a queued run cannot start until its job or group is fixed
+	EventSlow         = "slow"          // a running run takes much longer than the runs of its job usually do
 )
 
 // KeepEvents is how many events are kept.

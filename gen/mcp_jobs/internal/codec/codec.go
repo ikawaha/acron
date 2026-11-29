@@ -793,6 +793,12 @@ type CreateResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `json:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -851,6 +857,11 @@ func ValidateCreateResultRunTransport(value *CreateResultRunTransport) (err erro
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return err
 }
@@ -2147,6 +2158,12 @@ type GetResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `json:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -2205,6 +2222,11 @@ func ValidateGetResultRunTransport(value *GetResultRunTransport) (err error) {
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return err
 }
@@ -2292,7 +2314,9 @@ type GetResultTransport struct {
 	// Latest runs, newest first
 	Runs []*GetResultRunTransport `json:"runs"`
 	// How long its runs usually take, from its latest successful runs; absent
-	// until a run succeeded, and tentative until 10 did
+	// until a run succeeded, and tentative until 10 did. A running run that takes
+	// more than twice its p90, and 5 minutes past it, is told of as an event of
+	// kind slow
 	Duration *GetResultJobDurationTransport `json:"duration,omitempty"`
 }
 
@@ -2405,7 +2429,9 @@ type ListEventsResultEventTransport struct {
 	// failed (a job began to fail), still_failing (it keeps failing), recovered
 	// (it succeeded after failures that were told of), blocked (a run of the job
 	// waits but cannot start until the job or its group is changed; error tells
-	// why) or file_error (a job or group file cannot be used)
+	// why), slow (a running run takes much longer than the runs of the job usually
+	// do, which may be stuck; error tells how long) or file_error (a job or group
+	// file cannot be used)
 	Kind *string `json:"kind"`
 	// The job, or the file for a file_error
 	Job *string `json:"job"`
@@ -2447,8 +2473,8 @@ func ValidateListEventsResultEventTransport(value *ListEventsResultEventTranspor
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
 	}
 	if value.Kind != nil {
-		if !(*value.Kind == "failed" || *value.Kind == "still_failing" || *value.Kind == "recovered" || *value.Kind == "blocked" || *value.Kind == "file_error") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "file_error"}))
+		if !(*value.Kind == "failed" || *value.Kind == "still_failing" || *value.Kind == "recovered" || *value.Kind == "blocked" || *value.Kind == "slow" || *value.Kind == "file_error") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error"}))
 		}
 	}
 	if value.At != nil {
@@ -3719,6 +3745,12 @@ type ListResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `json:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -3777,6 +3809,11 @@ func ValidateListResultRunTransport(value *ListResultRunTransport) (err error) {
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return err
 }
@@ -4135,6 +4172,12 @@ type ListRunsResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `json:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -4193,6 +4236,11 @@ func ValidateListRunsResultRunTransport(value *ListRunsResultRunTransport) (err 
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return err
 }
@@ -4417,6 +4465,12 @@ type LogResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `json:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -4475,6 +4529,11 @@ func ValidateLogResultRunTransport(value *LogResultRunTransport) (err error) {
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return err
 }
@@ -5135,6 +5194,12 @@ type PauseJobsResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `json:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -5193,6 +5258,11 @@ func ValidatePauseJobsResultRunTransport(value *PauseJobsResultRunTransport) (er
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return err
 }
@@ -5537,6 +5607,12 @@ type PauseResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `json:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -5595,6 +5671,11 @@ func ValidatePauseResultRunTransport(value *PauseResultRunTransport) (err error)
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return err
 }
@@ -6083,6 +6164,12 @@ type RerunResultTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `json:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -6141,6 +6228,11 @@ func ValidateRerunResultTransport(value *RerunResultTransport) (err error) {
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return err
 }
@@ -6796,6 +6888,12 @@ type ResumeJobsResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `json:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -6854,6 +6952,11 @@ func ValidateResumeJobsResultRunTransport(value *ResumeJobsResultRunTransport) (
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return err
 }
@@ -7195,6 +7298,12 @@ type ResumeResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `json:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -7253,6 +7362,11 @@ func ValidateResumeResultRunTransport(value *ResumeResultRunTransport) (err erro
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return err
 }
@@ -7716,6 +7830,12 @@ type RunResultTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `json:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -7774,6 +7894,11 @@ func ValidateRunResultTransport(value *RunResultTransport) (err error) {
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return err
 }
@@ -8530,6 +8655,12 @@ type UpdateResultRunTransport struct {
 	ExitCode *int `json:"exit_code,omitempty"`
 	// Why the run failed or was skipped
 	Error *string `json:"error,omitempty"`
+	// For a successful run, in get_job and list_runs: long when it took much
+	// longer than the runs of the job usually do (more than twice their p90, and 5
+	// minutes past it), short when much shorter (less than a tenth of their
+	// median, for a job that usually takes a minute or more), which may mean it
+	// did nothing; absent otherwise, and until 10 runs succeeded
+	DurationNote *string `json:"duration_note,omitempty"`
 	// Whether the output was larger than the limit of the log (log.max_size in
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
@@ -8588,6 +8719,11 @@ func ValidateUpdateResultRunTransport(value *UpdateResultRunTransport) (err erro
 	}
 	if value.FinishedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.finished_at", *value.FinishedAt, goa.FormatDateTime))
+	}
+	if value.DurationNote != nil {
+		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
+		}
 	}
 	return err
 }
@@ -10301,6 +10437,7 @@ func EncodeRerunResult(in *jobs.Run) ([]byte, error) {
 			DurationSec:     &in.DurationSec,
 			ExitCode:        in.ExitCode,
 			Error:           in.Error,
+			DurationNote:    in.DurationNote,
 			OutputTruncated: in.OutputTruncated,
 		}
 		if in.DeniedTools != nil {
@@ -10645,6 +10782,7 @@ func EncodeRunResult(in *jobs.Run) ([]byte, error) {
 			DurationSec:     &in.DurationSec,
 			ExitCode:        in.ExitCode,
 			Error:           in.Error,
+			DurationNote:    in.DurationNote,
 			OutputTruncated: in.OutputTruncated,
 		}
 		if in.DeniedTools != nil {
@@ -12304,6 +12442,7 @@ func encodeRunToCreateResultRunTransport(v *jobs.Run) *CreateResultRunTransport 
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12336,6 +12475,7 @@ func encodeRunToCreateResultRunTransport2(v *jobs.Run) *CreateResultRunTransport
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12368,6 +12508,7 @@ func encodeRunToCreateResultRunTransport3(v *jobs.Run) *CreateResultRunTransport
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12400,6 +12541,7 @@ func encodeRunToGetResultRunTransport(v *jobs.Run) *GetResultRunTransport {
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12432,6 +12574,7 @@ func encodeRunToGetResultRunTransport2(v *jobs.Run) *GetResultRunTransport {
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12464,6 +12607,7 @@ func encodeRunToGetResultRunTransport3(v *jobs.Run) *GetResultRunTransport {
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12496,6 +12640,7 @@ func encodeRunToGetResultRunTransport4(v *jobs.Run) *GetResultRunTransport {
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12528,6 +12673,7 @@ func encodeRunToListResultRunTransport(v *jobs.Run) *ListResultRunTransport {
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12560,6 +12706,7 @@ func encodeRunToListResultRunTransport2(v *jobs.Run) *ListResultRunTransport {
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12592,6 +12739,7 @@ func encodeRunToListResultRunTransport3(v *jobs.Run) *ListResultRunTransport {
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12624,6 +12772,7 @@ func encodeRunToListRunsResultRunTransport(v *jobs.Run) *ListRunsResultRunTransp
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12656,6 +12805,7 @@ func encodeRunToLogResultRunTransport(v *jobs.Run) *LogResultRunTransport {
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12688,6 +12838,7 @@ func encodeRunToPauseJobsResultRunTransport(v *jobs.Run) *PauseJobsResultRunTran
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12720,6 +12871,7 @@ func encodeRunToPauseJobsResultRunTransport2(v *jobs.Run) *PauseJobsResultRunTra
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12752,6 +12904,7 @@ func encodeRunToPauseJobsResultRunTransport3(v *jobs.Run) *PauseJobsResultRunTra
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12784,6 +12937,7 @@ func encodeRunToPauseResultRunTransport(v *jobs.Run) *PauseResultRunTransport {
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12816,6 +12970,7 @@ func encodeRunToPauseResultRunTransport2(v *jobs.Run) *PauseResultRunTransport {
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12848,6 +13003,7 @@ func encodeRunToPauseResultRunTransport3(v *jobs.Run) *PauseResultRunTransport {
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12880,6 +13036,7 @@ func encodeRunToResumeJobsResultRunTransport(v *jobs.Run) *ResumeJobsResultRunTr
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12912,6 +13069,7 @@ func encodeRunToResumeJobsResultRunTransport2(v *jobs.Run) *ResumeJobsResultRunT
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12944,6 +13102,7 @@ func encodeRunToResumeJobsResultRunTransport3(v *jobs.Run) *ResumeJobsResultRunT
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -12976,6 +13135,7 @@ func encodeRunToResumeResultRunTransport(v *jobs.Run) *ResumeResultRunTransport 
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -13008,6 +13168,7 @@ func encodeRunToResumeResultRunTransport2(v *jobs.Run) *ResumeResultRunTransport
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -13040,6 +13201,7 @@ func encodeRunToResumeResultRunTransport3(v *jobs.Run) *ResumeResultRunTransport
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -13072,6 +13234,7 @@ func encodeRunToUpdateResultRunTransport(v *jobs.Run) *UpdateResultRunTransport 
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -13104,6 +13267,7 @@ func encodeRunToUpdateResultRunTransport2(v *jobs.Run) *UpdateResultRunTransport
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {
@@ -13136,6 +13300,7 @@ func encodeRunToUpdateResultRunTransport3(v *jobs.Run) *UpdateResultRunTransport
 		DurationSec:     &v.DurationSec,
 		ExitCode:        v.ExitCode,
 		Error:           v.Error,
+		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
 	}
 	if v.DeniedTools != nil {

@@ -62,7 +62,7 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: blocked
+                                      kind: file_error
                                       run_id: 3686773008567359368
                                       status: Vitae amet quas est omnis placeat.
                                       text: Dolorem a itaque.
@@ -72,7 +72,7 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: blocked
+                                      kind: file_error
                                       run_id: 3686773008567359368
                                       status: Vitae amet quas est omnis placeat.
                                       text: Dolorem a itaque.
@@ -82,7 +82,7 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: blocked
+                                      kind: file_error
                                       run_id: 3686773008567359368
                                       status: Vitae amet quas est omnis placeat.
                                       text: Dolorem a itaque.
@@ -92,7 +92,7 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: blocked
+                                      kind: file_error
                                       run_id: 3686773008567359368
                                       status: Vitae amet quas est omnis placeat.
                                       text: Dolorem a itaque.
@@ -668,6 +668,7 @@ paths:
                                         denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                        duration_note: short
                                         duration_sec: 4982586781940124647
                                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                         error_kind: permanent
@@ -691,6 +692,7 @@ paths:
                                         denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                        duration_note: short
                                         duration_sec: 4982586781940124647
                                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                         error_kind: permanent
@@ -736,6 +738,7 @@ paths:
                                           denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                          duration_note: short
                                           duration_sec: 4982586781940124647
                                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                           error_kind: permanent
@@ -758,6 +761,7 @@ paths:
                                           denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                          duration_note: short
                                           duration_sec: 4982586781940124647
                                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                           error_kind: permanent
@@ -780,6 +784,7 @@ paths:
                                           denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                          duration_note: short
                                           duration_sec: 4982586781940124647
                                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                           error_kind: permanent
@@ -885,6 +890,7 @@ paths:
                                         denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                        duration_note: short
                                         duration_sec: 4982586781940124647
                                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                         error_kind: permanent
@@ -908,6 +914,7 @@ paths:
                                         denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                        duration_note: short
                                         duration_sec: 4982586781940124647
                                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                         error_kind: permanent
@@ -953,6 +960,7 @@ paths:
                                           denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                          duration_note: short
                                           duration_sec: 4982586781940124647
                                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                           error_kind: permanent
@@ -975,6 +983,7 @@ paths:
                                           denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                          duration_note: short
                                           duration_sec: 4982586781940124647
                                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                           error_kind: permanent
@@ -997,6 +1006,7 @@ paths:
                                           denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                          duration_note: short
                                           duration_sec: 4982586781940124647
                                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                           error_kind: permanent
@@ -1201,6 +1211,7 @@ paths:
                                     denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                    duration_note: short
                                     duration_sec: 4982586781940124647
                                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                     error_kind: permanent
@@ -1224,6 +1235,7 @@ paths:
                                     denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                    duration_note: short
                                     duration_sec: 4982586781940124647
                                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                     error_kind: permanent
@@ -1270,6 +1282,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -1292,6 +1305,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -1314,6 +1328,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -1336,6 +1351,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -1546,6 +1562,7 @@ paths:
                                         denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                        duration_note: short
                                         duration_sec: 4982586781940124647
                                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                         error_kind: permanent
@@ -1569,6 +1586,7 @@ paths:
                                         denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                        duration_note: short
                                         duration_sec: 4982586781940124647
                                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                         error_kind: permanent
@@ -1614,6 +1632,7 @@ paths:
                                           denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                          duration_note: short
                                           duration_sec: 4982586781940124647
                                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                           error_kind: permanent
@@ -1636,6 +1655,7 @@ paths:
                                           denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                          duration_note: short
                                           duration_sec: 4982586781940124647
                                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                           error_kind: permanent
@@ -1658,6 +1678,7 @@ paths:
                                           denied_tools:
                                             - Omnis atque molestiae est molestiae.
                                             - Temporibus similique quisquam quos suscipit.
+                                          duration_note: short
                                           duration_sec: 4982586781940124647
                                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                           error_kind: permanent
@@ -1729,6 +1750,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -1751,6 +1773,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -1773,6 +1796,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -1795,6 +1819,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -1972,6 +1997,7 @@ paths:
                                     denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                    duration_note: short
                                     duration_sec: 4982586781940124647
                                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                     error_kind: permanent
@@ -1995,6 +2021,7 @@ paths:
                                     denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                    duration_note: short
                                     duration_sec: 4982586781940124647
                                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                     error_kind: permanent
@@ -2040,6 +2067,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -2062,6 +2090,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -2485,6 +2514,7 @@ paths:
                                     denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                    duration_note: short
                                     duration_sec: 4982586781940124647
                                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                     error_kind: permanent
@@ -2592,6 +2622,7 @@ paths:
                                     denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                    duration_note: short
                                     duration_sec: 4982586781940124647
                                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                     error_kind: permanent
@@ -2615,6 +2646,7 @@ paths:
                                     denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                    duration_note: short
                                     duration_sec: 4982586781940124647
                                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                     error_kind: permanent
@@ -2661,6 +2693,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -2683,6 +2716,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -2829,6 +2863,7 @@ paths:
                                     denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                    duration_note: short
                                     duration_sec: 4982586781940124647
                                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                     error_kind: permanent
@@ -2852,6 +2887,7 @@ paths:
                                     denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                    duration_note: short
                                     duration_sec: 4982586781940124647
                                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                     error_kind: permanent
@@ -2899,6 +2935,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -2921,6 +2958,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -3055,6 +3093,7 @@ paths:
                                     - Veniam mollitia rerum.
                                     - Distinctio necessitatibus ut illo.
                                     - Aut et fugit quia iure eaque.
+                                duration_note: short
                                 duration_sec: 1870218493861089459
                                 error: Ullam sequi fugit.
                                 error_kind: permanent
@@ -3184,6 +3223,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -3206,6 +3246,7 @@ paths:
                                       denied_tools:
                                         - Omnis atque molestiae est molestiae.
                                         - Temporibus similique quisquam quos suscipit.
+                                      duration_note: short
                                       duration_sec: 4982586781940124647
                                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                       error_kind: permanent
@@ -3289,6 +3330,7 @@ paths:
                                     - Qui qui odio.
                                     - Nihil cum eum provident cumque dolores.
                                     - Asperiores laudantium eum.
+                                duration_note: long
                                 duration_sec: 1786376101613353263
                                 error: Enim est odit repellat eum quos.
                                 error_kind: transient
@@ -3424,6 +3466,7 @@ paths:
                                             denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                            duration_note: short
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             error_kind: permanent
@@ -3447,6 +3490,7 @@ paths:
                                             denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                            duration_note: short
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             error_kind: permanent
@@ -3492,6 +3536,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -3514,6 +3559,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -3536,6 +3582,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -3646,6 +3693,7 @@ paths:
                                             denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                            duration_note: short
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             error_kind: permanent
@@ -3669,6 +3717,7 @@ paths:
                                             denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                            duration_note: short
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             error_kind: permanent
@@ -3714,6 +3763,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -3736,6 +3786,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -3758,6 +3809,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -3868,6 +3920,7 @@ paths:
                                             denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                            duration_note: short
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             error_kind: permanent
@@ -3891,6 +3944,7 @@ paths:
                                             denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                            duration_note: short
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             error_kind: permanent
@@ -3936,6 +3990,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -3958,6 +4013,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -3980,6 +4036,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -4090,6 +4147,7 @@ paths:
                                             denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                            duration_note: short
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             error_kind: permanent
@@ -4113,6 +4171,7 @@ paths:
                                             denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                            duration_note: short
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             error_kind: permanent
@@ -4158,6 +4217,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -4180,6 +4240,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -4202,6 +4263,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -4366,6 +4428,7 @@ paths:
                                             denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                            duration_note: short
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             error_kind: permanent
@@ -4389,6 +4452,7 @@ paths:
                                             denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                            duration_note: short
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             error_kind: permanent
@@ -4434,6 +4498,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -4456,6 +4521,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -4478,6 +4544,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -4588,6 +4655,7 @@ paths:
                                             denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                            duration_note: short
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             error_kind: permanent
@@ -4611,6 +4679,7 @@ paths:
                                             denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                            duration_note: short
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             error_kind: permanent
@@ -4656,6 +4725,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -4678,6 +4748,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -4700,6 +4771,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -4810,6 +4882,7 @@ paths:
                                             denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                            duration_note: short
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             error_kind: permanent
@@ -4833,6 +4906,7 @@ paths:
                                             denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                            duration_note: short
                                             duration_sec: 4982586781940124647
                                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                             error_kind: permanent
@@ -4878,6 +4952,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -4900,6 +4975,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -4922,6 +4998,7 @@ paths:
                                               denied_tools:
                                                 - Omnis atque molestiae est molestiae.
                                                 - Temporibus similique quisquam quos suscipit.
+                                              duration_note: short
                                               duration_sec: 4982586781940124647
                                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                               error_kind: permanent
@@ -5524,6 +5601,7 @@ components:
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                        duration_note: short
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                         error_kind: permanent
@@ -5547,6 +5625,7 @@ components:
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                        duration_note: short
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                         error_kind: permanent
@@ -5592,6 +5671,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -5614,6 +5694,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -5636,6 +5717,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -5759,6 +5841,7 @@ components:
                                 denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                duration_note: short
                                 duration_sec: 4982586781940124647
                                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                 error_kind: permanent
@@ -5782,6 +5865,7 @@ components:
                                 denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                duration_note: short
                                 duration_sec: 4982586781940124647
                                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                 error_kind: permanent
@@ -5827,6 +5911,7 @@ components:
                                   denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                  duration_note: short
                                   duration_sec: 4982586781940124647
                                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                   error_kind: permanent
@@ -5849,6 +5934,7 @@ components:
                                   denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                  duration_note: short
                                   duration_sec: 4982586781940124647
                                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                   error_kind: permanent
@@ -5871,6 +5957,7 @@ components:
                                   denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                  duration_note: short
                                   duration_sec: 4982586781940124647
                                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                   error_kind: permanent
@@ -5981,6 +6068,7 @@ components:
                                 denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                duration_note: short
                                 duration_sec: 4982586781940124647
                                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                 error_kind: permanent
@@ -6004,6 +6092,7 @@ components:
                                 denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                duration_note: short
                                 duration_sec: 4982586781940124647
                                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                 error_kind: permanent
@@ -6049,6 +6138,7 @@ components:
                                   denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                  duration_note: short
                                   duration_sec: 4982586781940124647
                                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                   error_kind: permanent
@@ -6071,6 +6161,7 @@ components:
                                   denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                  duration_note: short
                                   duration_sec: 4982586781940124647
                                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                   error_kind: permanent
@@ -6093,6 +6184,7 @@ components:
                                   denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                  duration_note: short
                                   duration_sec: 4982586781940124647
                                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                   error_kind: permanent
@@ -6203,6 +6295,7 @@ components:
                                 denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                duration_note: short
                                 duration_sec: 4982586781940124647
                                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                 error_kind: permanent
@@ -6226,6 +6319,7 @@ components:
                                 denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                duration_note: short
                                 duration_sec: 4982586781940124647
                                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                 error_kind: permanent
@@ -6271,6 +6365,7 @@ components:
                                   denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                  duration_note: short
                                   duration_sec: 4982586781940124647
                                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                   error_kind: permanent
@@ -6293,6 +6388,7 @@ components:
                                   denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                  duration_note: short
                                   duration_sec: 4982586781940124647
                                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                   error_kind: permanent
@@ -6315,6 +6411,7 @@ components:
                                   denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                  duration_note: short
                                   duration_sec: 4982586781940124647
                                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                   error_kind: permanent
@@ -6425,6 +6522,7 @@ components:
                                 denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                duration_note: short
                                 duration_sec: 4982586781940124647
                                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                 error_kind: permanent
@@ -6448,6 +6546,7 @@ components:
                                 denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                duration_note: short
                                 duration_sec: 4982586781940124647
                                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                 error_kind: permanent
@@ -6493,6 +6592,7 @@ components:
                                   denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                  duration_note: short
                                   duration_sec: 4982586781940124647
                                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                   error_kind: permanent
@@ -6515,6 +6615,7 @@ components:
                                   denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                  duration_note: short
                                   duration_sec: 4982586781940124647
                                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                   error_kind: permanent
@@ -6537,6 +6638,7 @@ components:
                                   denied_tools:
                                     - Omnis atque molestiae est molestiae.
                                     - Temporibus similique quisquam quos suscipit.
+                                  duration_note: short
                                   duration_sec: 4982586781940124647
                                   error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                                   error_kind: permanent
@@ -6649,6 +6751,7 @@ components:
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                            duration_note: short
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             error_kind: permanent
@@ -6672,6 +6775,7 @@ components:
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                            duration_note: short
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             error_kind: permanent
@@ -6717,6 +6821,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -6739,6 +6844,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -6761,6 +6867,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -6871,6 +6978,7 @@ components:
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                            duration_note: short
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             error_kind: permanent
@@ -6894,6 +7002,7 @@ components:
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                            duration_note: short
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             error_kind: permanent
@@ -6939,6 +7048,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -6961,6 +7071,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -6983,6 +7094,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -7093,6 +7205,7 @@ components:
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                            duration_note: short
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             error_kind: permanent
@@ -7116,6 +7229,7 @@ components:
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                            duration_note: short
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             error_kind: permanent
@@ -7161,6 +7275,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -7183,6 +7298,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -7205,6 +7321,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -7315,6 +7432,7 @@ components:
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                            duration_note: short
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             error_kind: permanent
@@ -7338,6 +7456,7 @@ components:
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                            duration_note: short
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             error_kind: permanent
@@ -7383,6 +7502,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -7405,6 +7525,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -7427,6 +7548,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -7870,13 +7992,14 @@ components:
                     example: Consequatur veritatis rerum ut.
                 kind:
                     type: string
-                    description: failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why) or file_error (a job or group file cannot be used)
-                    example: blocked
+                    description: failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long) or file_error (a job or group file cannot be used)
+                    example: file_error
                     enum:
                         - failed
                         - still_failing
                         - recovered
                         - blocked
+                        - slow
                         - file_error
                 run_id:
                     type: integer
@@ -7898,7 +8021,7 @@ components:
                 failures: 5939422771159331332
                 id: 7010400740248904771
                 job: Consequatur veritatis rerum ut.
-                kind: blocked
+                kind: file_error
                 run_id: 3686773008567359368
                 status: Vitae amet quas est omnis placeat.
                 text: Dolorem a itaque.
@@ -7923,7 +8046,7 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: blocked
+                          kind: file_error
                           run_id: 3686773008567359368
                           status: Vitae amet quas est omnis placeat.
                           text: Dolorem a itaque.
@@ -7933,7 +8056,7 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: blocked
+                          kind: file_error
                           run_id: 3686773008567359368
                           status: Vitae amet quas est omnis placeat.
                           text: Dolorem a itaque.
@@ -7943,7 +8066,7 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: blocked
+                          kind: file_error
                           run_id: 3686773008567359368
                           status: Vitae amet quas est omnis placeat.
                           text: Dolorem a itaque.
@@ -7953,7 +8076,7 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: blocked
+                          kind: file_error
                           run_id: 3686773008567359368
                           status: Vitae amet quas est omnis placeat.
                           text: Dolorem a itaque.
@@ -7970,7 +8093,7 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: blocked
+                      kind: file_error
                       run_id: 3686773008567359368
                       status: Vitae amet quas est omnis placeat.
                       text: Dolorem a itaque.
@@ -7980,7 +8103,7 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: blocked
+                      kind: file_error
                       run_id: 3686773008567359368
                       status: Vitae amet quas est omnis placeat.
                       text: Dolorem a itaque.
@@ -7990,7 +8113,7 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: blocked
+                      kind: file_error
                       run_id: 3686773008567359368
                       status: Vitae amet quas est omnis placeat.
                       text: Dolorem a itaque.
@@ -8000,7 +8123,7 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: blocked
+                      kind: file_error
                       run_id: 3686773008567359368
                       status: Vitae amet quas est omnis placeat.
                       text: Dolorem a itaque.
@@ -8463,6 +8586,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -8485,6 +8609,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -8507,6 +8632,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -8649,6 +8775,7 @@ components:
                     denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
+                    duration_note: short
                     duration_sec: 4982586781940124647
                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                     error_kind: permanent
@@ -8672,6 +8799,7 @@ components:
                     denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
+                    duration_note: short
                     duration_sec: 4982586781940124647
                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                     error_kind: permanent
@@ -8717,6 +8845,7 @@ components:
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
+                      duration_note: short
                       duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                       error_kind: permanent
@@ -8739,6 +8868,7 @@ components:
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
+                      duration_note: short
                       duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                       error_kind: permanent
@@ -8761,6 +8891,7 @@ components:
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
+                      duration_note: short
                       duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                       error_kind: permanent
@@ -8860,6 +8991,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -8882,6 +9014,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -8904,6 +9037,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -8926,6 +9060,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -8990,6 +9125,7 @@ components:
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                        duration_note: short
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                         error_kind: permanent
@@ -9013,6 +9149,7 @@ components:
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                        duration_note: short
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                         error_kind: permanent
@@ -9058,6 +9195,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -9080,6 +9218,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -9102,6 +9241,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -9173,6 +9313,7 @@ components:
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
+                      duration_note: short
                       duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                       error_kind: permanent
@@ -9195,6 +9336,7 @@ components:
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
+                      duration_note: short
                       duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                       error_kind: permanent
@@ -9217,6 +9359,7 @@ components:
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
+                      duration_note: short
                       duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                       error_kind: permanent
@@ -9239,6 +9382,7 @@ components:
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
+                      duration_note: short
                       duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                       error_kind: permanent
@@ -9356,6 +9500,7 @@ components:
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                            duration_note: short
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             error_kind: permanent
@@ -9379,6 +9524,7 @@ components:
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                            duration_note: short
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             error_kind: permanent
@@ -9424,6 +9570,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -9446,6 +9593,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -9468,6 +9616,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -9573,6 +9722,7 @@ components:
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                            duration_note: short
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             error_kind: permanent
@@ -9596,6 +9746,7 @@ components:
                             denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                            duration_note: short
                             duration_sec: 4982586781940124647
                             error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                             error_kind: permanent
@@ -9641,6 +9792,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -9663,6 +9815,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -9685,6 +9838,7 @@ components:
                               denied_tools:
                                 - Omnis atque molestiae est molestiae.
                                 - Temporibus similique quisquam quos suscipit.
+                              duration_note: short
                               duration_sec: 4982586781940124647
                               error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                               error_kind: permanent
@@ -9827,6 +9981,7 @@ components:
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                        duration_note: short
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                         error_kind: permanent
@@ -9850,6 +10005,7 @@ components:
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                        duration_note: short
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                         error_kind: permanent
@@ -9895,6 +10051,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -9917,6 +10074,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -9939,6 +10097,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -10044,6 +10203,7 @@ components:
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                        duration_note: short
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                         error_kind: permanent
@@ -10067,6 +10227,7 @@ components:
                         denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                        duration_note: short
                         duration_sec: 4982586781940124647
                         error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                         error_kind: permanent
@@ -10112,6 +10273,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -10134,6 +10296,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -10156,6 +10319,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -11435,6 +11599,13 @@ components:
                     example:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
+                duration_note:
+                    type: string
+                    description: 'For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded'
+                    example: short
+                    enum:
+                        - long
+                        - short
                 duration_sec:
                     type: integer
                     description: How long the run took, or has taken so far, in seconds
@@ -11542,6 +11713,7 @@ components:
                 denied_tools:
                     - Omnis atque molestiae est molestiae.
                     - Temporibus similique quisquam quos suscipit.
+                duration_note: short
                 duration_sec: 4982586781940124647
                 error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                 error_kind: permanent
@@ -11699,6 +11871,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -11721,6 +11894,7 @@ components:
                           denied_tools:
                             - Omnis atque molestiae est molestiae.
                             - Temporibus similique quisquam quos suscipit.
+                          duration_note: short
                           duration_sec: 4982586781940124647
                           error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                           error_kind: permanent
@@ -11751,6 +11925,7 @@ components:
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
+                      duration_note: short
                       duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                       error_kind: permanent
@@ -11773,6 +11948,7 @@ components:
                       denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
+                      duration_note: short
                       duration_sec: 4982586781940124647
                       error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                       error_kind: permanent
@@ -11849,6 +12025,7 @@ components:
                     denied_tools:
                         - Omnis atque molestiae est molestiae.
                         - Temporibus similique quisquam quos suscipit.
+                    duration_note: short
                     duration_sec: 4982586781940124647
                     error: Distinctio veniam qui voluptatibus omnis temporibus amet.
                     error_kind: permanent

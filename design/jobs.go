@@ -34,6 +34,9 @@ var Run = Type("Run", func() {
 	RequiredAttribute("duration_sec", Int64, "How long the run took, or has taken so far, in seconds")
 	Attribute("exit_code", Int, "Exit code of the process; absent when it did not run")
 	Attribute("error", String, "Why the run failed or was skipped")
+	Attribute("duration_note", String, "For a successful run, in get_job and list_runs: long when it took much longer than the runs of the job usually do (more than twice their p90, and 5 minutes past it), short when much shorter (less than a tenth of their median, for a job that usually takes a minute or more), which may mean it did nothing; absent otherwise, and until 10 runs succeeded", func() {
+		Enum("long", "short")
+	})
 	Attribute("output_truncated", Boolean, "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not")
 })
 
@@ -294,8 +297,8 @@ var BulkItem = Type("BulkItem", func() {
 
 var Event = Type("Event", func() {
 	RequiredAttribute("id", Int64, "Event ID, in order")
-	RequiredAttribute("kind", String, "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why) or file_error (a job or group file cannot be used)", func() {
-		Enum("failed", "still_failing", "recovered", "blocked", "file_error")
+	RequiredAttribute("kind", String, "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long) or file_error (a job or group file cannot be used)", func() {
+		Enum("failed", "still_failing", "recovered", "blocked", "slow", "file_error")
 	})
 	RequiredAttribute("job", String, "The job, or the file for a file_error")
 	Attribute("run_id", Int64, "The run")
@@ -425,7 +428,7 @@ var GroupList = Type("GroupList", func() {
 var JobDetail = Type("JobDetail", func() {
 	RequiredAttribute("job", Job, "The job")
 	RequiredAttribute("runs", ArrayOf(Run), "Latest runs, newest first")
-	Attribute("duration", JobDuration, "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did")
+	Attribute("duration", JobDuration, "How long its runs usually take, from its latest successful runs; absent until a run succeeded, and tentative until 10 did. A running run that takes more than twice its p90, and 5 minutes past it, is told of as an event of kind slow")
 })
 
 // RunList is a page of the runs of a job.

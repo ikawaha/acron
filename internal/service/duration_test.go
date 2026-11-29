@@ -27,7 +27,7 @@ func TestEstimate(t *testing.T) {
 		{sec(5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 60, 60), 5, 5}, // the 18th of 20
 		{sec(5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 60, 60, 60), 5, 60},
 	} {
-		got := estimate(c.ds)
+		got := toDuration(store.EstimateDurations(c.ds))
 		if got.MedianSeconds != c.median || got.P90Seconds != c.p90 || got.Runs != len(c.ds) || got.Tentative != (len(c.ds) < 10) {
 			t.Errorf("estimate(%v) = %+v, want median %d, p90 %d", c.ds, got, c.median, c.p90)
 		}
@@ -87,5 +87,60 @@ func TestDuration(t *testing.T) {
 	}
 	if d := get(); d == nil || d.MedianSeconds != 10 || d.P90Seconds != 10 || d.Runs != 20 || d.Tentative {
 		t.Errorf("after 18 more: %+v", d)
+	}
+}
+
+func TestDurationNote(t *testing.T) {
+	ctx := context.Background()
+	s, st := newTestService(t, time.Now())
+	sp := onceSpec(t, "daily 09:00")
+	sp.Name = "a"
+	if _, err := s.Create(ctx, sp); err != nil {
+		t.Fatal(err)
+	}
+	id := mustJob(t, st, "a").ID
+	add := func(status string, took time.Duration) int64 {
+		t.Helper()
+		start := time.Now().Add(-time.Hour)
+		end := start.Add(took)
+		r := &store.Run{JobID: id, Trigger: store.TriggerSchedule, Status: status, StartedAt: start, FinishedAt: &end}
+		if err := st.CreateRun(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+		return r.ID
+	}
+	notes := func() map[int64]string {
+		t.Helper()
+		res, err := s.ListRuns(ctx, &genjobs.ListRunsPayload{Name: "a", Limit: 100})
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err := s.Get(ctx, &genjobs.GetPayload{Name: "a", Runs: 100})
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := map[int64]string{}
+		for i, r := range res.Runs {
+			if r.DurationNote != nil {
+				m[r.ID] = *r.DurationNote
+			}
+			if (r.DurationNote == nil) != (d.Runs[i].DurationNote == nil) {
+				t.Errorf("run %d: list_runs and get_job differ", r.ID)
+			}
+		}
+		return m
+	}
+	long := add(store.StatusSuccess, 30*time.Minute)
+	if n := notes(); len(n) != 0 {
+		t.Errorf("by a tentative estimate: %v", n)
+	}
+	for range 10 {
+		add(store.StatusSuccess, 2*time.Minute)
+	}
+	short := add(store.StatusSuccess, 5*time.Second)
+	add(store.StatusFailed, 5*time.Second)  // only successes
+	add(store.StatusSuccess, 7*time.Minute) // within max(4m, 7m) of p90 2m
+	if n := notes(); len(n) != 2 || n[long] != "long" || n[short] != "short" {
+		t.Errorf("notes = %v, want %d long and %d short", n, long, short)
 	}
 }
