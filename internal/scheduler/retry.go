@@ -25,7 +25,7 @@ func (s *Scheduler) retry(ctx context.Context, j *store.Job, run *store.Run) boo
 	wait += wait * time.Duration(run.ID%11) / 100
 	at := time.Unix(end.Add(wait).Unix(), 0)
 	if j.Enabled && j.NextRunAt != nil && !j.NextRunAt.After(at) {
-		s.log.Info("not retried: the next run on schedule comes first", "job", j.Name, "run", run.ID, "next", j.NextRunAt)
+		s.log.InfoContext(ctx, "not retried: the next run on schedule comes first", "job", j.Name, "run", run.ID, "next", j.NextRunAt)
 		return false
 	}
 	first := run.RetryOf
@@ -44,13 +44,13 @@ func (s *Scheduler) retry(ctx context.Context, j *store.Job, run *store.Run) boo
 	s.waiting[j.ID] = Wait{Kind: WaitRetry, Attempt: again.Attempt, Max: j.Retry.MaxAttempts, Until: at}
 	s.mu.Unlock()
 	if err := s.store.CreateRun(ctx, again); err != nil {
-		s.log.Error("queue a retry", "job", j.Name, "run", run.ID, "err", err)
+		s.log.ErrorContext(ctx, "queue a retry", "job", j.Name, "run", run.ID, "err", err)
 		s.mu.Lock()
 		delete(s.waiting, j.ID)
 		s.mu.Unlock()
 		return false
 	}
-	s.log.Info("retry queued", "job", j.Name, "run", again.ID, "attempt", again.Attempt, "of", j.Retry.MaxAttempts, "at", at)
+	s.log.InfoContext(ctx, "retry queued", "job", j.Name, "run", again.ID, "attempt", again.Attempt, "of", j.Retry.MaxAttempts, "at", at)
 	s.Wake()
 	return true
 }

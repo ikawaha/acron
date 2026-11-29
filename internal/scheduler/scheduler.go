@@ -62,7 +62,11 @@ type Scheduler struct {
 	// finished is called after a run is recorded, with the failures of its
 	// job before it; see WithFinished.
 	finished func(j *store.Job, run *store.Run, before store.FailureState)
-	admitMu  sync.Locker // one admit at a time
+	ended    func(j *store.Job, run *store.Run) // see WithEnded
+	// runContext gives the context of the records of the log about a run;
+	// see WithRunContext.
+	runContext func(ctx context.Context, runID int64) context.Context
+	admitMu    sync.Locker // one admit at a time
 
 	mu      sync.Locker                     // guards running and waiting
 	running map[int64]*slot                 // job ID -> its current run
@@ -170,6 +174,21 @@ func WithLang(lang string) Option {
 // failures. f runs in the goroutine of the run.
 func WithFinished(f func(j *store.Job, run *store.Run, before store.FailureState)) Option {
 	return func(s *Scheduler) { s.finished = f }
+}
+
+// WithEnded makes the scheduler call f after each run it executed is
+// recorded, the attempts that are retried too (WithFinished is not called
+// for those), such as to send its telemetry. f runs in the goroutine of the
+// run.
+func WithEnded(f func(j *store.Job, run *store.Run)) Option {
+	return func(s *Scheduler) { s.ended = f }
+}
+
+// WithRunContext makes the scheduler write the records of the log about a
+// run it executes with the context f gives, such as one with the trace of
+// the run.
+func WithRunContext(f func(ctx context.Context, runID int64) context.Context) Option {
+	return func(s *Scheduler) { s.runContext = f }
 }
 
 // WithWake makes Wake call f as well as waking the loop. Tests use it to see
@@ -1112,7 +1131,12 @@ func (s *Scheduler) startRun(ctx context.Context, j *store.Job, run *store.Run) 
 
 // execute runs a pending run, whose slot is taken, in the background.
 func (s *Scheduler) execute(j *store.Job, run *store.Run, runCtx context.Context) {
-	s.log.Info("job started", "job", j.Name, "run", run.ID, "trigger", run.Trigger)
+	// logCtx is for the log and the store: it is not canceled with the run.
+	logCtx := context.WithoutCancel(runCtx)
+	if s.runContext != nil {
+		logCtx = s.runContext(logCtx, run.ID)
+	}
+	s.log.InfoContext(logCtx, "job started", "job", j.Name, "run", run.ID, "trigger", run.Trigger)
 	s.wg.Add(1)
 	go func() {
 		defer s.wg.Done()
@@ -1136,15 +1160,20 @@ func (s *Scheduler) execute(j *store.Job, run *store.Run, runCtx context.Context
 		}
 		before, err := s.store.JobFailureState(context.Background(), j.ID)
 		if err != nil {
-			s.log.Error("read failures", "job", j.Name, "err", err)
+			s.log.ErrorContext(logCtx, "read failures", "job", j.Name, "err", err)
 		}
 		retried := false
 		if err := s.store.FinishRun(context.Background(), run); err != nil {
-			s.log.Error("record run", "job", j.Name, "run", run.ID, "err", err)
-		} else if now, err := s.store.GetJob(context.Background(), j.ID); err == nil && s.retry(context.Background(), now, run) {
-			retried = true // only the last attempt is told of
-		} else if s.finished != nil {
-			s.finished(j, run, before)
+			s.log.ErrorContext(logCtx, "record run", "job", j.Name, "run", run.ID, "err", err)
+		} else {
+			if s.ended != nil {
+				s.ended(j, run)
+			}
+			if now, err := s.store.GetJob(context.Background(), j.ID); err == nil && s.retry(logCtx, now, run) {
+				retried = true // only the last attempt is told of
+			} else if s.finished != nil {
+				s.finished(j, run, before)
+			}
 		}
 		s.markItems(j, run, retried)
 		if ran {
@@ -1156,7 +1185,7 @@ func (s *Scheduler) execute(j *store.Job, run *store.Run, runCtx context.Context
 		if now, err := s.store.GetJob(context.Background(), j.ID); err == nil && now.Enabled && now.Schedule.IsWithin() {
 			s.planNext(context.Background(), now)
 		}
-		s.log.Info("job finished", "job", j.Name, "run", run.ID, "status", run.Status)
+		s.log.InfoContext(logCtx, "job finished", "job", j.Name, "run", run.ID, "status", run.Status)
 		s.prune(j)
 	}()
 }
