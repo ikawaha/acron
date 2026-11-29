@@ -155,6 +155,16 @@ func TestFmt(t *testing.T) {
 		t.Errorf("fmt -check after fmt: %v", err)
 	}
 
+	// -no-workdir: a workdir of another machine, as in CI.
+	elsewhere := filepath.Join(work, "elsewhere.yaml")
+	write(elsewhere, "kind: command\nschedule: daily 09:00\nworkdir: "+filepath.Join(work, "gone")+"\ncommand: x\n", 0o600)
+	if _, err := captureStdout(t, func() error { return cmdFmt(cfg, []string{"-check", elsewhere}) }); err == nil {
+		t.Error("fmt -check of a workdir not here: no error")
+	}
+	if _, err := captureStdout(t, func() error { return cmdFmt(cfg, []string{"-check", "-no-workdir", elsewhere}) }); err != nil {
+		t.Errorf("fmt -check -no-workdir: %v", err)
+	}
+
 	// A file that cannot be used is told of and left as it is.
 	bad := filepath.Join(work, "bad.yaml")
 	write(bad, "kind: command\nschedule: daily 25:00\nworkdir: "+work+"\ncommand: x\n", 0o600)

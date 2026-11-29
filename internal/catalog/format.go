@@ -9,7 +9,11 @@ import (
 // Decode reads the file of the job name and checks the job as the daemon
 // does when it reads the file, but for what needs the daemon: the blackouts
 // of its groups, and the time of a once schedule.
-func Decode(name string, b []byte) (*store.Job, error) {
+func Decode(name string, b []byte) (*store.Job, error) { return decodeFile(name, b, true) }
+
+// decodeFile is Decode; without checkWorkdir, it does not look whether the
+// workdir is a directory on this machine.
+func decodeFile(name string, b []byte, checkWorkdir bool) (*store.Job, error) {
 	if !ValidName(name) {
 		return nil, fmt.Errorf("job name %q: use a-z, 0-9, _ and -, up to 64 characters, starting with a letter or digit", name)
 	}
@@ -17,7 +21,7 @@ func Decode(name string, b []byte) (*store.Job, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := Validate(j); err != nil {
+	if err := validate(j, checkWorkdir); err != nil {
 		return nil, err
 	}
 	if j.ID < 0 {
@@ -30,9 +34,11 @@ func Decode(name string, b []byte) (*store.Job, error) {
 // when it changes the job: the values written in another way, such as a
 // duration, are written as acron writes them, and the comments and the
 // order of the fields stay. It returns an error, and nothing, for a file the
-// daemon cannot use.
-func Format(name string, b []byte) ([]byte, error) {
-	j, err := Decode(name, b)
+// daemon cannot use. Without checkWorkdir, it does not look whether the
+// workdir is a directory on this machine, as for files checked elsewhere,
+// such as in CI.
+func Format(name string, b []byte, checkWorkdir bool) ([]byte, error) {
+	j, err := decodeFile(name, b, checkWorkdir)
 	if err != nil {
 		return nil, err
 	}

@@ -80,7 +80,11 @@ func (c *Catalog) Path(name string) string { return filepath.Join(c.dir, name+Ex
 
 // Validate checks a job before it is saved, and puts its schedule in the
 // canonical form.
-func Validate(j *store.Job) error {
+func Validate(j *store.Job) error { return validate(j, true) }
+
+// validate is Validate; without checkWorkdir, it does not look whether the
+// workdir is a directory on this machine.
+func validate(j *store.Job, checkWorkdir bool) error {
 	if !ValidName(j.Name) {
 		return fmt.Errorf("job name %q: use a-z, 0-9, _ and -, up to 64 characters, starting with a letter or digit", j.Name)
 	}
@@ -169,6 +173,9 @@ func Validate(j *store.Job) error {
 	}
 	if !filepath.IsAbs(j.Workdir) {
 		return fmt.Errorf("workdir %q is not an absolute path", j.Workdir)
+	}
+	if !checkWorkdir {
+		return nil
 	}
 	if fi, err := os.Stat(j.Workdir); err != nil || !fi.IsDir() {
 		return fmt.Errorf("workdir %q is not a directory", j.Workdir)
