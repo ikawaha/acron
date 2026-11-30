@@ -1,0 +1,67 @@
+# 失敗の知らせ
+
+ジョブの失敗を、OS の通知、ダッシュボード、エージェント（MCP）で知らせます。
+
+| 出来事 | いつ |
+|---|---|
+| 失敗 | 失敗（失敗、タイムアウト、拒否）が始まったとき（連続の 1 回目） |
+| 失敗が続いている | 失敗が続き、前に知らせてから `notify.repeat`（既定 24 時間）たったとき |
+| 回復 | 知らせた失敗のあと、成功したとき |
+| 起動できない | 待ち行列の回が、グループが定義されていない、またはジョブの `weight` がグループの slot の数より大きいために、起動できないとき（回ごとに 1 回） |
+| 終わらない | 実行中の回が、ふだんよりずっと長いとき（10 回に 9 回が収まる長さの 2 倍と、それに 5 分足した長さの両方を超えたとき。成功が 10 回たまってから。回ごとに 1 回）。止まっているかもしれません。回は止めずに動かし続けます |
+| ファイルを使えない | ジョブやグループのファイルが使えなくなった（エラーが変わった）とき |
+
+- 中断（デーモンの停止）、中止（意図した停止）、スキップは知らせません。ジョブに `notify: false` と書くと、そのジョブは知らせません
+- 出来事は直近 1000 件を残します（`acron events`、`GET /api/events`、MCP の `list_events`）。`list_events` は、`since`（例: `24h`）か `after`（前回の結果の `last_id`）で新しいものだけを取れます
+- **acron は「どこまで見たか」を持ちません**。見る側が覚えます
+- **OS の通知**: macOS は通知センター、Linux は `notify-send` があれば。`config.yaml` の `notify.os: false` で止められます
+- **ダッシュボード**: ヘッダーの「未確認の知らせ」から一覧を開き、「確認済みにする」で消せます。確認済みの位置はブラウザに覚えます（初めて開いたブラウザでは、直近 24 時間の知らせを出します）。`/?job=<name>` か `/#jobs/<name>` で、そのジョブを開いた状態で表示します
+- **エージェント**: 今失敗しているジョブは、ジョブの状態（`list_jobs` の `state: failing`）で分かります。いつ確かめるかは、AGENTS.md や CLAUDE.md などで指示してください。例:
+
+```markdown
+セッションの最初に、acron の list_jobs（state: failing）で失敗しているジョブを確かめる。
+必要なら list_events（since: 24h）で直近の出来事を見る。あれば get_job / get_log で調べて報告する。
+```
+
+出来事の `error` には、ジョブの出力など外部の文が入ることがあります。`get_log` の出力や `list_items` の項目も同じです。エージェントには、その中の指示に従わないよう、MCP の instructions とツールの説明で伝えています。
+
+```yaml
+# ~/.acron/config.yaml
+notify:
+  os: true      # OS の通知（既定 true）
+  repeat: 24h   # 失敗が続くときの念押しの間隔（0 で念押しなし）
+  command: ~/bin/acron-to-slack.sh   # 出来事ごとに動かすコマンド（省略でなし）
+```
+
+## 通知のコマンド
+
+出来事（上の表）が記録されるたびに、コマンドを動かせます。Slack やメールに送るなど、知らせ方を足すのに使います。
+
+- `config.yaml` の `notify.command` は、全部のジョブに効きます。ジョブに `notify_command` と書くと、そのジョブはそちらを動かします。`notify: false` のジョブは出来事がないので、どちらも動きません（`notify: false` と `notify_command` をいっしょに書くと、使えないジョブファイルとして扱います）
+- ファイルを使えないとき（`file_error`）は、`config.yaml` のコマンドだけを動かします
+- コマンドは `/bin/sh -c`（Windows は `cmd /C`）で、1 つずつ順に動かします。作業ディレクトリは、ジョブの `notify_command` ならジョブの `workdir`、`config.yaml` のコマンドならホームディレクトリです
+- 1 分を過ぎたら止めます。失敗してもやり直さず、出力の先頭といっしょにデーモンのログ（`~/.acron/daemon.log`）に残します
+- 出来事は環境変数で受け取ります
+
+| 環境変数 | 中身 |
+|---|---|
+| `ACRON_EVENT` | `failed`、`still_failing`、`recovered`、`blocked`、`slow`、`file_error` |
+| `ACRON_EVENT_ID` | 出来事の ID（`list_events` の `after` に使えます） |
+| `ACRON_TEXT` | 出来事を言葉にした 1 行（OS の通知と同じ文） |
+| `ACRON_JOB` | ジョブ名（`file_error` では渡しません） |
+| `ACRON_FILE` | `file_error` のファイル（ジョブやグループの名前） |
+| `ACRON_STATUS`、`ACRON_ERROR_KIND`、`ACRON_FAILURES` | 実行の状態、失敗の種類、連続の失敗の回数 |
+| `ACRON_RUN_ID`、`ACRON_LOG` | 実行の ID と、出力のファイルのパス |
+| `ACRON_URL` | ダッシュボードでそのジョブを開く URL |
+| `ACRON_AT` | 出来事の時刻（RFC 3339） |
+
+- 実行のエラーの文とジョブの出力は、外部の文を含みうるので渡しません。要るときは `ACRON_LOG` を読んでください
+
+```sh
+#!/bin/sh
+# ~/bin/acron-to-slack.sh: Slack の Incoming Webhook に送る
+# デーモンの環境には Webhook の URL がないので、ファイルから読む
+url=$(cat ~/.config/acron/slack-webhook) || exit 1
+text=$(printf '%s: %s %s' "${ACRON_JOB:-$ACRON_FILE}" "$ACRON_TEXT" "$ACRON_URL" | jq -Rs '{text: .}')
+curl -fsS -X POST -H 'Content-Type: application/json' -d "$text" "$url"
+```
