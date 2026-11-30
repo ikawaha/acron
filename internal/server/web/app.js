@@ -602,7 +602,8 @@ function slotCell(r) {
 function sandboxText(sb) {
   if (!sb) return t("なし（許したコマンドは acron の権限で動きます）");
   const list = xs => xs?.length ? `<span class="mono">${xs.map(esc).join(", ")}</span>` : "";
-  return `<div>${t("読める: 作業ディレクトリ")}${sb.read?.length ? t("、") + list(sb.read) : ""}${t("（ほかのホームの下は読めない）")}</div>
+  const read = [...(sb.read || []), ...(sb.write || [])]; // a place written is read too
+  return `<div>${t("読める: 作業ディレクトリ")}${read.length ? t("、") + list(read) : ""}${t("（ほかのホームの下は読めない）")}</div>
     <div>${t("書ける: 作業ディレクトリ")}${sb.write?.length ? t("、") + list(sb.write) : ""}</div>
     <div>${t("つなげる先: ")}${sb.network?.length ? list(sb.network) : t("なし")}</div>
     ${sb.allow_bash ? `<div>${t("どの Bash のコマンドも確認なしで動く（allow_bash）")}</div>` : ""}`;

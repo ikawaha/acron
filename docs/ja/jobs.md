@@ -42,14 +42,25 @@ sandbox:
 ```
 
 - `sandbox: {}` で既定のまま動かします。省略すると、サンドボックスなしです
-- **読み取り**: ホームの下は、作業ディレクトリと `read` の場所だけ読めます（`~/.ssh`、`~/.aws`、`~/.acron` などは読めません）。ホームの外（OS、Homebrew など）は読めます。git や gh の設定を使うなら、`~/.gitconfig` や `~/.config/gh` を `read` に足します
+- **読み取り**: ホームの下は、作業ディレクトリと `read`、`write` の場所だけ読めます（`~/.ssh`、`~/.aws` などは読めません）。ホームの外（OS、Homebrew など）は読めます。ただし acron のデータディレクトリ（`ACRON_HOME`）と Claude Code の設定（`~/.claude`、`~/.claude.json`、`CLAUDE_CONFIG_DIR`）は、ホームの外にあっても読めません
+- **よく使う場所**: git を使うなら `~/.gitconfig`、gh を使うなら `~/.config/gh` を `read` に足します（gh は `api.github.com` も `network` に）。Go のテストなら、ツールチェーン（`go env GOROOT` がホームの下なら）とモジュールのキャッシュを `read`、ビルドのキャッシュを `write` に足します
+
+```yaml
+sandbox:
+  read: [~/.gitconfig, ~/sdk, ~/go/pkg/mod]
+  write: [~/Library/Caches/go-build]   # macOS。Linux は ~/.cache/go-build
+  network: [proxy.golang.org, sum.golang.org]
+  allow_bash: true
+```
 - **書き込み**: 作業ディレクトリと `write` の場所（と、Claude Code が足す一時ディレクトリ）だけです
 - **ネットワーク**: `network` の先だけにつながります（`*.example.com` も書けます）。省略すると、どこにもつながりません。Claude の API の通信は claude 自身のものなので、影響しません
 - 場所は、絶対パス、`~/...`（デーモンのホーム）、作業ディレクトリからの相対パスで書きます
+- **開けない場所**: 作業ディレクトリと `read`、`write` には、ホーム全体（ホームやその上）、acron のデータディレクトリ、Claude Code の設定を書けません。それらを含む場所や、その中の場所もです。保存するときにエラーになり、それより前に保存した入力の rerun も実行が失敗します。ジョブファイルを書き換えてサンドボックスのないジョブを足したり、Claude Code の設定を書き換えて次の実行のサンドボックスを広げたりできないようにするためです。シンボリックリンクはたどって確かめます。`ACRON_STATE_DIR` もデータディレクトリの中なので、サンドボックスのコマンドからは使えません
+- **ソケット**: Unix ソケットへの接続は、サンドボックスが止めます。acron のソケット（`acron.sock`）にもつながりません
 - **`allow_bash`**: true にすると、`allowed_tools` に書かなくても、Bash のどのコマンドも確認なしで動きます（サンドボックスの中で）。テストを動かすコードレビューのように、動かすコマンドを前もって並べられないジョブ向けです
 - acron は、サンドボックスの外での再実行を許さず（`allowUnsandboxedCommands: false`）、サンドボックスが使えないときは素通りせずに失敗させます（`failIfUnavailable: true`）。Claude がサンドボックスで止められたコマンドを、外で動かし直すことはできません
-- サンドボックス付きのジョブは、作業ディレクトリのプロジェクトの設定（`.claude/settings.json`、`.claude/settings.local.json`）を読みません（`--setting-sources user`）。作業ディレクトリに checkout した PR などが設定を書き換えて、サンドボックスを広げられないようにするためです。ユーザーの設定（`~/.claude/settings.json` など）は読みます。プロジェクトの設定で許していたツールは、`allowed_tools` に書いてください
-- 囲むのは Bash で動かすコマンドだけです。claude 自身、Read や Edit などのツール（Claude Code の権限の判定で作業ディレクトリに絞られます）、MCP のサーバーは囲みません
+- サンドボックス付きのジョブは、作業ディレクトリのプロジェクトの設定（`.claude/settings.json`、`.claude/settings.local.json`）を読みません（`--setting-sources user`）。作業ディレクトリに checkout した PR などが設定を書き換えて、サンドボックスを広げられないようにするためです。ユーザーの設定（`~/.claude/settings.json` など）は読みます。MCP のサーバーの設定（`~/.claude.json`）もユーザーの設定として読まれるので、外せません。ユーザーの設定の `permissions` や `sandbox`（`excludedCommands` など）はジョブにも効き、ジョブの範囲を広げることがあります。プロジェクトの設定で許していたツールは、`allowed_tools` に書いてください
+- 囲むのは Bash で動かすコマンドだけです。claude 自身、Read や Edit などのツール（Claude Code の権限の判定で作業ディレクトリに絞られます）、MCP のサーバーは囲みません。`permission_mode: bypassPermissions` では、Write や Edit が確認なしでどこにでも書けるので、警告します
 - Linux では bubblewrap と socat が要ります。Windows では使えません（実行が失敗します）
 - サンドボックスの設定は、実行の入力に残ります。rerun や再試行も、同じ範囲で動きます。試しに実行（dry run）の claude の引数に、渡す設定（`--settings`）が出ます
 - 作業ディレクトリには書けるので、外から来たコードを動かすジョブ（知らない人の PR のテストなど）では、`.git/hooks` などに仕込まれたものが、あとで手元で動くおそれがあります。そうしたジョブは、使い捨ての worktree や clone を作業ディレクトリにしてください

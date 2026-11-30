@@ -131,8 +131,11 @@ func TestRunPrompt(t *testing.T) {
 		if err != nil {
 			t.Skip(err)
 		}
+		data, claudeDir := filepath.Join(t.TempDir(), "acron"), filepath.Join(t.TempDir(), "claude")
+		t.Setenv("ACRON_HOME", data)
+		t.Setenv("CLAUDE_CONFIG_DIR", claudeDir)
 		j := job(t)
-		j.Sandbox = &store.Sandbox{Read: []string{"~/.gitconfig"}, Network: []string{"api.github.com"}}
+		j.Sandbox = &store.Sandbox{Read: []string{"~/.gitconfig"}, Write: []string{"out"}, Network: []string{"api.github.com"}}
 		rn, _, args := run(t, j, `{"terminal_reason":"completed","result":"ok"}`, "0")
 		if rn.Status != store.StatusSuccess {
 			t.Fatalf("run = %+v", rn)
@@ -158,8 +161,8 @@ func TestRunPrompt(t *testing.T) {
 		}
 		sb := got.Sandbox
 		if !sb.Enabled || sb.AllowUnsandboxedCommands || !sb.FailIfUnavailable ||
-			!slices.Equal(sb.Filesystem.DenyRead, []string{home}) ||
-			!slices.Equal(sb.Filesystem.AllowRead, []string{j.Workdir, filepath.Join(home, ".gitconfig")}) ||
+			!slices.Equal(sb.Filesystem.DenyRead, []string{home, data, filepath.Join(home, ".claude"), filepath.Join(home, ".claude.json"), claudeDir}) ||
+			!slices.Equal(sb.Filesystem.AllowRead, []string{j.Workdir, filepath.Join(home, ".gitconfig"), filepath.Join(j.Workdir, "out")}) ||
 			!slices.Equal(sb.Network.AllowedDomains, []string{"api.github.com"}) {
 			t.Errorf("settings = %s", settings)
 		}
@@ -167,6 +170,11 @@ func TestRunPrompt(t *testing.T) {
 		// A rerun of an input with a sandbox that is not valid does not start.
 		j.Sandbox = &store.Sandbox{Network: []string{"--x"}}
 		if rn, _, _ := run(t, j, `{"terminal_reason":"completed","result":"ok"}`, "0"); rn.Status != store.StatusFailed || !strings.Contains(rn.Error, "sandbox.network") {
+			t.Errorf("run = %+v", rn)
+		}
+		// Nor one that opens the data of acron, saved before the check.
+		j.Sandbox = &store.Sandbox{Write: []string{filepath.Join(data, "jobs")}}
+		if rn, _, _ := run(t, j, `{"terminal_reason":"completed","result":"ok"}`, "0"); rn.Status != store.StatusFailed || !strings.Contains(rn.Error, data) {
 			t.Errorf("run = %+v", rn)
 		}
 	})

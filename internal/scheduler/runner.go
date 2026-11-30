@@ -302,8 +302,11 @@ func (r *Runner) command(ctx context.Context, j *store.Job) (*exec.Cmd, error) {
 			if runtime.GOOS == "windows" {
 				return nil, errors.New("sandbox: Claude Code has no sandbox on Windows; take sandbox out of the job to run it")
 			}
-			home, _ := os.UserHomeDir()
-			settings, err := j.Sandbox.Settings(j.Workdir, home)
+			g, err := store.DefaultGuard()
+			if err != nil {
+				return nil, err
+			}
+			settings, err := j.Sandbox.Settings(j.Workdir, g)
 			if err != nil {
 				return nil, err
 			}
