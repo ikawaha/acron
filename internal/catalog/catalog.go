@@ -186,6 +186,14 @@ func validate(j *store.Job, checkWorkdir bool) error {
 	if fi, err := os.Stat(j.Workdir); err != nil || !fi.IsDir() {
 		return fmt.Errorf("workdir %q is not a directory", j.Workdir)
 	}
+	// The places of the sandbox are of this machine, as the workdir is.
+	if j.Kind == store.KindPrompt && j.Sandbox != nil {
+		g, err := store.DefaultGuard()
+		if err != nil {
+			return err
+		}
+		return j.Sandbox.Check(j.Workdir, g)
+	}
 	return nil
 }
 

@@ -610,6 +610,15 @@ func TestSandboxService(t *testing.T) {
 	if _, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "p", Sandbox: &genjobs.Sandbox{Network: []string{"http://x"}}}); !isBadRequest(err) {
 		t.Errorf("a URL as a host: err = %v", err)
 	}
+	// A place that opens the data of acron: its job files would let a
+	// command add a job without a sandbox.
+	if runtime.GOOS != "windows" {
+		data := t.TempDir()
+		t.Setenv("ACRON_HOME", data)
+		if _, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "p", Sandbox: &genjobs.Sandbox{Write: []string{filepath.Join(data, "jobs")}}}); !isBadRequest(err) || !strings.Contains(err.Error(), data) {
+			t.Errorf("the data of acron as a place: err = %v", err)
+		}
+	}
 	if j, err = s.Update(ctx, &genjobs.UpdatePayload{Name: "p", NoSandbox: ptr(true)}); err != nil || j.Sandbox != nil {
 		t.Errorf("no_sandbox: %+v, %v", j.Sandbox, err)
 	}

@@ -1289,7 +1289,8 @@ func sandboxLines(sb *genjobs.Sandbox) []string {
 		hosts = strings.Join(sb.Network, ", ")
 	}
 	lines := []string{
-		"sandbox\treads the home directory only in the workdir" + besides(sb.Read),
+		// A place written is read too.
+		"sandbox\treads the home directory only in the workdir" + besides(append(slices.Clone(sb.Read), sb.Write...)),
 		"\twrites only in the workdir" + besides(sb.Write),
 		"\tconnects to " + hosts,
 	}

@@ -15,7 +15,7 @@ func TestSandboxLines(t *testing.T) {
 		t.Errorf("defaults:\n%s\nwant:\n%s", got, want)
 	}
 	got = strings.Join(sandboxLines(&genjobs.Sandbox{Read: []string{"~/.gitconfig"}, Write: []string{"out"}, Network: []string{"api.github.com", "*.example.com"}, AllowBash: &yes}), "\n")
-	want = "sandbox\treads the home directory only in the workdir and ~/.gitconfig\n\twrites only in the workdir and out\n\tconnects to api.github.com, *.example.com\n\truns any command of Bash without asking (allow_bash)"
+	want = "sandbox\treads the home directory only in the workdir and ~/.gitconfig, out\n\twrites only in the workdir and out\n\tconnects to api.github.com, *.example.com\n\truns any command of Bash without asking (allow_bash)"
 	if got != want {
 		t.Errorf("all:\n%s\nwant:\n%s", got, want)
 	}

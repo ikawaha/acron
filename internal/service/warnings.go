@@ -36,6 +36,10 @@ func warningsOf(j *store.Job, lang string) []string {
 		w = append(w, pick("Windows では Claude Code のサンドボックスが使えないので、sandbox のあるジョブの実行は失敗します",
 			"Claude Code has no sandbox on Windows: the runs of a job with sandbox fail"))
 	}
+	if j.Kind == store.KindPrompt && j.Sandbox != nil && j.PermissionMode == "bypassPermissions" {
+		w = append(w, pick("sandbox が囲むのは Bash のコマンドだけです。permission_mode が bypassPermissions なので、Write や Edit などのツールは、確認なしでサンドボックスの外にも書けます",
+			"the sandbox holds only the commands of Bash: with permission_mode bypassPermissions, Write, Edit and the other tools write outside it without asking"))
+	}
 	if j.Kind != store.KindPrompt || j.Check == nil {
 		return w
 	}

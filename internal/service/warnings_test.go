@@ -76,6 +76,12 @@ func TestWarningsOf(t *testing.T) {
 		if len(w) != 1 || !strings.Contains(w[0], "unrestricted Bash") {
 			t.Errorf("allow_bash and Bash: %q", w)
 		}
+		// The sandbox does not hold the tools that bypassPermissions lets
+		// write anywhere, with a check or not.
+		w = warningsOf(&store.Job{Kind: store.KindPrompt, PermissionMode: "bypassPermissions", Sandbox: &store.Sandbox{}}, "en")
+		if len(w) != 1 || !strings.Contains(w[0], "bypassPermissions") {
+			t.Errorf("bypassPermissions: %q", w)
+		}
 	})
 	// Without a check, the job takes no data from outside.
 	if w := warningsOf(&store.Job{Kind: store.KindPrompt, AllowedTools: []string{"Bash(sh:*)"}}, "en"); w != nil {
