@@ -17,6 +17,7 @@ type Input struct {
 	PermissionMode  string   `json:"permission_mode,omitempty"`
 	Model           string   `json:"model,omitempty"`
 	TimeoutSec      int      `json:"timeout_sec"`
+	Sandbox         *Sandbox `json:"sandbox,omitempty"`
 
 	// CheckCommand is the check of the job, if any. Items are what it
 	// found for the run, which the job gets; a run with items does not
@@ -60,6 +61,7 @@ func InputOf(j *Job) *Input {
 		Kind: j.Kind, Prompt: j.Prompt, Command: j.Command, Workdir: j.Workdir,
 		AllowedTools: slices.Clone(j.AllowedTools), DisallowedTools: slices.Clone(j.DisallowedTools), Tools: slices.Clone(j.Tools),
 		PermissionMode: j.PermissionMode, Model: j.Model, TimeoutSec: j.TimeoutSec,
+		Sandbox:      j.Sandbox.Clone(),
 		CheckCommand: checkCommand(j.Check),
 		PerItem:      j.Check.PerItem(),
 	}
@@ -78,6 +80,7 @@ func (in *Input) With(j *Job) *Job {
 	c.Kind, c.Prompt, c.Command, c.Workdir = in.Kind, in.Prompt, in.Command, in.Workdir
 	c.AllowedTools, c.DisallowedTools, c.Tools = in.AllowedTools, in.DisallowedTools, in.Tools
 	c.PermissionMode, c.Model, c.TimeoutSec = in.PermissionMode, in.Model, in.TimeoutSec
+	c.Sandbox = in.Sandbox
 	return &c
 }
 

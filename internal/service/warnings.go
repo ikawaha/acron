@@ -3,6 +3,7 @@ package service
 import (
 	"fmt"
 	"path"
+	"runtime"
 	"strings"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
@@ -31,8 +32,20 @@ func warningsOf(j *store.Job, lang string) []string {
 		return en
 	}
 	var w []string
+	if j.Kind == store.KindPrompt && j.Sandbox != nil && runtime.GOOS == "windows" {
+		w = append(w, pick("Windows では Claude Code のサンドボックスが使えないので、sandbox のあるジョブの実行は失敗します",
+			"Claude Code has no sandbox on Windows: the runs of a job with sandbox fail"))
+	}
 	if j.Kind != store.KindPrompt || j.Check == nil {
-		return nil
+		return w
+	}
+	// Without the sandbox, the commands allowed run with all the rights of
+	// acron; in it, they stay in its places and hosts.
+	sandboxHint := func(jp, en string) string {
+		if j.Sandbox != nil {
+			return pick(jp, en)
+		}
+		return pick(jp+"。sandbox を使うと、コマンドの読み書きとつなぐ先を絞れます", en+"; or run them in a sandbox, which keeps what they read, write and connect to in bounds")
 	}
 	// The items come from outside: what the prompt job may do with them is
 	// what a prompt injection in them may do.
@@ -49,12 +62,16 @@ func warningsOf(j *store.Job, lang string) []string {
 		}
 	}
 	if unrestricted {
-		w = append(w, pick("事前チェックの項目は外部のデータです。allowed_tools に制限のない Bash があると、項目に紛れた指示でどんなコマンドでも動きます。Bash(gh pr view:*) のように絞ってください",
+		w = append(w, sandboxHint("事前チェックの項目は外部のデータです。allowed_tools に制限のない Bash があると、項目に紛れた指示でどんなコマンドでも動きます。Bash(gh pr view:*) のように絞ってください",
 			"the items of the check are data from outside, and allowed_tools has unrestricted Bash: an instruction slipped into an item could run any command. Narrow it, such as Bash(gh pr view:*)"))
+	}
+	if j.Sandbox != nil && j.Sandbox.AllowBash && !unrestricted {
+		w = append(w, pick("事前チェックの項目は外部のデータです。sandbox の allow_bash で、項目に紛れた指示でも、サンドボックスの中ならどんなコマンドでも動きます。workdir を書き換えたり、network の先にデータを送ったりできます",
+			"the items of the check are data from outside, and the sandbox has allow_bash: an instruction slipped into an item could run any command in the sandbox, which can change the workdir and send data to the hosts of network"))
 	}
 	if len(wide) > 0 {
 		list := strings.Join(wide, ", ")
-		w = append(w, pick("事前チェックの項目は外部のデータです。allowed_tools の "+list+" は、シェルやインタープリター、ほかのコマンドを動かすコマンドを許すので、項目に紛れた指示でどんなコマンドでも動きます。動かすコマンドまで絞ってください",
+		w = append(w, sandboxHint("事前チェックの項目は外部のデータです。allowed_tools の "+list+" は、シェルやインタープリター、ほかのコマンドを動かすコマンドを許すので、項目に紛れた指示でどんなコマンドでも動きます。動かすコマンドまで絞ってください",
 			"the items of the check are data from outside, and "+list+" in allowed_tools allows a shell, an interpreter or a command that runs other commands: an instruction slipped into an item could run any command. Narrow it to the commands the job runs"))
 	}
 	if len(acron) > 0 {

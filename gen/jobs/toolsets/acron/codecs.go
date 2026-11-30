@@ -1404,6 +1404,46 @@ var createJobPayloadFields = []tools.FieldMetadata{
 		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox")},
+		JSONType:    "object",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read")},
+		JSONType:    "array",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write")},
+		JSONType:    "array",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network")},
+		JSONType:    "array",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
+		JSONType:    "boolean",
+		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -1697,6 +1737,46 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("mode")},
 		JSONType:    "string",
 		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox")},
+		JSONType:    "object",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read")},
+		JSONType:    "array",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write")},
+		JSONType:    "array",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network")},
+		JSONType:    "array",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
+		JSONType:    "boolean",
+		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
@@ -2804,6 +2884,46 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox")},
+		JSONType:    "object",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("read")},
+		JSONType:    "array",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("write")},
+		JSONType:    "array",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("network")},
+		JSONType:    "array",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("network"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
+		JSONType:    "boolean",
+		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -3759,6 +3879,46 @@ var getLogResultFields = []tools.FieldMetadata{
 		Description: "Stop the run after this many minutes",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("sandbox")},
+		JSONType:    "object",
+		Description: "kind=prompt: the sandbox the commands of the run ran in; absent for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("sandbox"), tools.FixedField("read")},
+		JSONType:    "array",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("sandbox"), tools.FixedField("write")},
+		JSONType:    "array",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("sandbox"), tools.FixedField("network")},
+		JSONType:    "array",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("sandbox"), tools.FixedField("network"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
+		JSONType:    "boolean",
+		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("check_command")},
 		JSONType:    "string",
 		Description: "The check of the job, if it had one",
@@ -4417,6 +4577,46 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("check"), tools.FixedField("mode")},
 		JSONType:    "string",
 		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox")},
+		JSONType:    "object",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox"), tools.FixedField("read")},
+		JSONType:    "array",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox"), tools.FixedField("write")},
+		JSONType:    "array",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox"), tools.FixedField("network")},
+		JSONType:    "array",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox"), tools.FixedField("network"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
+		JSONType:    "boolean",
+		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("notify_command")},
@@ -5999,6 +6199,46 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox")},
+		JSONType:    "object",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read")},
+		JSONType:    "array",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write")},
+		JSONType:    "array",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network")},
+		JSONType:    "array",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
+		JSONType:    "boolean",
+		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -6922,6 +7162,46 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("mode")},
 		JSONType:    "string",
 		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox")},
+		JSONType:    "object",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("read")},
+		JSONType:    "array",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("write")},
+		JSONType:    "array",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("network")},
+		JSONType:    "array",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("network"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
+		JSONType:    "boolean",
+		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
@@ -7954,6 +8234,46 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox")},
+		JSONType:    "object",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read")},
+		JSONType:    "array",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write")},
+		JSONType:    "array",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network")},
+		JSONType:    "array",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
+		JSONType:    "boolean",
+		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
 		JSONType:    "string",
 		Description: "A shell command run when the job begins to fail, keeps failing (a reminder) or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the event from environment variables such as ACRON_EVENT, ACRON_JOB and ACRON_TEXT. Omit to use the one of config.yaml",
@@ -8872,6 +9192,46 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("check"), tools.FixedField("mode")},
 		JSONType:    "string",
 		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox")},
+		JSONType:    "object",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("read")},
+		JSONType:    "array",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("write")},
+		JSONType:    "array",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("network")},
+		JSONType:    "array",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("network"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
+		JSONType:    "boolean",
+		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("notify_command")},
@@ -10048,6 +10408,51 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 		JSONType:    "boolean",
 		Description: "true to run the job without a check, clearing check",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox")},
+		JSONType:    "object",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none. Replaces the sandbox",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read")},
+		JSONType:    "array",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write")},
+		JSONType:    "array",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network")},
+		JSONType:    "array",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
+		JSONType:    "boolean",
+		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("no_sandbox")},
+		JSONType:    "boolean",
+		Description: "true to run the job without the sandbox, clearing sandbox",
+	},
 }
 var updateJobResultFields = []tools.FieldMetadata{
 	{
@@ -10317,6 +10722,46 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("check"), tools.FixedField("mode")},
 		JSONType:    "string",
 		Description: "batch (the default): the job runs once with all the items; per_item: the job runs once for each item, one after another in the same run, each with the timeout of the job and ACRON_ITEM_KEY; a run with some items failed goes on with the others, is failed, and a run again or a rerun takes the failed ones only",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox")},
+		JSONType:    "object",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read")},
+		JSONType:    "array",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write")},
+		JSONType:    "array",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network")},
+		JSONType:    "array",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network"), tools.DynamicField{}},
+		JSONType:    "string",
+		Description: "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("allow_bash")},
+		JSONType:    "boolean",
+		Description: "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notify_command")},
@@ -13345,6 +13790,9 @@ func MarshalCreateJobPayload(v *CreateJobPayload) ([]byte, error) {
 	if in.Check != nil {
 		out.Check = encodeCheckToCheckTransport(in.Check)
 	}
+	if in.Sandbox != nil {
+		out.Sandbox = encodeSandboxToSandboxTransport(in.Sandbox)
+	}
 	return json.Marshal(out)
 }
 
@@ -13439,6 +13887,9 @@ func UnmarshalCreateJobPayload(data []byte) (*CreateJobPayload, error) {
 	}
 	if in.Check != nil {
 		out.Check = decodeCheckTransportToCheck(in.Check)
+	}
+	if in.Sandbox != nil {
+		out.Sandbox = decodeSandboxTransportToSandbox(in.Sandbox)
 	}
 	if in.TimeoutMinutes == nil {
 		out.TimeoutMinutes = 30
@@ -13539,6 +13990,9 @@ func MarshalCreateJobResult(v *CreateJobResult) ([]byte, error) {
 	}
 	if in.Check != nil {
 		out.Check = encodeCheckToCheckTransport(in.Check)
+	}
+	if in.Sandbox != nil {
+		out.Sandbox = encodeSandboxToSandboxTransport(in.Sandbox)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -13671,6 +14125,9 @@ func UnmarshalCreateJobResult(data []byte) (*CreateJobResult, error) {
 	}
 	if in.Check != nil {
 		out.Check = decodeCheckTransportToCheck(in.Check)
+	}
+	if in.Sandbox != nil {
+		out.Sandbox = decodeSandboxTransportToSandbox(in.Sandbox)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -15127,6 +15584,9 @@ func MarshalPauseJobResult(v *PauseJobResult) ([]byte, error) {
 	if in.Check != nil {
 		out.Check = encodeCheckToCheckTransport(in.Check)
 	}
+	if in.Sandbox != nil {
+		out.Sandbox = encodeSandboxToSandboxTransport(in.Sandbox)
+	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
 		for i, val := range in.NextRuns {
@@ -15258,6 +15718,9 @@ func UnmarshalPauseJobResult(data []byte) (*PauseJobResult, error) {
 	}
 	if in.Check != nil {
 		out.Check = decodeCheckTransportToCheck(in.Check)
+	}
+	if in.Sandbox != nil {
+		out.Sandbox = decodeSandboxTransportToSandbox(in.Sandbox)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -15798,6 +16261,9 @@ func MarshalResumeJobResult(v *ResumeJobResult) ([]byte, error) {
 	if in.Check != nil {
 		out.Check = encodeCheckToCheckTransport(in.Check)
 	}
+	if in.Sandbox != nil {
+		out.Sandbox = encodeSandboxToSandboxTransport(in.Sandbox)
+	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
 		for i, val := range in.NextRuns {
@@ -15929,6 +16395,9 @@ func UnmarshalResumeJobResult(data []byte) (*ResumeJobResult, error) {
 	}
 	if in.Check != nil {
 		out.Check = decodeCheckTransportToCheck(in.Check)
+	}
+	if in.Sandbox != nil {
+		out.Sandbox = decodeSandboxTransportToSandbox(in.Sandbox)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -16431,6 +16900,7 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 		NotifyCommand:  in.NotifyCommand,
 		NoRetry:        in.NoRetry,
 		NoCheck:        in.NoCheck,
+		NoSandbox:      in.NoSandbox,
 	}
 	if in.Schedule != nil {
 		out.Schedule = encodeScheduleToScheduleTransport(in.Schedule)
@@ -16477,6 +16947,9 @@ func MarshalUpdateJobPayload(v *UpdateJobPayload) ([]byte, error) {
 	if in.Check != nil {
 		out.Check = encodeCheckToCheckTransport(in.Check)
 	}
+	if in.Sandbox != nil {
+		out.Sandbox = encodeSandboxToSandboxTransport(in.Sandbox)
+	}
 	return json.Marshal(out)
 }
 
@@ -16522,6 +16995,7 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 		NotifyCommand:  in.NotifyCommand,
 		NoRetry:        in.NoRetry,
 		NoCheck:        in.NoCheck,
+		NoSandbox:      in.NoSandbox,
 	}
 	if in.Schedule != nil {
 		out.Schedule = decodeScheduleTransportToSchedule(in.Schedule)
@@ -16567,6 +17041,9 @@ func UnmarshalUpdateJobPayload(data []byte) (*UpdateJobPayload, error) {
 	}
 	if in.Check != nil {
 		out.Check = decodeCheckTransportToCheck(in.Check)
+	}
+	if in.Sandbox != nil {
+		out.Sandbox = decodeSandboxTransportToSandbox(in.Sandbox)
 	}
 	return out, nil
 }
@@ -16655,6 +17132,9 @@ func MarshalUpdateJobResult(v *UpdateJobResult) ([]byte, error) {
 	}
 	if in.Check != nil {
 		out.Check = encodeCheckToCheckTransport(in.Check)
+	}
+	if in.Sandbox != nil {
+		out.Sandbox = encodeSandboxToSandboxTransport(in.Sandbox)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -16787,6 +17267,9 @@ func UnmarshalUpdateJobResult(data []byte) (*UpdateJobResult, error) {
 	}
 	if in.Check != nil {
 		out.Check = decodeCheckTransportToCheck(in.Check)
+	}
+	if in.Sandbox != nil {
+		out.Sandbox = decodeSandboxTransportToSandbox(in.Sandbox)
 	}
 	if in.NextRuns != nil {
 		out.NextRuns = make([]string, len(in.NextRuns))
@@ -17963,6 +18446,13 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "sandbox":
+			if err := validateListJobsResultSandboxTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+			); err != nil {
+				return err
+			}
 		case "schedule":
 			if err := validateListJobsResultScheduleTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -18103,6 +18593,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 				"queue_wait",
 				"recent_runs",
 				"retry",
+				"sandbox",
 				"schedule",
 				"schedule_source",
 				"schedule_text",
@@ -18649,6 +19140,66 @@ func validateListJobsResultRetryTransportJSONValue(path string, value any, descr
 				"backoff",
 				"max_attempts",
 				"on",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListJobsResultSandboxTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListJobsResultSandboxTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "allow_bash":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run",
+			); err != nil {
+				return err
+			}
+		case "network":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere",
+			); err != nil {
+				return err
+			}
+		case "read":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+			); err != nil {
+				return err
+			}
+		case "write":
+			if err := validateListJobsPayloadRootStateJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"allow_bash",
+				"network",
+				"read",
+				"write",
 			})
 		}
 	}
@@ -19215,6 +19766,13 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "sandbox":
+			if err := validateListJobsResultSandboxTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+			); err != nil {
+				return err
+			}
 		case "schedule":
 			if err := validateListJobsResultScheduleTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -19293,6 +19851,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 				"permission_mode",
 				"prompt",
 				"retry",
+				"sandbox",
 				"schedule",
 				"spread",
 				"stop_grace",
@@ -19439,6 +19998,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			); err != nil {
 				return err
 			}
+		case "no_sandbox":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "true to run the job without the sandbox, clearing sandbox",
+			); err != nil {
+				return err
+			}
 		case "notify":
 			if err := validateBooleanJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -19471,6 +20037,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 			if err := validateListJobsResultRetryTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
 				typed[key], "Run again a run that failed, up to max_attempts runs in all; omit for never. Only the last attempt is told of (events, notifications). A job of a within schedule takes none: its schedule has retry_after. The run gets ACRON_ATTEMPT and ACRON_RETRY_OF (the first run) to check what an earlier attempt left done. Replaces the retry; the fields left out take the defaults",
+			); err != nil {
+				return err
+			}
+		case "sandbox":
+			if err := validateListJobsResultSandboxTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none. Replaces the sandbox",
 			); err != nil {
 				return err
 			}
@@ -19555,11 +20128,13 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 				"name",
 				"no_check",
 				"no_retry",
+				"no_sandbox",
 				"notify",
 				"notify_command",
 				"permission_mode",
 				"prompt",
 				"retry",
+				"sandbox",
 				"schedule",
 				"spread",
 				"stop_grace",
@@ -20745,6 +21320,13 @@ func validateGetLogResultRunInputTransportJSONValue(path string, value any, desc
 			); err != nil {
 				return err
 			}
+		case "sandbox":
+			if err := validateListJobsResultSandboxTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "kind=prompt: the sandbox the commands of the run ran in; absent for none",
+			); err != nil {
+				return err
+			}
 		case "timeout_minutes":
 			if err := validateIntJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -20778,6 +21360,7 @@ func validateGetLogResultRunInputTransportJSONValue(path string, value any, desc
 				"model",
 				"permission_mode",
 				"prompt",
+				"sandbox",
 				"timeout_minutes",
 				"tools",
 				"workdir",
@@ -22223,6 +22806,31 @@ func decodeCheckTransportToCheck(v *toolhttp.CheckTransport) *Check {
 
 	return res
 }
+func decodeSandboxTransportToSandbox(v *toolhttp.SandboxTransport) *Sandbox {
+	res := &Sandbox{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
+		}
+	}
+
+	return res
+}
 func encodeScheduleToScheduleTransport(v *Schedule) *toolhttp.ScheduleTransport {
 	res := &toolhttp.ScheduleTransport{
 		Type:        &v.Type,
@@ -22273,6 +22881,31 @@ func encodeCheckToCheckTransport(v *Check) *toolhttp.CheckTransport {
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
 		Mode:            v.Mode,
+	}
+
+	return res
+}
+func encodeSandboxToSandboxTransport(v *Sandbox) *toolhttp.SandboxTransport {
+	res := &toolhttp.SandboxTransport{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
+		}
 	}
 
 	return res
@@ -22527,6 +23160,9 @@ func decodeJobTransportToJob(v *toolhttp.JobTransport) *Job {
 	if v.Check != nil {
 		res.Check = decodeCheckTransportToCheck(v.Check)
 	}
+	if v.Sandbox != nil {
+		res.Sandbox = decodeSandboxTransportToSandbox(v.Sandbox)
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -22650,6 +23286,9 @@ func encodeJobToJobTransport(v *Job) *toolhttp.JobTransport {
 	if v.Check != nil {
 		res.Check = encodeCheckToCheckTransport(v.Check)
 	}
+	if v.Sandbox != nil {
+		res.Sandbox = encodeSandboxToSandboxTransport(v.Sandbox)
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -22725,6 +23364,9 @@ func decodeRunInputTransportToRunInput(v *toolhttp.RunInputTransport) *RunInput 
 			res.Tools[i] = val
 		}
 	}
+	if v.Sandbox != nil {
+		res.Sandbox = decodeSandboxTransportToSandbox(v.Sandbox)
+	}
 	if v.Items != nil {
 		res.Items = make([]string, len(v.Items))
 		for i, val := range v.Items {
@@ -22763,6 +23405,9 @@ func encodeRunInputToRunInputTransport(v *RunInput) *toolhttp.RunInputTransport 
 		for i, val := range v.Tools {
 			res.Tools[i] = val
 		}
+	}
+	if v.Sandbox != nil {
+		res.Sandbox = encodeSandboxToSandboxTransport(v.Sandbox)
 	}
 	if v.Items != nil {
 		res.Items = make([]string, len(v.Items))

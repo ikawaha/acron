@@ -193,6 +193,15 @@ type (
 		// dead after max_item_attempts failed runs. A run again or a rerun takes the
 		// same items without checking again. Omit for none
 		Check *Check
+		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+		// allowed_tools lets run stays in it: the commands read the home directory
+		// only in the workdir and read, write only in the workdir and write, and
+		// connect only to the hosts of network. They cannot leave the sandbox, and the
+		// run fails rather than run without it. Claude itself, its other tools (Read,
+		// Edit: those stay in the workdir by the permissions of Claude Code) and the
+		// MCP servers are outside it. {} for the defaults; omit for none
+		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -303,6 +312,15 @@ type (
 		// dead after max_item_attempts failed runs. A run again or a rerun takes the
 		// same items without checking again. Omit for none
 		Check *Check
+		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+		// allowed_tools lets run stays in it: the commands read the home directory
+		// only in the workdir and read, write only in the workdir and write, and
+		// connect only to the hosts of network. They cannot leave the sandbox, and the
+		// run fails rather than run without it. Claude itself, its other tools (Read,
+		// Edit: those stay in the workdir by the permissions of Claude Code) and the
+		// MCP servers are outside it. {} for the defaults; omit for none
+		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -742,6 +760,15 @@ type (
 		// dead after max_item_attempts failed runs. A run again or a rerun takes the
 		// same items without checking again. Omit for none
 		Check *Check
+		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+		// allowed_tools lets run stays in it: the commands read the home directory
+		// only in the workdir and read, write only in the workdir and write, and
+		// connect only to the hosts of network. They cannot leave the sandbox, and the
+		// run fails rather than run without it. Claude itself, its other tools (Read,
+		// Edit: those stay in the workdir by the permissions of Claude Code) and the
+		// MCP servers are outside it. {} for the defaults; omit for none
+		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1033,6 +1060,15 @@ type (
 		// dead after max_item_attempts failed runs. A run again or a rerun takes the
 		// same items without checking again. Omit for none
 		Check *Check
+		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+		// allowed_tools lets run stays in it: the commands read the home directory
+		// only in the workdir and read, write only in the workdir and write, and
+		// connect only to the hosts of network. They cannot leave the sandbox, and the
+		// run fails rather than run without it. Claude itself, its other tools (Read,
+		// Edit: those stay in the workdir by the permissions of Claude Code) and the
+		// MCP servers are outside it. {} for the defaults; omit for none
+		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1410,6 +1446,18 @@ type (
 		Check *Check
 		// true to run the job without a check, clearing check
 		NoCheck *bool
+		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+		// allowed_tools lets run stays in it: the commands read the home directory
+		// only in the workdir and read, write only in the workdir and write, and
+		// connect only to the hosts of network. They cannot leave the sandbox, and the
+		// run fails rather than run without it. Claude itself, its other tools (Read,
+		// Edit: those stay in the workdir by the permissions of Claude Code) and the
+		// MCP servers are outside it. {} for the defaults; omit for none. Replaces the
+		// sandbox
+		Sandbox *Sandbox
+		// true to run the job without the sandbox, clearing sandbox
+		NoSandbox *bool
 	}
 	// UpdateJobResult defines the JSON result for the acron.update_job tool.
 	UpdateJobResult = struct {
@@ -1506,6 +1554,15 @@ type (
 		// dead after max_item_attempts failed runs. A run again or a rerun takes the
 		// same items without checking again. Omit for none
 		Check *Check
+		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+		// allowed_tools lets run stays in it: the commands read the home directory
+		// only in the workdir and read, write only in the workdir and write, and
+		// connect only to the hosts of network. They cannot leave the sandbox, and the
+		// run fails rather than run without it. Claude itself, its other tools (Read,
+		// Edit: those stay in the workdir by the permissions of Claude Code) and the
+		// MCP servers are outside it. {} for the defaults; omit for none
+		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1837,6 +1894,15 @@ type (
 		// dead after max_item_attempts failed runs. A run again or a rerun takes the
 		// same items without checking again. Omit for none
 		Check *Check
+		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+		// allowed_tools lets run stays in it: the commands read the home directory
+		// only in the workdir and read, write only in the workdir and write, and
+		// connect only to the hosts of network. They cannot leave the sandbox, and the
+		// run fails rather than run without it. Claude itself, its other tools (Read,
+		// Edit: those stay in the workdir by the permissions of Claude Code) and the
+		// MCP servers are outside it. {} for the defaults; omit for none
+		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -2137,12 +2203,32 @@ type (
 		Model *string
 		// Stop the run after this many minutes
 		TimeoutMinutes int
+		// kind=prompt: the sandbox the commands of the run ran in; absent for none
+		Sandbox *Sandbox
 		// The check of the job, if it had one
 		CheckCommand *string
 		// The items the check found for the run, a line each; the job got them (a
 		// prompt job after its prompt, marked as data from outside; a command job on
 		// stdin; both in the file ACRON_ITEMS_FILE)
 		Items []string
+	}
+	// Sandbox is a nested type used by the generated JSON contract.
+	Sandbox = struct {
+		// Places under the home directory that the commands may read besides the
+		// workdir; the rest of the home directory they cannot read (places outside it
+		// they can). A place is an absolute path, ~/... or a path relative to the
+		// workdir
+		Read []string
+		// Places the commands may write besides the workdir (and the temporary
+		// directories Claude Code adds), as for read
+		Write []string
+		// Hosts the commands may connect to, such as api.github.com or *.example.com;
+		// none by default, so that they connect nowhere
+		Network []string
+		// Let the Bash tool run any command without asking, in the sandbox, as if
+		// allowed_tools had Bash; false by default, so that allowed_tools decides
+		// which commands run
+		AllowBash *bool
 	}
 	// Schedule is a nested type used by the generated JSON contract.
 	Schedule = struct {

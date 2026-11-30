@@ -583,6 +583,44 @@ func TestCheckAndItems(t *testing.T) {
 	}
 }
 
+func TestSandboxService(t *testing.T) {
+	ctx := context.Background()
+	s, st := newTestService(t, time.Now())
+	spec := onceSpec(t, "every 30m")
+	spec.Name, spec.Kind, spec.Command, spec.Prompt = "p", "prompt", nil, ptr("hi")
+	spec.Sandbox = &genjobs.Sandbox{Read: []string{"~/.gitconfig"}, Network: []string{"api.github.com"}}
+	j, err := s.Create(ctx, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sb := j.Sandbox; sb == nil || !slices.Equal(sb.Read, []string{"~/.gitconfig"}) || !slices.Equal(sb.Network, []string{"api.github.com"}) || sb.AllowBash != nil {
+		t.Errorf("sandbox = %+v", j.Sandbox)
+	}
+	// SpecOf gives it back, for acron export and create -f.
+	if sb := SpecOf(mustJob(t, st, "p"), false).Sandbox; sb == nil || !slices.Equal(sb.Read, []string{"~/.gitconfig"}) {
+		t.Errorf("spec sandbox = %+v", sb)
+	}
+	// A run records it in its input.
+	if in := store.InputOf(mustJob(t, st, "p")); in.Sandbox == nil || toInput(in).Sandbox == nil {
+		t.Errorf("input = %+v", in)
+	}
+	if j, err = s.Update(ctx, &genjobs.UpdatePayload{Name: "p", Sandbox: &genjobs.Sandbox{AllowBash: ptr(true)}}); err != nil || j.Sandbox == nil || len(j.Sandbox.Read) != 0 || j.Sandbox.AllowBash == nil || !*j.Sandbox.AllowBash {
+		t.Errorf("replaced: %+v, %v", j.Sandbox, err)
+	}
+	if _, err := s.Update(ctx, &genjobs.UpdatePayload{Name: "p", Sandbox: &genjobs.Sandbox{Network: []string{"http://x"}}}); !isBadRequest(err) {
+		t.Errorf("a URL as a host: err = %v", err)
+	}
+	if j, err = s.Update(ctx, &genjobs.UpdatePayload{Name: "p", NoSandbox: ptr(true)}); err != nil || j.Sandbox != nil {
+		t.Errorf("no_sandbox: %+v, %v", j.Sandbox, err)
+	}
+	// Only a prompt job takes one.
+	spec = onceSpec(t, "every 30m")
+	spec.Name, spec.Sandbox = "c", &genjobs.Sandbox{}
+	if _, err := s.Create(ctx, spec); !isBadRequest(err) {
+		t.Errorf("a command job with a sandbox: err = %v", err)
+	}
+}
+
 func TestDryRunService(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("uses /bin/sh")

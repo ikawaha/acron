@@ -108,6 +108,15 @@ type CreateRequestBody struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *CheckRequestBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *SandboxRequestBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -242,6 +251,18 @@ type UpdateRequestBody struct {
 	Check *CheckRequestBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
 	// true to run the job without a check, clearing check
 	NoCheck *bool `form:"no_check,omitempty" json:"no_check,omitempty" xml:"no_check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none. Replaces the
+	// sandbox
+	Sandbox *SandboxRequestBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
+	// true to run the job without the sandbox, clearing sandbox
+	NoSandbox *bool `form:"no_sandbox,omitempty" json:"no_sandbox,omitempty" xml:"no_sandbox,omitempty"`
 }
 
 // PauseJobsRequestBody is the type of the "jobs" service "pause_jobs" endpoint
@@ -529,6 +550,15 @@ type CreateResponseBody struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -701,6 +731,15 @@ type UpdateResponseBody struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -873,6 +912,15 @@ type PauseResponseBody struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1045,6 +1093,15 @@ type ResumeResponseBody struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -2323,6 +2380,15 @@ type JobResponseBody struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *CheckResponseBody `form:"check,omitempty" json:"check,omitempty" xml:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -2487,6 +2553,25 @@ type CheckResponseBody struct {
 	// with the others, is failed, and a run again or a rerun takes the failed ones
 	// only
 	Mode *string `form:"mode,omitempty" json:"mode,omitempty" xml:"mode,omitempty"`
+}
+
+// SandboxResponseBody is used to define fields on response body types.
+type SandboxResponseBody struct {
+	// Places under the home directory that the commands may read besides the
+	// workdir; the rest of the home directory they cannot read (places outside it
+	// they can). A place is an absolute path, ~/... or a path relative to the
+	// workdir
+	Read []string `form:"read,omitempty" json:"read,omitempty" xml:"read,omitempty"`
+	// Places the commands may write besides the workdir (and the temporary
+	// directories Claude Code adds), as for read
+	Write []string `form:"write,omitempty" json:"write,omitempty" xml:"write,omitempty"`
+	// Hosts the commands may connect to, such as api.github.com or *.example.com;
+	// none by default, so that they connect nowhere
+	Network []string `form:"network,omitempty" json:"network,omitempty" xml:"network,omitempty"`
+	// Let the Bash tool run any command without asking, in the sandbox, as if
+	// allowed_tools had Bash; false by default, so that allowed_tools decides
+	// which commands run
+	AllowBash *bool `form:"allow_bash,omitempty" json:"allow_bash,omitempty" xml:"allow_bash,omitempty"`
 }
 
 // QueueWaitResponseBody is used to define fields on response body types.
@@ -2755,6 +2840,8 @@ type RunInputResponseBody struct {
 	Model *string `form:"model,omitempty" json:"model,omitempty" xml:"model,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes int `form:"timeout_minutes" json:"timeout_minutes" xml:"timeout_minutes"`
+	// kind=prompt: the sandbox the commands of the run ran in; absent for none
+	Sandbox *SandboxResponseBody `form:"sandbox,omitempty" json:"sandbox,omitempty" xml:"sandbox,omitempty"`
 	// The check of the job, if it had one
 	CheckCommand *string `form:"check_command,omitempty" json:"check_command,omitempty" xml:"check_command,omitempty"`
 	// The items the check found for the run, a line each; the job got them (a
@@ -3081,6 +3168,25 @@ type CheckRequestBody struct {
 	Mode *string `form:"mode,omitempty" json:"mode,omitempty" xml:"mode,omitempty"`
 }
 
+// SandboxRequestBody is used to define fields on request body types.
+type SandboxRequestBody struct {
+	// Places under the home directory that the commands may read besides the
+	// workdir; the rest of the home directory they cannot read (places outside it
+	// they can). A place is an absolute path, ~/... or a path relative to the
+	// workdir
+	Read []string `form:"read,omitempty" json:"read,omitempty" xml:"read,omitempty"`
+	// Places the commands may write besides the workdir (and the temporary
+	// directories Claude Code adds), as for read
+	Write []string `form:"write,omitempty" json:"write,omitempty" xml:"write,omitempty"`
+	// Hosts the commands may connect to, such as api.github.com or *.example.com;
+	// none by default, so that they connect nowhere
+	Network []string `form:"network,omitempty" json:"network,omitempty" xml:"network,omitempty"`
+	// Let the Bash tool run any command without asking, in the sandbox, as if
+	// allowed_tools had Bash; false by default, so that allowed_tools decides
+	// which commands run
+	AllowBash *bool `form:"allow_bash,omitempty" json:"allow_bash,omitempty" xml:"allow_bash,omitempty"`
+}
+
 // NewListResponseBody builds the HTTP response body from the result of the
 // "list" endpoint of the "jobs" service.
 func NewListResponseBody(res *jobs.JobList) *ListResponseBody {
@@ -3234,6 +3340,9 @@ func NewCreateResponseBody(res *jobs.Job) *CreateResponseBody {
 	if res.Check != nil {
 		body.Check = marshalJobsCheckToCheckResponseBody(res.Check)
 	}
+	if res.Sandbox != nil {
+		body.Sandbox = marshalJobsSandboxToSandboxResponseBody(res.Sandbox)
+	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
 		for i, val := range res.NextRuns {
@@ -3354,6 +3463,9 @@ func NewUpdateResponseBody(res *jobs.Job) *UpdateResponseBody {
 	}
 	if res.Check != nil {
 		body.Check = marshalJobsCheckToCheckResponseBody(res.Check)
+	}
+	if res.Sandbox != nil {
+		body.Sandbox = marshalJobsSandboxToSandboxResponseBody(res.Sandbox)
 	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
@@ -3476,6 +3588,9 @@ func NewPauseResponseBody(res *jobs.Job) *PauseResponseBody {
 	if res.Check != nil {
 		body.Check = marshalJobsCheckToCheckResponseBody(res.Check)
 	}
+	if res.Sandbox != nil {
+		body.Sandbox = marshalJobsSandboxToSandboxResponseBody(res.Sandbox)
+	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
 		for i, val := range res.NextRuns {
@@ -3596,6 +3711,9 @@ func NewResumeResponseBody(res *jobs.Job) *ResumeResponseBody {
 	}
 	if res.Check != nil {
 		body.Check = marshalJobsCheckToCheckResponseBody(res.Check)
+	}
+	if res.Sandbox != nil {
+		body.Sandbox = marshalJobsSandboxToSandboxResponseBody(res.Sandbox)
 	}
 	if res.NextRuns != nil {
 		body.NextRuns = make([]string, len(res.NextRuns))
@@ -4741,6 +4859,9 @@ func NewCreateJobSpec(body *CreateRequestBody) *jobs.JobSpec {
 	if body.Check != nil {
 		v.Check = unmarshalCheckRequestBodyToJobsCheck(body.Check)
 	}
+	if body.Sandbox != nil {
+		v.Sandbox = unmarshalSandboxRequestBodyToJobsSandbox(body.Sandbox)
+	}
 	if body.TimeoutMinutes == nil {
 		v.TimeoutMinutes = 30
 	}
@@ -4780,6 +4901,7 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 		NotifyCommand:  body.NotifyCommand,
 		NoRetry:        body.NoRetry,
 		NoCheck:        body.NoCheck,
+		NoSandbox:      body.NoSandbox,
 	}
 	if body.Schedule != nil {
 		v.Schedule = unmarshalScheduleRequestBodyToJobsSchedule(body.Schedule)
@@ -4825,6 +4947,9 @@ func NewUpdatePayload(body *UpdateRequestBody, name string) *jobs.UpdatePayload 
 	}
 	if body.Check != nil {
 		v.Check = unmarshalCheckRequestBodyToJobsCheck(body.Check)
+	}
+	if body.Sandbox != nil {
+		v.Sandbox = unmarshalSandboxRequestBodyToJobsSandbox(body.Sandbox)
 	}
 	v.Name = name
 

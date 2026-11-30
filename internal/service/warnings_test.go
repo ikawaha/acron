@@ -48,6 +48,35 @@ func TestWarningsOf(t *testing.T) {
 			}
 		})
 	}
+	t.Run("sandbox", func(t *testing.T) {
+		check := &store.Check{Dedupe: true}
+		// Without a sandbox, the warnings of commands tell of it.
+		w := warningsOf(&store.Job{Kind: store.KindPrompt, AllowedTools: []string{"Bash", "Bash(sh:*)"}, Check: check}, "en")
+		if len(w) != 2 || !strings.Contains(w[0], "run them in a sandbox") || !strings.Contains(w[1], "run them in a sandbox") {
+			t.Errorf("no sandbox: %q", w)
+		}
+		// With one, they do not, but they still warn: the commands may
+		// change the workdir and use the hosts of network.
+		sb := &store.Sandbox{}
+		w = warningsOf(&store.Job{Kind: store.KindPrompt, AllowedTools: []string{"Bash", "Bash(sh:*)"}, Check: check, Sandbox: sb}, "en")
+		if len(w) != 2 || strings.Contains(strings.Join(w, " "), "sandbox") {
+			t.Errorf("sandbox: %q", w)
+		}
+		// allow_bash lets any command run, as unrestricted Bash does.
+		sb.AllowBash = true
+		w = warningsOf(&store.Job{Kind: store.KindPrompt, Check: check, Sandbox: sb}, "en")
+		if len(w) != 1 || !strings.Contains(w[0], "allow_bash") {
+			t.Errorf("allow_bash: %q", w)
+		}
+		if ja := warningsOf(&store.Job{Kind: store.KindPrompt, Check: check, Sandbox: sb}, "ja"); len(ja) != 1 || !strings.Contains(ja[0], "allow_bash") {
+			t.Errorf("allow_bash ja: %q", ja)
+		}
+		// Told once with unrestricted Bash, which says it already.
+		w = warningsOf(&store.Job{Kind: store.KindPrompt, AllowedTools: []string{"Bash"}, Check: check, Sandbox: sb}, "en")
+		if len(w) != 1 || !strings.Contains(w[0], "unrestricted Bash") {
+			t.Errorf("allow_bash and Bash: %q", w)
+		}
+	})
 	// Without a check, the job takes no data from outside.
 	if w := warningsOf(&store.Job{Kind: store.KindPrompt, AllowedTools: []string{"Bash(sh:*)"}}, "en"); w != nil {
 		t.Errorf("no check: %q", w)

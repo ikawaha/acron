@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -113,6 +114,60 @@ func TestRunPrompt(t *testing.T) {
 		_, _, args := run(t, job(t), `{"terminal_reason":"completed","result":"ok"}`, "0")
 		if strings.Contains(args, "--tools") || strings.Contains(args, "--disallowedTools") {
 			t.Errorf("args = %s", args)
+		}
+	})
+
+	t.Run("sandbox", func(t *testing.T) {
+		if runtime.GOOS == "windows" {
+			j := job(t)
+			j.Sandbox = &store.Sandbox{}
+			rn, _, _ := run(t, j, `{"terminal_reason":"completed","result":"ok"}`, "0")
+			if rn.Status != store.StatusFailed || !strings.Contains(rn.Error, "Windows") {
+				t.Errorf("run = %+v", rn)
+			}
+			return
+		}
+		home, err := os.UserHomeDir()
+		if err != nil {
+			t.Skip(err)
+		}
+		j := job(t)
+		j.Sandbox = &store.Sandbox{Read: []string{"~/.gitconfig"}, Network: []string{"api.github.com"}}
+		rn, _, args := run(t, j, `{"terminal_reason":"completed","result":"ok"}`, "0")
+		if rn.Status != store.StatusSuccess {
+			t.Fatalf("run = %+v", rn)
+		}
+		if !strings.Contains(args, "[--setting-sources]\n[user]\n") {
+			t.Errorf("args do not keep to the settings of the user:\n%s", args)
+		}
+		i := strings.Index(args, "[--settings]\n[")
+		if i < 0 {
+			t.Fatalf("args lack --settings:\n%s", args)
+		}
+		settings := args[i+len("[--settings]\n["):]
+		settings = settings[:strings.Index(settings, "]\n")]
+		var got struct {
+			Sandbox struct {
+				Enabled, AllowUnsandboxedCommands, FailIfUnavailable bool
+				Filesystem                                           struct{ DenyRead, AllowRead []string }
+				Network                                              struct{ AllowedDomains []string }
+			}
+		}
+		if err := json.Unmarshal([]byte(settings), &got); err != nil {
+			t.Fatalf("settings %s: %v", settings, err)
+		}
+		sb := got.Sandbox
+		if !sb.Enabled || sb.AllowUnsandboxedCommands || !sb.FailIfUnavailable ||
+			!slices.Equal(sb.Filesystem.DenyRead, []string{home}) ||
+			!slices.Equal(sb.Filesystem.AllowRead, []string{j.Workdir, filepath.Join(home, ".gitconfig")}) ||
+			!slices.Equal(sb.Network.AllowedDomains, []string{"api.github.com"}) {
+			t.Errorf("settings = %s", settings)
+		}
+
+		// A rerun of an input with a sandbox that is not valid does not start.
+		j.Sandbox = &store.Sandbox{Network: []string{"--x"}}
+		if rn, _, _ := run(t, j, `{"terminal_reason":"completed","result":"ok"}`, "0"); rn.Status != store.StatusFailed || !strings.Contains(rn.Error, "sandbox.network") {
+			t.Errorf("run = %+v", rn)
 		}
 	})
 

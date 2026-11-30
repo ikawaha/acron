@@ -42,7 +42,8 @@ import (
 //	21: api_keys (the keys of the clients of a server, with their roles).
 //	22: audit (who changed or ran what).
 //	23: runs.missed and runs.missed_since (the runs a late run stands for).
-const schemaVersion = 23
+//	24: jobs.sandbox (the sandbox of Claude Code a prompt job runs in).
+const schemaVersion = 24
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -168,6 +169,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 	retry           TEXT NOT NULL DEFAULT 'null',
 	blackout        TEXT NOT NULL DEFAULT '[]',
 	check_spec      TEXT NOT NULL DEFAULT 'null',
+	sandbox         TEXT NOT NULL DEFAULT 'null',
 	file_path       TEXT NOT NULL,
 	file_hash       TEXT NOT NULL,
 	file_size       INTEGER NOT NULL,
@@ -328,6 +330,7 @@ var upgrades = map[int]string{
 		CREATE INDEX IF NOT EXISTS audit_target ON audit (target, id);`,
 	22: `ALTER TABLE runs ADD COLUMN missed INTEGER NOT NULL DEFAULT 0;
 		ALTER TABLE runs ADD COLUMN missed_since INTEGER;`,
+	23: `ALTER TABLE jobs ADD COLUMN sandbox TEXT NOT NULL DEFAULT 'null';`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {
@@ -415,7 +418,7 @@ func (s *Store) LegacyJobs(ctx context.Context) ([]*Job, error) {
 		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT l.id, l.name, l.description, l.schedule, '', l.kind, l.prompt, l.command,
-		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, 0, '[]', 'null', 1, '', 'null', '[]', 'null', '',
+		l.workdir, l.allowed_tools, l.permission_mode, l.model, l.timeout_sec, l.catch_up, '[]', '[]', 1, 0, 0, 0, 0, 0, '[]', 'null', 1, '', 'null', '[]', 'null', 'null', '',
 		st.enabled, st.next_run_at, st.created_at, l.updated_at
 		FROM legacy_jobs l JOIN job_state st ON st.id = l.id ORDER BY l.name`)
 	if err != nil {

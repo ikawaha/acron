@@ -205,6 +205,15 @@ type (
 		// dead after max_item_attempts failed runs. A run again or a rerun takes the
 		// same items without checking again. Omit for none
 		Check *CheckTransport `json:"check,omitempty"`
+		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+		// allowed_tools lets run stays in it: the commands read the home directory
+		// only in the workdir and read, write only in the workdir and write, and
+		// connect only to the hosts of network. They cannot leave the sandbox, and the
+		// run fails rather than run without it. Claude itself, its other tools (Read,
+		// Edit: those stay in the workdir by the permissions of Claude Code) and the
+		// MCP servers are outside it. {} for the defaults; omit for none
+		Sandbox *SandboxTransport `json:"sandbox,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -318,6 +327,15 @@ type (
 		// dead after max_item_attempts failed runs. A run again or a rerun takes the
 		// same items without checking again. Omit for none
 		Check *CheckTransport `json:"check,omitempty"`
+		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+		// allowed_tools lets run stays in it: the commands read the home directory
+		// only in the workdir and read, write only in the workdir and write, and
+		// connect only to the hosts of network. They cannot leave the sandbox, and the
+		// run fails rather than run without it. Claude itself, its other tools (Read,
+		// Edit: those stay in the workdir by the permissions of Claude Code) and the
+		// MCP servers are outside it. {} for the defaults; omit for none
+		Sandbox *SandboxTransport `json:"sandbox,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -829,6 +847,15 @@ type (
 		// dead after max_item_attempts failed runs. A run again or a rerun takes the
 		// same items without checking again. Omit for none
 		Check *CheckTransport `json:"check,omitempty"`
+		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+		// allowed_tools lets run stays in it: the commands read the home directory
+		// only in the workdir and read, write only in the workdir and write, and
+		// connect only to the hosts of network. They cannot leave the sandbox, and the
+		// run fails rather than run without it. Claude itself, its other tools (Read,
+		// Edit: those stay in the workdir by the permissions of Claude Code) and the
+		// MCP servers are outside it. {} for the defaults; omit for none
+		Sandbox *SandboxTransport `json:"sandbox,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1144,6 +1171,15 @@ type (
 		// dead after max_item_attempts failed runs. A run again or a rerun takes the
 		// same items without checking again. Omit for none
 		Check *CheckTransport `json:"check,omitempty"`
+		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+		// allowed_tools lets run stays in it: the commands read the home directory
+		// only in the workdir and read, write only in the workdir and write, and
+		// connect only to the hosts of network. They cannot leave the sandbox, and the
+		// run fails rather than run without it. Claude itself, its other tools (Read,
+		// Edit: those stay in the workdir by the permissions of Claude Code) and the
+		// MCP servers are outside it. {} for the defaults; omit for none
+		Sandbox *SandboxTransport `json:"sandbox,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1542,6 +1578,18 @@ type (
 		Check *CheckTransport `json:"check,omitempty"`
 		// true to run the job without a check, clearing check
 		NoCheck *bool `json:"no_check,omitempty"`
+		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+		// allowed_tools lets run stays in it: the commands read the home directory
+		// only in the workdir and read, write only in the workdir and write, and
+		// connect only to the hosts of network. They cannot leave the sandbox, and the
+		// run fails rather than run without it. Claude itself, its other tools (Read,
+		// Edit: those stay in the workdir by the permissions of Claude Code) and the
+		// MCP servers are outside it. {} for the defaults; omit for none. Replaces the
+		// sandbox
+		Sandbox *SandboxTransport `json:"sandbox,omitempty"`
+		// true to run the job without the sandbox, clearing sandbox
+		NoSandbox *bool `json:"no_sandbox,omitempty"`
 	}
 	// UpdateJobResultTransport is the internal JSON transport type for UpdateJobResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1641,6 +1689,15 @@ type (
 		// dead after max_item_attempts failed runs. A run again or a rerun takes the
 		// same items without checking again. Omit for none
 		Check *CheckTransport `json:"check,omitempty"`
+		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+		// allowed_tools lets run stays in it: the commands read the home directory
+		// only in the workdir and read, write only in the workdir and write, and
+		// connect only to the hosts of network. They cannot leave the sandbox, and the
+		// run fails rather than run without it. Claude itself, its other tools (Read,
+		// Edit: those stay in the workdir by the permissions of Claude Code) and the
+		// MCP servers are outside it. {} for the defaults; omit for none
+		Sandbox *SandboxTransport `json:"sandbox,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -2014,6 +2071,15 @@ type (
 		// dead after max_item_attempts failed runs. A run again or a rerun takes the
 		// same items without checking again. Omit for none
 		Check *CheckTransport `json:"check,omitempty"`
+		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+		// allowed_tools lets run stays in it: the commands read the home directory
+		// only in the workdir and read, write only in the workdir and write, and
+		// connect only to the hosts of network. They cannot leave the sandbox, and the
+		// run fails rather than run without it. Claude itself, its other tools (Read,
+		// Edit: those stay in the workdir by the permissions of Claude Code) and the
+		// MCP servers are outside it. {} for the defaults; omit for none
+		Sandbox *SandboxTransport `json:"sandbox,omitempty"`
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 		// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -2246,6 +2312,8 @@ type (
 		Model *string `json:"model,omitempty"`
 		// Stop the run after this many minutes
 		TimeoutMinutes *int `json:"timeout_minutes"`
+		// kind=prompt: the sandbox the commands of the run ran in; absent for none
+		Sandbox *SandboxTransport `json:"sandbox,omitempty"`
 		// The check of the job, if it had one
 		CheckCommand *string `json:"check_command,omitempty"`
 		// The items the check found for the run, a line each; the job got them (a
@@ -2326,6 +2394,27 @@ type (
 		Missed *int `json:"missed,omitempty"`
 		// The first of the missed times
 		MissedSince *string `json:"missed_since,omitempty"`
+	}
+	// SandboxTransport is the internal JSON transport type for SandboxTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	SandboxTransport struct {
+		// Places under the home directory that the commands may read besides the
+		// workdir; the rest of the home directory they cannot read (places outside it
+		// they can). A place is an absolute path, ~/... or a path relative to the
+		// workdir
+		Read []string `json:"read,omitempty"`
+		// Places the commands may write besides the workdir (and the temporary
+		// directories Claude Code adds), as for read
+		Write []string `json:"write,omitempty"`
+		// Hosts the commands may connect to, such as api.github.com or *.example.com;
+		// none by default, so that they connect nowhere
+		Network []string `json:"network,omitempty"`
+		// Let the Bash tool run any command without asking, in the sandbox, as if
+		// allowed_tools had Bash; false by default, so that allowed_tools decides
+		// which commands run
+		AllowBash *bool `json:"allow_bash,omitempty"`
 	}
 	// ScheduleTransport is the internal JSON transport type for ScheduleTransport.
 	// It lives in the toolset-local http package and is used only for JSON

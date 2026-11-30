@@ -323,6 +323,34 @@ func ValidateCreatePayloadRetryTransport(value *CreatePayloadRetryTransport) (er
 	return err
 }
 
+// CreatePayloadSandboxTransport stores JSON fields until they have been validated.
+type CreatePayloadSandboxTransport struct {
+	// Places under the home directory that the commands may read besides the
+	// workdir; the rest of the home directory they cannot read (places outside it
+	// they can). A place is an absolute path, ~/... or a path relative to the
+	// workdir
+	Read []string `json:"read,omitempty"`
+	// Places the commands may write besides the workdir (and the temporary
+	// directories Claude Code adds), as for read
+	Write []string `json:"write,omitempty"`
+	// Hosts the commands may connect to, such as api.github.com or *.example.com;
+	// none by default, so that they connect nowhere
+	Network []string `json:"network,omitempty"`
+	// Let the Bash tool run any command without asking, in the sandbox, as if
+	// allowed_tools had Bash; false by default, so that allowed_tools decides
+	// which commands run
+	AllowBash *bool `json:"allow_bash,omitempty"`
+}
+
+// ValidateCreatePayloadSandboxTransport checks decoded JSON before it becomes a service value.
+func ValidateCreatePayloadSandboxTransport(value *CreatePayloadSandboxTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+
+	return err
+}
+
 // CreatePayloadScheduleTransport stores JSON fields until they have been validated.
 type CreatePayloadScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
@@ -494,6 +522,15 @@ type CreatePayloadTransport struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *CreatePayloadCheckTransport `json:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *CreatePayloadSandboxTransport `json:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -890,6 +927,34 @@ func ValidateCreateResultRunTransport(value *CreateResultRunTransport) (err erro
 	return err
 }
 
+// CreateResultSandboxTransport stores JSON fields until they have been validated.
+type CreateResultSandboxTransport struct {
+	// Places under the home directory that the commands may read besides the
+	// workdir; the rest of the home directory they cannot read (places outside it
+	// they can). A place is an absolute path, ~/... or a path relative to the
+	// workdir
+	Read []string `json:"read,omitempty"`
+	// Places the commands may write besides the workdir (and the temporary
+	// directories Claude Code adds), as for read
+	Write []string `json:"write,omitempty"`
+	// Hosts the commands may connect to, such as api.github.com or *.example.com;
+	// none by default, so that they connect nowhere
+	Network []string `json:"network,omitempty"`
+	// Let the Bash tool run any command without asking, in the sandbox, as if
+	// allowed_tools had Bash; false by default, so that allowed_tools decides
+	// which commands run
+	AllowBash *bool `json:"allow_bash,omitempty"`
+}
+
+// ValidateCreateResultSandboxTransport checks decoded JSON before it becomes a service value.
+func ValidateCreateResultSandboxTransport(value *CreateResultSandboxTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+
+	return err
+}
+
 // CreateResultScheduleTransport stores JSON fields until they have been validated.
 type CreateResultScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
@@ -1061,6 +1126,15 @@ type CreateResultTransport struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *CreateResultCheckTransport `json:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *CreateResultSandboxTransport `json:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -1808,6 +1882,15 @@ type GetResultJobTransport struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *GetResultCheckTransport `json:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *GetResultSandboxTransport `json:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -2282,6 +2365,34 @@ func ValidateGetResultRunTransport(value *GetResultRunTransport) (err error) {
 	if value.MissedSince != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
+	return err
+}
+
+// GetResultSandboxTransport stores JSON fields until they have been validated.
+type GetResultSandboxTransport struct {
+	// Places under the home directory that the commands may read besides the
+	// workdir; the rest of the home directory they cannot read (places outside it
+	// they can). A place is an absolute path, ~/... or a path relative to the
+	// workdir
+	Read []string `json:"read,omitempty"`
+	// Places the commands may write besides the workdir (and the temporary
+	// directories Claude Code adds), as for read
+	Write []string `json:"write,omitempty"`
+	// Hosts the commands may connect to, such as api.github.com or *.example.com;
+	// none by default, so that they connect nowhere
+	Network []string `json:"network,omitempty"`
+	// Let the Bash tool run any command without asking, in the sandbox, as if
+	// allowed_tools had Bash; false by default, so that allowed_tools decides
+	// which commands run
+	AllowBash *bool `json:"allow_bash,omitempty"`
+}
+
+// ValidateGetResultSandboxTransport checks decoded JSON before it becomes a service value.
+func ValidateGetResultSandboxTransport(value *GetResultSandboxTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+
 	return err
 }
 
@@ -3476,6 +3587,15 @@ type ListResultJobTransport struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *ListResultCheckTransport `json:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *ListResultSandboxTransport `json:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -3950,6 +4070,34 @@ func ValidateListResultRunTransport(value *ListResultRunTransport) (err error) {
 	if value.MissedSince != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
+	return err
+}
+
+// ListResultSandboxTransport stores JSON fields until they have been validated.
+type ListResultSandboxTransport struct {
+	// Places under the home directory that the commands may read besides the
+	// workdir; the rest of the home directory they cannot read (places outside it
+	// they can). A place is an absolute path, ~/... or a path relative to the
+	// workdir
+	Read []string `json:"read,omitempty"`
+	// Places the commands may write besides the workdir (and the temporary
+	// directories Claude Code adds), as for read
+	Write []string `json:"write,omitempty"`
+	// Hosts the commands may connect to, such as api.github.com or *.example.com;
+	// none by default, so that they connect nowhere
+	Network []string `json:"network,omitempty"`
+	// Let the Bash tool run any command without asking, in the sandbox, as if
+	// allowed_tools had Bash; false by default, so that allowed_tools decides
+	// which commands run
+	AllowBash *bool `json:"allow_bash,omitempty"`
+}
+
+// ValidateListResultSandboxTransport checks decoded JSON before it becomes a service value.
+func ValidateListResultSandboxTransport(value *ListResultSandboxTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+
 	return err
 }
 
@@ -4525,6 +4673,8 @@ type LogResultRunInputTransport struct {
 	Model *string `json:"model,omitempty"`
 	// Stop the run after this many minutes
 	TimeoutMinutes *int `json:"timeout_minutes"`
+	// kind=prompt: the sandbox the commands of the run ran in; absent for none
+	Sandbox *LogResultSandboxTransport `json:"sandbox,omitempty"`
 	// The check of the job, if it had one
 	CheckCommand *string `json:"check_command,omitempty"`
 	// The items the check found for the run, a line each; the job got them (a
@@ -4688,6 +4838,34 @@ func ValidateLogResultRunTransport(value *LogResultRunTransport) (err error) {
 	if value.MissedSince != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
+	return err
+}
+
+// LogResultSandboxTransport stores JSON fields until they have been validated.
+type LogResultSandboxTransport struct {
+	// Places under the home directory that the commands may read besides the
+	// workdir; the rest of the home directory they cannot read (places outside it
+	// they can). A place is an absolute path, ~/... or a path relative to the
+	// workdir
+	Read []string `json:"read,omitempty"`
+	// Places the commands may write besides the workdir (and the temporary
+	// directories Claude Code adds), as for read
+	Write []string `json:"write,omitempty"`
+	// Hosts the commands may connect to, such as api.github.com or *.example.com;
+	// none by default, so that they connect nowhere
+	Network []string `json:"network,omitempty"`
+	// Let the Bash tool run any command without asking, in the sandbox, as if
+	// allowed_tools had Bash; false by default, so that allowed_tools decides
+	// which commands run
+	AllowBash *bool `json:"allow_bash,omitempty"`
+}
+
+// ValidateLogResultSandboxTransport checks decoded JSON before it becomes a service value.
+func ValidateLogResultSandboxTransport(value *LogResultSandboxTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+
 	return err
 }
 
@@ -4967,6 +5145,15 @@ type PauseJobsResultJobTransport struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *PauseJobsResultCheckTransport `json:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *PauseJobsResultSandboxTransport `json:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -5444,6 +5631,34 @@ func ValidatePauseJobsResultRunTransport(value *PauseJobsResultRunTransport) (er
 	return err
 }
 
+// PauseJobsResultSandboxTransport stores JSON fields until they have been validated.
+type PauseJobsResultSandboxTransport struct {
+	// Places under the home directory that the commands may read besides the
+	// workdir; the rest of the home directory they cannot read (places outside it
+	// they can). A place is an absolute path, ~/... or a path relative to the
+	// workdir
+	Read []string `json:"read,omitempty"`
+	// Places the commands may write besides the workdir (and the temporary
+	// directories Claude Code adds), as for read
+	Write []string `json:"write,omitempty"`
+	// Hosts the commands may connect to, such as api.github.com or *.example.com;
+	// none by default, so that they connect nowhere
+	Network []string `json:"network,omitempty"`
+	// Let the Bash tool run any command without asking, in the sandbox, as if
+	// allowed_tools had Bash; false by default, so that allowed_tools decides
+	// which commands run
+	AllowBash *bool `json:"allow_bash,omitempty"`
+}
+
+// ValidatePauseJobsResultSandboxTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseJobsResultSandboxTransport(value *PauseJobsResultSandboxTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+
+	return err
+}
+
 // PauseJobsResultScheduleTransport stores JSON fields until they have been validated.
 type PauseJobsResultScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
@@ -5875,6 +6090,34 @@ func ValidatePauseResultRunTransport(value *PauseResultRunTransport) (err error)
 	return err
 }
 
+// PauseResultSandboxTransport stores JSON fields until they have been validated.
+type PauseResultSandboxTransport struct {
+	// Places under the home directory that the commands may read besides the
+	// workdir; the rest of the home directory they cannot read (places outside it
+	// they can). A place is an absolute path, ~/... or a path relative to the
+	// workdir
+	Read []string `json:"read,omitempty"`
+	// Places the commands may write besides the workdir (and the temporary
+	// directories Claude Code adds), as for read
+	Write []string `json:"write,omitempty"`
+	// Hosts the commands may connect to, such as api.github.com or *.example.com;
+	// none by default, so that they connect nowhere
+	Network []string `json:"network,omitempty"`
+	// Let the Bash tool run any command without asking, in the sandbox, as if
+	// allowed_tools had Bash; false by default, so that allowed_tools decides
+	// which commands run
+	AllowBash *bool `json:"allow_bash,omitempty"`
+}
+
+// ValidatePauseResultSandboxTransport checks decoded JSON before it becomes a service value.
+func ValidatePauseResultSandboxTransport(value *PauseResultSandboxTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+
+	return err
+}
+
 // PauseResultScheduleTransport stores JSON fields until they have been validated.
 type PauseResultScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
@@ -6046,6 +6289,15 @@ type PauseResultTransport struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *PauseResultCheckTransport `json:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *PauseResultSandboxTransport `json:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -6718,6 +6970,15 @@ type ResumeJobsResultJobTransport struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *ResumeJobsResultCheckTransport `json:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *ResumeJobsResultSandboxTransport `json:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -7195,6 +7456,34 @@ func ValidateResumeJobsResultRunTransport(value *ResumeJobsResultRunTransport) (
 	return err
 }
 
+// ResumeJobsResultSandboxTransport stores JSON fields until they have been validated.
+type ResumeJobsResultSandboxTransport struct {
+	// Places under the home directory that the commands may read besides the
+	// workdir; the rest of the home directory they cannot read (places outside it
+	// they can). A place is an absolute path, ~/... or a path relative to the
+	// workdir
+	Read []string `json:"read,omitempty"`
+	// Places the commands may write besides the workdir (and the temporary
+	// directories Claude Code adds), as for read
+	Write []string `json:"write,omitempty"`
+	// Hosts the commands may connect to, such as api.github.com or *.example.com;
+	// none by default, so that they connect nowhere
+	Network []string `json:"network,omitempty"`
+	// Let the Bash tool run any command without asking, in the sandbox, as if
+	// allowed_tools had Bash; false by default, so that allowed_tools decides
+	// which commands run
+	AllowBash *bool `json:"allow_bash,omitempty"`
+}
+
+// ValidateResumeJobsResultSandboxTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeJobsResultSandboxTransport(value *ResumeJobsResultSandboxTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+
+	return err
+}
+
 // ResumeJobsResultScheduleTransport stores JSON fields until they have been validated.
 type ResumeJobsResultScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
@@ -7623,6 +7912,34 @@ func ValidateResumeResultRunTransport(value *ResumeResultRunTransport) (err erro
 	return err
 }
 
+// ResumeResultSandboxTransport stores JSON fields until they have been validated.
+type ResumeResultSandboxTransport struct {
+	// Places under the home directory that the commands may read besides the
+	// workdir; the rest of the home directory they cannot read (places outside it
+	// they can). A place is an absolute path, ~/... or a path relative to the
+	// workdir
+	Read []string `json:"read,omitempty"`
+	// Places the commands may write besides the workdir (and the temporary
+	// directories Claude Code adds), as for read
+	Write []string `json:"write,omitempty"`
+	// Hosts the commands may connect to, such as api.github.com or *.example.com;
+	// none by default, so that they connect nowhere
+	Network []string `json:"network,omitempty"`
+	// Let the Bash tool run any command without asking, in the sandbox, as if
+	// allowed_tools had Bash; false by default, so that allowed_tools decides
+	// which commands run
+	AllowBash *bool `json:"allow_bash,omitempty"`
+}
+
+// ValidateResumeResultSandboxTransport checks decoded JSON before it becomes a service value.
+func ValidateResumeResultSandboxTransport(value *ResumeResultSandboxTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+
+	return err
+}
+
 // ResumeResultScheduleTransport stores JSON fields until they have been validated.
 type ResumeResultScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
@@ -7794,6 +8111,15 @@ type ResumeResultTransport struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *ResumeResultCheckTransport `json:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *ResumeResultSandboxTransport `json:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -8456,6 +8782,34 @@ func ValidateUpdatePayloadRetryTransport(value *UpdatePayloadRetryTransport) (er
 	return err
 }
 
+// UpdatePayloadSandboxTransport stores JSON fields until they have been validated.
+type UpdatePayloadSandboxTransport struct {
+	// Places under the home directory that the commands may read besides the
+	// workdir; the rest of the home directory they cannot read (places outside it
+	// they can). A place is an absolute path, ~/... or a path relative to the
+	// workdir
+	Read []string `json:"read,omitempty"`
+	// Places the commands may write besides the workdir (and the temporary
+	// directories Claude Code adds), as for read
+	Write []string `json:"write,omitempty"`
+	// Hosts the commands may connect to, such as api.github.com or *.example.com;
+	// none by default, so that they connect nowhere
+	Network []string `json:"network,omitempty"`
+	// Let the Bash tool run any command without asking, in the sandbox, as if
+	// allowed_tools had Bash; false by default, so that allowed_tools decides
+	// which commands run
+	AllowBash *bool `json:"allow_bash,omitempty"`
+}
+
+// ValidateUpdatePayloadSandboxTransport checks decoded JSON before it becomes a service value.
+func ValidateUpdatePayloadSandboxTransport(value *UpdatePayloadSandboxTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+
+	return err
+}
+
 // UpdatePayloadScheduleTransport stores JSON fields until they have been validated.
 type UpdatePayloadScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
@@ -8651,6 +9005,18 @@ type UpdatePayloadTransport struct {
 	Check *UpdatePayloadCheckTransport `json:"check,omitempty"`
 	// true to run the job without a check, clearing check
 	NoCheck *bool `json:"no_check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none. Replaces the
+	// sandbox
+	Sandbox *UpdatePayloadSandboxTransport `json:"sandbox,omitempty"`
+	// true to run the job without the sandbox, clearing sandbox
+	NoSandbox *bool `json:"no_sandbox,omitempty"`
 }
 
 // ValidateUpdatePayloadTransport checks decoded JSON before it becomes a service value.
@@ -9019,6 +9385,34 @@ func ValidateUpdateResultRunTransport(value *UpdateResultRunTransport) (err erro
 	return err
 }
 
+// UpdateResultSandboxTransport stores JSON fields until they have been validated.
+type UpdateResultSandboxTransport struct {
+	// Places under the home directory that the commands may read besides the
+	// workdir; the rest of the home directory they cannot read (places outside it
+	// they can). A place is an absolute path, ~/... or a path relative to the
+	// workdir
+	Read []string `json:"read,omitempty"`
+	// Places the commands may write besides the workdir (and the temporary
+	// directories Claude Code adds), as for read
+	Write []string `json:"write,omitempty"`
+	// Hosts the commands may connect to, such as api.github.com or *.example.com;
+	// none by default, so that they connect nowhere
+	Network []string `json:"network,omitempty"`
+	// Let the Bash tool run any command without asking, in the sandbox, as if
+	// allowed_tools had Bash; false by default, so that allowed_tools decides
+	// which commands run
+	AllowBash *bool `json:"allow_bash,omitempty"`
+}
+
+// ValidateUpdateResultSandboxTransport checks decoded JSON before it becomes a service value.
+func ValidateUpdateResultSandboxTransport(value *UpdateResultSandboxTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+
+	return err
+}
+
 // UpdateResultScheduleTransport stores JSON fields until they have been validated.
 type UpdateResultScheduleTransport struct {
 	// every: every interval; daily: every day at the times; weekdays: Monday to
@@ -9190,6 +9584,15 @@ type UpdateResultTransport struct {
 	// dead after max_item_attempts failed runs. A run again or a rerun takes the
 	// same items without checking again. Omit for none
 	Check *UpdateResultCheckTransport `json:"check,omitempty"`
+	// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
+	// (macOS; Linux with bubblewrap and socat; not Windows), so that what
+	// allowed_tools lets run stays in it: the commands read the home directory
+	// only in the workdir and read, write only in the workdir and write, and
+	// connect only to the hosts of network. They cannot leave the sandbox, and the
+	// run fails rather than run without it. Claude itself, its other tools (Read,
+	// Edit: those stay in the workdir by the permissions of Claude Code) and the
+	// MCP servers are outside it. {} for the defaults; omit for none
+	Sandbox *UpdateResultSandboxTransport `json:"sandbox,omitempty"`
 	// A shell command run when the job begins to fail, keeps failing (a reminder)
 	// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
 	// event from environment variables such as ACRON_EVENT, ACRON_JOB and
@@ -9618,6 +10021,9 @@ func DecodeCreatePayload(data []byte) (out *jobs.JobSpec, err error) {
 		if body.Check != nil {
 			out.Check = decodeCreatePayloadCheckTransportToCheck(body.Check)
 		}
+		if body.Sandbox != nil {
+			out.Sandbox = decodeCreatePayloadSandboxTransportToSandbox(body.Sandbox)
+		}
 		if body.TimeoutMinutes == nil {
 			out.TimeoutMinutes = 30
 		}
@@ -9714,6 +10120,9 @@ func EncodeCreateResult(in *jobs.Job) ([]byte, error) {
 		}
 		if in.Check != nil {
 			body.Check = encodeCheckToCreateResultCheckTransport(in.Check)
+		}
+		if in.Sandbox != nil {
+			body.Sandbox = encodeSandboxToCreateResultSandboxTransport(in.Sandbox)
 		}
 		if in.NextRuns != nil {
 			body.NextRuns = make([]string, len(in.NextRuns))
@@ -10639,6 +11048,9 @@ func EncodePauseResult(in *jobs.Job) ([]byte, error) {
 		if in.Check != nil {
 			body.Check = encodeCheckToPauseResultCheckTransport(in.Check)
 		}
+		if in.Sandbox != nil {
+			body.Sandbox = encodeSandboxToPauseResultSandboxTransport(in.Sandbox)
+		}
 		if in.NextRuns != nil {
 			body.NextRuns = make([]string, len(in.NextRuns))
 			for i, val := range in.NextRuns {
@@ -10988,6 +11400,9 @@ func EncodeResumeResult(in *jobs.Job) ([]byte, error) {
 		if in.Check != nil {
 			body.Check = encodeCheckToResumeResultCheckTransport(in.Check)
 		}
+		if in.Sandbox != nil {
+			body.Sandbox = encodeSandboxToResumeResultSandboxTransport(in.Sandbox)
+		}
 		if in.NextRuns != nil {
 			body.NextRuns = make([]string, len(in.NextRuns))
 			for i, val := range in.NextRuns {
@@ -11230,6 +11645,7 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 			NotifyCommand:  body.NotifyCommand,
 			NoRetry:        body.NoRetry,
 			NoCheck:        body.NoCheck,
+			NoSandbox:      body.NoSandbox,
 		}
 		if body.TimeoutMinutes != nil {
 			timeoutMinutes := int(*body.TimeoutMinutes)
@@ -11287,6 +11703,9 @@ func DecodeUpdatePayload(data []byte) (out *jobs.UpdatePayload, err error) {
 		}
 		if body.Check != nil {
 			out.Check = decodeUpdatePayloadCheckTransportToCheck(body.Check)
+		}
+		if body.Sandbox != nil {
+			out.Sandbox = decodeUpdatePayloadSandboxTransportToSandbox(body.Sandbox)
 		}
 	}
 	return out, nil
@@ -11373,6 +11792,9 @@ func EncodeUpdateResult(in *jobs.Job) ([]byte, error) {
 		if in.Check != nil {
 			body.Check = encodeCheckToUpdateResultCheckTransport(in.Check)
 		}
+		if in.Sandbox != nil {
+			body.Sandbox = encodeSandboxToUpdateResultSandboxTransport(in.Sandbox)
+		}
 		if in.NextRuns != nil {
 			body.NextRuns = make([]string, len(in.NextRuns))
 			for i, val := range in.NextRuns {
@@ -11457,6 +11879,32 @@ func decodeCreatePayloadRetryTransportToRetry(v *CreatePayloadRetryTransport) *j
 	return res
 }
 
+func decodeCreatePayloadSandboxTransportToSandbox(v *CreatePayloadSandboxTransport) *jobs.Sandbox {
+	res := &jobs.Sandbox{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
+		}
+	}
+
+	return res
+}
+
 func decodeCreatePayloadScheduleTransportToSchedule(v *CreatePayloadScheduleTransport) *jobs.Schedule {
 	res := &jobs.Schedule{
 		Type:        *v.Type,
@@ -11523,6 +11971,32 @@ func decodeUpdatePayloadRetryTransportToRetry(v *UpdatePayloadRetryTransport) *j
 		res.On = make([]string, len(v.On))
 		for i, val := range v.On {
 			res.On[i] = val
+		}
+	}
+
+	return res
+}
+
+func decodeUpdatePayloadSandboxTransportToSandbox(v *UpdatePayloadSandboxTransport) *jobs.Sandbox {
+	res := &jobs.Sandbox{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
 		}
 	}
 
@@ -11912,6 +12386,9 @@ func encodeJobToGetResultJobTransport(v *jobs.Job) *GetResultJobTransport {
 	if v.Check != nil {
 		res.Check = encodeCheckToGetResultCheckTransport(v.Check)
 	}
+	if v.Sandbox != nil {
+		res.Sandbox = encodeSandboxToGetResultSandboxTransport(v.Sandbox)
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -12025,6 +12502,9 @@ func encodeJobToListResultJobTransport(v *jobs.Job) *ListResultJobTransport {
 	}
 	if v.Check != nil {
 		res.Check = encodeCheckToListResultCheckTransport(v.Check)
+	}
+	if v.Sandbox != nil {
+		res.Sandbox = encodeSandboxToListResultSandboxTransport(v.Sandbox)
 	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
@@ -12140,6 +12620,9 @@ func encodeJobToPauseJobsResultJobTransport(v *jobs.Job) *PauseJobsResultJobTran
 	if v.Check != nil {
 		res.Check = encodeCheckToPauseJobsResultCheckTransport(v.Check)
 	}
+	if v.Sandbox != nil {
+		res.Sandbox = encodeSandboxToPauseJobsResultSandboxTransport(v.Sandbox)
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -12253,6 +12736,9 @@ func encodeJobToResumeJobsResultJobTransport(v *jobs.Job) *ResumeJobsResultJobTr
 	}
 	if v.Check != nil {
 		res.Check = encodeCheckToResumeJobsResultCheckTransport(v.Check)
+	}
+	if v.Sandbox != nil {
+		res.Sandbox = encodeSandboxToResumeJobsResultSandboxTransport(v.Sandbox)
 	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
@@ -12757,6 +13243,9 @@ func encodeRunInputToLogResultRunInputTransport(v *jobs.RunInput) *LogResultRunI
 		for i, val := range v.Tools {
 			res.Tools[i] = val
 		}
+	}
+	if v.Sandbox != nil {
+		res.Sandbox = encodeSandboxToLogResultSandboxTransport(v.Sandbox)
 	}
 	if v.Items != nil {
 		res.Items = make([]string, len(v.Items))
@@ -13707,6 +14196,240 @@ func encodeRunToUpdateResultRunTransport3(v *jobs.Run) *UpdateResultRunTransport
 		res.DeniedTools = make([]string, len(v.DeniedTools))
 		for i, val := range v.DeniedTools {
 			res.DeniedTools[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeSandboxToCreateResultSandboxTransport(v *jobs.Sandbox) *CreateResultSandboxTransport {
+	res := &CreateResultSandboxTransport{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeSandboxToGetResultSandboxTransport(v *jobs.Sandbox) *GetResultSandboxTransport {
+	res := &GetResultSandboxTransport{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeSandboxToListResultSandboxTransport(v *jobs.Sandbox) *ListResultSandboxTransport {
+	res := &ListResultSandboxTransport{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeSandboxToLogResultSandboxTransport(v *jobs.Sandbox) *LogResultSandboxTransport {
+	res := &LogResultSandboxTransport{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeSandboxToPauseJobsResultSandboxTransport(v *jobs.Sandbox) *PauseJobsResultSandboxTransport {
+	res := &PauseJobsResultSandboxTransport{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeSandboxToPauseResultSandboxTransport(v *jobs.Sandbox) *PauseResultSandboxTransport {
+	res := &PauseResultSandboxTransport{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeSandboxToResumeJobsResultSandboxTransport(v *jobs.Sandbox) *ResumeJobsResultSandboxTransport {
+	res := &ResumeJobsResultSandboxTransport{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeSandboxToResumeResultSandboxTransport(v *jobs.Sandbox) *ResumeResultSandboxTransport {
+	res := &ResumeResultSandboxTransport{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
+		}
+	}
+
+	return res
+}
+
+func encodeSandboxToUpdateResultSandboxTransport(v *jobs.Sandbox) *UpdateResultSandboxTransport {
+	res := &UpdateResultSandboxTransport{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
 		}
 	}
 

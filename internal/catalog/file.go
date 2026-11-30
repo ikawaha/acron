@@ -49,15 +49,16 @@ type jobFile struct {
 	AllowedTools   []string      `yaml:"allowed_tools,omitempty"`
 	// DisallowedTools are denied; Tools, when given, are the only built-in
 	// tools ([] for none). Left out, Tools keeps the default set.
-	DisallowedTools []string   `yaml:"disallowed_tools,omitempty"`
-	Tools           *[]string  `yaml:"tools,omitempty,flow"`
-	Notify          *bool      `yaml:"notify,omitempty"` // false: do not tell of its failures
-	NotifyCommand   string     `yaml:"notify_command,omitempty"`
-	Retry           *fileRetry `yaml:"retry,omitempty"`
-	Blackout        []string   `yaml:"blackout,omitempty,flow"`
-	Check           *fileCheck `yaml:"check,omitempty"`
-	Command         string     `yaml:"command,omitempty"`
-	Prompt          string     `yaml:"prompt,omitempty"`
+	DisallowedTools []string     `yaml:"disallowed_tools,omitempty"`
+	Tools           *[]string    `yaml:"tools,omitempty,flow"`
+	Sandbox         *fileSandbox `yaml:"sandbox,omitempty"`
+	Notify          *bool        `yaml:"notify,omitempty"` // false: do not tell of its failures
+	NotifyCommand   string       `yaml:"notify_command,omitempty"`
+	Retry           *fileRetry   `yaml:"retry,omitempty"`
+	Blackout        []string     `yaml:"blackout,omitempty,flow"`
+	Check           *fileCheck   `yaml:"check,omitempty"`
+	Command         string       `yaml:"command,omitempty"`
+	Prompt          string       `yaml:"prompt,omitempty"`
 }
 
 // Defaults of the fields a file may leave out.
@@ -141,6 +142,7 @@ func decode(name string, b []byte) (*store.Job, error) {
 		Retry:           retry,
 		Blackout:        f.Blackout,
 		Check:           check,
+		Sandbox:         f.Sandbox.sandbox(),
 		PermissionMode:  f.PermissionMode,
 		Model:           f.Model,
 		TimeoutSec:      int(timeout / time.Second),
@@ -173,6 +175,7 @@ func toFile(j *store.Job) jobFile {
 		Retry:           retryFile(j.Retry),
 		Blackout:        j.Blackout,
 		Check:           checkFile(j.Check),
+		Sandbox:         sandboxFile(j.Sandbox),
 		Command:         j.Command,
 		Prompt:          j.Prompt,
 		CatchUp:         j.CatchUp,
@@ -283,6 +286,29 @@ func checkFile(c *store.Check) *fileCheck {
 		f.MaxItemAttempts = c.MaxItemAttempts
 	}
 	return f
+}
+
+// fileSandbox is the sandbox of a prompt job as a file writes it; sandbox: {}
+// runs the job in the sandbox with the defaults.
+type fileSandbox struct {
+	Read      []string `yaml:"read,omitempty,flow"`
+	Write     []string `yaml:"write,omitempty,flow"`
+	Network   []string `yaml:"network,omitempty,flow"`
+	AllowBash bool     `yaml:"allow_bash,omitempty"`
+}
+
+func (f *fileSandbox) sandbox() *store.Sandbox {
+	if f == nil {
+		return nil
+	}
+	return &store.Sandbox{Read: f.Read, Write: f.Write, Network: f.Network, AllowBash: f.AllowBash}
+}
+
+func sandboxFile(s *store.Sandbox) *fileSandbox {
+	if s == nil {
+		return nil
+	}
+	return &fileSandbox{Read: s.Read, Write: s.Write, Network: s.Network, AllowBash: s.AllowBash}
 }
 
 // weightOf is the weight of a job as a file writes it: left out when it is 1.

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -678,7 +679,7 @@ func TestCommandJobRejectsAgentSettings(t *testing.T) {
 	if err := Validate(j); err != nil {
 		t.Fatalf("plain command job: %v", err)
 	}
-	for _, extra := range []string{"allowed_tools: [Read]\n", "disallowed_tools: [Bash]\n", "tools: []\n", "model: sonnet\n", "permission_mode: plan\n", "prompt: hi\n"} {
+	for _, extra := range []string{"allowed_tools: [Read]\n", "disallowed_tools: [Bash]\n", "tools: []\n", "model: sonnet\n", "permission_mode: plan\n", "prompt: hi\n", "sandbox: {}\n"} {
 		j, err := decode("j", []byte(base+extra))
 		if err != nil {
 			t.Fatal(err)
@@ -703,13 +704,17 @@ func TestPromptJobAgentValues(t *testing.T) {
 		"permission_mode: acceptEdits\n":   true,
 		"allowed_tools: [Read, \"Bash(git log --oneline:*)\"]\n": true,
 		"model: --dangerously-skip-permissions\n":                false,
-		"model: \"a b\"\n":                                      false,
-		"permission_mode: \"-x\"\n":                             false,
-		"permission_mode: \"plan --y\"\n":                       false,
-		"allowed_tools: [\"--dangerously-skip-permissions\"]\n": false,
-		"disallowed_tools: [\"\"]\n":                            false,
-		"tools: [\"-x\"]\n":                                     false,
-		"allowed_tools: [\"Bash(echo a,b)\"]\n":                 false,
+		"model: \"a b\"\n":                                             false,
+		"permission_mode: \"-x\"\n":                                    false,
+		"permission_mode: \"plan --y\"\n":                              false,
+		"allowed_tools: [\"--dangerously-skip-permissions\"]\n":        false,
+		"disallowed_tools: [\"\"]\n":                                   false,
+		"tools: [\"-x\"]\n":                                            false,
+		"allowed_tools: [\"Bash(echo a,b)\"]\n":                        false,
+		"sandbox: {}\n":                                                true,
+		"sandbox: {read: [~/.gitconfig], network: [api.github.com]}\n": true,
+		"sandbox: {network: [\"https://x\"]}\n":                        false,
+		"sandbox: {read: [\"~other\"]}\n":                              false,
 	} {
 		j, err := decode("j", []byte(base+extra))
 		if err != nil {
@@ -978,4 +983,66 @@ func TestSpreadSetting(t *testing.T) {
 			t.Errorf("%s with spread %s: err = %v", c.sched, c.spread, err)
 		}
 	}
+}
+
+// A file keeps the sandbox of a job: sandbox: {} for the defaults, which is
+// not the same as no sandbox.
+func TestSandboxFile(t *testing.T) {
+	base := "kind: prompt\nschedule: daily 09:00\nworkdir: /tmp\nprompt: hi\n"
+	for _, tc := range []struct {
+		file string
+		want *store.Sandbox
+	}{
+		{"", nil},
+		{"sandbox: {}\n", &store.Sandbox{}},
+		{"sandbox:\n  read: [~/.gitconfig]\n  write: [out]\n  network: [api.github.com]\n  allow_bash: true\n",
+			&store.Sandbox{Read: []string{"~/.gitconfig"}, Write: []string{"out"}, Network: []string{"api.github.com"}, AllowBash: true}},
+	} {
+		j, err := decode("j", []byte(base+tc.file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(j.Sandbox, tc.want) {
+			t.Errorf("%q: sandbox = %+v, want %+v", tc.file, j.Sandbox, tc.want)
+		}
+		b, err := encode(j, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		back, err := decode("j", b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(back.Sandbox, tc.want) {
+			t.Errorf("%q: round trip = %+v, want %+v:\n%s", tc.file, back.Sandbox, tc.want, b)
+		}
+	}
+
+	t.Run("change in place", func(t *testing.T) {
+		old := base + "# keep the job in its directory\nsandbox:\n  network: [api.github.com] # for gh\n"
+		j, err := decode("j", []byte(old))
+		if err != nil {
+			t.Fatal(err)
+		}
+		j.Sandbox.Read = []string{"~/.config/gh"}
+		b, err := encode(j, []byte(old))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := string(b)
+		// The comments of the key stay; the value is written anew, as for
+		// check and retry.
+		for _, want := range []string{"# keep the job in its directory\nsandbox:\n", "read: [~/.config/gh]\n", "network: [api.github.com]\n"} {
+			if !strings.Contains(s, want) {
+				t.Errorf("file lacks %q:\n%s", want, s)
+			}
+		}
+		j.Sandbox = nil
+		if b, err = encode(j, []byte(old)); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(b), "sandbox") {
+			t.Errorf("the sandbox taken out is still there:\n%s", b)
+		}
+	})
 }

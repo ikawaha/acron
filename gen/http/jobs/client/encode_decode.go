@@ -2866,6 +2866,9 @@ func unmarshalJobResponseBodyToJobsJob(v *JobResponseBody) *jobs.Job {
 	if v.Check != nil {
 		res.Check = unmarshalCheckResponseBodyToJobsCheck(v.Check)
 	}
+	if v.Sandbox != nil {
+		res.Sandbox = unmarshalSandboxResponseBodyToJobsSandbox(v.Sandbox)
+	}
 	if v.NextRuns != nil {
 		res.NextRuns = make([]string, len(v.NextRuns))
 		for i, val := range v.NextRuns {
@@ -2960,6 +2963,34 @@ func unmarshalCheckResponseBodyToJobsCheck(v *CheckResponseBody) *jobs.Check {
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
 		Mode:            v.Mode,
+	}
+
+	return res
+}
+
+// unmarshalSandboxResponseBodyToJobsSandbox builds a value of type
+// *jobs.Sandbox from a value of type *SandboxResponseBody.
+func unmarshalSandboxResponseBodyToJobsSandbox(v *SandboxResponseBody) *jobs.Sandbox {
+	res := &jobs.Sandbox{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
+		}
 	}
 
 	return res
@@ -3153,6 +3184,34 @@ func marshalJobsCheckToCheckRequestBody(v *jobs.Check) *CheckRequestBody {
 	return res
 }
 
+// marshalJobsSandboxToSandboxRequestBody builds a value of type
+// *SandboxRequestBody from a value of type *jobs.Sandbox.
+func marshalJobsSandboxToSandboxRequestBody(v *jobs.Sandbox) *SandboxRequestBody {
+	res := &SandboxRequestBody{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
+		}
+	}
+
+	return res
+}
+
 // marshalScheduleRequestBodyToJobsSchedule builds a value of type
 // *jobs.Schedule from a value of type *ScheduleRequestBody.
 func marshalScheduleRequestBodyToJobsSchedule(v *ScheduleRequestBody) *jobs.Schedule {
@@ -3211,6 +3270,34 @@ func marshalCheckRequestBodyToJobsCheck(v *CheckRequestBody) *jobs.Check {
 		MaxItems:        v.MaxItems,
 		MaxItemAttempts: v.MaxItemAttempts,
 		Mode:            v.Mode,
+	}
+
+	return res
+}
+
+// marshalSandboxRequestBodyToJobsSandbox builds a value of type *jobs.Sandbox
+// from a value of type *SandboxRequestBody.
+func marshalSandboxRequestBodyToJobsSandbox(v *SandboxRequestBody) *jobs.Sandbox {
+	res := &jobs.Sandbox{
+		AllowBash: v.AllowBash,
+	}
+	if v.Read != nil {
+		res.Read = make([]string, len(v.Read))
+		for i, val := range v.Read {
+			res.Read[i] = val
+		}
+	}
+	if v.Write != nil {
+		res.Write = make([]string, len(v.Write))
+		for i, val := range v.Write {
+			res.Write[i] = val
+		}
+	}
+	if v.Network != nil {
+		res.Network = make([]string, len(v.Network))
+		for i, val := range v.Network {
+			res.Network[i] = val
+		}
 	}
 
 	return res
@@ -3308,6 +3395,9 @@ func unmarshalRunInputResponseBodyToJobsRunInput(v *RunInputResponseBody) *jobs.
 		for i, val := range v.Tools {
 			res.Tools[i] = val
 		}
+	}
+	if v.Sandbox != nil {
+		res.Sandbox = unmarshalSandboxResponseBodyToJobsSandbox(v.Sandbox)
 	}
 	if v.Items != nil {
 		res.Items = make([]string, len(v.Items))

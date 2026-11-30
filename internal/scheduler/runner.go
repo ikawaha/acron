@@ -298,6 +298,20 @@ func (r *Runner) command(ctx context.Context, j *store.Job) (*exec.Cmd, error) {
 		if j.Model != "" {
 			args = append(args, "--model", j.Model)
 		}
+		if j.Sandbox != nil {
+			if runtime.GOOS == "windows" {
+				return nil, errors.New("sandbox: Claude Code has no sandbox on Windows; take sandbox out of the job to run it")
+			}
+			home, _ := os.UserHomeDir()
+			settings, err := j.Sandbox.Settings(j.Workdir, home)
+			if err != nil {
+				return nil, err
+			}
+			// Only the settings of the user: those of the project are in the
+			// workdir, which the job may have checked out from someone else
+			// (a pull request), and could widen the sandbox.
+			args = append(args, "--settings", settings, "--setting-sources", "user")
+		}
 		cmd = exec.CommandContext(ctx, path, args...)
 		// The prompt goes through stdin so that it is never mistaken for a flag.
 		cmd.Stdin = strings.NewReader(j.Prompt)
