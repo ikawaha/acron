@@ -1200,6 +1200,12 @@ type RunResponseBody2 struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `form:"output_truncated,omitempty" json:"output_truncated,omitempty" xml:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `form:"missed,omitempty" json:"missed,omitempty" xml:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `form:"missed_since,omitempty" json:"missed_since,omitempty" xml:"missed_since,omitempty"`
 }
 
 // RerunResponseBody is the type of the "jobs" service "rerun" endpoint HTTP
@@ -1267,6 +1273,12 @@ type RerunResponseBody struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `form:"output_truncated,omitempty" json:"output_truncated,omitempty" xml:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `form:"missed,omitempty" json:"missed,omitempty" xml:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `form:"missed_since,omitempty" json:"missed_since,omitempty" xml:"missed_since,omitempty"`
 }
 
 // DryRunResponseBody is the type of the "jobs" service "dry_run" endpoint HTTP
@@ -2572,6 +2584,12 @@ type RunResponseBody struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `form:"output_truncated,omitempty" json:"output_truncated,omitempty" xml:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `form:"missed,omitempty" json:"missed,omitempty" xml:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `form:"missed_since,omitempty" json:"missed_since,omitempty" xml:"missed_since,omitempty"`
 }
 
 // JobUsageResponseBody is used to define fields on response body types.
@@ -2902,10 +2920,12 @@ type EventResponseBody struct {
 	// (it succeeded after failures that were told of), blocked (a run of the job
 	// waits but cannot start until the job or its group is changed; error tells
 	// why), slow (a running run takes much longer than the runs of the job usually
-	// do, which may be stuck; error tells how long) or file_error (a job or group
-	// file cannot be used)
+	// do, which may be stuck; error tells how long), file_error (a job or group
+	// file cannot be used) or missed (jobs missed times of their schedules while
+	// the machine slept or the daemon was stopped: one event for all the jobs a
+	// check found, without a job; missed tells how many)
 	Kind *string `form:"kind,omitempty" json:"kind,omitempty" xml:"kind,omitempty"`
-	// The job, or the file for a file_error
+	// The job, the file for a file_error, or empty for missed
 	Job *string `form:"job,omitempty" json:"job,omitempty" xml:"job,omitempty"`
 	// The run
 	RunID *int64 `form:"run_id,omitempty" json:"run_id,omitempty" xml:"run_id,omitempty"`
@@ -2922,6 +2942,24 @@ type EventResponseBody struct {
 	At *string `form:"at,omitempty" json:"at,omitempty" xml:"at,omitempty"`
 	// The event in a line, in the language of the daemon, without the error
 	Text *string `form:"text,omitempty" json:"text,omitempty" xml:"text,omitempty"`
+	// What the jobs missed, for missed
+	Missed *MissedRunsResponseBody `form:"missed,omitempty" json:"missed,omitempty" xml:"missed,omitempty"`
+}
+
+// MissedRunsResponseBody is used to define fields on response body types.
+type MissedRunsResponseBody struct {
+	// The jobs that missed times of their schedules
+	Jobs *int `form:"jobs,omitempty" json:"jobs,omitempty" xml:"jobs,omitempty"`
+	// Of them, those that run once late (catch_up: once)
+	Ran *int `form:"ran,omitempty" json:"ran,omitempty" xml:"ran,omitempty"`
+	// Of them, those that did not run (catch_up: skip, or a run of the job still
+	// ran or waited)
+	Skipped *int `form:"skipped,omitempty" json:"skipped,omitempty" xml:"skipped,omitempty"`
+	// The first missed time
+	Since *string `form:"since,omitempty" json:"since,omitempty" xml:"since,omitempty"`
+	// Whether the daemon found them when it started: it was not running, rather
+	// than the machine slept
+	AfterStart *bool `form:"after_start,omitempty" json:"after_start,omitempty" xml:"after_start,omitempty"`
 }
 
 // BlockedRunResponseBody is used to define fields on response body types.
@@ -4134,6 +4172,8 @@ func NewRunRunAccepted(body *RunResponseBody2) *jobs.Run {
 		Error:           body.Error,
 		DurationNote:    body.DurationNote,
 		OutputTruncated: body.OutputTruncated,
+		Missed:          body.Missed,
+		MissedSince:     body.MissedSince,
 	}
 	if body.DeniedTools != nil {
 		v.DeniedTools = make([]string, len(body.DeniedTools))
@@ -4197,6 +4237,8 @@ func NewRerunRunAccepted(body *RerunResponseBody) *jobs.Run {
 		Error:           body.Error,
 		DurationNote:    body.DurationNote,
 		OutputTruncated: body.OutputTruncated,
+		Missed:          body.Missed,
+		MissedSince:     body.MissedSince,
 	}
 	if body.DeniedTools != nil {
 		v.DeniedTools = make([]string, len(body.DeniedTools))
@@ -5569,6 +5611,9 @@ func ValidateRunResponseBody2(body *RunResponseBody2) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *body.DurationNote, []any{"long", "short"}))
 		}
 	}
+	if body.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *body.MissedSince, goa.FormatDateTime))
+	}
 	return
 }
 
@@ -5626,6 +5671,9 @@ func ValidateRerunResponseBody(body *RerunResponseBody) (err error) {
 		if !(*body.DurationNote == "long" || *body.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *body.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if body.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *body.MissedSince, goa.FormatDateTime))
 	}
 	return
 }
@@ -7390,6 +7438,9 @@ func ValidateRunResponseBody(body *RunResponseBody) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *body.DurationNote, []any{"long", "short"}))
 		}
 	}
+	if body.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *body.MissedSince, goa.FormatDateTime))
+	}
 	return
 }
 
@@ -7448,6 +7499,9 @@ func validateRunResponseBody(body *RunResponseBody, path string) (err error) {
 		if !(*body.DurationNote == "long" || *body.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".duration_note", *body.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if body.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".missed_since", *body.MissedSince, goa.FormatDateTime))
 	}
 	return
 }
@@ -8314,12 +8368,17 @@ func ValidateEventResponseBody(body *EventResponseBody) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
 	}
 	if body.Kind != nil {
-		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "slow" || *body.Kind == "file_error") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error"}))
+		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "slow" || *body.Kind == "file_error" || *body.Kind == "missed") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error", "missed"}))
 		}
 	}
 	if body.At != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *body.At, goa.FormatDateTime))
+	}
+	if body.Missed != nil {
+		if err2 := validateMissedRunsResponseBody(body.Missed, "body.missed"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return
 }
@@ -8343,12 +8402,58 @@ func validateEventResponseBody(body *EventResponseBody, path string) (err error)
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", path))
 	}
 	if body.Kind != nil {
-		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "slow" || *body.Kind == "file_error") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error"}))
+		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "slow" || *body.Kind == "file_error" || *body.Kind == "missed") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error", "missed"}))
 		}
 	}
 	if body.At != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".at", *body.At, goa.FormatDateTime))
+	}
+	if body.Missed != nil {
+		if err2 := validateMissedRunsResponseBody(body.Missed, path+".missed"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return
+}
+
+// ValidateMissedRunsResponseBody runs the validations defined on MissedRuns
+func ValidateMissedRunsResponseBody(body *MissedRunsResponseBody) (err error) {
+	if body.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	if body.Ran == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("ran", "body"))
+	}
+	if body.Skipped == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("skipped", "body"))
+	}
+	if body.Since == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("since", "body"))
+	}
+	if body.Since != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.since", *body.Since, goa.FormatDateTime))
+	}
+	return
+}
+
+// validateMissedRunsResponseBody checks MissedRuns and reports errors using
+// the path supplied by its caller
+func validateMissedRunsResponseBody(body *MissedRunsResponseBody, path string) (err error) {
+	if body.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", path))
+	}
+	if body.Ran == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("ran", path))
+	}
+	if body.Skipped == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("skipped", path))
+	}
+	if body.Since == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("since", path))
+	}
+	if body.Since != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".since", *body.Since, goa.FormatDateTime))
 	}
 	return
 }

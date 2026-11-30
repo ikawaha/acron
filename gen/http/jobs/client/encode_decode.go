@@ -3008,6 +3008,8 @@ func unmarshalRunResponseBodyToJobsRun(v *RunResponseBody) *jobs.Run {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -3471,6 +3473,23 @@ func unmarshalEventResponseBodyToJobsEvent(v *EventResponseBody) *jobs.Event {
 		Error:     v.Error,
 		At:        *v.At,
 		Text:      *v.Text,
+	}
+	if v.Missed != nil {
+		res.Missed = unmarshalMissedRunsResponseBodyToJobsMissedRuns(v.Missed)
+	}
+
+	return res
+}
+
+// unmarshalMissedRunsResponseBodyToJobsMissedRuns builds a value of type
+// *jobs.MissedRuns from a value of type *MissedRunsResponseBody.
+func unmarshalMissedRunsResponseBodyToJobsMissedRuns(v *MissedRunsResponseBody) *jobs.MissedRuns {
+	res := &jobs.MissedRuns{
+		Jobs:       *v.Jobs,
+		Ran:        *v.Ran,
+		Skipped:    *v.Skipped,
+		Since:      *v.Since,
+		AfterStart: v.AfterStart,
 	}
 
 	return res

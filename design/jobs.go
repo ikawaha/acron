@@ -38,6 +38,8 @@ var Run = Type("Run", func() {
 		Enum("long", "short")
 	})
 	Attribute("output_truncated", Boolean, "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not")
+	Attribute("missed", Int, "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time")
+	Attribute("missed_since", String, "The first of the missed times", timeDSL)
 })
 
 // CheckSpec is how a job finds what to do before it runs.
@@ -331,10 +333,10 @@ var BulkItem = Type("BulkItem", func() {
 
 var Event = Type("Event", func() {
 	RequiredAttribute("id", Int64, "Event ID, in order")
-	RequiredAttribute("kind", String, "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long) or file_error (a job or group file cannot be used)", func() {
-		Enum("failed", "still_failing", "recovered", "blocked", "slow", "file_error")
+	RequiredAttribute("kind", String, "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long), file_error (a job or group file cannot be used) or missed (jobs missed times of their schedules while the machine slept or the daemon was stopped: one event for all the jobs a check found, without a job; missed tells how many)", func() {
+		Enum("failed", "still_failing", "recovered", "blocked", "slow", "file_error", "missed")
 	})
-	RequiredAttribute("job", String, "The job, or the file for a file_error")
+	RequiredAttribute("job", String, "The job, the file for a file_error, or empty for missed")
 	Attribute("run_id", Int64, "The run")
 	Attribute("status", String, "The status of the run")
 	Attribute("failures", Int, "The failures in a row")
@@ -342,6 +344,15 @@ var Event = Type("Event", func() {
 	Attribute("error", String, "The error of the run or the file. It may hold text from outside, such as the answer of a prompt job")
 	RequiredAttribute("at", String, "When it happened", timeDSL)
 	RequiredAttribute("text", String, "The event in a line, in the language of the daemon, without the error")
+	Attribute("missed", MissedRuns, "What the jobs missed, for missed")
+})
+
+var MissedRuns = Type("MissedRuns", func() {
+	RequiredAttribute("jobs", Int, "The jobs that missed times of their schedules")
+	RequiredAttribute("ran", Int, "Of them, those that run once late (catch_up: once)")
+	RequiredAttribute("skipped", Int, "Of them, those that did not run (catch_up: skip, or a run of the job still ran or waited)")
+	RequiredAttribute("since", String, "The first missed time", timeDSL)
+	Attribute("after_start", Boolean, "Whether the daemon found them when it started: it was not running, rather than the machine slept")
 })
 
 var EventList = Type("EventList", func() {

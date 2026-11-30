@@ -55,8 +55,12 @@ type Scheduler struct {
 	log    *slog.Logger
 	now    func() time.Time
 
-	wake    chan struct{}
-	onWake  func() // called by Wake too; see WithWake
+	wake   chan struct{}
+	onWake func() // called by Wake too; see WithWake
+	// checked tells that checkDue ran once: a later check that finds
+	// missed times found them after the machine slept, not after the
+	// daemon started.
+	checked bool
 	history int    // runs each job keeps unless it says otherwise; see WithHistory
 	lang    string // of the texts of the events it records; see WithLang
 	// finished is called after a run is recorded, with the failures of its
@@ -516,6 +520,7 @@ func (s *Scheduler) checkDue(ctx context.Context) {
 		return
 	}
 	now := s.now()
+	var missed store.Missed
 	for _, j := range jobs {
 		if !j.Enabled {
 			continue
@@ -528,8 +533,55 @@ func (s *Scheduler) checkDue(ctx context.Context) {
 		if j.NextRunAt == nil || j.NextRunAt.After(now) {
 			continue
 		}
-		s.dispatch(ctx, j, now)
+		due := *j.NextRunAt
+		switch s.dispatch(ctx, j, now) {
+		case caughtUp:
+			missed.Ran++
+		case missedSkipped:
+			missed.Skipped++
+		default:
+			continue
+		}
+		if missed.Jobs++; missed.Since.IsZero() || due.Before(missed.Since) {
+			missed.Since = due
+		}
 	}
+	afterStart := !s.checked
+	s.checked = true
+	if missed.Jobs > 0 {
+		missed.AfterStart = afterStart
+		e := &store.Event{Kind: store.EventMissed, Missed: &missed, At: time.Unix(now.Unix(), 0)}
+		if err := s.store.AddEvent(ctx, e); err != nil {
+			s.log.Error("record missed runs", "err", err)
+		}
+		s.log.Info("jobs missed times of their schedules", "jobs", missed.Jobs, "ran", missed.Ran, "skipped", missed.Skipped, "since", missed.Since, "after_start", afterStart)
+	}
+}
+
+// What dispatch did with a due job, for the missed runs a check tells of.
+type dispatched int
+
+const (
+	onTime        dispatched = iota // on time, or not a run of the schedule
+	caughtUp                        // late (missed), queued once (catch_up: once)
+	missedSkipped                   // late (missed), not run
+)
+
+// maxMissed is how many missed times of a schedule a late run counts at most.
+const maxMissed = 1000
+
+// countMissed counts the times of the schedule of j from due, the first one
+// missed, until now (at most maxMissed).
+func countMissed(j *store.Job, due, now time.Time) int {
+	n, t := 1, due
+	for n < maxMissed {
+		next, err := j.Next(t)
+		if err != nil || next == nil || next.After(now) {
+			break
+		}
+		n, t = n+1, *next
+	}
+	return n
 }
 
 // busy reports whether a job runs, or a run of it waits in the queue.
@@ -541,11 +593,13 @@ func (s *Scheduler) busy(jobID int64) bool {
 	return running || waiting
 }
 
-// dispatch handles a due job: it queues a run, or records why it was skipped, and advances its next run.
-func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) {
+// dispatch handles a due job: it queues a run, or records why it was
+// skipped, and advances its next run. It tells whether the run was late,
+// missed while the machine slept or the daemon was stopped.
+func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) dispatched {
 	if j.Schedule.IsWithin() {
 		s.dispatchWithin(ctx, j, now)
-		return
+		return onTime
 	}
 	next, err := j.Next(now)
 	if err != nil {
@@ -555,32 +609,43 @@ func (s *Scheduler) dispatch(ctx context.Context, j *store.Job, now time.Time) {
 		if err := s.store.SetJobState(ctx, j.ID, false, nil); err != nil {
 			s.log.Error("pause job", "job", j.Name, "err", err)
 		}
-		return
+		return onTime
 	}
 	// The next run time moves forward in the same transaction that records
 	// this run (or its skip). If recording fails, the time stays due and the
 	// next check tries again. A schedule with no more runs (once) is paused
 	// in the same way, and the job stays with its runs.
 	adv := &advance{next}
-	trigger := store.TriggerSchedule
+	run := &store.Run{Trigger: store.TriggerSchedule}
 	if late := now.Sub(*j.NextRunAt); late > grace {
+		due := *j.NextRunAt
+		run = &store.Run{Trigger: store.TriggerCatchUp, Missed: countMissed(j, due, now), MissedSince: &due}
 		if j.CatchUp == store.CatchUpSkip {
-			s.recordSkipped(ctx, j, store.TriggerCatchUp, adv,
-				fmt.Sprintf("missed the run due at %s (catch_up=skip)", j.NextRunAt.Format(time.RFC3339)))
-			return
+			s.recordSkippedRun(ctx, j, run, adv,
+				fmt.Sprintf("missed the run due at %s (catch_up=skip)", due.Format(time.RFC3339)))
+			return missedSkipped
 		}
-		trigger = store.TriggerCatchUp
+	}
+	missed := onTime
+	if run.Missed > 0 {
+		missed = caughtUp
 	}
 	switch err := s.reserve(j.ID); {
 	case errors.Is(err, ErrAlreadyRunning):
-		s.recordSkipped(ctx, j, trigger, adv, "previous run is still running")
+		s.recordSkippedRun(ctx, j, run, adv, "previous run is still running")
 	case errors.Is(err, ErrAlreadyQueued):
-		s.recordSkipped(ctx, j, trigger, adv, "previous run is still queued")
+		s.recordSkippedRun(ctx, j, run, adv, "previous run is still queued")
 	default:
-		if _, err := s.enqueue(ctx, j, trigger, adv); err != nil {
+		if _, err := s.enqueueRun(ctx, j, run, adv); err != nil {
 			s.log.Error("queue job", "job", j.Name, "err", err)
+			return onTime
 		}
+		return missed
 	}
+	if missed == caughtUp {
+		return missedSkipped
+	}
+	return onTime
 }
 
 // dispatchWithin queues a run of a due within job. A job that runs or waits
@@ -1210,8 +1275,14 @@ func (s *Scheduler) createRun(ctx context.Context, r *store.Run, adv *advance) e
 }
 
 func (s *Scheduler) recordSkipped(ctx context.Context, j *store.Job, trigger string, adv *advance, reason string) {
+	s.recordSkippedRun(ctx, j, &store.Run{Trigger: trigger}, adv, reason)
+}
+
+// recordSkippedRun records run, of which the trigger (and what it missed)
+// is given, as skipped for reason.
+func (s *Scheduler) recordSkippedRun(ctx context.Context, j *store.Job, r *store.Run, adv *advance, reason string) {
 	now := time.Unix(s.now().Unix(), 0)
-	r := &store.Run{JobID: j.ID, Trigger: trigger, Status: store.StatusSkipped, StartedAt: now, FinishedAt: &now, Error: reason}
+	r.JobID, r.Status, r.StartedAt, r.FinishedAt, r.Error = j.ID, store.StatusSkipped, now, &now, reason
 	if err := s.createRun(ctx, r, adv); err != nil {
 		s.log.Error("record skipped run", "job", j.Name, "err", err)
 		return

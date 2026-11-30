@@ -818,6 +818,12 @@ type CreateResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `json:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `json:"missed_since,omitempty"`
 }
 
 // ValidateCreateResultRunTransport checks decoded JSON before it becomes a service value.
@@ -877,6 +883,9 @@ func ValidateCreateResultRunTransport(value *CreateResultRunTransport) (err erro
 		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if value.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
 	return err
 }
@@ -2204,6 +2213,12 @@ type GetResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `json:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `json:"missed_since,omitempty"`
 }
 
 // ValidateGetResultRunTransport checks decoded JSON before it becomes a service value.
@@ -2263,6 +2278,9 @@ func ValidateGetResultRunTransport(value *GetResultRunTransport) (err error) {
 		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if value.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
 	return err
 }
@@ -2466,10 +2484,12 @@ type ListEventsResultEventTransport struct {
 	// (it succeeded after failures that were told of), blocked (a run of the job
 	// waits but cannot start until the job or its group is changed; error tells
 	// why), slow (a running run takes much longer than the runs of the job usually
-	// do, which may be stuck; error tells how long) or file_error (a job or group
-	// file cannot be used)
+	// do, which may be stuck; error tells how long), file_error (a job or group
+	// file cannot be used) or missed (jobs missed times of their schedules while
+	// the machine slept or the daemon was stopped: one event for all the jobs a
+	// check found, without a job; missed tells how many)
 	Kind *string `json:"kind"`
-	// The job, or the file for a file_error
+	// The job, the file for a file_error, or empty for missed
 	Job *string `json:"job"`
 	// The run
 	RunID *int64 `json:"run_id,omitempty"`
@@ -2486,6 +2506,8 @@ type ListEventsResultEventTransport struct {
 	At *string `json:"at"`
 	// The event in a line, in the language of the daemon, without the error
 	Text *string `json:"text"`
+	// What the jobs missed, for missed
+	Missed *ListEventsResultMissedRunsTransport `json:"missed,omitempty"`
 }
 
 // ValidateListEventsResultEventTransport checks decoded JSON before it becomes a service value.
@@ -2509,12 +2531,56 @@ func ValidateListEventsResultEventTransport(value *ListEventsResultEventTranspor
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
 	}
 	if value.Kind != nil {
-		if !(*value.Kind == "failed" || *value.Kind == "still_failing" || *value.Kind == "recovered" || *value.Kind == "blocked" || *value.Kind == "slow" || *value.Kind == "file_error") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error"}))
+		if !(*value.Kind == "failed" || *value.Kind == "still_failing" || *value.Kind == "recovered" || *value.Kind == "blocked" || *value.Kind == "slow" || *value.Kind == "file_error" || *value.Kind == "missed") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error", "missed"}))
 		}
 	}
 	if value.At != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
+	}
+	if value.Missed != nil {
+		if err2 := ValidateListEventsResultMissedRunsTransport(value.Missed); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return err
+}
+
+// ListEventsResultMissedRunsTransport stores JSON fields until they have been validated.
+type ListEventsResultMissedRunsTransport struct {
+	// The jobs that missed times of their schedules
+	Jobs *int `json:"jobs"`
+	// Of them, those that run once late (catch_up: once)
+	Ran *int `json:"ran"`
+	// Of them, those that did not run (catch_up: skip, or a run of the job still
+	// ran or waited)
+	Skipped *int `json:"skipped"`
+	// The first missed time
+	Since *string `json:"since"`
+	// Whether the daemon found them when it started: it was not running, rather
+	// than the machine slept
+	AfterStart *bool `json:"after_start,omitempty"`
+}
+
+// ValidateListEventsResultMissedRunsTransport checks decoded JSON before it becomes a service value.
+func ValidateListEventsResultMissedRunsTransport(value *ListEventsResultMissedRunsTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	if value.Ran == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("ran", "body"))
+	}
+	if value.Skipped == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("skipped", "body"))
+	}
+	if value.Since == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("since", "body"))
+	}
+	if value.Since != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.since", *value.Since, goa.FormatDateTime))
 	}
 	return err
 }
@@ -3815,6 +3881,12 @@ type ListResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `json:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `json:"missed_since,omitempty"`
 }
 
 // ValidateListResultRunTransport checks decoded JSON before it becomes a service value.
@@ -3874,6 +3946,9 @@ func ValidateListResultRunTransport(value *ListResultRunTransport) (err error) {
 		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if value.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
 	return err
 }
@@ -4242,6 +4317,12 @@ type ListRunsResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `json:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `json:"missed_since,omitempty"`
 }
 
 // ValidateListRunsResultRunTransport checks decoded JSON before it becomes a service value.
@@ -4301,6 +4382,9 @@ func ValidateListRunsResultRunTransport(value *ListRunsResultRunTransport) (err 
 		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if value.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
 	return err
 }
@@ -4535,6 +4619,12 @@ type LogResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `json:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `json:"missed_since,omitempty"`
 }
 
 // ValidateLogResultRunTransport checks decoded JSON before it becomes a service value.
@@ -4594,6 +4684,9 @@ func ValidateLogResultRunTransport(value *LogResultRunTransport) (err error) {
 		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if value.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
 	return err
 }
@@ -5279,6 +5372,12 @@ type PauseJobsResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `json:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `json:"missed_since,omitempty"`
 }
 
 // ValidatePauseJobsResultRunTransport checks decoded JSON before it becomes a service value.
@@ -5338,6 +5437,9 @@ func ValidatePauseJobsResultRunTransport(value *PauseJobsResultRunTransport) (er
 		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if value.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
 	return err
 }
@@ -5701,6 +5803,12 @@ type PauseResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `json:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `json:"missed_since,omitempty"`
 }
 
 // ValidatePauseResultRunTransport checks decoded JSON before it becomes a service value.
@@ -5760,6 +5868,9 @@ func ValidatePauseResultRunTransport(value *PauseResultRunTransport) (err error)
 		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if value.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
 	return err
 }
@@ -6264,6 +6375,12 @@ type RerunResultTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `json:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `json:"missed_since,omitempty"`
 }
 
 // ValidateRerunResultTransport checks decoded JSON before it becomes a service value.
@@ -6323,6 +6440,9 @@ func ValidateRerunResultTransport(value *RerunResultTransport) (err error) {
 		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if value.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
 	return err
 }
@@ -7003,6 +7123,12 @@ type ResumeJobsResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `json:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `json:"missed_since,omitempty"`
 }
 
 // ValidateResumeJobsResultRunTransport checks decoded JSON before it becomes a service value.
@@ -7062,6 +7188,9 @@ func ValidateResumeJobsResultRunTransport(value *ResumeJobsResultRunTransport) (
 		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if value.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
 	return err
 }
@@ -7422,6 +7551,12 @@ type ResumeResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `json:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `json:"missed_since,omitempty"`
 }
 
 // ValidateResumeResultRunTransport checks decoded JSON before it becomes a service value.
@@ -7481,6 +7616,9 @@ func ValidateResumeResultRunTransport(value *ResumeResultRunTransport) (err erro
 		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if value.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
 	return err
 }
@@ -7960,6 +8098,12 @@ type RunResultTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `json:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `json:"missed_since,omitempty"`
 }
 
 // ValidateRunResultTransport checks decoded JSON before it becomes a service value.
@@ -8019,6 +8163,9 @@ func ValidateRunResultTransport(value *RunResultTransport) (err error) {
 		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if value.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
 	return err
 }
@@ -8800,6 +8947,12 @@ type UpdateResultRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `json:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `json:"missed_since,omitempty"`
 }
 
 // ValidateUpdateResultRunTransport checks decoded JSON before it becomes a service value.
@@ -8859,6 +9012,9 @@ func ValidateUpdateResultRunTransport(value *UpdateResultRunTransport) (err erro
 		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if value.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
 	return err
 }
@@ -10583,6 +10739,8 @@ func EncodeRerunResult(in *jobs.Run) ([]byte, error) {
 			Error:           in.Error,
 			DurationNote:    in.DurationNote,
 			OutputTruncated: in.OutputTruncated,
+			Missed:          in.Missed,
+			MissedSince:     in.MissedSince,
 		}
 		if in.DeniedTools != nil {
 			body.DeniedTools = make([]string, len(in.DeniedTools))
@@ -10929,6 +11087,8 @@ func EncodeRunResult(in *jobs.Run) ([]byte, error) {
 			Error:           in.Error,
 			DurationNote:    in.DurationNote,
 			OutputTruncated: in.OutputTruncated,
+			Missed:          in.Missed,
+			MissedSince:     in.MissedSince,
 		}
 		if in.DeniedTools != nil {
 			body.DeniedTools = make([]string, len(in.DeniedTools))
@@ -11577,6 +11737,9 @@ func encodeEventToListEventsResultEventTransport(v *jobs.Event) *ListEventsResul
 		At:        &v.At,
 		Text:      &v.Text,
 	}
+	if v.Missed != nil {
+		res.Missed = encodeMissedRunsToListEventsResultMissedRunsTransport(v.Missed)
+	}
 
 	return res
 }
@@ -12215,6 +12378,18 @@ func encodeJobUsageToUpdateResultJobUsageTransport(v *jobs.JobUsage) *UpdateResu
 	return res
 }
 
+func encodeMissedRunsToListEventsResultMissedRunsTransport(v *jobs.MissedRuns) *ListEventsResultMissedRunsTransport {
+	res := &ListEventsResultMissedRunsTransport{
+		Jobs:       &v.Jobs,
+		Ran:        &v.Ran,
+		Skipped:    &v.Skipped,
+		Since:      &v.Since,
+		AfterStart: v.AfterStart,
+	}
+
+	return res
+}
+
 func encodeQueueWaitToCreateResultQueueWaitTransport(v *jobs.QueueWait) *CreateResultQueueWaitTransport {
 	res := &CreateResultQueueWaitTransport{
 		Kind:          &v.Kind,
@@ -12615,6 +12790,8 @@ func encodeRunToCreateResultRunTransport(v *jobs.Run) *CreateResultRunTransport 
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12648,6 +12825,8 @@ func encodeRunToCreateResultRunTransport2(v *jobs.Run) *CreateResultRunTransport
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12681,6 +12860,8 @@ func encodeRunToCreateResultRunTransport3(v *jobs.Run) *CreateResultRunTransport
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12714,6 +12895,8 @@ func encodeRunToGetResultRunTransport(v *jobs.Run) *GetResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12747,6 +12930,8 @@ func encodeRunToGetResultRunTransport2(v *jobs.Run) *GetResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12780,6 +12965,8 @@ func encodeRunToGetResultRunTransport3(v *jobs.Run) *GetResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12813,6 +13000,8 @@ func encodeRunToGetResultRunTransport4(v *jobs.Run) *GetResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12846,6 +13035,8 @@ func encodeRunToListResultRunTransport(v *jobs.Run) *ListResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12879,6 +13070,8 @@ func encodeRunToListResultRunTransport2(v *jobs.Run) *ListResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12912,6 +13105,8 @@ func encodeRunToListResultRunTransport3(v *jobs.Run) *ListResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12945,6 +13140,8 @@ func encodeRunToListRunsResultRunTransport(v *jobs.Run) *ListRunsResultRunTransp
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -12978,6 +13175,8 @@ func encodeRunToLogResultRunTransport(v *jobs.Run) *LogResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13011,6 +13210,8 @@ func encodeRunToPauseJobsResultRunTransport(v *jobs.Run) *PauseJobsResultRunTran
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13044,6 +13245,8 @@ func encodeRunToPauseJobsResultRunTransport2(v *jobs.Run) *PauseJobsResultRunTra
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13077,6 +13280,8 @@ func encodeRunToPauseJobsResultRunTransport3(v *jobs.Run) *PauseJobsResultRunTra
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13110,6 +13315,8 @@ func encodeRunToPauseResultRunTransport(v *jobs.Run) *PauseResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13143,6 +13350,8 @@ func encodeRunToPauseResultRunTransport2(v *jobs.Run) *PauseResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13176,6 +13385,8 @@ func encodeRunToPauseResultRunTransport3(v *jobs.Run) *PauseResultRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13209,6 +13420,8 @@ func encodeRunToResumeJobsResultRunTransport(v *jobs.Run) *ResumeJobsResultRunTr
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13242,6 +13455,8 @@ func encodeRunToResumeJobsResultRunTransport2(v *jobs.Run) *ResumeJobsResultRunT
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13275,6 +13490,8 @@ func encodeRunToResumeJobsResultRunTransport3(v *jobs.Run) *ResumeJobsResultRunT
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13308,6 +13525,8 @@ func encodeRunToResumeResultRunTransport(v *jobs.Run) *ResumeResultRunTransport 
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13341,6 +13560,8 @@ func encodeRunToResumeResultRunTransport2(v *jobs.Run) *ResumeResultRunTransport
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13374,6 +13595,8 @@ func encodeRunToResumeResultRunTransport3(v *jobs.Run) *ResumeResultRunTransport
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13407,6 +13630,8 @@ func encodeRunToUpdateResultRunTransport(v *jobs.Run) *UpdateResultRunTransport 
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13440,6 +13665,8 @@ func encodeRunToUpdateResultRunTransport2(v *jobs.Run) *UpdateResultRunTransport
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13473,6 +13700,8 @@ func encodeRunToUpdateResultRunTransport3(v *jobs.Run) *UpdateResultRunTransport
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))

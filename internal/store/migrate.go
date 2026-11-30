@@ -41,7 +41,8 @@ import (
 //	20: jobs.spread_sec (how far the runs of a job may be put off).
 //	21: api_keys (the keys of the clients of a server, with their roles).
 //	22: audit (who changed or ran what).
-const schemaVersion = 22
+//	23: runs.missed and runs.missed_since (the runs a late run stands for).
+const schemaVersion = 23
 
 // stateSchema is what the files cannot tell. It is kept across index rebuilds.
 const stateSchema = `
@@ -74,7 +75,9 @@ CREATE TABLE IF NOT EXISTS runs (
 	input        TEXT,
 	rerun_of     INTEGER,
 	failed_items TEXT NOT NULL DEFAULT 'null',
-	output_truncated INTEGER NOT NULL DEFAULT 0
+	output_truncated INTEGER NOT NULL DEFAULT 0,
+	missed       INTEGER NOT NULL DEFAULT 0,
+	missed_since INTEGER
 );
 CREATE INDEX IF NOT EXISTS runs_job_id ON runs(job_id, id DESC);
 CREATE TABLE IF NOT EXISTS events (
@@ -323,6 +326,8 @@ var upgrades = map[int]string{
 			status INTEGER NOT NULL
 		);
 		CREATE INDEX IF NOT EXISTS audit_target ON audit (target, id);`,
+	22: `ALTER TABLE runs ADD COLUMN missed INTEGER NOT NULL DEFAULT 0;
+		ALTER TABLE runs ADD COLUMN missed_since INTEGER;`,
 }
 
 func (s *Store) hasTable(name string) (bool, error) {

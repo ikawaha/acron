@@ -158,7 +158,7 @@ func runDaemon(ctx context.Context, cfg *config.Config, ready chan<- error) (err
 	if err != nil {
 		return fmt.Errorf("lang: %w", err)
 	}
-	notifier := &notify.Notifier{Store: st, Log: logger, Repeat: nset.Repeat, Lang: lang}
+	notifier := &notify.Notifier{Store: st, Log: logger, Repeat: nset.Repeat, Lang: lang, Missed: nset.Missed}
 	if nset.OS {
 		notifier.Show = notify.ShowOS
 	}

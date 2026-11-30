@@ -51,5 +51,11 @@ func (s *Service) toEvent(e store.Event) *genjobs.Event {
 	if e.Failures != 0 {
 		res.Failures = &e.Failures
 	}
+	if m := e.Missed; m != nil {
+		res.Missed = &genjobs.MissedRuns{Jobs: m.Jobs, Ran: m.Ran, Skipped: m.Skipped, Since: formatTime(m.Since)}
+		if m.AfterStart {
+			res.Missed.AfterStart = &m.AfterStart
+		}
+	}
 	return res
 }

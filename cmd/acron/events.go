@@ -36,7 +36,11 @@ func cmdEvents(cfg *config.Config, args []string) error {
 		if e.Error != nil && e.Kind != "blocked" && e.Kind != "slow" {
 			msg = firstLineOf(*e.Error)
 		}
-		rows = append(rows, []string{fmt.Sprint(e.ID), shortTime(e.At), e.Job, e.Text, msg})
+		job := e.Job
+		if job == "" {
+			job = "-"
+		}
+		rows = append(rows, []string{fmt.Sprint(e.ID), shortTime(e.At), job, e.Text, msg})
 	}
 	printTable(rows)
 	return nil

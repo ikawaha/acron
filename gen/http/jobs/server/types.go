@@ -1200,6 +1200,12 @@ type RunResponseBody2 struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `form:"output_truncated,omitempty" json:"output_truncated,omitempty" xml:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `form:"missed,omitempty" json:"missed,omitempty" xml:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `form:"missed_since,omitempty" json:"missed_since,omitempty" xml:"missed_since,omitempty"`
 }
 
 // RerunResponseBody is the type of the "jobs" service "rerun" endpoint HTTP
@@ -1267,6 +1273,12 @@ type RerunResponseBody struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `form:"output_truncated,omitempty" json:"output_truncated,omitempty" xml:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `form:"missed,omitempty" json:"missed,omitempty" xml:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `form:"missed_since,omitempty" json:"missed_since,omitempty" xml:"missed_since,omitempty"`
 }
 
 // DryRunResponseBody is the type of the "jobs" service "dry_run" endpoint HTTP
@@ -2572,6 +2584,12 @@ type RunResponseBody struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `form:"output_truncated,omitempty" json:"output_truncated,omitempty" xml:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int `form:"missed,omitempty" json:"missed,omitempty" xml:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `form:"missed_since,omitempty" json:"missed_since,omitempty" xml:"missed_since,omitempty"`
 }
 
 // JobUsageResponseBody is used to define fields on response body types.
@@ -2902,10 +2920,12 @@ type EventResponseBody struct {
 	// (it succeeded after failures that were told of), blocked (a run of the job
 	// waits but cannot start until the job or its group is changed; error tells
 	// why), slow (a running run takes much longer than the runs of the job usually
-	// do, which may be stuck; error tells how long) or file_error (a job or group
-	// file cannot be used)
+	// do, which may be stuck; error tells how long), file_error (a job or group
+	// file cannot be used) or missed (jobs missed times of their schedules while
+	// the machine slept or the daemon was stopped: one event for all the jobs a
+	// check found, without a job; missed tells how many)
 	Kind string `form:"kind" json:"kind" xml:"kind"`
-	// The job, or the file for a file_error
+	// The job, the file for a file_error, or empty for missed
 	Job string `form:"job" json:"job" xml:"job"`
 	// The run
 	RunID *int64 `form:"run_id,omitempty" json:"run_id,omitempty" xml:"run_id,omitempty"`
@@ -2922,6 +2942,24 @@ type EventResponseBody struct {
 	At string `form:"at" json:"at" xml:"at"`
 	// The event in a line, in the language of the daemon, without the error
 	Text string `form:"text" json:"text" xml:"text"`
+	// What the jobs missed, for missed
+	Missed *MissedRunsResponseBody `form:"missed,omitempty" json:"missed,omitempty" xml:"missed,omitempty"`
+}
+
+// MissedRunsResponseBody is used to define fields on response body types.
+type MissedRunsResponseBody struct {
+	// The jobs that missed times of their schedules
+	Jobs int `form:"jobs" json:"jobs" xml:"jobs"`
+	// Of them, those that run once late (catch_up: once)
+	Ran int `form:"ran" json:"ran" xml:"ran"`
+	// Of them, those that did not run (catch_up: skip, or a run of the job still
+	// ran or waited)
+	Skipped int `form:"skipped" json:"skipped" xml:"skipped"`
+	// The first missed time
+	Since string `form:"since" json:"since" xml:"since"`
+	// Whether the daemon found them when it started: it was not running, rather
+	// than the machine slept
+	AfterStart *bool `form:"after_start,omitempty" json:"after_start,omitempty" xml:"after_start,omitempty"`
 }
 
 // BlockedRunResponseBody is used to define fields on response body types.
@@ -3660,6 +3698,8 @@ func NewRunResponseBody2(res *jobs.Run) *RunResponseBody2 {
 		Error:           res.Error,
 		DurationNote:    res.DurationNote,
 		OutputTruncated: res.OutputTruncated,
+		Missed:          res.Missed,
+		MissedSince:     res.MissedSince,
 	}
 	if res.DeniedTools != nil {
 		body.DeniedTools = make([]string, len(res.DeniedTools))
@@ -3694,6 +3734,8 @@ func NewRerunResponseBody(res *jobs.Run) *RerunResponseBody {
 		Error:           res.Error,
 		DurationNote:    res.DurationNote,
 		OutputTruncated: res.OutputTruncated,
+		Missed:          res.Missed,
+		MissedSince:     res.MissedSince,
 	}
 	if res.DeniedTools != nil {
 		body.DeniedTools = make([]string, len(res.DeniedTools))

@@ -315,10 +315,12 @@ type Event struct {
 	// (it succeeded after failures that were told of), blocked (a run of the job
 	// waits but cannot start until the job or its group is changed; error tells
 	// why), slow (a running run takes much longer than the runs of the job usually
-	// do, which may be stuck; error tells how long) or file_error (a job or group
-	// file cannot be used)
+	// do, which may be stuck; error tells how long), file_error (a job or group
+	// file cannot be used) or missed (jobs missed times of their schedules while
+	// the machine slept or the daemon was stopped: one event for all the jobs a
+	// check found, without a job; missed tells how many)
 	Kind string
-	// The job, or the file for a file_error
+	// The job, the file for a file_error, or empty for missed
 	Job string
 	// The run
 	RunID *int64
@@ -335,6 +337,8 @@ type Event struct {
 	At string
 	// The event in a line, in the language of the daemon, without the error
 	Text string
+	// What the jobs missed, for missed
+	Missed *MissedRuns
 }
 
 // EventList is the result type of the jobs service list_events method.
@@ -867,6 +871,21 @@ type LogPayload struct {
 	Tail int
 }
 
+type MissedRuns struct {
+	// The jobs that missed times of their schedules
+	Jobs int
+	// Of them, those that run once late (catch_up: once)
+	Ran int
+	// Of them, those that did not run (catch_up: skip, or a run of the job still
+	// ran or waited)
+	Skipped int
+	// The first missed time
+	Since string
+	// Whether the daemon found them when it started: it was not running, rather
+	// than the machine slept
+	AfterStart *bool
+}
+
 // PauseJobsPayload is the payload type of the jobs service pause_jobs method.
 type PauseJobsPayload struct {
 	// Also stop the running run of an interruptible job (SIGTERM, then SIGKILL
@@ -1086,6 +1105,12 @@ type Run struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *int
+	// The first of the missed times
+	MissedSince *string
 }
 
 type RunInput struct {
@@ -2144,10 +2169,12 @@ type jsonEventTransport struct {
 	// (it succeeded after failures that were told of), blocked (a run of the job
 	// waits but cannot start until the job or its group is changed; error tells
 	// why), slow (a running run takes much longer than the runs of the job usually
-	// do, which may be stuck; error tells how long) or file_error (a job or group
-	// file cannot be used)
+	// do, which may be stuck; error tells how long), file_error (a job or group
+	// file cannot be used) or missed (jobs missed times of their schedules while
+	// the machine slept or the daemon was stopped: one event for all the jobs a
+	// check found, without a job; missed tells how many)
 	Kind *string `json:"kind"`
-	// The job, or the file for a file_error
+	// The job, the file for a file_error, or empty for missed
 	Job *string `json:"job"`
 	// The run
 	RunID *eventInt64Transport `json:"run_id,omitempty"`
@@ -2164,6 +2191,8 @@ type jsonEventTransport struct {
 	At *string `json:"at"`
 	// The event in a line, in the language of the daemon, without the error
 	Text *string `json:"text"`
+	// What the jobs missed, for missed
+	Missed *jsonMissedRunsTransport `json:"missed,omitempty"`
 }
 
 // validatejsonEventTransport checks decoded JSON before it becomes a service value.
@@ -2187,12 +2216,17 @@ func validatejsonEventTransport(value *jsonEventTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
 	}
 	if value.Kind != nil {
-		if !(*value.Kind == "failed" || *value.Kind == "still_failing" || *value.Kind == "recovered" || *value.Kind == "blocked" || *value.Kind == "slow" || *value.Kind == "file_error") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error"}))
+		if !(*value.Kind == "failed" || *value.Kind == "still_failing" || *value.Kind == "recovered" || *value.Kind == "blocked" || *value.Kind == "slow" || *value.Kind == "file_error" || *value.Kind == "missed") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error", "missed"}))
 		}
 	}
 	if value.At != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *value.At, goa.FormatDateTime))
+	}
+	if value.Missed != nil {
+		if err2 := validatejsonMissedRunsTransport(value.Missed); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return err
 }
@@ -3066,6 +3100,45 @@ func validatejsonJobUsageTransport(value *jsonJobUsageTransport) (err error) {
 	return err
 }
 
+// jsonMissedRunsTransport stores JSON fields until they have been validated.
+type jsonMissedRunsTransport struct {
+	// The jobs that missed times of their schedules
+	Jobs *eventIntTransport `json:"jobs"`
+	// Of them, those that run once late (catch_up: once)
+	Ran *eventIntTransport `json:"ran"`
+	// Of them, those that did not run (catch_up: skip, or a run of the job still
+	// ran or waited)
+	Skipped *eventIntTransport `json:"skipped"`
+	// The first missed time
+	Since *string `json:"since"`
+	// Whether the daemon found them when it started: it was not running, rather
+	// than the machine slept
+	AfterStart *bool `json:"after_start,omitempty"`
+}
+
+// validatejsonMissedRunsTransport checks decoded JSON before it becomes a service value.
+func validatejsonMissedRunsTransport(value *jsonMissedRunsTransport) (err error) {
+	if value == nil {
+		return goa.MissingFieldError("body", "JSON value")
+	}
+	if value.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	if value.Ran == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("ran", "body"))
+	}
+	if value.Skipped == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("skipped", "body"))
+	}
+	if value.Since == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("since", "body"))
+	}
+	if value.Since != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.since", *value.Since, goa.FormatDateTime))
+	}
+	return err
+}
+
 // jsonQueueTransport stores JSON fields until they have been validated.
 type jsonQueueTransport struct {
 	// The runs that wait and can start, in their order
@@ -3513,6 +3586,12 @@ type jsonRunTransport struct {
 	// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 	// with a line that tells how much was left out between; absent when it was not
 	OutputTruncated *bool `json:"output_truncated,omitempty"`
+	// How many times of the schedule this late run (trigger catch_up, or a skip of
+	// it) stands for, missed while the machine slept or the daemon was stopped;
+	// absent for a run on time
+	Missed *bulkItemIntTransport `json:"missed,omitempty"`
+	// The first of the missed times
+	MissedSince *string `json:"missed_since,omitempty"`
 }
 
 // validatejsonRunTransport checks decoded JSON before it becomes a service value.
@@ -3572,6 +3651,9 @@ func validatejsonRunTransport(value *jsonRunTransport) (err error) {
 		if !(*value.DurationNote == "long" || *value.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if value.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *value.MissedSince, goa.FormatDateTime))
 	}
 	return err
 }
@@ -4578,6 +4660,9 @@ func validateRunOriginal(value *Run) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.duration_note", *value.DurationNote, []any{"long", "short"}))
 		}
 	}
+	if value.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("value.missed_since", *value.MissedSince, goa.FormatDateTime))
+	}
 	return err
 }
 
@@ -4639,10 +4724,21 @@ func validateDryRunOriginal(value *DryRun) (err error) {
 
 // validateEventOriginal checks the original typed value before JSON conversion.
 func validateEventOriginal(value *Event) (err error) {
-	if !(value.Kind == "failed" || value.Kind == "still_failing" || value.Kind == "recovered" || value.Kind == "blocked" || value.Kind == "slow" || value.Kind == "file_error") {
-		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.kind", value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error"}))
+	if !(value.Kind == "failed" || value.Kind == "still_failing" || value.Kind == "recovered" || value.Kind == "blocked" || value.Kind == "slow" || value.Kind == "file_error" || value.Kind == "missed") {
+		err = goa.MergeErrors(err, goa.InvalidEnumValueError("value.kind", value.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error", "missed"}))
 	}
 	err = goa.MergeErrors(err, goa.ValidateFormat("value.at", value.At, goa.FormatDateTime))
+	if value.Missed != nil {
+		if err2 := validateMissedRunsOriginal(value.Missed); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return err
+}
+
+// validateMissedRunsOriginal checks the original typed value before JSON conversion.
+func validateMissedRunsOriginal(value *MissedRuns) (err error) {
+	err = goa.MergeErrors(err, goa.ValidateFormat("value.since", value.Since, goa.FormatDateTime))
 	return err
 }
 
@@ -5978,6 +6074,9 @@ func EncodeEvent(in *Event) ([]byte, error) {
 			failures := eventIntTransport(*in.Failures)
 			body.Failures = &failures
 		}
+		if in.Missed != nil {
+			body.Missed = encodeMissedRunsToMissedRunsTransport(in.Missed)
+		}
 	}
 	if err := validatejsonEventTransport(body); err != nil {
 		return nil, fmt.Errorf("validate Event JSON: %w", err)
@@ -6024,6 +6123,9 @@ func ValidateEventValue(in *Event) error {
 		if in.Failures != nil {
 			failures := eventIntTransport(*in.Failures)
 			body.Failures = &failures
+		}
+		if in.Missed != nil {
+			body.Missed = encodeMissedRunsToMissedRunsTransport(in.Missed)
 		}
 	}
 	if err := validatejsonEventTransport(body); err != nil {
@@ -6074,6 +6176,9 @@ func DecodeEvent(data []byte) (out *Event, err error) {
 		if body.Failures != nil {
 			failures := int(*body.Failures)
 			out.Failures = &failures
+		}
+		if body.Missed != nil {
+			out.Missed = decodeMissedRunsTransportToMissedRuns(body.Missed)
 		}
 	}
 	return out, nil
@@ -7875,6 +7980,107 @@ func DecodeJobUsage(data []byte) (out *JobUsage, err error) {
 	return out, nil
 }
 
+// EncodeMissedRuns turns a service value into JSON using the field names in the Goa design.
+func EncodeMissedRuns(in *MissedRuns) ([]byte, error) {
+	if err := checkMissedRunsValue(in); err != nil {
+		return nil, fmt.Errorf("encode MissedRuns JSON: %w", err)
+	}
+	if err := validateMissedRunsOriginal(in); err != nil {
+		return nil, fmt.Errorf("validate MissedRuns value: %w", err)
+	}
+	var body *jsonMissedRunsTransport
+	{
+		body = &jsonMissedRunsTransport{
+			Since:      &in.Since,
+			AfterStart: in.AfterStart,
+		}
+		jobs := eventIntTransport(in.Jobs)
+		body.Jobs = &jobs
+		ran := eventIntTransport(in.Ran)
+		body.Ran = &ran
+		skipped := eventIntTransport(in.Skipped)
+		body.Skipped = &skipped
+	}
+	if err := validatejsonMissedRunsTransport(body); err != nil {
+		return nil, fmt.Errorf("validate MissedRuns JSON: %w", err)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encode MissedRuns JSON: %w", err)
+	}
+	return data, nil
+}
+
+// ValidateMissedRunsValue checks the original Go fields against their declared constraints.
+// It returns validation errors without encoding the value as JSON.
+
+func ValidateMissedRunsValue(in *MissedRuns) error {
+	if err := checkMissedRunsValue(in); err != nil {
+		return fmt.Errorf("validate MissedRuns value: %w", err)
+	}
+	if err := validateMissedRunsOriginal(in); err != nil {
+		return fmt.Errorf("validate MissedRuns value: %w", err)
+	}
+
+	if in == nil {
+		return goa.MissingFieldError("result", "MissedRuns")
+	}
+
+	var body *jsonMissedRunsTransport
+	{
+		body = &jsonMissedRunsTransport{
+			Since:      &in.Since,
+			AfterStart: in.AfterStart,
+		}
+		jobs := eventIntTransport(in.Jobs)
+		body.Jobs = &jobs
+		ran := eventIntTransport(in.Ran)
+		body.Ran = &ran
+		skipped := eventIntTransport(in.Skipped)
+		body.Skipped = &skipped
+	}
+	if err := validatejsonMissedRunsTransport(body); err != nil {
+		return fmt.Errorf("validate MissedRuns value: %w", err)
+	}
+	return nil
+}
+
+// DecodeMissedRuns checks JSON field names from the Goa design and returns a service value.
+func DecodeMissedRuns(data []byte) (out *MissedRuns, err error) {
+	root, err := readStrictJSON(data)
+	if err != nil {
+		return out, fmt.Errorf("decode MissedRuns JSON: %w", err)
+	}
+	if err := validateEventJSONValue2("", root, ""); err != nil {
+		return out, fmt.Errorf("decode MissedRuns JSON: %w", err)
+	}
+	var body *jsonMissedRunsTransport
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		return out, fmt.Errorf("decode MissedRuns JSON: %w", err)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err == nil {
+			return out, fmt.Errorf("decode MissedRuns JSON: multiple JSON values")
+		}
+		return out, fmt.Errorf("decode MissedRuns JSON after first value: %w", err)
+	}
+	if err := validatejsonMissedRunsTransport(body); err != nil {
+		return out, fmt.Errorf("validate MissedRuns JSON: %w", err)
+	}
+	{
+		out = &MissedRuns{
+			Jobs:       int(*body.Jobs),
+			Ran:        int(*body.Ran),
+			Skipped:    int(*body.Skipped),
+			Since:      *body.Since,
+			AfterStart: body.AfterStart,
+		}
+	}
+	return out, nil
+}
+
 // EncodeQueue turns a service value into JSON using the field names in the Goa design.
 func EncodeQueue(in *Queue) ([]byte, error) {
 	if err := checkQueueValue(in); err != nil {
@@ -8488,6 +8694,7 @@ func EncodeRun(in *Run) ([]byte, error) {
 			Error:           in.Error,
 			DurationNote:    in.DurationNote,
 			OutputTruncated: in.OutputTruncated,
+			MissedSince:     in.MissedSince,
 		}
 		id := bulkItemInt64Transport(in.ID)
 		body.ID = &id
@@ -8514,6 +8721,10 @@ func EncodeRun(in *Run) ([]byte, error) {
 		if in.ExitCode != nil {
 			exitCode := bulkItemIntTransport(*in.ExitCode)
 			body.ExitCode = &exitCode
+		}
+		if in.Missed != nil {
+			missed := bulkItemIntTransport(*in.Missed)
+			body.Missed = &missed
 		}
 		if in.DeniedTools != nil {
 			body.DeniedTools = make([]string, len(in.DeniedTools))
@@ -8562,6 +8773,7 @@ func ValidateRunValue(in *Run) error {
 			Error:           in.Error,
 			DurationNote:    in.DurationNote,
 			OutputTruncated: in.OutputTruncated,
+			MissedSince:     in.MissedSince,
 		}
 		id := bulkItemInt64Transport(in.ID)
 		body.ID = &id
@@ -8588,6 +8800,10 @@ func ValidateRunValue(in *Run) error {
 		if in.ExitCode != nil {
 			exitCode := bulkItemIntTransport(*in.ExitCode)
 			body.ExitCode = &exitCode
+		}
+		if in.Missed != nil {
+			missed := bulkItemIntTransport(*in.Missed)
+			body.Missed = &missed
 		}
 		if in.DeniedTools != nil {
 			body.DeniedTools = make([]string, len(in.DeniedTools))
@@ -8643,6 +8859,7 @@ func DecodeRun(data []byte) (out *Run, err error) {
 			Error:           body.Error,
 			DurationNote:    body.DurationNote,
 			OutputTruncated: body.OutputTruncated,
+			MissedSince:     body.MissedSince,
 		}
 		if body.RerunOf != nil {
 			rerunOf := int64(*body.RerunOf)
@@ -8663,6 +8880,10 @@ func DecodeRun(data []byte) (out *Run, err error) {
 		if body.ExitCode != nil {
 			exitCode := int(*body.ExitCode)
 			out.ExitCode = &exitCode
+		}
+		if body.Missed != nil {
+			missed := int(*body.Missed)
+			out.Missed = &missed
 		}
 		if body.DeniedTools != nil {
 			out.DeniedTools = make([]string, len(body.DeniedTools))
@@ -10504,6 +10725,9 @@ func decodeEventTransportToEvent(v *jsonEventTransport) *Event {
 		failures := int(*v.Failures)
 		res.Failures = &failures
 	}
+	if v.Missed != nil {
+		res.Missed = decodeMissedRunsTransportToMissedRuns(v.Missed)
+	}
 
 	return res
 }
@@ -10692,6 +10916,18 @@ func decodeJobUsageTransportToJobUsage(v *jsonJobUsageTransport) *JobUsage {
 	return res
 }
 
+func decodeMissedRunsTransportToMissedRuns(v *jsonMissedRunsTransport) *MissedRuns {
+	res := &MissedRuns{
+		Jobs:       int(*v.Jobs),
+		Ran:        int(*v.Ran),
+		Skipped:    int(*v.Skipped),
+		Since:      *v.Since,
+		AfterStart: v.AfterStart,
+	}
+
+	return res
+}
+
 func decodeQueueWaitTransportToQueueWait(v *jsonQueueWaitTransport) *QueueWait {
 	res := &QueueWait{
 		Kind:          *v.Kind,
@@ -10823,6 +11059,7 @@ func decodeRunTransportToRun(v *jsonRunTransport) *Run {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		MissedSince:     v.MissedSince,
 	}
 	if v.RerunOf != nil {
 		rerunOf := int64(*v.RerunOf)
@@ -10843,6 +11080,10 @@ func decodeRunTransportToRun(v *jsonRunTransport) *Run {
 	if v.ExitCode != nil {
 		exitCode := int(*v.ExitCode)
 		res.ExitCode = &exitCode
+	}
+	if v.Missed != nil {
+		missed := int(*v.Missed)
+		res.Missed = &missed
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -11091,6 +11332,9 @@ func encodeEventToEventTransport(v *Event) *jsonEventTransport {
 	if v.Failures != nil {
 		failures := eventIntTransport(*v.Failures)
 		res.Failures = &failures
+	}
+	if v.Missed != nil {
+		res.Missed = encodeMissedRunsToMissedRunsTransport(v.Missed)
 	}
 
 	return res
@@ -11530,6 +11774,21 @@ func encodeJobUsageToJobUsageTransport(v *JobUsage) *jsonJobUsageTransport {
 	return res
 }
 
+func encodeMissedRunsToMissedRunsTransport(v *MissedRuns) *jsonMissedRunsTransport {
+	res := &jsonMissedRunsTransport{
+		Since:      &v.Since,
+		AfterStart: v.AfterStart,
+	}
+	jobs := eventIntTransport(v.Jobs)
+	res.Jobs = &jobs
+	ran := eventIntTransport(v.Ran)
+	res.Ran = &ran
+	skipped := eventIntTransport(v.Skipped)
+	res.Skipped = &skipped
+
+	return res
+}
+
 func encodeQueueWaitToQueueWaitTransport(v *QueueWait) *jsonQueueWaitTransport {
 	res := &jsonQueueWaitTransport{
 		Kind:          &v.Kind,
@@ -11726,6 +11985,7 @@ func encodeRunToRunTransport(v *Run) *jsonRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		MissedSince:     v.MissedSince,
 	}
 	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
@@ -11752,6 +12012,10 @@ func encodeRunToRunTransport(v *Run) *jsonRunTransport {
 	if v.ExitCode != nil {
 		exitCode := bulkItemIntTransport(*v.ExitCode)
 		res.ExitCode = &exitCode
+	}
+	if v.Missed != nil {
+		missed := bulkItemIntTransport(*v.Missed)
+		res.Missed = &missed
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -11777,6 +12041,7 @@ func encodeRunToRunTransport2(v *Run) *jsonRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		MissedSince:     v.MissedSince,
 	}
 	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
@@ -11803,6 +12068,10 @@ func encodeRunToRunTransport2(v *Run) *jsonRunTransport {
 	if v.ExitCode != nil {
 		exitCode := bulkItemIntTransport(*v.ExitCode)
 		res.ExitCode = &exitCode
+	}
+	if v.Missed != nil {
+		missed := bulkItemIntTransport(*v.Missed)
+		res.Missed = &missed
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -11828,6 +12097,7 @@ func encodeRunToRunTransport3(v *Run) *jsonRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		MissedSince:     v.MissedSince,
 	}
 	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
@@ -11854,6 +12124,10 @@ func encodeRunToRunTransport3(v *Run) *jsonRunTransport {
 	if v.ExitCode != nil {
 		exitCode := bulkItemIntTransport(*v.ExitCode)
 		res.ExitCode = &exitCode
+	}
+	if v.Missed != nil {
+		missed := bulkItemIntTransport(*v.Missed)
+		res.Missed = &missed
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -11879,6 +12153,7 @@ func encodeRunToRunTransport4(v *Run) *jsonRunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		MissedSince:     v.MissedSince,
 	}
 	id := bulkItemInt64Transport(v.ID)
 	res.ID = &id
@@ -11905,6 +12180,10 @@ func encodeRunToRunTransport4(v *Run) *jsonRunTransport {
 	if v.ExitCode != nil {
 		exitCode := bulkItemIntTransport(*v.ExitCode)
 		res.ExitCode = &exitCode
+	}
+	if v.Missed != nil {
+		missed := bulkItemIntTransport(*v.Missed)
+		res.Missed = &missed
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -13096,6 +13375,20 @@ func validateBulkItemJSONValue21(path string, value any, description string) err
 			); err != nil {
 				return err
 			}
+		case "missed":
+			if err := validateBlockedRunJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+			); err != nil {
+				return err
+			}
+		case "missed_since":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The first of the missed times",
+			); err != nil {
+				return err
+			}
 		case "not_before":
 			if err := validateBlockedRunJSONValue2(
 				generatedJSONChildPath(path, key, false),
@@ -13173,6 +13466,8 @@ func validateBulkItemJSONValue21(path string, value any, description string) err
 				"id",
 				"input_saved",
 				"items",
+				"missed",
+				"missed_since",
 				"not_before",
 				"num_turns",
 				"output_truncated",
@@ -14111,14 +14406,21 @@ func validateEventJSONValue(path string, value any, description string) error {
 		case "job":
 			if err := validateBlockedRunJSONValue2(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "The job, or the file for a file_error",
+				typed[key], "The job, the file for a file_error, or empty for missed",
 			); err != nil {
 				return err
 			}
 		case "kind":
 			if err := validateBlockedRunJSONValue2(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long) or file_error (a job or group file cannot be used)",
+				typed[key], "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long), file_error (a job or group file cannot be used) or missed (jobs missed times of their schedules while the machine slept or the daemon was stopped: one event for all the jobs a check found, without a job; missed tells how many)",
+			); err != nil {
+				return err
+			}
+		case "missed":
+			if err := validateEventJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What the jobs missed, for missed",
 			); err != nil {
 				return err
 			}
@@ -14152,9 +14454,78 @@ func validateEventJSONValue(path string, value any, description string) error {
 				"id",
 				"job",
 				"kind",
+				"missed",
 				"run_id",
 				"status",
 				"text",
+			})
+		}
+	}
+	return nil
+}
+
+// validateEventJSONValue2 checks one value whose JSON shape is fixed by the generated Goa type.
+func validateEventJSONValue2(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "after_start":
+			if err := validateBulkItemJSONValue18(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether the daemon found them when it started: it was not running, rather than the machine slept",
+			); err != nil {
+				return err
+			}
+		case "jobs":
+			if err := validateBlockedRunJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The jobs that missed times of their schedules",
+			); err != nil {
+				return err
+			}
+		case "ran":
+			if err := validateBlockedRunJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Of them, those that run once late (catch_up: once)",
+			); err != nil {
+				return err
+			}
+		case "since":
+			if err := validateBlockedRunJSONValue2(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The first missed time",
+			); err != nil {
+				return err
+			}
+		case "skipped":
+			if err := validateBlockedRunJSONValue5(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Of them, those that did not run (catch_up: skip, or a run of the job still ran or waited)",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"after_start",
+				"jobs",
+				"ran",
+				"since",
+				"skipped",
 			})
 		}
 	}
@@ -17797,6 +18168,11 @@ func checkBulkItemRunValue(in *Run, field string, active map[any]bool) error {
 				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "duration_note", false))
 			}
 		}
+		if in.MissedSince != nil {
+			if !utf8.ValidString(string(*in.MissedSince)) {
+				return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "missed_since", false))
+			}
+		}
 	}
 	return nil
 }
@@ -18089,6 +18465,27 @@ func checkEventEventValue(in *Event, field string, active map[any]bool) error {
 		}
 		if !utf8.ValidString(string(in.Text)) {
 			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "text", false))
+		}
+		if err := checkEventMissedRunsValue(in.Missed, generatedJSONChildPath(field, "missed", false), active); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkEventMissedRunsValue checks one generated value on the active path.
+func checkEventMissedRunsValue(in *MissedRuns, field string, active map[any]bool) error {
+	if in == nil {
+		return nil
+	}
+	if active[in] {
+		return fmt.Errorf("%s: cyclic Go value", field)
+	}
+	active[in] = true
+	defer delete(active, in)
+	if in != nil {
+		if !utf8.ValidString(string(in.Since)) {
+			return fmt.Errorf("%s: invalid UTF-8", generatedJSONChildPath(field, "since", false))
 		}
 	}
 	return nil
@@ -18661,6 +19058,18 @@ func checkJobUsageValue(in *JobUsage) error {
 	}
 	active := make(map[any]bool)
 	if err := checkBulkItemJobUsageValue(in, "$", active); err != nil {
+		return err
+	}
+	return nil
+}
+
+// checkMissedRunsValue checks text and cycles before conversion.
+func checkMissedRunsValue(in *MissedRuns) error {
+	if in == nil {
+		return fmt.Errorf("missing root value")
+	}
+	active := make(map[any]bool)
+	if err := checkEventMissedRunsValue(in, "$", active); err != nil {
 		return err
 	}
 	return nil

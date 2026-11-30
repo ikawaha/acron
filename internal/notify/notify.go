@@ -24,6 +24,9 @@ type Notifier struct {
 	Log    *slog.Logger
 	Repeat time.Duration // 0: tell of failures once, when they begin
 	Lang   string        // of the notifications: "ja" or "en"
+	// Missed tells of missed times (store.EventMissed) by notifications
+	// and the command too; they are recorded as events anyway.
+	Missed bool
 	// Show shows a notification of the OS; nil for none. ShowOS by default.
 	Show func(title, subtitle, message string) error
 	Now  func() time.Time
@@ -85,6 +88,9 @@ func (n *Notifier) RunFinished(ctx context.Context, j *store.Job, run *store.Run
 // command run on it, once Start started them. It is the listener of the
 // store's events (store.OnEvent).
 func (n *Notifier) Notify(e store.Event) {
+	if e.Kind == store.EventMissed && !n.Missed {
+		return
+	}
 	if n.commands != nil {
 		select {
 		case n.commands <- e:
@@ -124,7 +130,7 @@ func Text(e store.Event, lang string) string {
 			fmt.Sprintf("still failing (%d in a row, last %s)", e.Failures, status))
 	case store.EventRecovered:
 		return pick(fmt.Sprintf("回復しました（%d 回の失敗のあと成功）", e.Failures),
-			fmt.Sprintf("recovered (succeeded after %d failures)", e.Failures))
+			fmt.Sprintf("recovered (succeeded after %s)", plural(e.Failures, "failure")))
 	case store.EventBlocked:
 		// The error is the reason the scheduler tells, not text from outside.
 		return pick("起動できません: "+e.Error, "cannot start: "+e.Error)
@@ -134,8 +140,59 @@ func Text(e store.Event, lang string) string {
 		return e.Error
 	case store.EventFileError:
 		return pick("ファイルを使えません", "the file cannot be used")
+	case store.EventMissed:
+		if e.Missed != nil {
+			return missedText(*e.Missed, e.At, ja)
+		}
 	}
 	return e.Kind
+}
+
+// missedText tells what the jobs missed, in a line.
+func missedText(m store.Missed, at time.Time, ja bool) string {
+	since := m.Since.Local()
+	when := since.Format("15:04")
+	if y, mo, d := since.Date(); at.IsZero() || y != at.Local().Year() || mo != at.Local().Month() || d != at.Local().Day() {
+		when = since.Format("01-02 15:04")
+	}
+	if ja {
+		why := "マシンがスリープしていたか、時計が進んだため"
+		if m.AfterStart {
+			why = "デーモンが止まっていたため"
+		}
+		t := fmt.Sprintf("取りこぼし: %d のジョブ（%s から）。", m.Jobs, when)
+		switch {
+		case m.Skipped == 0:
+			t += "1 回ずつ実行します"
+		case m.Ran == 0:
+			t += "どれもスキップしました"
+		default:
+			t += fmt.Sprintf("%d は 1 回ずつ実行、%d はスキップ", m.Ran, m.Skipped)
+		}
+		return t + "。" + why
+	}
+	why := "the machine slept, or its clock moved on"
+	if m.AfterStart {
+		why = "the daemon was not running"
+	}
+	t := fmt.Sprintf("%s missed times of their schedules since %s: ", plural(m.Jobs, "job"), when)
+	switch {
+	case m.Skipped == 0:
+		t += "each runs once"
+	case m.Ran == 0:
+		t += "all were skipped"
+	default:
+		t += fmt.Sprintf("%d run once, %d skipped", m.Ran, m.Skipped)
+	}
+	return t + " (" + why + ")"
+}
+
+// plural is n with the noun, in the plural but for one.
+func plural(n int, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+	return fmt.Sprintf("%d %ss", n, noun)
 }
 
 func statusText(status string, ja bool) string {

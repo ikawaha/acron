@@ -227,6 +227,9 @@ func (a *app) pollOnce(ctx context.Context) {
 		return
 	}
 	for _, e := range evs {
+		if !notifies(e) {
+			continue
+		}
 		if err := a.notes.SendNotification(notificationOf(e)); err != nil {
 			log.Printf("notify: %v", err)
 		}
@@ -244,6 +247,11 @@ func trayText(st status, tx texts) (string, string) {
 	}
 	return "", tx.allWell
 }
+
+// notifies tells whether an event is shown as a notification: not the
+// missed times of the jobs (the machine slept), which a laptop has every
+// morning; the dashboard and the summary tell of them.
+func notifies(e event) bool { return e.Kind != "missed" }
 
 // notificationOf is the notification of an event: the job and the text of
 // the daemon, which opens the job when clicked.

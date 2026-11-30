@@ -1944,6 +1944,16 @@ var createJobResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -2057,6 +2067,16 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("usage")},
@@ -2217,6 +2237,16 @@ var createJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("created_at")},
@@ -3019,6 +3049,16 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -3132,6 +3172,16 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("usage")},
@@ -3294,6 +3344,16 @@ var getJobResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("created_at")},
 		JSONType:    "string",
 		Description: "When the job was created",
@@ -3432,6 +3492,16 @@ var getJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("duration")},
@@ -3604,6 +3674,16 @@ var getLogResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("run"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("input")},
 		JSONType:    "object",
 		Description: "What the run gave its process, as the job defined it when the run started; a rerun does it again. Absent when it was not saved",
@@ -3746,12 +3826,12 @@ var listEventsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("kind")},
 		JSONType:    "string",
-		Description: "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long) or file_error (a job or group file cannot be used)",
+		Description: "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long), file_error (a job or group file cannot be used) or missed (jobs missed times of their schedules while the machine slept or the daemon was stopped: one event for all the jobs a check found, without a job; missed tells how many)",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("job")},
 		JSONType:    "string",
-		Description: "The job, or the file for a file_error",
+		Description: "The job, the file for a file_error, or empty for missed",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("run_id")},
@@ -3787,6 +3867,36 @@ var listEventsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("text")},
 		JSONType:    "string",
 		Description: "The event in a line, in the language of the daemon, without the error",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("missed")},
+		JSONType:    "object",
+		Description: "What the jobs missed, for missed",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("missed"), tools.FixedField("jobs")},
+		JSONType:    "integer",
+		Description: "The jobs that missed times of their schedules",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("missed"), tools.FixedField("ran")},
+		JSONType:    "integer",
+		Description: "Of them, those that run once late (catch_up: once)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("missed"), tools.FixedField("skipped")},
+		JSONType:    "integer",
+		Description: "Of them, those that did not run (catch_up: skip, or a run of the job still ran or waited)",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("missed"), tools.FixedField("since")},
+		JSONType:    "string",
+		Description: "The first missed time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("events"), tools.DynamicField{}, tools.FixedField("missed"), tools.FixedField("after_start")},
+		JSONType:    "boolean",
+		Description: "Whether the daemon found them when it started: it was not running, rather than the machine slept",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_id")},
@@ -4554,6 +4664,16 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -4667,6 +4787,16 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_success"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("usage")},
@@ -4827,6 +4957,16 @@ var listJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("last_run"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("created_at")},
@@ -5554,6 +5694,16 @@ var listRunsResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("runs"), tools.DynamicField{}, tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("total")},
 		JSONType:    "integer",
 		Description: "Number of the runs kept that match status, on all pages",
@@ -6094,6 +6244,16 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -6207,6 +6367,16 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("usage")},
@@ -6367,6 +6537,16 @@ var pauseJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("created_at")},
@@ -6989,6 +7169,16 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -7102,6 +7292,16 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage")},
@@ -7264,6 +7464,16 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("created_at")},
 		JSONType:    "string",
 		Description: "When the job was created",
@@ -7417,6 +7627,16 @@ var rerunJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 }
 var resetItemsPayloadFields = []tools.FieldMetadata{
@@ -7979,6 +8199,16 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -8092,6 +8322,16 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("usage")},
@@ -8252,6 +8492,16 @@ var resumeJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("created_at")},
@@ -8869,6 +9119,16 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -8982,6 +9242,16 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_success"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("usage")},
@@ -9144,6 +9414,16 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("last_run"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("created_at")},
 		JSONType:    "string",
 		Description: "When the job was created",
@@ -9292,6 +9572,16 @@ var runJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 }
 var updateGroupPayloadFields = []tools.FieldMetadata{
@@ -10274,6 +10564,16 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("recent_runs"), tools.DynamicField{}, tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success")},
 		JSONType:    "object",
 		Description: "The latest run that succeeded; absent when none did",
@@ -10387,6 +10687,16 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_success"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("usage")},
@@ -10547,6 +10857,16 @@ var updateJobResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("output_truncated")},
 		JSONType:    "boolean",
 		Description: "Whether the output was larger than the limit of the log (log.max_size in config.yaml, 10MiB by default): the log keeps its beginning and its end, with a line that tells how much was left out between; absent when it was not",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("missed")},
+		JSONType:    "integer",
+		Description: "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("last_run"), tools.FixedField("missed_since")},
+		JSONType:    "string",
+		Description: "The first of the missed times",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("created_at")},
@@ -15194,6 +15514,8 @@ func MarshalRerunJobResult(v *RerunJobResult) ([]byte, error) {
 		Error:           in.Error,
 		DurationNote:    in.DurationNote,
 		OutputTruncated: in.OutputTruncated,
+		Missed:          in.Missed,
+		MissedSince:     in.MissedSince,
 	}
 	if in.DeniedTools != nil {
 		out.DeniedTools = make([]string, len(in.DeniedTools))
@@ -15245,6 +15567,8 @@ func UnmarshalRerunJobResult(data []byte) (*RerunJobResult, error) {
 		Error:           in.Error,
 		DurationNote:    in.DurationNote,
 		OutputTruncated: in.OutputTruncated,
+		Missed:          in.Missed,
+		MissedSince:     in.MissedSince,
 	}
 	if in.DeniedTools != nil {
 		out.DeniedTools = make([]string, len(in.DeniedTools))
@@ -15852,6 +16176,8 @@ func MarshalRunJobResult(v *RunJobResult) ([]byte, error) {
 		Error:           in.Error,
 		DurationNote:    in.DurationNote,
 		OutputTruncated: in.OutputTruncated,
+		Missed:          in.Missed,
+		MissedSince:     in.MissedSince,
 	}
 	if in.DeniedTools != nil {
 		out.DeniedTools = make([]string, len(in.DeniedTools))
@@ -15903,6 +16229,8 @@ func UnmarshalRunJobResult(data []byte) (*RunJobResult, error) {
 		Error:           in.Error,
 		DurationNote:    in.DurationNote,
 		OutputTruncated: in.OutputTruncated,
+		Missed:          in.Missed,
+		MissedSince:     in.MissedSince,
 	}
 	if in.DeniedTools != nil {
 		out.DeniedTools = make([]string, len(in.DeniedTools))
@@ -18000,6 +18328,20 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 			); err != nil {
 				return err
 			}
+		case "missed":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time",
+			); err != nil {
+				return err
+			}
+		case "missed_since":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The first of the missed times",
+			); err != nil {
+				return err
+			}
 		case "not_before":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
@@ -18077,6 +18419,8 @@ func validateListJobsResultRunTransportJSONValue(path string, value any, descrip
 				"id",
 				"input_saved",
 				"items",
+				"missed",
+				"missed_since",
 				"not_before",
 				"num_turns",
 				"output_truncated",
@@ -21596,14 +21940,21 @@ func validateListEventsResultEventTransportJSONValue(path string, value any, des
 		case "job":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "The job, or the file for a file_error",
+				typed[key], "The job, the file for a file_error, or empty for missed",
 			); err != nil {
 				return err
 			}
 		case "kind":
 			if err := validateStringJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long) or file_error (a job or group file cannot be used)",
+				typed[key], "failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long), file_error (a job or group file cannot be used) or missed (jobs missed times of their schedules while the machine slept or the daemon was stopped: one event for all the jobs a check found, without a job; missed tells how many)",
+			); err != nil {
+				return err
+			}
+		case "missed":
+			if err := validateListEventsResultMissedRunsTransportJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "What the jobs missed, for missed",
 			); err != nil {
 				return err
 			}
@@ -21637,9 +21988,78 @@ func validateListEventsResultEventTransportJSONValue(path string, value any, des
 				"id",
 				"job",
 				"kind",
+				"missed",
 				"run_id",
 				"status",
 				"text",
+			})
+		}
+	}
+	return nil
+}
+
+// validateListEventsResultMissedRunsTransportJSONValue checks one value whose JSON shape is fixed by the generated Goa type.
+func validateListEventsResultMissedRunsTransportJSONValue(path string, value any, description string) error {
+	field := path
+	if field == "" {
+		field = "$payload"
+	}
+	if value == nil {
+		return invalidGeneratedFieldTypeError(field, "object", "null", description)
+	}
+	typed, ok := value.(map[string]any)
+	if !ok {
+		return invalidGeneratedFieldTypeError(field, "object", decodedJSONType(value), description)
+	}
+	keys := make([]string, 0, len(typed))
+	for key := range typed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		switch key {
+		case "after_start":
+			if err := validateBooleanJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Whether the daemon found them when it started: it was not running, rather than the machine slept",
+			); err != nil {
+				return err
+			}
+		case "jobs":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The jobs that missed times of their schedules",
+			); err != nil {
+				return err
+			}
+		case "ran":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Of them, those that run once late (catch_up: once)",
+			); err != nil {
+				return err
+			}
+		case "since":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "The first missed time",
+			); err != nil {
+				return err
+			}
+		case "skipped":
+			if err := validateIntJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "Of them, those that did not run (catch_up: skip, or a run of the job still ran or waited)",
+			); err != nil {
+				return err
+			}
+		default:
+			return unknownJSONFieldError(path, key, []string{
+				"after_start",
+				"jobs",
+				"ran",
+				"since",
+				"skipped",
 			})
 		}
 	}
@@ -21895,6 +22315,8 @@ func decodeRunTransportToRun(v *toolhttp.RunTransport) *Run {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -21953,6 +22375,8 @@ func encodeRunToRunTransport(v *Run) *toolhttp.RunTransport {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -22362,6 +22786,20 @@ func decodeEventTransportToEvent(v *toolhttp.EventTransport) *Event {
 		At:        *v.At,
 		Text:      *v.Text,
 	}
+	if v.Missed != nil {
+		res.Missed = decodeMissedRunsTransportToMissedRuns(v.Missed)
+	}
+
+	return res
+}
+func decodeMissedRunsTransportToMissedRuns(v *toolhttp.MissedRunsTransport) *MissedRuns {
+	res := &MissedRuns{
+		Jobs:       *v.Jobs,
+		Ran:        *v.Ran,
+		Skipped:    *v.Skipped,
+		Since:      *v.Since,
+		AfterStart: v.AfterStart,
+	}
 
 	return res
 }
@@ -22377,6 +22815,20 @@ func encodeEventToEventTransport(v *Event) *toolhttp.EventTransport {
 		Error:     v.Error,
 		At:        &v.At,
 		Text:      &v.Text,
+	}
+	if v.Missed != nil {
+		res.Missed = encodeMissedRunsToMissedRunsTransport(v.Missed)
+	}
+
+	return res
+}
+func encodeMissedRunsToMissedRunsTransport(v *MissedRuns) *toolhttp.MissedRunsTransport {
+	res := &toolhttp.MissedRunsTransport{
+		Jobs:       &v.Jobs,
+		Ran:        &v.Ran,
+		Skipped:    &v.Skipped,
+		Since:      &v.Since,
+		AfterStart: v.AfterStart,
 	}
 
 	return res

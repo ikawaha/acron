@@ -17,6 +17,7 @@ const (
 	EventFileError    = "file_error"    // a job or group file cannot be used
 	EventBlocked      = "blocked"       // a queued run cannot start until its job or group is fixed
 	EventSlow         = "slow"          // a running run takes much longer than the runs of its job usually do
+	EventMissed       = "missed"        // jobs missed times of their schedules, the machine asleep or the daemon stopped (one event for them all)
 )
 
 // KeepEvents is how many events are kept.
@@ -34,14 +35,30 @@ type Event struct {
 	Error     string // the error of the run or the file; not for Claude's context (it may hold outside text)
 	ErrorKind string
 	At        time.Time
+	// Missed tells of the jobs that missed times, for EventMissed.
+	Missed *Missed
+}
+
+// Missed is what one check of the scheduler found the jobs had missed: of
+// Jobs jobs that missed times of their schedules since Since, Ran ran once
+// late (catch_up: once) and Skipped did not (catch_up: skip). AfterStart
+// tells that it was the first check of the daemon: it did not run, rather
+// than the machine slept.
+type Missed struct {
+	Jobs       int       `json:"jobs"`
+	Ran        int       `json:"ran"`
+	Skipped    int       `json:"skipped"`
+	Since      time.Time `json:"since"`
+	AfterStart bool      `json:"after_start,omitempty"`
 }
 
 // eventData is what an event holds besides its columns.
 type eventData struct {
-	Status    string `json:"status,omitempty"`
-	Failures  int    `json:"failures,omitempty"`
-	Error     string `json:"error,omitempty"`
-	ErrorKind string `json:"error_kind,omitempty"`
+	Status    string  `json:"status,omitempty"`
+	Failures  int     `json:"failures,omitempty"`
+	Error     string  `json:"error,omitempty"`
+	ErrorKind string  `json:"error_kind,omitempty"`
+	Missed    *Missed `json:"missed,omitempty"`
 }
 
 var listeners struct {
@@ -74,7 +91,7 @@ func (s *Store) AddEvent(ctx context.Context, e *Event) error {
 	if e.At.IsZero() {
 		e.At = time.Now()
 	}
-	data, err := json.Marshal(eventData{Status: e.Status, Failures: e.Failures, Error: e.Error, ErrorKind: e.ErrorKind})
+	data, err := json.Marshal(eventData{Status: e.Status, Failures: e.Failures, Error: e.Error, ErrorKind: e.ErrorKind, Missed: e.Missed})
 	if err != nil {
 		return err
 	}
@@ -130,7 +147,7 @@ func (s *Store) Events(ctx context.Context, after int64, since time.Time, limit 
 			return nil, err
 		}
 		e.JobID, e.RunID, e.At = job.Int64, run.Int64, time.Unix(at, 0)
-		e.Status, e.Failures, e.Error, e.ErrorKind = d.Status, d.Failures, d.Error, d.ErrorKind
+		e.Status, e.Failures, e.Error, e.ErrorKind, e.Missed = d.Status, d.Failures, d.Error, d.ErrorKind, d.Missed
 		out = append(out, e)
 	}
 	return out, rows.Err()
