@@ -113,8 +113,7 @@ func checkArgs(name string, args []string) (help bool, err error) {
 	if !noArgs[name] || len(args) == 0 {
 		return false, nil
 	}
-	switch args[0] {
-	case "-h", "-help", "--help", "help":
+	if args[0] == "-h" {
 		fmt.Fprintf(stdout, "usage: acron %s\n\n%s\n", name, commands[name].usage)
 		return true, nil
 	}
