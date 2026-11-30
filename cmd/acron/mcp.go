@@ -15,8 +15,10 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/ikawaha/acron/internal/config"
+	"github.com/ikawaha/acron/internal/localsock"
 )
 
 // cmdMCP prints, or runs with -add, the command that registers acron with
@@ -51,13 +53,48 @@ func cmdMCP(cfg *config.Config, args []string) error {
 	claudeArgs = append(claudeArgs, "--", exe, "mcp", "serve")
 	if !*add {
 		fmt.Println("claude " + shellJoin(claudeArgs))
+		if hint := daemonHint(cfg); hint != "" {
+			fmt.Fprintln(stderr, hint)
+		}
 		return nil
 	}
 	// A registration of an older version (HTTP with the token) is replaced.
 	_ = exec.Command("claude", "mcp", "remove", "--scope", *scope, "acron").Run()
 	cmd := exec.Command("claude", claudeArgs...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	return cmd.Run()
+	if err := cmd.Run(); err != nil {
+		return err
+	}
+	if hint := daemonHint(cfg); hint != "" {
+		fmt.Fprintln(stdout, hint)
+	}
+	return nil
+}
+
+// daemonHint is what to do for the relay to reach the daemon, or "" when
+// it does: registering the relay starts no daemon, and Claude Code tells
+// only that it cannot reach it.
+func daemonHint(cfg *config.Config) string {
+	if daemonReachable(cfg) {
+		return ""
+	}
+	if installed, err := serviceInstalled(cfg); err == nil && !installed {
+		return "note: the daemon of acron does not run, and is not registered with the service manager; start it with: acron install && acron start, then reconnect acron in Claude Code (/mcp)"
+	}
+	return "note: the daemon of acron does not run; start it with: acron start (when it does not start, see daemon.log in " + cfg.Home + "), then reconnect acron in Claude Code (/mcp)"
+}
+
+// daemonReachable tells whether the daemon answers on its socket, as the
+// relay talks to it.
+func daemonReachable(cfg *config.Config) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	c, err := localsock.Dial(ctx, cfg.SocketPath())
+	if err != nil {
+		return false
+	}
+	c.Close()
+	return true
 }
 
 // shellJoin quotes the arguments for a POSIX shell where they need it.

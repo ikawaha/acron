@@ -118,6 +118,17 @@ func installTask(cfg *config.Config, name string) error {
 	return nil
 }
 
+// serviceInstalled tells whether the task of the daemon of this user is
+// registered.
+func serviceInstalled(cfg *config.Config) (bool, error) {
+	name, err := cfgTaskName(cfg)
+	if err != nil {
+		return false, err
+	}
+	_, err = runService("schtasks", "/Query", "/TN", name)
+	return err == nil, nil
+}
+
 // oldServiceInstalled tells whether the Windows service "acron" of an older
 // acron is there: sc.exe query answers with 1060 (no such service) when it
 // is not.

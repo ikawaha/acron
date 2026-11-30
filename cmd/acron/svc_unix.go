@@ -76,6 +76,16 @@ func cmdService(action string) func(*config.Config, []string) error {
 	}
 }
 
+// serviceInstalled tells whether the daemon is registered with the service
+// manager.
+func serviceInstalled(cfg *config.Config) (bool, error) {
+	m, err := serviceManagerOf(cfg)
+	if err != nil {
+		return false, err
+	}
+	return m.installed(), nil
+}
+
 // requireInstalled is the error of an action on a daemon not registered.
 func requireInstalled(m serviceManager) error {
 	if !m.installed() {
