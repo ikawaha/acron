@@ -76,25 +76,52 @@ func (l *launchd) start() error {
 		// Loaded, and kept alive: start it if it is not running.
 		return launchctl("kickstart", l.target(d))
 	}
-	// Just after a bootout, launchd may still be taking the agent out.
+	// launchd may still be taking out an agent that another stop booted
+	// out: try again for a while. Only a bootstrap that succeeds starts it;
+	// an agent seen loaded after a failure may be the one going away.
 	var err error
 	for i := 0; i < 10; i++ {
-		if err = launchctl("bootstrap", d, l.plist); err == nil || l.loaded(d) {
+		if err = launchctl("bootstrap", d, l.plist); err == nil {
 			return nil
 		}
 		serviceSleep(500 * time.Millisecond)
 	}
+	if l.loaded(d) {
+		// Loaded by someone else meanwhile: kickstart fails if it is the
+		// one going away.
+		return launchctl("kickstart", l.target(d))
+	}
 	return err
 }
 
+// stopWait is how long stop waits for launchd to take the agent out after
+// the bootout: the daemon stops its runs first (their stop_grace, up to a
+// minute), and launchd kills it 20 seconds after SIGTERM anyway.
+const stopWait = 90 * time.Second
+
 // stop takes the agent out of launchd, which would start it again
-// otherwise (KeepAlive); it loads it again at the next login.
+// otherwise (KeepAlive); it loads it again at the next login. It returns
+// when launchd no longer has it: the daemon may take a while to stop its
+// runs, and a bootstrap before then fails.
 func (l *launchd) stop() error {
 	d := l.domain()
 	if !l.loaded(d) {
 		return nil
 	}
-	return launchctl("bootout", l.target(d))
+	// A bootout may fail while launchd takes the agent out anyway: what
+	// tells is whether it goes.
+	berr := launchctl("bootout", l.target(d))
+	const poll = 250 * time.Millisecond
+	for waited := time.Duration(0); l.loaded(d); waited += poll {
+		if waited >= stopWait {
+			if berr != nil {
+				return berr
+			}
+			return fmt.Errorf("launchd still has the agent %s %s after the bootout", l.target(d), stopWait)
+		}
+		serviceSleep(poll)
+	}
+	return nil
 }
 
 // restart stops the daemon and starts it again, with the property list as
