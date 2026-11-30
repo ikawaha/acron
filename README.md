@@ -103,7 +103,7 @@ acron mcp -add  # register acron with Claude Code as an MCP server
 acron ui        # open the dashboard
 ```
 
-`acron mcp -add` registers a relay that Claude Code starts, which talks to the daemon: start the daemon first, or Claude Code cannot reach acron.
+`acron mcp -add` registers a relay that Claude Code starts, which talks to the daemon: start the daemon first, or Claude Code cannot reach acron. Other MCP clients (Codex, Cursor and the like) can use acron too: [MCP tools](docs/ja/mcp.md#claude-code-以外のクライアント) tells how to register it.
 
 [Install and settings](docs/ja/install.md) (in Japanese) tells more, and [the app](docs/ja/app.md) how to build the app for macOS.
 
