@@ -1,8 +1,4 @@
-<p align="center">
-  <img src="app/icon.png" width="128" height="128" alt="acron: 鳥獣人物戯画の、笹の枝をかついで駆けるウサギ">
-</p>
-
-<h1 align="center">acron</h1>
+<h1 align="center"><img src="app/icon.png" width="72" height="72" align="center" alt="acron: 鳥獣人物戯画の、笹の枝をかついで駆けるウサギ"> acron</h1>
 
 <p align="center">
   <strong>AI エージェントのための、止まらない cron（<b>A</b>gent <b>cron</b>）。<br>Claude に頼んだ定期タスクを、セッションを閉じても動かし続けます。</strong>
