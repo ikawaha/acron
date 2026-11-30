@@ -253,3 +253,26 @@ func TestCmdMCPPrintTellsOfTheDaemon(t *testing.T) {
 		t.Errorf("stderr: %q", buf.String())
 	}
 }
+
+// startSlowRun runs a job that ignores SIGTERM, so that the daemon takes a
+// while (its stop_grace) to stop, and waits until it runs.
+func startSlowRun(t *testing.T, run func(args ...string) (string, error)) {
+	t.Helper()
+	if out, err := run("create", "slow", "-schedule", "daily 03:00", "-command", "trap '' TERM; sleep 60", "-workdir", os.TempDir()); err != nil {
+		t.Fatalf("create: %v\n%s", err, out)
+	}
+	if out, err := run("run", "slow"); err != nil {
+		t.Fatalf("run: %v\n%s", err, out)
+	}
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		out, _ := run("ls", "-state", "running")
+		if strings.Contains(out, "slow") {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the slow job does not run:\n%s", out)
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+}

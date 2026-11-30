@@ -118,23 +118,43 @@ func TestLaunchd(t *testing.T) {
 			t.Errorf("calls: %q", f.calls)
 		}
 	})
-	t.Run("stop boots out a loaded agent only", func(t *testing.T) {
-		f := withFakeService(t)
+	t.Run("stop boots out a loaded agent only, and waits until it is gone", func(t *testing.T) {
+		f := withFakeLaunchd(t, true, 3)
 		l := testLaunchd(t)
 		if err := l.stop(); err != nil {
 			t.Fatal(err)
 		}
-		if last := f.calls[len(f.calls)-1]; last != "launchctl bootout gui/501/acron" {
-			t.Errorf("calls: %q", f.calls)
+		if f.loaded || f.count("launchctl bootout gui/501/acron") != 1 || f.count("launchctl print gui/501/acron") < 5 {
+			t.Errorf("loaded %v, calls %q", f.loaded, f.calls)
 		}
-		f = withFakeService(t, "launchctl print gui/501/acron")
+		f = withFakeLaunchd(t, false, 0)
 		if err := l.stop(); err != nil {
 			t.Fatal(err)
 		}
-		for _, c := range f.calls {
-			if strings.Contains(c, "bootout") {
-				t.Errorf("booted out an agent not loaded: %q", f.calls)
-			}
+		if f.count("launchctl bootout gui/501/acron") != 0 {
+			t.Errorf("booted out an agent not loaded: %q", f.calls)
+		}
+	})
+	t.Run("stop gives up on an agent that does not go", func(t *testing.T) {
+		withFakeLaunchd(t, true, -1)
+		l := testLaunchd(t)
+		if err := l.stop(); err == nil || !strings.Contains(err.Error(), "still has the agent") {
+			t.Errorf("stop: %v", err)
+		}
+	})
+	t.Run("restart after a slow stop starts the agent again", func(t *testing.T) {
+		// The daemon stops its runs first: launchd keeps the agent a while
+		// after the bootout, and refuses a bootstrap until it is gone.
+		f := withFakeLaunchd(t, true, 5)
+		l := testLaunchd(t)
+		if err := l.install("/opt/acron", nil); err != nil {
+			t.Fatal(err)
+		}
+		if err := l.restart(); err != nil {
+			t.Fatal(err)
+		}
+		if !f.loaded || f.count("launchctl bootstrap gui/501 "+l.plist) != 1 {
+			t.Errorf("loaded %v, calls:\n%s", f.loaded, strings.Join(f.calls, "\n"))
 		}
 	})
 	t.Run("restart loads the plist again", func(t *testing.T) {
@@ -188,7 +208,7 @@ func TestLaunchd(t *testing.T) {
 		}
 	})
 	t.Run("uninstall", func(t *testing.T) {
-		withFakeService(t)
+		withFakeLaunchd(t, true, 1)
 		l := testLaunchd(t)
 		if err := l.install("/opt/acron", nil); err != nil {
 			t.Fatal(err)
@@ -250,6 +270,9 @@ func TestLaunchdEndToEnd(t *testing.T) {
 		t.Fatalf("start: %v\n%s", err, out)
 	}
 	waitStatus(t, run, home)
+	// A daemon that takes a while to stop (a run that ignores SIGTERM):
+	// restart waits until launchd has taken the agent out, then loads it.
+	startSlowRun(t, run)
 	if out, err := run("restart"); err != nil {
 		t.Fatalf("restart: %v\n%s", err, out)
 	}
@@ -266,4 +289,70 @@ func TestLaunchdEndToEnd(t *testing.T) {
 	if out, err := exec.Command("launchctl", "print", fmt.Sprintf("gui/%d/acron", os.Getuid())).CombinedOutput(); err == nil {
 		t.Errorf("the agent is loaded after uninstall:\n%s", out)
 	}
+}
+
+// fakeLaunchd is launchctl with an agent that launchd has (loaded), or not:
+// after a bootout it keeps it for leave more prints (forever for -1), and
+// refuses a bootstrap while it has it.
+type fakeLaunchd struct {
+	calls   []string
+	loaded  bool
+	leaving int
+	leave   int
+}
+
+func (f *fakeLaunchd) count(line string) int {
+	n := 0
+	for _, c := range f.calls {
+		if c == line {
+			n++
+		}
+	}
+	return n
+}
+
+func (f *fakeLaunchd) run(name string, args ...string) ([]byte, error) {
+	line := name + " " + strings.Join(args, " ")
+	f.calls = append(f.calls, line)
+	switch {
+	case line == "launchctl print gui/501":
+		return nil, nil
+	case strings.HasPrefix(line, "launchctl print gui/501/"):
+		if f.loaded && f.leaving > 0 {
+			f.leaving--
+			if f.leaving == 0 {
+				f.loaded = false
+			}
+			return nil, nil
+		}
+		if !f.loaded {
+			return []byte("Could not find service"), errFake
+		}
+		return nil, nil
+	case strings.HasPrefix(line, "launchctl bootout"):
+		if f.leave < 0 {
+			f.leaving = -1
+		} else if f.leave == 0 {
+			f.loaded = false
+		} else {
+			f.leaving = f.leave
+		}
+		return nil, nil
+	case strings.HasPrefix(line, "launchctl bootstrap"):
+		if f.loaded {
+			return []byte("Bootstrap failed: 5: Input/output error"), errFake
+		}
+		f.loaded = true
+		return nil, nil
+	}
+	return nil, nil
+}
+
+func withFakeLaunchd(t *testing.T, loaded bool, leave int) *fakeLaunchd {
+	t.Helper()
+	f := &fakeLaunchd{loaded: loaded, leave: leave}
+	oldRun, oldSleep := runService, serviceSleep
+	runService, serviceSleep = f.run, func(time.Duration) {}
+	t.Cleanup(func() { runService, serviceSleep = oldRun, oldSleep })
+	return f
 }
