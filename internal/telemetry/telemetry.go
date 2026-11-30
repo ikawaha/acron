@@ -124,8 +124,7 @@ func Start(ctx context.Context, endpoint, version string, slots Slots) (*Telemet
 	if err != nil {
 		return nil, err
 	}
-	res, err := resource.Merge(resource.Default(), resource.NewSchemaless(
-		semconv.ServiceName("acron"), semconv.ServiceVersion(version)))
+	res, err := newResource(version)
 	if err != nil {
 		return nil, err
 	}
@@ -139,6 +138,32 @@ func Start(ctx context.Context, endpoint, version string, slots Slots) (*Telemet
 	t.ids = ids
 	t.lp = sdklog.NewLoggerProvider(sdklog.WithProcessor(sdklog.NewBatchProcessor(le)), sdklog.WithResource(res))
 	return t, nil
+}
+
+// newResource is the resource of the telemetry of the daemon: the service
+// acron of the version, and the instance that OTEL_RESOURCE_ATTRIBUTES
+// gives as service.instance.id, or else the host name, so that the data of
+// daemons that send to the same place can be told apart.
+func newResource(version string) (*resource.Resource, error) {
+	// resource.New, not resource.Default, which reads the environment only
+	// once in the process.
+	base, err := resource.New(context.Background(), resource.WithTelemetrySDK(), resource.WithFromEnv())
+	if err != nil {
+		return nil, err
+	}
+	res, err := resource.Merge(base, resource.NewSchemaless(
+		semconv.ServiceName("acron"), semconv.ServiceVersion(version)))
+	if err != nil {
+		return nil, err
+	}
+	if _, ok := res.Set().Value(semconv.ServiceInstanceIDKey); ok {
+		return res, nil
+	}
+	host, err := os.Hostname()
+	if err != nil || host == "" {
+		return res, nil
+	}
+	return resource.Merge(res, resource.NewSchemaless(semconv.ServiceInstanceID(host)))
 }
 
 // LogHandler is the slog handler that sends the records of the log of the

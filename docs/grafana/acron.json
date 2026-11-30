@@ -68,7 +68,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (acron_run_status) (rate(acron_runs_total[$__rate_interval])) * 60",
+          "expr": "sum by (acron_run_status) (rate(acron_runs_total{instance=~\"$instance\"}[$__rate_interval])) * 60",
           "legendFormat": "{{acron_run_status}}"
         }
       ]
@@ -94,7 +94,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "acron_queue_runs",
+          "expr": "acron_queue_runs{instance=~\"$instance\"}",
           "legendFormat": "待っている回"
         }
       ]
@@ -120,7 +120,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.9, sum by (le, acron_job_name) (rate(acron_run_duration_seconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.9, sum by (le, acron_job_name) (rate(acron_run_duration_seconds_bucket{instance=~\"$instance\"}[$__rate_interval])))",
           "legendFormat": "{{acron_job_name}}"
         }
       ]
@@ -146,7 +146,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.9, sum by (le, acron_job_name) (rate(acron_run_wait_seconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.9, sum by (le, acron_job_name) (rate(acron_run_wait_seconds_bucket{instance=~\"$instance\"}[$__rate_interval])))",
           "legendFormat": "{{acron_job_name}}"
         }
       ]
@@ -172,12 +172,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "acron_group_slots_used",
+          "expr": "acron_group_slots_used{instance=~\"$instance\"}",
           "legendFormat": "{{acron_group_name}} 使用中"
         },
         {
           "refId": "B",
-          "expr": "acron_group_slots_limit",
+          "expr": "acron_group_slots_limit{instance=~\"$instance\"}",
           "legendFormat": "{{acron_group_name}} の数"
         }
       ]
@@ -199,7 +199,7 @@
         {
           "refId": "A",
           "queryType": "traceql",
-          "query": "{ resource.service.name = \"acron\" && name = \"acron.job.run\" }",
+          "query": "{ resource.service.name = \"acron\" && resource.service.instance.id =~ \"$instance\" && name = \"acron.job.run\" }",
           "limit": 50,
           "tableType": "traces"
         }
@@ -225,7 +225,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{service_name=\"acron\"}"
+          "expr": "{service_name=\"acron\", service_instance_id=~\"$instance\"}"
         }
       ],
       "options": {
@@ -236,5 +236,37 @@
       }
     }
   ],
-  "description": "acron: runs, durations, waits, the slots of the groups and the traces, from its OpenTelemetry data (datasources prometheus and tempo, as in grafana/otel-lgtm)"
+  "description": "acron: runs, durations, waits, the slots of the groups and the traces, from its OpenTelemetry data (datasources prometheus and tempo, as in grafana/otel-lgtm)",
+  "templating": {
+    "list": [
+      {
+        "name": "instance",
+        "label": "インスタンス",
+        "type": "query",
+        "description": "The daemon to show: service.instance.id of its telemetry (OTEL_RESOURCE_ATTRIBUTES, or else the host name)",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(target_info{job=\"acron\"}, instance)",
+          "refId": "instance"
+        },
+        "definition": "label_values(target_info{job=\"acron\"}, instance)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      }
+    ]
+  }
 }
