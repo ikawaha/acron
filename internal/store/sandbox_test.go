@@ -22,7 +22,7 @@ func TestSandboxSettings(t *testing.T) {
 			FailIfUnavailable        bool `json:"failIfUnavailable"`
 			AutoAllowBashIfSandboxed *bool
 			Filesystem               struct {
-				DenyRead, AllowRead, AllowWrite []string
+				DenyRead, DenyWrite, AllowRead, AllowWrite []string
 			}
 			Network struct {
 				AllowedDomains []string
@@ -55,6 +55,11 @@ func TestSandboxSettings(t *testing.T) {
 		fs := got.Filesystem
 		// The home directory, the data of acron and the settings of Claude
 		// Code, which a place under the home directory could open again.
+		// Never written either, even in the temporary directories that
+		// Claude Code adds, which may hold them.
+		if !slices.Equal(fs.DenyWrite, []string{"/home/me/.acron", "/home/me/.claude", "/home/me/.claude.json"}) {
+			t.Errorf("denyWrite = %v", fs.DenyWrite)
+		}
 		if !slices.Equal(fs.DenyRead, []string{"/home/me", "/home/me/.acron", "/home/me/.claude", "/home/me/.claude.json"}) || !slices.Equal(fs.AllowRead, []string{"/home/me/src/app"}) || !slices.Equal(fs.AllowWrite, []string{"/home/me/src/app"}) {
 			t.Errorf("filesystem = %+v", fs)
 		}

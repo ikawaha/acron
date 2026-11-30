@@ -59,7 +59,7 @@ func (s *Sandbox) Valid() error {
 				return fmt.Errorf("%s %q: give a path, such as ., ~/.gitconfig or /opt/data", f.name, p)
 			}
 			if strings.HasPrefix(p, "~") && p != "~" && !strings.HasPrefix(p, "~/") {
-				return fmt.Errorf("%s %q: ~ stands only for the home directory of acron, as ~ or ~/...", f.name, p)
+				return fmt.Errorf("%s %q: ~ stands only for the home directory of acron, as ~/...", f.name, p)
 			}
 		}
 	}
@@ -201,11 +201,17 @@ func (s *Sandbox) Settings(workdir string, g Guard) (string, error) {
 		return out
 	}
 	deny := add(nil, append([]string{g.Home, g.Data}, g.Claude...)...)
+	// Check keeps the places of the job away from the data of acron and the
+	// settings of Claude Code, but not the temporary directories Claude Code
+	// lets the commands write, which may hold them (an ACRON_HOME under
+	// /tmp): denyWrite wins over those.
+	denyWrite := add(nil, append([]string{g.Data}, g.Claude...)...)
 	write := add([]string{filepath.Clean(workdir)}, s.Write...)
 	// A place written is read too: a cache, for one.
 	read := add(add([]string{filepath.Clean(workdir)}, s.Read...), s.Write...)
 	type filesystem struct {
 		DenyRead   []string `json:"denyRead"`
+		DenyWrite  []string `json:"denyWrite"`
 		AllowRead  []string `json:"allowRead"`
 		AllowWrite []string `json:"allowWrite"`
 	}
@@ -229,6 +235,7 @@ func (s *Sandbox) Settings(workdir string, g Guard) (string, error) {
 		AutoAllowBashIfSandboxed: s.AllowBash,
 		Filesystem: filesystem{
 			DenyRead:   deny,
+			DenyWrite:  denyWrite,
 			AllowRead:  read,
 			AllowWrite: write,
 		},
