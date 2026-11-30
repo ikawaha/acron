@@ -131,6 +131,7 @@ func (s *Service) Create(ctx context.Context, p *genjobs.JobSpec) (*genjobs.Job,
 		Quiet:           p.Notify != nil && !*p.Notify,
 		NotifyCommand:   deref(p.NotifyCommand),
 		Blackout:        p.Blackout,
+		Sandbox:         fromSandbox(p.Sandbox),
 		Enabled:         !p.Paused,
 	}
 	var err error
@@ -255,6 +256,12 @@ func (s *Service) Update(ctx context.Context, p *genjobs.UpdatePayload) (*genjob
 	}
 	if p.NoCheck != nil && *p.NoCheck {
 		j.Check = nil
+	}
+	if p.Sandbox != nil {
+		j.Sandbox = fromSandbox(p.Sandbox)
+	}
+	if p.NoSandbox != nil && *p.NoSandbox {
+		j.Sandbox = nil
 	}
 	if p.StopGrace != nil {
 		if j.StopGrace, err = catalog.ParseDuration("stop_grace", *p.StopGrace); err != nil {

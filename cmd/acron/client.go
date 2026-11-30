@@ -489,6 +489,11 @@ func cmdShow(cfg *config.Config, args []string) error {
 		}
 		fmt.Fprintf(w, "tools\t%s\n", tools)
 	}
+	if sb := j.Sandbox; sb != nil {
+		for _, line := range sandboxLines(sb) {
+			fmt.Fprintf(w, "%s\n", line)
+		}
+	}
 	fmt.Fprintf(w, "timeout\t%dm\n", j.TimeoutMinutes)
 	fmt.Fprintf(w, "catch_up\t%s\n", j.CatchUp)
 	w.Flush()
@@ -1268,4 +1273,28 @@ func deref(p *string) string {
 		return ""
 	}
 	return *p
+}
+
+// sandboxLines tells the bounds of the sandbox of a job, a line each, for
+// acron show.
+func sandboxLines(sb *genjobs.Sandbox) []string {
+	besides := func(list []string) string {
+		if len(list) == 0 {
+			return ""
+		}
+		return " and " + strings.Join(list, ", ")
+	}
+	hosts := "no host"
+	if len(sb.Network) > 0 {
+		hosts = strings.Join(sb.Network, ", ")
+	}
+	lines := []string{
+		"sandbox\treads the home directory only in the workdir" + besides(sb.Read),
+		"\twrites only in the workdir" + besides(sb.Write),
+		"\tconnects to " + hosts,
+	}
+	if sb.AllowBash != nil && *sb.AllowBash {
+		lines = append(lines, "\truns any command of Bash without asking (allow_bash)")
+	}
+	return lines
 }

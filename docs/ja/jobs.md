@@ -22,12 +22,37 @@
 | `disallowed_tools` | `--disallowedTools` | 使えなくする（例: `Bash`、`Edit`、`Bash(git push:*)`） |
 | `tools` | `--tools` | 使える組み込みツールを、これだけにする（例: `[Read, Grep]`）。`[]` なら組み込みツールなし（MCP のツールだけ）。省略で既定の組み込みツール |
 
-- これらと `model`、`permission_mode`、`prompt` は prompt ジョブだけの項目です。command ジョブに書くと、黙って無視せずに、使えないジョブファイル（API では bad_request）として扱います
+- これらと `model`、`permission_mode`、`prompt`、`sandbox` は prompt ジョブだけの項目です。command ジョブに書くと、黙って無視せずに、使えないジョブファイル（API では bad_request）として扱います
 - 結果は JSON で受け取り、`~/.acron/logs/<ジョブ ID>/<実行 ID>.json` に残します。ログには返答（`result`）と標準エラーを書きます
 - 実行の状態は、終了コードではなく結果で決めます
   - 終わったが、確認を求めたツールが拒否された → `denied`（拒否）。失敗として数え、拒否されたツールを `denied_tools` に記録します。`allowed_tools` に足すか、プロンプトを見直してください
   - API のエラー、ターン数や予算の上限 → `failed`。失敗の種類を `error_kind` に記録します（`transient`: 混雑やネットワークなど一時的、`permanent`: モデルの誤りやログインしていないなど、`config`: ジョブの設定の問題）
 - 実行の記録に、費用（`cost_usd`）とターン数（`num_turns`）も残します
+
+### サンドボックス（`sandbox`）
+
+`allowed_tools` で許したコマンド（`Bash(python3:*)`、`Bash(npm test:*)` など）の中身は、Claude Code の権限の判定を通りません。サンドボックスなしでは、そのコマンドは acron の権限で、どこでも読み書きでき、どこにでもつながります。`sandbox` を書くと、Bash で動かすコマンドを Claude Code のサンドボックス（macOS は Seatbelt、Linux は bubblewrap）の中で動かし、その範囲を絞ります。
+
+```yaml
+sandbox:
+  read: [~/.gitconfig]        # ホームの下で読んでよい場所（作業ディレクトリは常に読める）
+  write: [out]                # 書いてよい場所（作業ディレクトリは常に書ける）
+  network: [api.github.com]   # つないでよい先（省略でどこにもつながない）
+  allow_bash: false           # true で、どのコマンドも確認なしで動かす（サンドボックスの中で）
+```
+
+- `sandbox: {}` で既定のまま動かします。省略すると、サンドボックスなしです
+- **読み取り**: ホームの下は、作業ディレクトリと `read` の場所だけ読めます（`~/.ssh`、`~/.aws`、`~/.acron` などは読めません）。ホームの外（OS、Homebrew など）は読めます。git や gh の設定を使うなら、`~/.gitconfig` や `~/.config/gh` を `read` に足します
+- **書き込み**: 作業ディレクトリと `write` の場所（と、Claude Code が足す一時ディレクトリ）だけです
+- **ネットワーク**: `network` の先だけにつながります（`*.example.com` も書けます）。省略すると、どこにもつながりません。Claude の API の通信は claude 自身のものなので、影響しません
+- 場所は、絶対パス、`~/...`（デーモンのホーム）、作業ディレクトリからの相対パスで書きます
+- **`allow_bash`**: true にすると、`allowed_tools` に書かなくても、Bash のどのコマンドも確認なしで動きます（サンドボックスの中で）。テストを動かすコードレビューのように、動かすコマンドを前もって並べられないジョブ向けです
+- acron は、サンドボックスの外での再実行を許さず（`allowUnsandboxedCommands: false`）、サンドボックスが使えないときは素通りせずに失敗させます（`failIfUnavailable: true`）。Claude がサンドボックスで止められたコマンドを、外で動かし直すことはできません
+- サンドボックス付きのジョブは、作業ディレクトリのプロジェクトの設定（`.claude/settings.json`、`.claude/settings.local.json`）を読みません（`--setting-sources user`）。作業ディレクトリに checkout した PR などが設定を書き換えて、サンドボックスを広げられないようにするためです。ユーザーの設定（`~/.claude/settings.json` など）は読みます。プロジェクトの設定で許していたツールは、`allowed_tools` に書いてください
+- 囲むのは Bash で動かすコマンドだけです。claude 自身、Read や Edit などのツール（Claude Code の権限の判定で作業ディレクトリに絞られます）、MCP のサーバーは囲みません
+- Linux では bubblewrap と socat が要ります。Windows では使えません（実行が失敗します）
+- サンドボックスの設定は、実行の入力に残ります。rerun や再試行も、同じ範囲で動きます。試しに実行（dry run）の claude の引数に、渡す設定（`--settings`）が出ます
+- 作業ディレクトリには書けるので、外から来たコードを動かすジョブ（知らない人の PR のテストなど）では、`.git/hooks` などに仕込まれたものが、あとで手元で動くおそれがあります。そうしたジョブは、使い捨ての worktree や clone を作業ディレクトリにしてください
 
 ## ジョブファイル
 
@@ -140,7 +165,7 @@ retry:
 
 ### 過去の回をやり直す（`rerun`）
 
-実行は、起動したときにプロセスに渡したもの（入力）を残します。prompt またはコマンド、作業ディレクトリ、ツールの設定（`allowed_tools`、`disallowed_tools`、`tools`）、モデル、permission mode、タイムアウトです。`rerun_job`（`acron rerun <name> <run-id>`、ダッシュボードの出力の「この回の入力でやり直す」）は、その入力でもう一度実行します。
+実行は、起動したときにプロセスに渡したもの（入力）を残します。prompt またはコマンド、作業ディレクトリ、ツールの設定（`allowed_tools`、`disallowed_tools`、`tools`）、サンドボックス、モデル、permission mode、タイムアウトです。`rerun_job`（`acron rerun <name> <run-id>`、ダッシュボードの出力の「この回の入力でやり直す」）は、その入力でもう一度実行します。
 
 - **今すぐ実行との違い**: `run_job` は今の定義で、`rerun_job` は過去の回の入力で実行します。定義を直したあとで、前の回の入力で試し直したいときなどに使います
 - **今の定義を使うもの**: グループ、slot、再試行、通知は、入力に含めません

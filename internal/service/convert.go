@@ -119,6 +119,7 @@ func (s *Service) toJob(j *store.Job, last *store.Run, sum *store.RunSummary, fe
 	res.Retry = toRetry(j.Retry)
 	res.Blackout = j.Blackout
 	res.Check = toCheck(j.Check)
+	res.Sandbox = toSandbox(j.Sandbox)
 	if groups == nil && len(j.Groups) > 0 {
 		groups = s.groupsByName(context.Background())
 	}
@@ -343,7 +344,7 @@ func toInput(in *store.Input) *genjobs.RunInput {
 		Kind: in.Kind, Prompt: optional(in.Prompt), Command: optional(in.Command), Workdir: in.Workdir,
 		AllowedTools: in.AllowedTools, DisallowedTools: in.DisallowedTools, Tools: in.Tools,
 		PermissionMode: optional(in.PermissionMode), Model: optional(in.Model), TimeoutMinutes: in.TimeoutSec / 60,
-		CheckCommand: optional(in.CheckCommand),
+		CheckCommand: optional(in.CheckCommand), Sandbox: toSandbox(in.Sandbox),
 	}
 	for _, it := range in.Items {
 		res.Items = append(res.Items, it.Line)

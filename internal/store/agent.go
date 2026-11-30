@@ -15,6 +15,7 @@ var (
 // ValidAgentArgs checks the settings a prompt job gives to claude as
 // arguments: none may begin with - and be taken for another flag of claude.
 // The tools go joined with commas, so a tool cannot have a comma either.
+// The places and hosts of the sandbox are checked too.
 // It is checked when a job is saved, and again right before claude starts,
 // for the settings saved in the input of a run (a rerun, a retry).
 func (j *Job) ValidAgentArgs() error {
@@ -34,5 +35,5 @@ func (j *Job) ValidAgentArgs() error {
 			}
 		}
 	}
-	return nil
+	return j.Sandbox.Valid()
 }

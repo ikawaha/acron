@@ -55,6 +55,19 @@ var CheckSpec = Type("Check", func() {
 	})
 })
 
+// SandboxSpec is the sandbox of Claude Code that a prompt job runs its
+// commands in.
+var SandboxSpec = Type("Sandbox", func() {
+	Attribute("read", ArrayOf(String), "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir", func() {
+		Example([]string{"~/.gitconfig"})
+	})
+	Attribute("write", ArrayOf(String), "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read")
+	Attribute("network", ArrayOf(String), "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere", func() {
+		Example([]string{"api.github.com"})
+	})
+	Attribute("allow_bash", Boolean, "Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run")
+})
+
 // DryItem is an item the check of a dry run found.
 var DryItem = Type("DryItem", func() {
 	RequiredAttribute("key", String, "The key of the item")
@@ -238,6 +251,7 @@ var jobAttributes = func() {
 	Attribute("retry", RetrySpec, retryDesc)
 	Attribute("blackout", ArrayOf(String), blackoutDesc+". In the time zone of the schedule of the job; the windows of its groups count too")
 	Attribute("check", CheckSpec, checkDesc)
+	Attribute("sandbox", SandboxSpec, sandboxDesc)
 	Attribute("notify_command", String, notifyCommandDesc, func() { Example("~/bin/notify-slack.sh") })
 }
 
@@ -498,6 +512,7 @@ var RunInput = Type("RunInput", func() {
 	Attribute("permission_mode", String, permissionModeDesc)
 	Attribute("model", String, modelDesc)
 	RequiredAttribute("timeout_minutes", Int, timeoutDesc)
+	Attribute("sandbox", SandboxSpec, "kind=prompt: the sandbox the commands of the run ran in; absent for none")
 	Attribute("check_command", String, "The check of the job, if it had one")
 	Attribute("items", ArrayOf(String), "The items the check found for the run, a line each; the job got them (a prompt job after its prompt, marked as data from outside; a command job on stdin; both in the file ACRON_ITEMS_FILE)")
 })
@@ -704,6 +719,8 @@ var _ = Service("jobs", func() {
 			Attribute("blackout", func() { Description(blackoutDesc + ". Replaces the list; an empty list clears it") })
 			Attribute("check", func() { Description(checkDesc + ". Replaces the check; the fields left out take the defaults") })
 			Attribute("no_check", Boolean, "true to run the job without a check, clearing check")
+			Attribute("sandbox", func() { Description(sandboxDesc + ". Replaces the sandbox") })
+			Attribute("no_sandbox", Boolean, "true to run the job without the sandbox, clearing sandbox")
 		})
 		Result(Job)
 		Error("not_found", ErrorResult, "No job has the name")

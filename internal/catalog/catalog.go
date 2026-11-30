@@ -110,7 +110,7 @@ func validate(j *store.Job, checkWorkdir bool) error {
 		var agent []string
 		for name, set := range map[string]bool{
 			"prompt": j.Prompt != "", "allowed_tools": len(j.AllowedTools) > 0, "disallowed_tools": len(j.DisallowedTools) > 0,
-			"tools": j.Tools != nil, "model": j.Model != "", "permission_mode": j.PermissionMode != "",
+			"tools": j.Tools != nil, "model": j.Model != "", "permission_mode": j.PermissionMode != "", "sandbox": j.Sandbox != nil,
 		} {
 			if set {
 				agent = append(agent, name)

@@ -35,6 +35,10 @@ permission_mode: acceptEdits
 allowed_tools: [Read, "Bash(gh pr view:*)"]
 disallowed_tools: [Edit]
 tools: []
+sandbox:
+  read: [~/.gitconfig]
+  network: [api.github.com]
+  allow_bash: true
 notify: false
 retry: {max_attempts: 2, backoff: 2m}
 blackout: ["12:00-13:00"]

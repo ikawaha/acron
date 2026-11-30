@@ -598,6 +598,16 @@ function slotCell(r) {
 }
 
 // blockedFix tells what to change so that a run that cannot start does.
+// sandboxText tells the bounds of the sandbox of a job; "none" without one.
+function sandboxText(sb) {
+  if (!sb) return t("なし（許したコマンドは acron の権限で動きます）");
+  const list = xs => xs?.length ? `<span class="mono">${xs.map(esc).join(", ")}</span>` : "";
+  return `<div>${t("読める: 作業ディレクトリ")}${sb.read?.length ? t("、") + list(sb.read) : ""}${t("（ほかのホームの下は読めない）")}</div>
+    <div>${t("書ける: 作業ディレクトリ")}${sb.write?.length ? t("、") + list(sb.write) : ""}</div>
+    <div>${t("つなげる先: ")}${sb.network?.length ? list(sb.network) : t("なし")}</div>
+    ${sb.allow_bash ? `<div>${t("どの Bash のコマンドも確認なしで動く（allow_bash）")}</div>` : ""}`;
+}
+
 function blockedFix(w) {
   const g = w?.group || "";
   if (w?.kind === "undefined") return t("~/.acron/groups/{g}.yaml でグループ {g} を定義するか、ジョブの groups を直してください", { g });
@@ -1221,6 +1231,7 @@ function renderDetail() {
         <div><span class="muted">${t("確認なしで使える（allowed_tools）:")}</span> <span class="mono">${esc((j.allowed_tools || []).join(", ") || "—")}</span></div>
         <div><span class="muted">${t("使えない（disallowed_tools）:")}</span> <span class="mono">${esc((j.disallowed_tools || []).join(", ") || "—")}</span></div>
         <div><span class="muted">${t("組み込みツール（tools）:")}</span> <span class="mono">${j.default_tools ? t("既定") : esc((j.tools || []).join(", ") || t("なし（MCP だけ）"))}</span></div></dd>
+      <dt>${t("サンドボックス")}</dt><dd>${sandboxText(j.sandbox)}</dd>
       <dt>${t("モデル")}</dt><dd>${j.model ? `<span class="mono">${esc(j.model)}</span>` : t("既定")}${j.permission_mode ? `<div class="desc">permission mode: <span class="mono">${esc(j.permission_mode)}</span></div>` : ""}</dd>` : ""}
       ${j.deadline ? `<dt>${t("期限")}</dt><dd>${fmtTime(j.deadline) + paren(rel(j.deadline))}${j.state === "overdue" ? `<div class="desc error">${t("期限を過ぎています。起動できしだい、ほかのジョブより先に起動します")}</div>` : `<div class="desc">${t("この時刻までに次の実行を起動します")}</div>`}</dd>` : ""}
       ${j.queue_reason ? `<dt>${t("待機中")}</dt><dd class="${j.state === "blocked" ? "error" : "queue-reason"}">${esc(j.queue_reason)}${j.state === "blocked" ? `<div class="desc">${esc(blockedFix(j.queue_wait))}</div>` : ""}${j.queue_deadline && j.schedule.type !== "within" ? `<div class="desc">${t("{at} までに起動しなければスキップ（max_wait）", { at: fmtTime(j.queue_deadline) })}</div>` : ""}</dd>` : ""}
@@ -1382,6 +1393,12 @@ function renderEdit() {
       <label>${t("確認なしで使ってよいツール（allowed_tools、1行に1つ。制限ではありません）")}<textarea name="allowed_tools" style="min-height:70px">${esc((j.allowed_tools || []).join("\n"))}</textarea></label>
       <label>${t("使えなくするツール（disallowed_tools、1行に1つ）")}<textarea name="disallowed_tools" style="min-height:50px">${esc((j.disallowed_tools || []).join("\n"))}</textarea></label>
       <label>${t("使える組み込みツールを絞る（tools、カンマ区切り。空で既定、- でなし）")}<input type="text" name="tools" class="mono" value="${j.default_tools ? "" : esc((j.tools || []).join(", ") || "-")}" placeholder="${t("既定")}"></label>
+      <fieldset class="sandbox"><legend><label><input type="checkbox" name="sandbox" ${j.sandbox ? "checked" : ""}>${t("サンドボックスで動かす（Bash のコマンドの読み書きとつなぐ先を絞る）")}</label></legend>
+        <label>${t("読んでよいホームの下の場所（read、1行に1つ。作業ディレクトリは常に）")}<textarea name="sandbox_read" class="mono" style="min-height:40px" placeholder="~/.gitconfig">${esc((j.sandbox?.read || []).join("\n"))}</textarea></label>
+        <label>${t("書いてよい場所（write、1行に1つ。作業ディレクトリは常に）")}<textarea name="sandbox_write" class="mono" style="min-height:40px">${esc((j.sandbox?.write || []).join("\n"))}</textarea></label>
+        <label>${t("つないでよい先（network、1行に1つ。空でどこにも）")}<textarea name="sandbox_network" class="mono" style="min-height:40px" placeholder="api.github.com">${esc((j.sandbox?.network || []).join("\n"))}</textarea></label>
+        <label><input type="checkbox" name="sandbox_allow_bash" ${j.sandbox?.allow_bash ? "checked" : ""}>${t("サンドボックスの中なら、どの Bash のコマンドも確認なしで動かす（allow_bash）")}</label>
+      </fieldset>
       <div class="row">
         <label>${t("モデル（省略で既定）")}<input type="text" name="model" value="${esc(j.model)}"></label>
         <label>${t("permission mode（省略で既定）")}<input type="text" name="permission_mode" value="${esc(j.permission_mode)}"></label>
@@ -1512,6 +1529,13 @@ function bindEdit() {
       else body.tools = tools === "-" ? [] : tools.split(/[,\s]+/).filter(Boolean);
       body.model = f.elements.model.value.trim();
       body.permission_mode = f.elements.permission_mode.value.trim();
+      const lines = name => f.elements[name].value.split("\n").map(x => x.trim()).filter(Boolean);
+      if (f.elements.sandbox.checked) {
+        body.sandbox = { read: lines("sandbox_read"), write: lines("sandbox_write"), network: lines("sandbox_network"),
+          allow_bash: f.elements.sandbox_allow_bash.checked };
+      } else if (j.sandbox) {
+        body.no_sandbox = true;
+      }
     }
     editing.saving = true; editing.error = null;
     f.querySelector("button[type=submit]").disabled = true;

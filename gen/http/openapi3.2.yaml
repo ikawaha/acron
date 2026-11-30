@@ -847,6 +847,17 @@ paths:
                                             - failed
                                             - failed
                                             - aborted
+                                      sandbox:
+                                        allow_bash: true
+                                        network:
+                                            - api.github.com
+                                        read:
+                                            - ~/.gitconfig
+                                        write:
+                                            - Voluptatem voluptatem tempora autem quasi mollitia.
+                                            - Voluptatibus sit.
+                                            - Vero in rerum consequatur ea eum omnis.
+                                            - Culpa doloribus cumque expedita aut.
                                       schedule:
                                         anchor: success
                                         at:
@@ -1082,6 +1093,17 @@ paths:
                                             - failed
                                             - failed
                                             - aborted
+                                      sandbox:
+                                        allow_bash: true
+                                        network:
+                                            - api.github.com
+                                        read:
+                                            - ~/.gitconfig
+                                        write:
+                                            - Voluptatem voluptatem tempora autem quasi mollitia.
+                                            - Voluptatibus sit.
+                                            - Vero in rerum consequatur ea eum omnis.
+                                            - Culpa doloribus cumque expedita aut.
                                       schedule:
                                         anchor: success
                                         at:
@@ -1188,6 +1210,17 @@ paths:
                                     - failed
                                     - failed
                                     - aborted
+                            sandbox:
+                                allow_bash: true
+                                network:
+                                    - api.github.com
+                                read:
+                                    - ~/.gitconfig
+                                write:
+                                    - Voluptatem voluptatem tempora autem quasi mollitia.
+                                    - Voluptatibus sit.
+                                    - Vero in rerum consequatur ea eum omnis.
+                                    - Culpa doloribus cumque expedita aut.
                             schedule:
                                 anchor: success
                                 at:
@@ -1443,6 +1476,17 @@ paths:
                                         - failed
                                         - failed
                                         - aborted
+                                sandbox:
+                                    allow_bash: true
+                                    network:
+                                        - api.github.com
+                                    read:
+                                        - ~/.gitconfig
+                                    write:
+                                        - Voluptatem voluptatem tempora autem quasi mollitia.
+                                        - Voluptatibus sit.
+                                        - Vero in rerum consequatur ea eum omnis.
+                                        - Culpa doloribus cumque expedita aut.
                                 schedule:
                                     anchor: success
                                     at:
@@ -1783,6 +1827,17 @@ paths:
                                             - failed
                                             - failed
                                             - aborted
+                                    sandbox:
+                                        allow_bash: true
+                                        network:
+                                            - api.github.com
+                                        read:
+                                            - ~/.gitconfig
+                                        write:
+                                            - Voluptatem voluptatem tempora autem quasi mollitia.
+                                            - Voluptatibus sit.
+                                            - Vero in rerum consequatur ea eum omnis.
+                                            - Culpa doloribus cumque expedita aut.
                                     schedule:
                                         anchor: success
                                         at:
@@ -1997,6 +2052,7 @@ paths:
                             model: Facilis maiores qui et ratione ut deleniti.
                             no_check: true
                             no_retry: true
+                            no_sandbox: true
                             notify: true
                             notify_command: ~/bin/notify-slack.sh
                             permission_mode: Vero suscipit corrupti.
@@ -2009,6 +2065,17 @@ paths:
                                     - failed
                                     - failed
                                     - aborted
+                            sandbox:
+                                allow_bash: true
+                                network:
+                                    - api.github.com
+                                read:
+                                    - ~/.gitconfig
+                                write:
+                                    - Voluptatem voluptatem tempora autem quasi mollitia.
+                                    - Voluptatibus sit.
+                                    - Vero in rerum consequatur ea eum omnis.
+                                    - Culpa doloribus cumque expedita aut.
                             schedule:
                                 anchor: success
                                 at:
@@ -2215,6 +2282,17 @@ paths:
                                         - failed
                                         - failed
                                         - aborted
+                                sandbox:
+                                    allow_bash: true
+                                    network:
+                                        - api.github.com
+                                    read:
+                                        - ~/.gitconfig
+                                    write:
+                                        - Voluptatem voluptatem tempora autem quasi mollitia.
+                                        - Voluptatibus sit.
+                                        - Vero in rerum consequatur ea eum omnis.
+                                        - Culpa doloribus cumque expedita aut.
                                 schedule:
                                     anchor: success
                                     at:
@@ -2600,6 +2678,17 @@ paths:
                                     model: Rerum qui eveniet itaque repellat.
                                     permission_mode: Excepturi est sit laudantium minima ut.
                                     prompt: Est deserunt sunt perspiciatis non quos ut.
+                                    sandbox:
+                                        allow_bash: true
+                                        network:
+                                            - api.github.com
+                                        read:
+                                            - ~/.gitconfig
+                                        write:
+                                            - Voluptatem voluptatem tempora autem quasi mollitia.
+                                            - Voluptatibus sit.
+                                            - Vero in rerum consequatur ea eum omnis.
+                                            - Culpa doloribus cumque expedita aut.
                                     timeout_minutes: 4145950484390374889
                                     tools:
                                         - Provident quo libero.
@@ -2854,6 +2943,17 @@ paths:
                                         - failed
                                         - failed
                                         - aborted
+                                sandbox:
+                                    allow_bash: true
+                                    network:
+                                        - api.github.com
+                                    read:
+                                        - ~/.gitconfig
+                                    write:
+                                        - Voluptatem voluptatem tempora autem quasi mollitia.
+                                        - Voluptatibus sit.
+                                        - Vero in rerum consequatur ea eum omnis.
+                                        - Culpa doloribus cumque expedita aut.
                                 schedule:
                                     anchor: success
                                     at:
@@ -3107,6 +3207,17 @@ paths:
                                         - failed
                                         - failed
                                         - aborted
+                                sandbox:
+                                    allow_bash: true
+                                    network:
+                                        - api.github.com
+                                    read:
+                                        - ~/.gitconfig
+                                    write:
+                                        - Voluptatem voluptatem tempora autem quasi mollitia.
+                                        - Voluptatibus sit.
+                                        - Vero in rerum consequatur ea eum omnis.
+                                        - Culpa doloribus cumque expedita aut.
                                 schedule:
                                     anchor: success
                                     at:
@@ -3752,6 +3863,17 @@ paths:
                                                 - failed
                                                 - failed
                                                 - aborted
+                                        sandbox:
+                                            allow_bash: true
+                                            network:
+                                                - api.github.com
+                                            read:
+                                                - ~/.gitconfig
+                                            write:
+                                                - Voluptatem voluptatem tempora autem quasi mollitia.
+                                                - Voluptatibus sit.
+                                                - Vero in rerum consequatur ea eum omnis.
+                                                - Culpa doloribus cumque expedita aut.
                                         schedule:
                                             anchor: success
                                             at:
@@ -3992,6 +4114,17 @@ paths:
                                                 - failed
                                                 - failed
                                                 - aborted
+                                        sandbox:
+                                            allow_bash: true
+                                            network:
+                                                - api.github.com
+                                            read:
+                                                - ~/.gitconfig
+                                            write:
+                                                - Voluptatem voluptatem tempora autem quasi mollitia.
+                                                - Voluptatibus sit.
+                                                - Vero in rerum consequatur ea eum omnis.
+                                                - Culpa doloribus cumque expedita aut.
                                         schedule:
                                             anchor: success
                                             at:
@@ -4232,6 +4365,17 @@ paths:
                                                 - failed
                                                 - failed
                                                 - aborted
+                                        sandbox:
+                                            allow_bash: true
+                                            network:
+                                                - api.github.com
+                                            read:
+                                                - ~/.gitconfig
+                                            write:
+                                                - Voluptatem voluptatem tempora autem quasi mollitia.
+                                                - Voluptatibus sit.
+                                                - Vero in rerum consequatur ea eum omnis.
+                                                - Culpa doloribus cumque expedita aut.
                                         schedule:
                                             anchor: success
                                             at:
@@ -4472,6 +4616,17 @@ paths:
                                                 - failed
                                                 - failed
                                                 - aborted
+                                        sandbox:
+                                            allow_bash: true
+                                            network:
+                                                - api.github.com
+                                            read:
+                                                - ~/.gitconfig
+                                            write:
+                                                - Voluptatem voluptatem tempora autem quasi mollitia.
+                                                - Voluptatibus sit.
+                                                - Vero in rerum consequatur ea eum omnis.
+                                                - Culpa doloribus cumque expedita aut.
                                         schedule:
                                             anchor: success
                                             at:
@@ -4766,6 +4921,17 @@ paths:
                                                 - failed
                                                 - failed
                                                 - aborted
+                                        sandbox:
+                                            allow_bash: true
+                                            network:
+                                                - api.github.com
+                                            read:
+                                                - ~/.gitconfig
+                                            write:
+                                                - Voluptatem voluptatem tempora autem quasi mollitia.
+                                                - Voluptatibus sit.
+                                                - Vero in rerum consequatur ea eum omnis.
+                                                - Culpa doloribus cumque expedita aut.
                                         schedule:
                                             anchor: success
                                             at:
@@ -5006,6 +5172,17 @@ paths:
                                                 - failed
                                                 - failed
                                                 - aborted
+                                        sandbox:
+                                            allow_bash: true
+                                            network:
+                                                - api.github.com
+                                            read:
+                                                - ~/.gitconfig
+                                            write:
+                                                - Voluptatem voluptatem tempora autem quasi mollitia.
+                                                - Voluptatibus sit.
+                                                - Vero in rerum consequatur ea eum omnis.
+                                                - Culpa doloribus cumque expedita aut.
                                         schedule:
                                             anchor: success
                                             at:
@@ -5246,6 +5423,17 @@ paths:
                                                 - failed
                                                 - failed
                                                 - aborted
+                                        sandbox:
+                                            allow_bash: true
+                                            network:
+                                                - api.github.com
+                                            read:
+                                                - ~/.gitconfig
+                                            write:
+                                                - Voluptatem voluptatem tempora autem quasi mollitia.
+                                                - Voluptatibus sit.
+                                                - Vero in rerum consequatur ea eum omnis.
+                                                - Culpa doloribus cumque expedita aut.
                                         schedule:
                                             anchor: success
                                             at:
@@ -6168,6 +6356,17 @@ components:
                             - failed
                             - failed
                             - aborted
+                    sandbox:
+                        allow_bash: true
+                        network:
+                            - api.github.com
+                        read:
+                            - ~/.gitconfig
+                        write:
+                            - Voluptatem voluptatem tempora autem quasi mollitia.
+                            - Voluptatibus sit.
+                            - Vero in rerum consequatur ea eum omnis.
+                            - Culpa doloribus cumque expedita aut.
                     schedule:
                         anchor: success
                         at:
@@ -6421,6 +6620,17 @@ components:
                                     - failed
                                     - failed
                                     - aborted
+                            sandbox:
+                                allow_bash: true
+                                network:
+                                    - api.github.com
+                                read:
+                                    - ~/.gitconfig
+                                write:
+                                    - Voluptatem voluptatem tempora autem quasi mollitia.
+                                    - Voluptatibus sit.
+                                    - Vero in rerum consequatur ea eum omnis.
+                                    - Culpa doloribus cumque expedita aut.
                             schedule:
                                 anchor: success
                                 at:
@@ -6661,6 +6871,17 @@ components:
                                     - failed
                                     - failed
                                     - aborted
+                            sandbox:
+                                allow_bash: true
+                                network:
+                                    - api.github.com
+                                read:
+                                    - ~/.gitconfig
+                                write:
+                                    - Voluptatem voluptatem tempora autem quasi mollitia.
+                                    - Voluptatibus sit.
+                                    - Vero in rerum consequatur ea eum omnis.
+                                    - Culpa doloribus cumque expedita aut.
                             schedule:
                                 anchor: success
                                 at:
@@ -6901,6 +7122,17 @@ components:
                                     - failed
                                     - failed
                                     - aborted
+                            sandbox:
+                                allow_bash: true
+                                network:
+                                    - api.github.com
+                                read:
+                                    - ~/.gitconfig
+                                write:
+                                    - Voluptatem voluptatem tempora autem quasi mollitia.
+                                    - Voluptatibus sit.
+                                    - Vero in rerum consequatur ea eum omnis.
+                                    - Culpa doloribus cumque expedita aut.
                             schedule:
                                 anchor: success
                                 at:
@@ -7141,6 +7373,17 @@ components:
                                     - failed
                                     - failed
                                     - aborted
+                            sandbox:
+                                allow_bash: true
+                                network:
+                                    - api.github.com
+                                read:
+                                    - ~/.gitconfig
+                                write:
+                                    - Voluptatem voluptatem tempora autem quasi mollitia.
+                                    - Voluptatibus sit.
+                                    - Vero in rerum consequatur ea eum omnis.
+                                    - Culpa doloribus cumque expedita aut.
                             schedule:
                                 anchor: success
                                 at:
@@ -7383,6 +7626,17 @@ components:
                                 - failed
                                 - failed
                                 - aborted
+                        sandbox:
+                            allow_bash: true
+                            network:
+                                - api.github.com
+                            read:
+                                - ~/.gitconfig
+                            write:
+                                - Voluptatem voluptatem tempora autem quasi mollitia.
+                                - Voluptatibus sit.
+                                - Vero in rerum consequatur ea eum omnis.
+                                - Culpa doloribus cumque expedita aut.
                         schedule:
                             anchor: success
                             at:
@@ -7623,6 +7877,17 @@ components:
                                 - failed
                                 - failed
                                 - aborted
+                        sandbox:
+                            allow_bash: true
+                            network:
+                                - api.github.com
+                            read:
+                                - ~/.gitconfig
+                            write:
+                                - Voluptatem voluptatem tempora autem quasi mollitia.
+                                - Voluptatibus sit.
+                                - Vero in rerum consequatur ea eum omnis.
+                                - Culpa doloribus cumque expedita aut.
                         schedule:
                             anchor: success
                             at:
@@ -7863,6 +8128,17 @@ components:
                                 - failed
                                 - failed
                                 - aborted
+                        sandbox:
+                            allow_bash: true
+                            network:
+                                - api.github.com
+                            read:
+                                - ~/.gitconfig
+                            write:
+                                - Voluptatem voluptatem tempora autem quasi mollitia.
+                                - Voluptatibus sit.
+                                - Vero in rerum consequatur ea eum omnis.
+                                - Culpa doloribus cumque expedita aut.
                         schedule:
                             anchor: success
                             at:
@@ -8103,6 +8379,17 @@ components:
                                 - failed
                                 - failed
                                 - aborted
+                        sandbox:
+                            allow_bash: true
+                            network:
+                                - api.github.com
+                            read:
+                                - ~/.gitconfig
+                            write:
+                                - Voluptatem voluptatem tempora autem quasi mollitia.
+                                - Voluptatibus sit.
+                                - Vero in rerum consequatur ea eum omnis.
+                                - Culpa doloribus cumque expedita aut.
                         schedule:
                             anchor: success
                             at:
@@ -9245,6 +9532,8 @@ components:
                           trigger: schedule
                 retry:
                     $ref: '#/components/schemas/Retry'
+                sandbox:
+                    $ref: '#/components/schemas/Sandbox'
                 schedule:
                     $ref: '#/components/schemas/Schedule'
                 schedule_source:
@@ -9526,6 +9815,17 @@ components:
                         - failed
                         - failed
                         - aborted
+                sandbox:
+                    allow_bash: true
+                    network:
+                        - api.github.com
+                    read:
+                        - ~/.gitconfig
+                    write:
+                        - Voluptatem voluptatem tempora autem quasi mollitia.
+                        - Voluptatibus sit.
+                        - Vero in rerum consequatur ea eum omnis.
+                        - Culpa doloribus cumque expedita aut.
                 schedule:
                     anchor: success
                     at:
@@ -9897,6 +10197,17 @@ components:
                             - failed
                             - failed
                             - aborted
+                    sandbox:
+                        allow_bash: true
+                        network:
+                            - api.github.com
+                        read:
+                            - ~/.gitconfig
+                        write:
+                            - Voluptatem voluptatem tempora autem quasi mollitia.
+                            - Voluptatibus sit.
+                            - Vero in rerum consequatur ea eum omnis.
+                            - Culpa doloribus cumque expedita aut.
                     schedule:
                         anchor: success
                         at:
@@ -10293,6 +10604,17 @@ components:
                                 - failed
                                 - failed
                                 - aborted
+                          sandbox:
+                            allow_bash: true
+                            network:
+                                - api.github.com
+                            read:
+                                - ~/.gitconfig
+                            write:
+                                - Voluptatem voluptatem tempora autem quasi mollitia.
+                                - Voluptatibus sit.
+                                - Vero in rerum consequatur ea eum omnis.
+                                - Culpa doloribus cumque expedita aut.
                           schedule:
                             anchor: success
                             at:
@@ -10528,6 +10850,17 @@ components:
                                 - failed
                                 - failed
                                 - aborted
+                          sandbox:
+                            allow_bash: true
+                            network:
+                                - api.github.com
+                            read:
+                                - ~/.gitconfig
+                            write:
+                                - Voluptatem voluptatem tempora autem quasi mollitia.
+                                - Voluptatibus sit.
+                                - Vero in rerum consequatur ea eum omnis.
+                                - Culpa doloribus cumque expedita aut.
                           schedule:
                             anchor: success
                             at:
@@ -10800,6 +11133,17 @@ components:
                             - failed
                             - failed
                             - aborted
+                      sandbox:
+                        allow_bash: true
+                        network:
+                            - api.github.com
+                        read:
+                            - ~/.gitconfig
+                        write:
+                            - Voluptatem voluptatem tempora autem quasi mollitia.
+                            - Voluptatibus sit.
+                            - Vero in rerum consequatur ea eum omnis.
+                            - Culpa doloribus cumque expedita aut.
                       schedule:
                         anchor: success
                         at:
@@ -11035,6 +11379,17 @@ components:
                             - failed
                             - failed
                             - aborted
+                      sandbox:
+                        allow_bash: true
+                        network:
+                            - api.github.com
+                        read:
+                            - ~/.gitconfig
+                        write:
+                            - Voluptatem voluptatem tempora autem quasi mollitia.
+                            - Voluptatibus sit.
+                            - Vero in rerum consequatur ea eum omnis.
+                            - Culpa doloribus cumque expedita aut.
                       schedule:
                         anchor: success
                         at:
@@ -11279,6 +11634,8 @@ components:
                     example: Aperiam eius iusto et tempore.
                 retry:
                     $ref: '#/components/schemas/Retry'
+                sandbox:
+                    $ref: '#/components/schemas/Sandbox'
                 schedule:
                     $ref: '#/components/schemas/Schedule'
                 spread:
@@ -11373,6 +11730,17 @@ components:
                         - failed
                         - failed
                         - aborted
+                sandbox:
+                    allow_bash: true
+                    network:
+                        - api.github.com
+                    read:
+                        - ~/.gitconfig
+                    write:
+                        - Voluptatem voluptatem tempora autem quasi mollitia.
+                        - Voluptatibus sit.
+                        - Vero in rerum consequatur ea eum omnis.
+                        - Culpa doloribus cumque expedita aut.
                 schedule:
                     anchor: success
                     at:
@@ -12591,6 +12959,8 @@ components:
                     type: string
                     description: 'kind=prompt: the prompt'
                     example: Est deserunt sunt perspiciatis non quos ut.
+                sandbox:
+                    $ref: '#/components/schemas/Sandbox'
                 timeout_minutes:
                     type: integer
                     description: Stop the run after this many minutes
@@ -12630,6 +13000,17 @@ components:
                 model: Rerum qui eveniet itaque repellat.
                 permission_mode: Excepturi est sit laudantium minima ut.
                 prompt: Est deserunt sunt perspiciatis non quos ut.
+                sandbox:
+                    allow_bash: true
+                    network:
+                        - api.github.com
+                    read:
+                        - ~/.gitconfig
+                    write:
+                        - Voluptatem voluptatem tempora autem quasi mollitia.
+                        - Voluptatibus sit.
+                        - Vero in rerum consequatur ea eum omnis.
+                        - Culpa doloribus cumque expedita aut.
                 timeout_minutes: 4145950484390374889
                 tools:
                     - Provident quo libero.
@@ -12807,6 +13188,17 @@ components:
                     model: Rerum qui eveniet itaque repellat.
                     permission_mode: Excepturi est sit laudantium minima ut.
                     prompt: Est deserunt sunt perspiciatis non quos ut.
+                    sandbox:
+                        allow_bash: true
+                        network:
+                            - api.github.com
+                        read:
+                            - ~/.gitconfig
+                        write:
+                            - Voluptatem voluptatem tempora autem quasi mollitia.
+                            - Voluptatibus sit.
+                            - Vero in rerum consequatur ea eum omnis.
+                            - Culpa doloribus cumque expedita aut.
                     timeout_minutes: 4145950484390374889
                     tools:
                         - Provident quo libero.
@@ -12847,6 +13239,51 @@ components:
                 - run
                 - output
                 - truncated
+        Sandbox:
+            type: object
+            properties:
+                allow_bash:
+                    type: boolean
+                    description: Let the Bash tool run any command without asking, in the sandbox, as if allowed_tools had Bash; false by default, so that allowed_tools decides which commands run
+                    example: true
+                network:
+                    type: array
+                    items:
+                        type: string
+                        example: Aut et corporis et.
+                    description: Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere
+                    example:
+                        - api.github.com
+                read:
+                    type: array
+                    items:
+                        type: string
+                        example: Sunt nihil id.
+                    description: Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir
+                    example:
+                        - ~/.gitconfig
+                write:
+                    type: array
+                    items:
+                        type: string
+                        example: Voluptatem voluptatem tempora autem quasi mollitia.
+                    description: Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read
+                    example:
+                        - Voluptatem voluptatem tempora autem quasi mollitia.
+                        - Voluptatibus sit.
+                        - Vero in rerum consequatur ea eum omnis.
+                        - Culpa doloribus cumque expedita aut.
+            example:
+                allow_bash: true
+                network:
+                    - api.github.com
+                read:
+                    - ~/.gitconfig
+                write:
+                    - Voluptatem voluptatem tempora autem quasi mollitia.
+                    - Voluptatibus sit.
+                    - Vero in rerum consequatur ea eum omnis.
+                    - Culpa doloribus cumque expedita aut.
         Schedule:
             type: object
             properties:
@@ -14013,6 +14450,10 @@ components:
                     type: boolean
                     description: true to run a failed run no more again, clearing retry
                     example: true
+                no_sandbox:
+                    type: boolean
+                    description: true to run the job without the sandbox, clearing sandbox
+                    example: true
                 notify:
                     type: boolean
                     description: Whether acron tells of the failures of the job (an event in list_events, a notification of the OS, the dashboard, the notify command); true by default
@@ -14031,6 +14472,8 @@ components:
                     example: Distinctio dolor similique laborum ab.
                 retry:
                     $ref: '#/components/schemas/Retry'
+                sandbox:
+                    $ref: '#/components/schemas/Sandbox'
                 schedule:
                     $ref: '#/components/schemas/Schedule'
                 spread:
@@ -14114,6 +14557,7 @@ components:
                 model: Facilis maiores qui et ratione ut deleniti.
                 no_check: true
                 no_retry: true
+                no_sandbox: true
                 notify: true
                 notify_command: ~/bin/notify-slack.sh
                 permission_mode: Vero suscipit corrupti.
@@ -14126,6 +14570,17 @@ components:
                         - failed
                         - failed
                         - aborted
+                sandbox:
+                    allow_bash: true
+                    network:
+                        - api.github.com
+                    read:
+                        - ~/.gitconfig
+                    write:
+                        - Voluptatem voluptatem tempora autem quasi mollitia.
+                        - Voluptatibus sit.
+                        - Vero in rerum consequatur ea eum omnis.
+                        - Culpa doloribus cumque expedita aut.
                 schedule:
                     anchor: success
                     at:
