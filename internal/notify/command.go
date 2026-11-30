@@ -5,7 +5,10 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"runtime"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/ikawaha/acron/internal/scheduler"
@@ -60,6 +63,27 @@ func (n *Notifier) commandOf(ctx context.Context, e store.Event) (line, dir stri
 	return n.Command, n.Home
 }
 
+// eventVars are the variables CommandEnv may set. Each event sets some of
+// them; the others are taken out of the environment the command inherits
+// from the daemon, so that a daemon started in a run of a job, which has
+// ACRON_JOB and others of that run, does not tell them as the event's.
+var eventVars = []string{
+	"ACRON_EVENT", "ACRON_EVENT_ID", "ACRON_TEXT", "ACRON_AT", "ACRON_JOB", "ACRON_FILE", "ACRON_STATUS",
+	"ACRON_ERROR_KIND", "ACRON_FAILURES", "ACRON_URL", "ACRON_RUN_ID", "ACRON_LOG",
+}
+
+// withoutEventVars returns env without the variables of eventVars; on
+// Windows, whose names of variables are not case sensitive, in any case.
+func withoutEventVars(env []string) []string {
+	return slices.DeleteFunc(env, func(kv string) bool {
+		name, _, _ := strings.Cut(kv, "=")
+		if runtime.GOOS == "windows" {
+			name = strings.ToUpper(name)
+		}
+		return slices.Contains(eventVars, name)
+	})
+}
+
 // CommandEnv is the environment variables a notify command reads the event
 // from. It leaves out the error of the run and its output, which may hold
 // text from outside; the command may read the log at ACRON_LOG.
@@ -107,7 +131,7 @@ func (n *Notifier) runCommand(ctx context.Context, e store.Event) {
 	defer cancel()
 	cmd := scheduler.ShellCommand(ctx, line, commandGrace)
 	cmd.Dir = dir
-	cmd.Env = append(cmd.Environ(), CommandEnv(e, logPath, n.BaseURL, n.Lang)...)
+	cmd.Env = append(withoutEventVars(cmd.Environ()), CommandEnv(e, logPath, n.BaseURL, n.Lang)...)
 	out := &headWriter{max: maxCommandOutput}
 	cmd.Stdout, cmd.Stderr = out, out
 	start := n.now()
