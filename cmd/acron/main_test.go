@@ -20,9 +20,17 @@ func TestCheckArgs(t *testing.T) {
 		{"status", []string{"help"}, false, "status takes no arguments"},
 		{"restart", []string{"now"}, false, `restart takes no arguments: ["now"]`},
 		{"daemon", []string{"-x", "-h"}, false, "daemon takes no arguments"},
-		// The commands with arguments check their own.
+		// The commands with flags first check their own.
 		{"ls", []string{"-h"}, false, ""},
+		// The ones with a name first are told -h here; the others go to
+		// the command, as a name.
+		{"show", []string{"-h"}, true, ""},
+		{"logs", []string{"-h"}, true, ""},
+		{"token", []string{"-h"}, true, ""},
+		{"show", []string{"--help"}, false, ""},
+		{"show", []string{"help"}, false, ""},
 		{"show", []string{"job"}, false, ""},
+		{"logs", []string{"job", "-h"}, false, ""},
 	} {
 		t.Run(tc.name+" "+strings.Join(tc.args, " "), func(t *testing.T) {
 			var out bytes.Buffer
@@ -44,10 +52,12 @@ func TestCheckArgs(t *testing.T) {
 			}
 		})
 	}
-	// Each command that takes no arguments is a command.
-	for n := range noArgs {
-		if _, ok := commands[n]; !ok {
-			t.Errorf("%s is not a command", n)
+	// Each of them is a command.
+	for _, set := range []map[string]bool{noArgs, nameFirst} {
+		for n := range set {
+			if _, ok := commands[n]; !ok {
+				t.Errorf("%s is not a command", n)
+			}
 		}
 	}
 }

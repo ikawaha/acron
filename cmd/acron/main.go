@@ -6,6 +6,7 @@ package main
 
 import (
 	"errors"
+	"flag"
 	"fmt"
 	"os"
 	"runtime/debug"
@@ -26,6 +27,10 @@ var noArgs = map[string]bool{
 	"daemon": true, "install": true, "uninstall": true, "start": true, "stop": true, "restart": true,
 	"status": true, "groups": true, "version": true,
 }
+
+// nameFirst are the commands that take a name or a subcommand before their
+// flags, if any: their flags do not see a -h first, so they are told here.
+var nameFirst = map[string]bool{"show": true, "logs": true, "token": true}
 
 var commands = map[string]command{
 	"daemon":    {"run the daemon in the foreground", cmdDaemon},
@@ -96,6 +101,10 @@ func main() {
 		}
 		err = cmd.run(cfg, os.Args[2:])
 	}
+	if errors.Is(err, flag.ErrHelp) {
+		// -h of a command with flags: the flags printed its usage.
+		return
+	}
 	if err != nil {
 		fmt.Fprintln(stderr, "acron:", err)
 		var ee *exitError
@@ -106,18 +115,23 @@ func main() {
 	}
 }
 
-// checkArgs checks the arguments of a command that takes none. With -h, it
-// prints the usage of the command and tells help: the command is not to
-// run. With any other argument, it returns an error.
+// checkArgs checks the arguments of a command that takes none, and the
+// first one of a command that takes a name first. With -h, it prints the
+// usage of the command and tells help: the command is not to run. With any
+// argument to a command that takes none, it returns an error. The other
+// commands check their arguments with their flags.
 func checkArgs(name string, args []string) (help bool, err error) {
-	if !noArgs[name] || len(args) == 0 {
+	if len(args) == 0 || !noArgs[name] && !nameFirst[name] {
 		return false, nil
 	}
 	if args[0] == "-h" {
 		fmt.Fprintf(stdout, "usage: acron %s\n\n%s\n", name, commands[name].usage)
 		return true, nil
 	}
-	return false, fmt.Errorf("%s takes no arguments: %q (see acron %s -h)", name, args, name)
+	if noArgs[name] {
+		return false, fmt.Errorf("%s takes no arguments: %q (see acron %s -h)", name, args, name)
+	}
+	return false, nil
 }
 
 func usage() {
