@@ -16,8 +16,8 @@ import (
 // of its Bash tool in (the settings sandbox of claude). They read the home
 // directory only in the workdir, Read and Write, write only in the workdir
 // and Write (and the temporary directories Claude Code adds), never reach
-// the places of the Guard, and connect only to the hosts of Network. Claude itself, its other tools and the MCP
-// servers are outside it.
+// the places of the Guard, and connect only to the hosts of Network.
+// Claude itself, its other tools and the MCP servers are outside it.
 type Sandbox struct {
 	// Read are the places under the home directory that the commands may
 	// read besides the workdir; the rest of the home directory they cannot.
@@ -43,8 +43,9 @@ func (s *Sandbox) Clone() *Sandbox {
 var hostRE = regexp.MustCompile(`^(\*\.)?[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*$`)
 
 // Valid checks the places and the hosts of the sandbox. A place is an
-// absolute path, ~ or ~/... for the home directory, or a path relative to
-// the workdir; a host is a name such as api.github.com, or *.example.com
+// absolute path, ~/... for a place under the home directory, or a path
+// relative to the workdir (~ alone is the whole home directory, which Check
+// does not let a sandbox open); a host is a name such as api.github.com, or *.example.com
 // for the names under example.com.
 func (s *Sandbox) Valid() error {
 	if s == nil {
@@ -200,12 +201,22 @@ func (s *Sandbox) Settings(workdir string, g Guard) (string, error) {
 		}
 		return out
 	}
-	deny := add(nil, append([]string{g.Home, g.Data}, g.Claude...)...)
+	// The places denied go both as they are given and with their symbolic
+	// links resolved, which the sandbox of macOS sees (/tmp is /private/tmp),
+	// whether Claude Code resolves them or not.
+	guarded := func(places ...string) []string {
+		var out []string
+		for _, p := range places {
+			out = add(out, p, realPath(p))
+		}
+		return out
+	}
+	deny := guarded(append([]string{g.Home, g.Data}, g.Claude...)...)
 	// Check keeps the places of the job away from the data of acron and the
 	// settings of Claude Code, but not the temporary directories Claude Code
 	// lets the commands write, which may hold them (an ACRON_HOME under
 	// /tmp): denyWrite wins over those.
-	denyWrite := add(nil, append([]string{g.Data}, g.Claude...)...)
+	denyWrite := guarded(append([]string{g.Data}, g.Claude...)...)
 	write := add([]string{filepath.Clean(workdir)}, s.Write...)
 	// A place written is read too: a cache, for one.
 	read := add(add([]string{filepath.Clean(workdir)}, s.Read...), s.Write...)

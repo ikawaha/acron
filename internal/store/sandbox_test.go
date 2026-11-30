@@ -10,8 +10,9 @@ import (
 	"testing"
 )
 
-// guard is the guard of the tests: a home directory of /home/me.
-var guard = Guard{Home: "/home/me", Data: "/home/me/.acron", Claude: []string{"/home/me/.claude", "/home/me/.claude.json"}}
+// guard is the guard of the tests: a home directory of /nohome/me, which
+// does not exist, so that no link is resolved (/home is one on macOS).
+var guard = Guard{Home: "/nohome/me", Data: "/nohome/me/.acron", Claude: []string{"/nohome/me/.claude", "/nohome/me/.claude.json"}}
 
 func TestSandboxSettings(t *testing.T) {
 	skipWindows(t)
@@ -31,7 +32,7 @@ func TestSandboxSettings(t *testing.T) {
 	}
 	parse := func(t *testing.T, sb *Sandbox) settings {
 		t.Helper()
-		s, err := sb.Settings("/home/me/src/app", guard)
+		s, err := sb.Settings("/nohome/me/src/app", guard)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -57,10 +58,10 @@ func TestSandboxSettings(t *testing.T) {
 		// Code, which a place under the home directory could open again.
 		// Never written either, even in the temporary directories that
 		// Claude Code adds, which may hold them.
-		if !slices.Equal(fs.DenyWrite, []string{"/home/me/.acron", "/home/me/.claude", "/home/me/.claude.json"}) {
+		if !slices.Equal(fs.DenyWrite, []string{"/nohome/me/.acron", "/nohome/me/.claude", "/nohome/me/.claude.json"}) {
 			t.Errorf("denyWrite = %v", fs.DenyWrite)
 		}
-		if !slices.Equal(fs.DenyRead, []string{"/home/me", "/home/me/.acron", "/home/me/.claude", "/home/me/.claude.json"}) || !slices.Equal(fs.AllowRead, []string{"/home/me/src/app"}) || !slices.Equal(fs.AllowWrite, []string{"/home/me/src/app"}) {
+		if !slices.Equal(fs.DenyRead, []string{"/nohome/me", "/nohome/me/.acron", "/nohome/me/.claude", "/nohome/me/.claude.json"}) || !slices.Equal(fs.AllowRead, []string{"/nohome/me/src/app"}) || !slices.Equal(fs.AllowWrite, []string{"/nohome/me/src/app"}) {
 			t.Errorf("filesystem = %+v", fs)
 		}
 		// No host: an empty list, not one left out, which Claude Code might
@@ -79,10 +80,10 @@ func TestSandboxSettings(t *testing.T) {
 		}).Sandbox
 		fs := got.Filesystem
 		// The places written are read too.
-		if want := []string{"/home/me/src/app", "/home/me/.gitconfig", "/home/me/src/lib", "/opt/data", "/home/me/src/app/out", "/home/me/cache"}; !slices.Equal(fs.AllowRead, want) {
+		if want := []string{"/nohome/me/src/app", "/nohome/me/.gitconfig", "/nohome/me/src/lib", "/opt/data", "/nohome/me/src/app/out", "/nohome/me/cache"}; !slices.Equal(fs.AllowRead, want) {
 			t.Errorf("allowRead = %v, want %v", fs.AllowRead, want)
 		}
-		if want := []string{"/home/me/src/app", "/home/me/src/app/out", "/home/me/cache"}; !slices.Equal(fs.AllowWrite, want) {
+		if want := []string{"/nohome/me/src/app", "/nohome/me/src/app/out", "/nohome/me/cache"}; !slices.Equal(fs.AllowWrite, want) {
 			t.Errorf("allowWrite = %v, want %v", fs.AllowWrite, want)
 		}
 		if !slices.Equal(got.Network.AllowedDomains, []string{"api.github.com", "*.example.com"}) {
@@ -100,6 +101,40 @@ func TestSandboxSettings(t *testing.T) {
 	})
 }
 
+// A place denied through a symbolic link is denied as the sandbox sees it
+// too, with the link resolved.
+func TestSandboxSettingsLinks(t *testing.T) {
+	skipWindows(t)
+	dir := t.TempDir()
+	data := filepath.Join(dir, "data")
+	if err := os.Mkdir(data, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "link")
+	if err := os.Symlink(data, link); err != nil {
+		t.Skip(err)
+	}
+	real := realPath(data)
+	s, err := (&Sandbox{}).Settings("/nohome/me/src/app", Guard{Home: "/nohome/me", Data: link})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Sandbox struct {
+			Filesystem struct{ DenyRead, DenyWrite []string }
+		}
+	}
+	if err := json.Unmarshal([]byte(s), &got); err != nil {
+		t.Fatal(err)
+	}
+	fs := got.Sandbox.Filesystem
+	for _, list := range [][]string{fs.DenyRead, fs.DenyWrite} {
+		if !slices.Contains(list, link) || !slices.Contains(list, real) {
+			t.Errorf("denied %v, want %s and %s", list, link, real)
+		}
+	}
+}
+
 func TestSandboxCheck(t *testing.T) {
 	skipWindows(t)
 	outside := guard
@@ -110,26 +145,26 @@ func TestSandboxCheck(t *testing.T) {
 		sb      *Sandbox
 		want    string // part of the error; empty for none
 	}{
-		{guard, "/home/me/src/app", &Sandbox{Read: []string{"~/.gitconfig", "~/sdk"}, Write: []string{"~/Library/Caches/go-build", "out"}}, ""},
+		{guard, "/nohome/me/src/app", &Sandbox{Read: []string{"~/.gitconfig", "~/sdk"}, Write: []string{"~/Library/Caches/go-build", "out"}}, ""},
 		{guard, "/tmp/review", &Sandbox{}, ""},
 		// The whole home directory.
-		{guard, "/home/me", &Sandbox{}, "whole home"},
-		{guard, "/home", &Sandbox{}, "whole home"},
+		{guard, "/nohome/me", &Sandbox{}, "whole home"},
+		{guard, "/nohome", &Sandbox{}, "whole home"},
 		{guard, "/", &Sandbox{}, "whole home"},
-		{guard, "/home/me/src/app", &Sandbox{Read: []string{"~"}}, "whole home"},
-		{guard, "/home/me/src/app", &Sandbox{Write: []string{"../../.."}}, "whole home"},
+		{guard, "/nohome/me/src/app", &Sandbox{Read: []string{"~"}}, "whole home"},
+		{guard, "/nohome/me/src/app", &Sandbox{Write: []string{"../../.."}}, "whole home"},
 		// The data of acron, and the settings of Claude Code.
-		{guard, "/home/me/.acron/jobs", &Sandbox{}, "/home/me/.acron"},
-		{guard, "/home/me/src/app", &Sandbox{Write: []string{"~/.acron/jobs"}}, "/home/me/.acron"},
-		{guard, "/home/me/src/app", &Sandbox{Read: []string{"~/.acron/token"}}, "/home/me/.acron"},
-		{guard, "/home/me/src/app", &Sandbox{Write: []string{"~/.claude"}}, "/home/me/.claude"},
-		{guard, "/home/me/src/app", &Sandbox{Write: []string{"~/.claude.json"}}, "/home/me/.claude.json"},
-		{guard, "/home/me/src/app", &Sandbox{Read: []string{"~/.claude/settings.json"}}, "/home/me/.claude"},
-		{outside, "/home/me/src/app", &Sandbox{Read: []string{"/opt"}}, "/opt/acron"},
+		{guard, "/nohome/me/.acron/jobs", &Sandbox{}, "/nohome/me/.acron"},
+		{guard, "/nohome/me/src/app", &Sandbox{Write: []string{"~/.acron/jobs"}}, "/nohome/me/.acron"},
+		{guard, "/nohome/me/src/app", &Sandbox{Read: []string{"~/.acron/token"}}, "/nohome/me/.acron"},
+		{guard, "/nohome/me/src/app", &Sandbox{Write: []string{"~/.claude"}}, "/nohome/me/.claude"},
+		{guard, "/nohome/me/src/app", &Sandbox{Write: []string{"~/.claude.json"}}, "/nohome/me/.claude.json"},
+		{guard, "/nohome/me/src/app", &Sandbox{Read: []string{"~/.claude/settings.json"}}, "/nohome/me/.claude"},
+		{outside, "/nohome/me/src/app", &Sandbox{Read: []string{"/opt"}}, "/opt/acron"},
 		{outside, "/opt/acron", &Sandbox{}, "/opt/acron"},
-		{outside, "/home/me/src/app", &Sandbox{Read: []string{"/opt/data"}}, ""},
+		{outside, "/nohome/me/src/app", &Sandbox{Read: []string{"/opt/data"}}, ""},
 		// Not valid at all.
-		{guard, "/home/me/src/app", &Sandbox{Network: []string{"*"}}, "sandbox.network"},
+		{guard, "/nohome/me/src/app", &Sandbox{Network: []string{"*"}}, "sandbox.network"},
 	} {
 		err := tc.sb.Check(tc.workdir, tc.g)
 		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
@@ -146,8 +181,8 @@ func TestSandboxCheck(t *testing.T) {
 	if err := os.Symlink(data, filepath.Join(dir, "link")); err != nil {
 		t.Skip(err)
 	}
-	g := Guard{Home: "/home/me", Data: data}
-	if err := (&Sandbox{Write: []string{filepath.Join(dir, "link", "jobs")}}).Check("/home/me/src/app", g); err == nil {
+	g := Guard{Home: "/nohome/me", Data: data}
+	if err := (&Sandbox{Write: []string{filepath.Join(dir, "link", "jobs")}}).Check("/nohome/me/src/app", g); err == nil {
 		t.Error("a link to the data of acron is not caught")
 	}
 }
