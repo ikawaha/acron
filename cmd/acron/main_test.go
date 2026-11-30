@@ -15,8 +15,9 @@ func TestCheckArgs(t *testing.T) {
 	}{
 		{"restart", nil, false, ""},
 		{"restart", []string{"-h"}, true, ""},
-		{"restart", []string{"--help"}, true, ""},
-		{"status", []string{"help"}, true, ""},
+		// Only -h: the others are arguments.
+		{"restart", []string{"--help"}, false, "restart takes no arguments"},
+		{"status", []string{"help"}, false, "status takes no arguments"},
 		{"restart", []string{"now"}, false, `restart takes no arguments: ["now"]`},
 		{"daemon", []string{"-x", "-h"}, false, "daemon takes no arguments"},
 		// The commands with arguments check their own.
