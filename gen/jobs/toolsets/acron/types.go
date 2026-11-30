@@ -196,11 +196,13 @@ type (
 		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
 		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
 		// allowed_tools lets run stays in it: the commands read the home directory
-		// only in the workdir and read, write only in the workdir and write, and
-		// connect only to the hosts of network. They cannot leave the sandbox, and the
-		// run fails rather than run without it. Claude itself, its other tools (Read,
-		// Edit: those stay in the workdir by the permissions of Claude Code) and the
-		// MCP servers are outside it. {} for the defaults; omit for none
+		// only in the workdir, read and write, write only in the workdir and write,
+		// and connect only to the hosts of network; they never read or write the data
+		// of acron nor the settings of Claude Code, even outside the home directory.
+		// They cannot leave the sandbox, and the run fails rather than run without it.
+		// Claude itself, its other tools (Read, Edit: those stay in the workdir by the
+		// permissions of Claude Code) and the MCP servers are outside it. {} for the
+		// defaults; omit for none
 		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
@@ -315,11 +317,13 @@ type (
 		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
 		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
 		// allowed_tools lets run stays in it: the commands read the home directory
-		// only in the workdir and read, write only in the workdir and write, and
-		// connect only to the hosts of network. They cannot leave the sandbox, and the
-		// run fails rather than run without it. Claude itself, its other tools (Read,
-		// Edit: those stay in the workdir by the permissions of Claude Code) and the
-		// MCP servers are outside it. {} for the defaults; omit for none
+		// only in the workdir, read and write, write only in the workdir and write,
+		// and connect only to the hosts of network; they never read or write the data
+		// of acron nor the settings of Claude Code, even outside the home directory.
+		// They cannot leave the sandbox, and the run fails rather than run without it.
+		// Claude itself, its other tools (Read, Edit: those stay in the workdir by the
+		// permissions of Claude Code) and the MCP servers are outside it. {} for the
+		// defaults; omit for none
 		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
@@ -763,11 +767,13 @@ type (
 		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
 		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
 		// allowed_tools lets run stays in it: the commands read the home directory
-		// only in the workdir and read, write only in the workdir and write, and
-		// connect only to the hosts of network. They cannot leave the sandbox, and the
-		// run fails rather than run without it. Claude itself, its other tools (Read,
-		// Edit: those stay in the workdir by the permissions of Claude Code) and the
-		// MCP servers are outside it. {} for the defaults; omit for none
+		// only in the workdir, read and write, write only in the workdir and write,
+		// and connect only to the hosts of network; they never read or write the data
+		// of acron nor the settings of Claude Code, even outside the home directory.
+		// They cannot leave the sandbox, and the run fails rather than run without it.
+		// Claude itself, its other tools (Read, Edit: those stay in the workdir by the
+		// permissions of Claude Code) and the MCP servers are outside it. {} for the
+		// defaults; omit for none
 		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
@@ -1063,11 +1069,13 @@ type (
 		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
 		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
 		// allowed_tools lets run stays in it: the commands read the home directory
-		// only in the workdir and read, write only in the workdir and write, and
-		// connect only to the hosts of network. They cannot leave the sandbox, and the
-		// run fails rather than run without it. Claude itself, its other tools (Read,
-		// Edit: those stay in the workdir by the permissions of Claude Code) and the
-		// MCP servers are outside it. {} for the defaults; omit for none
+		// only in the workdir, read and write, write only in the workdir and write,
+		// and connect only to the hosts of network; they never read or write the data
+		// of acron nor the settings of Claude Code, even outside the home directory.
+		// They cannot leave the sandbox, and the run fails rather than run without it.
+		// Claude itself, its other tools (Read, Edit: those stay in the workdir by the
+		// permissions of Claude Code) and the MCP servers are outside it. {} for the
+		// defaults; omit for none
 		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
@@ -1449,12 +1457,13 @@ type (
 		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
 		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
 		// allowed_tools lets run stays in it: the commands read the home directory
-		// only in the workdir and read, write only in the workdir and write, and
-		// connect only to the hosts of network. They cannot leave the sandbox, and the
-		// run fails rather than run without it. Claude itself, its other tools (Read,
-		// Edit: those stay in the workdir by the permissions of Claude Code) and the
-		// MCP servers are outside it. {} for the defaults; omit for none. Replaces the
-		// sandbox
+		// only in the workdir, read and write, write only in the workdir and write,
+		// and connect only to the hosts of network; they never read or write the data
+		// of acron nor the settings of Claude Code, even outside the home directory.
+		// They cannot leave the sandbox, and the run fails rather than run without it.
+		// Claude itself, its other tools (Read, Edit: those stay in the workdir by the
+		// permissions of Claude Code) and the MCP servers are outside it. {} for the
+		// defaults; omit for none. Replaces the sandbox
 		Sandbox *Sandbox
 		// true to run the job without the sandbox, clearing sandbox
 		NoSandbox *bool
@@ -1557,11 +1566,13 @@ type (
 		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
 		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
 		// allowed_tools lets run stays in it: the commands read the home directory
-		// only in the workdir and read, write only in the workdir and write, and
-		// connect only to the hosts of network. They cannot leave the sandbox, and the
-		// run fails rather than run without it. Claude itself, its other tools (Read,
-		// Edit: those stay in the workdir by the permissions of Claude Code) and the
-		// MCP servers are outside it. {} for the defaults; omit for none
+		// only in the workdir, read and write, write only in the workdir and write,
+		// and connect only to the hosts of network; they never read or write the data
+		// of acron nor the settings of Claude Code, even outside the home directory.
+		// They cannot leave the sandbox, and the run fails rather than run without it.
+		// Claude itself, its other tools (Read, Edit: those stay in the workdir by the
+		// permissions of Claude Code) and the MCP servers are outside it. {} for the
+		// defaults; omit for none
 		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
@@ -1897,11 +1908,13 @@ type (
 		// kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code
 		// (macOS; Linux with bubblewrap and socat; not Windows), so that what
 		// allowed_tools lets run stays in it: the commands read the home directory
-		// only in the workdir and read, write only in the workdir and write, and
-		// connect only to the hosts of network. They cannot leave the sandbox, and the
-		// run fails rather than run without it. Claude itself, its other tools (Read,
-		// Edit: those stay in the workdir by the permissions of Claude Code) and the
-		// MCP servers are outside it. {} for the defaults; omit for none
+		// only in the workdir, read and write, write only in the workdir and write,
+		// and connect only to the hosts of network; they never read or write the data
+		// of acron nor the settings of Claude Code, even outside the home directory.
+		// They cannot leave the sandbox, and the run fails rather than run without it.
+		// Claude itself, its other tools (Read, Edit: those stay in the workdir by the
+		// permissions of Claude Code) and the MCP servers are outside it. {} for the
+		// defaults; omit for none
 		Sandbox *Sandbox
 		// A shell command run when the job begins to fail, keeps failing (a reminder)
 		// or recovers, instead of notify.command of ~/.acron/config.yaml; it reads the
@@ -2217,10 +2230,13 @@ type (
 		// Places under the home directory that the commands may read besides the
 		// workdir; the rest of the home directory they cannot read (places outside it
 		// they can). A place is an absolute path, ~/... or a path relative to the
-		// workdir
+		// workdir; it cannot be the whole home directory, nor be, hold or be in the
+		// data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude,
+		// ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir
 		Read []string
 		// Places the commands may write besides the workdir (and the temporary
-		// directories Claude Code adds), as for read
+		// directories Claude Code adds), which they read too; the same places as for
+		// read cannot be given
 		Write []string
 		// Hosts the commands may connect to, such as api.github.com or *.example.com;
 		// none by default, so that they connect nowhere

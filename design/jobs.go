@@ -58,10 +58,10 @@ var CheckSpec = Type("Check", func() {
 // SandboxSpec is the sandbox of Claude Code that a prompt job runs its
 // commands in.
 var SandboxSpec = Type("Sandbox", func() {
-	Attribute("read", ArrayOf(String), "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir", func() {
+	Attribute("read", ArrayOf(String), "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir", func() {
 		Example([]string{"~/.gitconfig"})
 	})
-	Attribute("write", ArrayOf(String), "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read")
+	Attribute("write", ArrayOf(String), "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given")
 	Attribute("network", ArrayOf(String), "Hosts the commands may connect to, such as api.github.com or *.example.com; none by default, so that they connect nowhere", func() {
 		Example([]string{"api.github.com"})
 	})

@@ -1406,27 +1406,27 @@ var createJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox")},
 		JSONType:    "object",
-		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir, read and write, write only in the workdir and write, and connect only to the hosts of network; they never read or write the data of acron nor the settings of Claude Code, even outside the home directory. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read")},
 		JSONType:    "array",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write")},
 		JSONType:    "array",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network")},
@@ -1741,27 +1741,27 @@ var createJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox")},
 		JSONType:    "object",
-		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir, read and write, write only in the workdir and write, and connect only to the hosts of network; they never read or write the data of acron nor the settings of Claude Code, even outside the home directory. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read")},
 		JSONType:    "array",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write")},
 		JSONType:    "array",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network")},
@@ -2886,27 +2886,27 @@ var getJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox")},
 		JSONType:    "object",
-		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir, read and write, write only in the workdir and write, and connect only to the hosts of network; they never read or write the data of acron nor the settings of Claude Code, even outside the home directory. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("read")},
 		JSONType:    "array",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("write")},
 		JSONType:    "array",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("network")},
@@ -3886,22 +3886,22 @@ var getLogResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("sandbox"), tools.FixedField("read")},
 		JSONType:    "array",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("sandbox"), tools.FixedField("write")},
 		JSONType:    "array",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("input"), tools.FixedField("sandbox"), tools.FixedField("network")},
@@ -4581,27 +4581,27 @@ var listJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox")},
 		JSONType:    "object",
-		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir, read and write, write only in the workdir and write, and connect only to the hosts of network; they never read or write the data of acron nor the settings of Claude Code, even outside the home directory. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox"), tools.FixedField("read")},
 		JSONType:    "array",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox"), tools.FixedField("write")},
 		JSONType:    "array",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("sandbox"), tools.FixedField("network")},
@@ -6201,27 +6201,27 @@ var pauseJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox")},
 		JSONType:    "object",
-		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir, read and write, write only in the workdir and write, and connect only to the hosts of network; they never read or write the data of acron nor the settings of Claude Code, even outside the home directory. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read")},
 		JSONType:    "array",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write")},
 		JSONType:    "array",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network")},
@@ -7166,27 +7166,27 @@ var pauseJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox")},
 		JSONType:    "object",
-		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir, read and write, write only in the workdir and write, and connect only to the hosts of network; they never read or write the data of acron nor the settings of Claude Code, even outside the home directory. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("read")},
 		JSONType:    "array",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("write")},
 		JSONType:    "array",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("network")},
@@ -8236,27 +8236,27 @@ var resumeJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox")},
 		JSONType:    "object",
-		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir, read and write, write only in the workdir and write, and connect only to the hosts of network; they never read or write the data of acron nor the settings of Claude Code, even outside the home directory. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read")},
 		JSONType:    "array",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write")},
 		JSONType:    "array",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network")},
@@ -9196,27 +9196,27 @@ var resumeJobsResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox")},
 		JSONType:    "object",
-		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir, read and write, write only in the workdir and write, and connect only to the hosts of network; they never read or write the data of acron nor the settings of Claude Code, even outside the home directory. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("read")},
 		JSONType:    "array",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("write")},
 		JSONType:    "array",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("jobs"), tools.DynamicField{}, tools.FixedField("job"), tools.FixedField("sandbox"), tools.FixedField("network")},
@@ -10411,27 +10411,27 @@ var updateJobPayloadFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox")},
 		JSONType:    "object",
-		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none. Replaces the sandbox",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir, read and write, write only in the workdir and write, and connect only to the hosts of network; they never read or write the data of acron nor the settings of Claude Code, even outside the home directory. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none. Replaces the sandbox",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read")},
 		JSONType:    "array",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write")},
 		JSONType:    "array",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network")},
@@ -10726,27 +10726,27 @@ var updateJobResultFields = []tools.FieldMetadata{
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox")},
 		JSONType:    "object",
-		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+		Description: "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir, read and write, write only in the workdir and write, and connect only to the hosts of network; they never read or write the data of acron nor the settings of Claude Code, even outside the home directory. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read")},
 		JSONType:    "array",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("read"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+		Description: "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write")},
 		JSONType:    "array",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("write"), tools.DynamicField{}},
 		JSONType:    "string",
-		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+		Description: "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("sandbox"), tools.FixedField("network")},
@@ -18449,7 +18449,7 @@ func validateListJobsResultJobTransportJSONValue(path string, value any, descrip
 		case "sandbox":
 			if err := validateListJobsResultSandboxTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+				typed[key], "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir, read and write, write only in the workdir and write, and connect only to the hosts of network; they never read or write the data of acron nor the settings of Claude Code, even outside the home directory. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
 			); err != nil {
 				return err
 			}
@@ -19183,14 +19183,14 @@ func validateListJobsResultSandboxTransportJSONValue(path string, value any, des
 		case "read":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir",
+				typed[key], "Places under the home directory that the commands may read besides the workdir; the rest of the home directory they cannot read (places outside it they can). A place is an absolute path, ~/... or a path relative to the workdir; it cannot be the whole home directory, nor be, hold or be in the data of acron (ACRON_HOME) or the settings of Claude Code (~/.claude, ~/.claude.json, CLAUDE_CONFIG_DIR), and neither can the workdir",
 			); err != nil {
 				return err
 			}
 		case "write":
 			if err := validateListJobsPayloadRootStateJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), as for read",
+				typed[key], "Places the commands may write besides the workdir (and the temporary directories Claude Code adds), which they read too; the same places as for read cannot be given",
 			); err != nil {
 				return err
 			}
@@ -19769,7 +19769,7 @@ func validateCreateJobPayloadJSONValue(path string, value any, description strin
 		case "sandbox":
 			if err := validateListJobsResultSandboxTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
+				typed[key], "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir, read and write, write only in the workdir and write, and connect only to the hosts of network; they never read or write the data of acron nor the settings of Claude Code, even outside the home directory. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none",
 			); err != nil {
 				return err
 			}
@@ -20043,7 +20043,7 @@ func validateUpdateJobPayloadJSONValue(path string, value any, description strin
 		case "sandbox":
 			if err := validateListJobsResultSandboxTransportJSONValue(
 				generatedJSONChildPath(path, key, false),
-				typed[key], "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir and read, write only in the workdir and write, and connect only to the hosts of network. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none. Replaces the sandbox",
+				typed[key], "kind=prompt: run the commands of the Bash tool in the sandbox of Claude Code (macOS; Linux with bubblewrap and socat; not Windows), so that what allowed_tools lets run stays in it: the commands read the home directory only in the workdir, read and write, write only in the workdir and write, and connect only to the hosts of network; they never read or write the data of acron nor the settings of Claude Code, even outside the home directory. They cannot leave the sandbox, and the run fails rather than run without it. Claude itself, its other tools (Read, Edit: those stay in the workdir by the permissions of Claude Code) and the MCP servers are outside it. {} for the defaults; omit for none. Replaces the sandbox",
 			); err != nil {
 				return err
 			}

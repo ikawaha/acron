@@ -152,7 +152,7 @@ func TestRunPrompt(t *testing.T) {
 		var got struct {
 			Sandbox struct {
 				Enabled, AllowUnsandboxedCommands, FailIfUnavailable bool
-				Filesystem                                           struct{ DenyRead, AllowRead []string }
+				Filesystem                                           struct{ DenyRead, DenyWrite, AllowRead []string }
 				Network                                              struct{ AllowedDomains []string }
 			}
 		}
@@ -162,6 +162,7 @@ func TestRunPrompt(t *testing.T) {
 		sb := got.Sandbox
 		if !sb.Enabled || sb.AllowUnsandboxedCommands || !sb.FailIfUnavailable ||
 			!slices.Equal(sb.Filesystem.DenyRead, []string{home, data, filepath.Join(home, ".claude"), filepath.Join(home, ".claude.json"), claudeDir}) ||
+			!slices.Equal(sb.Filesystem.DenyWrite, []string{data, filepath.Join(home, ".claude"), filepath.Join(home, ".claude.json"), claudeDir}) ||
 			!slices.Equal(sb.Filesystem.AllowRead, []string{j.Workdir, filepath.Join(home, ".gitconfig"), filepath.Join(j.Workdir, "out")}) ||
 			!slices.Equal(sb.Network.AllowedDomains, []string{"api.github.com"}) {
 			t.Errorf("settings = %s", settings)
