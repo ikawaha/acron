@@ -1,4 +1,4 @@
-<h1 align="center"><img src="app/icon.png" width="72" height="72" align="center" alt="acron: the rabbit running with a bamboo branch on its shoulder, from the Chōjū-jinbutsu-giga scrolls"> acron</h1>
+<h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo/logo-dark.svg"><img src="internal/server/web/logo.svg" height="80" align="bottom" alt="acron: the rabbit running with a bamboo branch on its shoulder, from the Chōjū-jinbutsu-giga scrolls"></picture> acron</h1>
 
 <p align="center">
   <strong>A cron that keeps going, for AI agents (<b>A</b>gent <b>cron</b>).<br>The recurring tasks you ask Claude for keep running after the session is closed.</strong>
