@@ -131,7 +131,13 @@ func TestRunPrompt(t *testing.T) {
 		if err != nil {
 			t.Skip(err)
 		}
-		data, claudeDir := filepath.Join(t.TempDir(), "acron"), filepath.Join(t.TempDir(), "claude")
+		// Without links (/var is /private/var on macOS), which would be
+		// denied with them resolved too.
+		tmp, err := filepath.EvalSymlinks(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, claudeDir := filepath.Join(tmp, "acron"), filepath.Join(tmp, "claude")
 		t.Setenv("ACRON_HOME", data)
 		t.Setenv("CLAUDE_CONFIG_DIR", claudeDir)
 		j := job(t)
