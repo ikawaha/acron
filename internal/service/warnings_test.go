@@ -1,6 +1,7 @@
 package service
 
 import (
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -50,6 +51,19 @@ func TestWarningsOf(t *testing.T) {
 	}
 	t.Run("sandbox", func(t *testing.T) {
 		check := &store.Check{Dedupe: true}
+		// On Windows, a job with a sandbox is told first that its runs
+		// fail; the rest are the same as elsewhere.
+		warningsOf := func(j *store.Job, lang string) []string {
+			w := warningsOf(j, lang)
+			if j.Sandbox == nil || runtime.GOOS != "windows" {
+				return w
+			}
+			if len(w) == 0 || !strings.Contains(w[0], map[string]string{"en": "no sandbox on Windows", "ja": "Windows では"}[lang]) {
+				t.Errorf("no warning of Windows: %q", w)
+				return w
+			}
+			return w[1:]
+		}
 		// Without a sandbox, the warnings of commands tell of it.
 		w := warningsOf(&store.Job{Kind: store.KindPrompt, AllowedTools: []string{"Bash", "Bash(sh:*)"}, Check: check}, "en")
 		if len(w) != 2 || !strings.Contains(w[0], "run them in a sandbox") || !strings.Contains(w[1], "run them in a sandbox") {
