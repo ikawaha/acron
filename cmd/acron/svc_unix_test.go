@@ -180,3 +180,76 @@ func TestCmdService(t *testing.T) {
 		}
 	})
 }
+
+// installedManager is a fakeManager that tells whether it is installed.
+type installedManager struct {
+	fakeManager
+	is bool
+}
+
+func (m *installedManager) installed() bool { return m.is }
+
+func TestDaemonHint(t *testing.T) {
+	home, err := os.MkdirTemp("/tmp", "acr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(home) })
+	cfg := &config.Config{Home: home, Addr: "127.0.0.1:7399"}
+	m := &installedManager{}
+	old := serviceManagerOf
+	serviceManagerOf = func(*config.Config) (serviceManager, error) { return m, nil }
+	t.Cleanup(func() { serviceManagerOf = old })
+
+	if h := daemonHint(cfg); !strings.Contains(h, "acron install && acron start") || !strings.Contains(h, "/mcp") {
+		t.Errorf("not registered: %q", h)
+	}
+	m.is = true
+	if h := daemonHint(cfg); strings.Contains(h, "acron install") || !strings.Contains(h, "acron start") || !strings.Contains(h, filepath.Join(home)) {
+		t.Errorf("registered, not running: %q", h)
+	}
+	// A socket of a process that is gone is not the daemon.
+	if err := os.WriteFile(cfg.SocketPath(), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if h := daemonHint(cfg); h == "" {
+		t.Error("a file in place of the socket: no hint")
+	}
+	os.Remove(cfg.SocketPath())
+	ln, err := net.Listen("unix", cfg.SocketPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			c.Close()
+		}
+	}()
+	if h := daemonHint(cfg); h != "" {
+		t.Errorf("running: %q", h)
+	}
+}
+
+func TestCmdMCPPrintTellsOfTheDaemon(t *testing.T) {
+	home, err := os.MkdirTemp("/tmp", "acr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(home) })
+	old, oldErr := serviceManagerOf, stderr
+	serviceManagerOf = func(*config.Config) (serviceManager, error) { return &installedManager{}, nil }
+	var buf bytes.Buffer
+	stderr = &buf
+	t.Cleanup(func() { serviceManagerOf, stderr = old, oldErr })
+	if err := cmdMCP(&config.Config{Home: home, Addr: "127.0.0.1:7399"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(buf.String(), "acron install && acron start") {
+		t.Errorf("stderr: %q", buf.String())
+	}
+}

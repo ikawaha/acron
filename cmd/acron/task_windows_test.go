@@ -140,3 +140,22 @@ func TestInstallRefusesOldService(t *testing.T) {
 		t.Errorf("a task was registered:\n%s", out)
 	}
 }
+
+func TestServiceInstalled(t *testing.T) {
+	cfg := &config.Config{Home: t.TempDir()}
+	name, err := cfgTaskName(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := withFakeService(t)
+	if ok, err := serviceInstalled(cfg); err != nil || !ok {
+		t.Errorf("serviceInstalled = %v, %v", ok, err)
+	}
+	if len(f.calls) != 1 || f.calls[0] != "schtasks /Query /TN "+name {
+		t.Errorf("calls: %q", f.calls)
+	}
+	withFakeService(t, "schtasks /Query")
+	if ok, _ := serviceInstalled(cfg); ok {
+		t.Error("no task, but installed")
+	}
+}
