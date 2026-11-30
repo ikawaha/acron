@@ -11,6 +11,8 @@ acron mcp -add  # Claude Code に MCP サーバーとして登録（user スコ�
 acron ui        # ダッシュボードを開く（-compact で縦長のまとめを細い窓に）
 ```
 
+`acron mcp -add` が登録するのは、Claude Code が起動してデーモンにつなぐ中継（`acron mcp serve`）です。デーモンは起動しないので、先に `acron install` と `acron start` で動かしておきます。動いていないと、Claude Code の `/mcp` に「cannot reach the acron daemon」と出ます。
+
 `acron install` は、実行したシェルの `PATH` をサービスに引き継ぎます。ジョブから `claude` や `git` が見つからないときは、`PATH` を整えてから `acron uninstall && acron install` し直してください。
 
 Linux では、systemd のユーザーのユニット `~/.config/systemd/user/acron.service` を登録し、ログインすると起動します（`default.target`）。止まったら 10 秒後に起動し直します。ユーザーのユニットはログアウトすると止まるので、ログアウト中も（サーバーで）動かすときは `loginctl enable-linger <ユーザー>` を有効にしてください（`acron install` は、無効なときにこれを案内します）。前の版で登録したユニットは `multi-user.target` に結び付いていて、ログインしても起動しません。`acron uninstall && acron install` で登録し直してください
