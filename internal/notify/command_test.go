@@ -18,6 +18,11 @@ import (
 )
 
 func TestCommand(t *testing.T) {
+	// The daemon may run in a run of a job, as these tests do in a job of
+	// acron: the variables of that run are not the event's.
+	t.Setenv("ACRON_JOB", "stale")
+	t.Setenv("ACRON_FILE", "stale.yaml")
+	t.Setenv("ACRON_LOG", "/stale.log")
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	st, err := store.Open(filepath.Join(t.TempDir(), "acron.db"))
@@ -89,6 +94,25 @@ func TestCommand(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("commands ran\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+func TestWithoutEventVars(t *testing.T) {
+	env := []string{"PATH=/bin", "ACRON_HOME=/h", "ACRON_JOB=stale", "ACRON_LOG=/stale.log", "ACRON_ADDR=127.0.0.1:7319", "ACRON_JOBS=x"}
+	want := []string{"PATH=/bin", "ACRON_HOME=/h", "ACRON_ADDR=127.0.0.1:7319", "ACRON_JOBS=x"}
+	if got := withoutEventVars(slices.Clone(env)); !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	// Each variable an event may set is taken out of what is inherited.
+	for _, e := range []store.Event{
+		{Kind: store.EventFailed, JobName: "j", RunID: 3},
+		{Kind: store.EventFileError, JobName: "f"},
+	} {
+		for _, kv := range CommandEnv(e, "/l", "http://h", "en") {
+			if name, _, _ := strings.Cut(kv, "="); !slices.Contains(eventVars, name) {
+				t.Errorf("%s is not in eventVars", name)
+			}
+		}
 	}
 }
 
