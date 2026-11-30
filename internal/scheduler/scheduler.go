@@ -1310,9 +1310,12 @@ func (s *Scheduler) prune(j *store.Job) {
 	if j.History > 0 {
 		keep = j.History
 	}
+	// The days are counted on the clock of the machine, not on s.now: the
+	// run that prunes ends after the one that tests watch, while they move
+	// their clock, and a day does not need the precision.
 	var since time.Time
 	if days := cmp.Or(j.HistoryDays, s.historyDays); days > 0 {
-		since = s.now().AddDate(0, 0, -days)
+		since = time.Now().AddDate(0, 0, -days)
 	}
 	paths, err := s.store.PruneRuns(context.Background(), j.ID, keep, since)
 	if err != nil {
