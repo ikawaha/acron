@@ -129,6 +129,7 @@ func TestNotify(t *testing.T) {
 		"notify:\n  repeat: 6h\n":          {OS: true, Repeat: 6 * time.Hour},
 		"notify:\n  repeat: \"0\"\n":       {OS: true, Repeat: 0},
 		"notify:\n  command: ~/bin/n.sh\n": {OS: true, Repeat: DefaultRepeat, Command: "~/bin/n.sh"},
+		"notify:\n  missed: true\n":        {OS: true, Repeat: DefaultRepeat, Missed: true},
 	} {
 		if err := os.WriteFile(c.FilePath(), []byte(body), 0o600); err != nil {
 			t.Fatal(err)

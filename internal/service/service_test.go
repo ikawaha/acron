@@ -738,3 +738,43 @@ func TestListRuns(t *testing.T) {
 		t.Errorf("runs of a job that does not exist: no error")
 	}
 }
+
+func TestMissedEventAndRun(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.Local)
+	s, st := newTestService(t, now)
+	since := now.Add(-3 * time.Hour)
+	if err := st.AddEvent(ctx, &store.Event{Kind: store.EventMissed, Missed: &store.Missed{Jobs: 2, Ran: 1, Skipped: 1, Since: since, AfterStart: true}, At: now}); err != nil {
+		t.Fatal(err)
+	}
+	l, err := s.ListEvents(ctx, &genjobs.ListEventsPayload{Limit: 50})
+	if err != nil || len(l.Events) != 1 {
+		t.Fatalf("events: %v, %+v", err, l)
+	}
+	e := l.Events[0]
+	if e.Kind != "missed" || e.Job != "" || e.Missed == nil || e.Missed.Jobs != 2 || e.Missed.Ran != 1 || e.Missed.Skipped != 1 ||
+		e.Missed.AfterStart == nil || !*e.Missed.AfterStart || e.Missed.Since != formatTime(since) || !strings.Contains(e.Text, "2") {
+		t.Errorf("event: %+v %+v", e, e.Missed)
+	}
+
+	spec := onceSpec(t, "daily 09:00")
+	spec.Name = "j"
+	if _, err := s.Create(ctx, spec); err != nil {
+		t.Fatal(err)
+	}
+	sj, err := st.GetJobByName(ctx, "j")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.CreateRun(ctx, &store.Run{JobID: sj.ID, Trigger: store.TriggerCatchUp, Status: store.StatusSkipped, StartedAt: now, FinishedAt: &now, Missed: 3, MissedSince: &since}); err != nil {
+		t.Fatal(err)
+	}
+	g, err := s.Get(ctx, &genjobs.GetPayload{Name: "j", Runs: 5})
+	if err != nil || len(g.Runs) == 0 {
+		t.Fatalf("get: %v, %+v", err, g)
+	}
+	r := g.Runs[0]
+	if r.Missed == nil || *r.Missed != 3 || r.MissedSince == nil || *r.MissedSince != formatTime(since) {
+		t.Errorf("run: missed %v since %v", r.Missed, r.MissedSince)
+	}
+}

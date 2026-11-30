@@ -234,6 +234,7 @@ type envFile struct {
 type notifyFile struct {
 	OS      *bool  `yaml:"os"`
 	Repeat  string `yaml:"repeat"`
+	Missed  bool   `yaml:"missed"`
 	Command string `yaml:"command"`
 }
 
@@ -241,6 +242,7 @@ type notifyFile struct {
 type Notify struct {
 	OS      bool          // show notifications of the OS
 	Repeat  time.Duration // tell of failures that go on again after this; 0 for never
+	Missed  bool          // tell of missed times (the machine asleep, the daemon stopped) by notifications and the command too
 	Command string        // a shell command to run on each event; empty for none
 }
 
@@ -267,6 +269,7 @@ func (c *Config) Notify() (Notify, error) {
 		n.Repeat = d
 	}
 	n.Command = strings.TrimSpace(f.Notify.Command)
+	n.Missed = f.Notify.Missed
 	return n, nil
 }
 

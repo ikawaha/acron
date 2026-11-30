@@ -1011,6 +1011,12 @@ type (
 		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 		// with a line that tells how much was left out between; absent when it was not
 		OutputTruncated *bool `json:"output_truncated,omitempty"`
+		// How many times of the schedule this late run (trigger catch_up, or a skip of
+		// it) stands for, missed while the machine slept or the daemon was stopped;
+		// absent for a run on time
+		Missed *int `json:"missed,omitempty"`
+		// The first of the missed times
+		MissedSince *string `json:"missed_since,omitempty"`
 	}
 	// ResetItemsPayloadTransport is the internal JSON transport type for ResetItemsPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1315,6 +1321,12 @@ type (
 		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 		// with a line that tells how much was left out between; absent when it was not
 		OutputTruncated *bool `json:"output_truncated,omitempty"`
+		// How many times of the schedule this late run (trigger catch_up, or a skip of
+		// it) stands for, missed while the machine slept or the daemon was stopped;
+		// absent for a run on time
+		Missed *int `json:"missed,omitempty"`
+		// The first of the missed times
+		MissedSince *string `json:"missed_since,omitempty"`
 	}
 	// UpdateGroupPayloadTransport is the internal JSON transport type for UpdateGroupPayload.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -1794,10 +1806,12 @@ type (
 		// (it succeeded after failures that were told of), blocked (a run of the job
 		// waits but cannot start until the job or its group is changed; error tells
 		// why), slow (a running run takes much longer than the runs of the job usually
-		// do, which may be stuck; error tells how long) or file_error (a job or group
-		// file cannot be used)
+		// do, which may be stuck; error tells how long), file_error (a job or group
+		// file cannot be used) or missed (jobs missed times of their schedules while
+		// the machine slept or the daemon was stopped: one event for all the jobs a
+		// check found, without a job; missed tells how many)
 		Kind *string `json:"kind"`
-		// The job, or the file for a file_error
+		// The job, the file for a file_error, or empty for missed
 		Job *string `json:"job"`
 		// The run
 		RunID *int64 `json:"run_id,omitempty"`
@@ -1814,6 +1828,8 @@ type (
 		At *string `json:"at"`
 		// The event in a line, in the language of the daemon, without the error
 		Text *string `json:"text"`
+		// What the jobs missed, for missed
+		Missed *MissedRunsTransport `json:"missed,omitempty"`
 	}
 	// FileErrorTransport is the internal JSON transport type for FileErrorTransport.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -2089,6 +2105,24 @@ type (
 		// kind=prompt: what they cost in the last 7 days
 		CostUsd7d *float64 `json:"cost_usd_7d"`
 	}
+	// MissedRunsTransport is the internal JSON transport type for MissedRunsTransport.
+	// It lives in the toolset-local http package and is used only for JSON
+	// decode + validation (missing-field detection) before transforming into
+	// the public tool type.
+	MissedRunsTransport struct {
+		// The jobs that missed times of their schedules
+		Jobs *int `json:"jobs"`
+		// Of them, those that run once late (catch_up: once)
+		Ran *int `json:"ran"`
+		// Of them, those that did not run (catch_up: skip, or a run of the job still
+		// ran or waited)
+		Skipped *int `json:"skipped"`
+		// The first missed time
+		Since *string `json:"since"`
+		// Whether the daemon found them when it started: it was not running, rather
+		// than the machine slept
+		AfterStart *bool `json:"after_start,omitempty"`
+	}
 	// QueueWaitTransport is the internal JSON transport type for QueueWaitTransport.
 	// It lives in the toolset-local http package and is used only for JSON
 	// decode + validation (missing-field detection) before transforming into
@@ -2286,6 +2320,12 @@ type (
 		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 		// with a line that tells how much was left out between; absent when it was not
 		OutputTruncated *bool `json:"output_truncated,omitempty"`
+		// How many times of the schedule this late run (trigger catch_up, or a skip of
+		// it) stands for, missed while the machine slept or the daemon was stopped;
+		// absent for a run on time
+		Missed *int `json:"missed,omitempty"`
+		// The first of the missed times
+		MissedSince *string `json:"missed_since,omitempty"`
 	}
 	// ScheduleTransport is the internal JSON transport type for ScheduleTransport.
 	// It lives in the toolset-local http package and is used only for JSON

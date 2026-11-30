@@ -209,6 +209,13 @@ func (s *Service) toRun(r *store.Run) *genjobs.Run {
 	if r.OutputTruncated {
 		res.OutputTruncated = &r.OutputTruncated
 	}
+	if r.Missed > 0 {
+		res.Missed = &r.Missed
+		if r.MissedSince != nil {
+			t := formatTime(*r.MissedSince)
+			res.MissedSince = &t
+		}
+	}
 	if r.Input != nil && r.Input.CheckCommand != "" && r.Status != store.StatusQueued {
 		n := len(r.Input.Items)
 		res.Items = &n

@@ -107,6 +107,11 @@ type Run struct {
 	// OutputTruncated tells that the output was larger than the limit of
 	// the log, which kept its beginning and its end.
 	OutputTruncated bool
+	// Missed is how many times of the schedule a late run stands for, the
+	// machine asleep or the daemon stopped (catch_up), from MissedSince,
+	// the first of them; 0 for a run on time.
+	Missed      int
+	MissedSince *time.Time
 }
 
 // Kinds of failures of a run, for a retry to tell which are worth it.
@@ -157,7 +162,7 @@ func (s *Store) Ping(ctx context.Context) error {
 type scanner interface{ Scan(dest ...any) error }
 
 const runColumns = `id, job_id, trigger, status, started_at, finished_at, exit_code, error, log_path, queued_at,
-	cost_usd, num_turns, denied_tools, error_kind, attempt, retry_of, not_before, input, rerun_of, failed_items, output_truncated`
+	cost_usd, num_turns, denied_tools, error_kind, attempt, retry_of, not_before, input, rerun_of, failed_items, output_truncated, missed, missed_since`
 
 func scanRun(row scanner) (*Run, error) {
 	var (
@@ -173,9 +178,10 @@ func scanRun(row scanner) (*Run, error) {
 		input    sql.NullString
 		rerunOf  sql.NullInt64
 		failed   string
+		since    sql.NullInt64
 	)
 	err := row.Scan(&r.ID, &r.JobID, &r.Trigger, &r.Status, &started, &finished, &code, &r.Error, &r.LogPath, &queued,
-		&cost, &r.Turns, &denied, &r.ErrorKind, &r.Attempt, &retryOf, &notBef, &input, &rerunOf, &failed, &r.OutputTruncated)
+		&cost, &r.Turns, &denied, &r.ErrorKind, &r.Attempt, &retryOf, &notBef, &input, &rerunOf, &failed, &r.OutputTruncated, &r.Missed, &since)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -188,6 +194,7 @@ func scanRun(row scanner) (*Run, error) {
 	r.RetryOf = retryOf.Int64
 	r.NotBefore = fromNull(notBef)
 	r.RerunOf = rerunOf.Int64
+	r.MissedSince = fromNull(since)
 	if err := json.Unmarshal([]byte(failed), &r.FailedItems); err != nil {
 		return nil, fmt.Errorf("run %d: failed_items: %w", r.ID, err)
 	}
@@ -261,9 +268,9 @@ func (s *Store) insertRun(ctx context.Context, db execer, r *Run) error {
 		return err
 	}
 	res, err := db.ExecContext(ctx, `INSERT INTO runs (job_id, trigger, status, started_at, finished_at, exit_code,
-		error, log_path, queued_at, attempt, retry_of, not_before, input, rerun_of) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		error, log_path, queued_at, attempt, retry_of, not_before, input, rerun_of, missed, missed_since) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		r.JobID, r.Trigger, r.Status, r.StartedAt.Unix(), toNull(r.FinishedAt), code, r.Error, r.LogPath, toNull(r.QueuedAt),
-		r.Attempt, nullID(r.RetryOf), toNull(r.NotBefore), input, nullID(r.RerunOf))
+		r.Attempt, nullID(r.RetryOf), toNull(r.NotBefore), input, nullID(r.RerunOf), r.Missed, toNull(r.MissedSince))
 	if err != nil {
 		return err
 	}

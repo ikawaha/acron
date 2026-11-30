@@ -1012,6 +1012,9 @@ func ValidateRerunJobResultTransport(body *RerunJobResultTransport) (err error) 
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *body.DurationNote, []any{"long", "short"}))
 		}
 	}
+	if body.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *body.MissedSince, goa.FormatDateTime))
+	}
 	return
 }
 
@@ -1285,6 +1288,9 @@ func ValidateRunJobResultTransport(body *RunJobResultTransport) (err error) {
 		if !(*body.DurationNote == "long" || *body.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *body.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if body.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *body.MissedSince, goa.FormatDateTime))
 	}
 	return
 }
@@ -1647,12 +1653,17 @@ func ValidateEventTransport(body *EventTransport) (err error) {
 		err = goa.MergeErrors(err, goa.MissingFieldError("text", "body"))
 	}
 	if body.Kind != nil {
-		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "slow" || *body.Kind == "file_error") {
-			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error"}))
+		if !(*body.Kind == "failed" || *body.Kind == "still_failing" || *body.Kind == "recovered" || *body.Kind == "blocked" || *body.Kind == "slow" || *body.Kind == "file_error" || *body.Kind == "missed") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.kind", *body.Kind, []any{"failed", "still_failing", "recovered", "blocked", "slow", "file_error", "missed"}))
 		}
 	}
 	if body.At != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.at", *body.At, goa.FormatDateTime))
+	}
+	if body.Missed != nil {
+		if err2 := ValidateMissedRunsTransport(body.Missed); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return
 }
@@ -1896,6 +1907,26 @@ func ValidateJobUsageTransport(body *JobUsageTransport) (err error) {
 	return
 }
 
+// ValidateMissedRunsTransport runs the validations defined on MissedRunsTransport.
+func ValidateMissedRunsTransport(body *MissedRunsTransport) (err error) {
+	if body.Jobs == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("jobs", "body"))
+	}
+	if body.Ran == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("ran", "body"))
+	}
+	if body.Skipped == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("skipped", "body"))
+	}
+	if body.Since == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("since", "body"))
+	}
+	if body.Since != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.since", *body.Since, goa.FormatDateTime))
+	}
+	return
+}
+
 // ValidateQueueWaitTransport runs the validations defined on QueueWaitTransport.
 func ValidateQueueWaitTransport(body *QueueWaitTransport) (err error) {
 	if body.Kind == nil {
@@ -2051,6 +2082,9 @@ func ValidateRunTransport(body *RunTransport) (err error) {
 		if !(*body.DurationNote == "long" || *body.DurationNote == "short") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.duration_note", *body.DurationNote, []any{"long", "short"}))
 		}
+	}
+	if body.MissedSince != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.missed_since", *body.MissedSince, goa.FormatDateTime))
 	}
 	return
 }

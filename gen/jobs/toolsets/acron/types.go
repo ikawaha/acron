@@ -912,6 +912,12 @@ type (
 		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 		// with a line that tells how much was left out between; absent when it was not
 		OutputTruncated *bool
+		// How many times of the schedule this late run (trigger catch_up, or a skip of
+		// it) stands for, missed while the machine slept or the daemon was stopped;
+		// absent for a run on time
+		Missed *int
+		// The first of the missed times
+		MissedSince *string
 	}
 	// ResetItemsPayload defines the JSON payload for the acron.reset_items tool.
 	ResetItemsPayload = struct {
@@ -1192,6 +1198,12 @@ type (
 		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 		// with a line that tells how much was left out between; absent when it was not
 		OutputTruncated *bool
+		// How many times of the schedule this late run (trigger catch_up, or a skip of
+		// it) stands for, missed while the machine slept or the daemon was stopped;
+		// absent for a run on time
+		Missed *int
+		// The first of the missed times
+		MissedSince *string
 	}
 	// UpdateGroupPayload defines the JSON payload for the acron.update_group tool.
 	UpdateGroupPayload = struct {
@@ -1644,10 +1656,12 @@ type (
 		// (it succeeded after failures that were told of), blocked (a run of the job
 		// waits but cannot start until the job or its group is changed; error tells
 		// why), slow (a running run takes much longer than the runs of the job usually
-		// do, which may be stuck; error tells how long) or file_error (a job or group
-		// file cannot be used)
+		// do, which may be stuck; error tells how long), file_error (a job or group
+		// file cannot be used) or missed (jobs missed times of their schedules while
+		// the machine slept or the daemon was stopped: one event for all the jobs a
+		// check found, without a job; missed tells how many)
 		Kind string
-		// The job, or the file for a file_error
+		// The job, the file for a file_error, or empty for missed
 		Job string
 		// The run
 		RunID *int64
@@ -1664,6 +1678,8 @@ type (
 		At string
 		// The event in a line, in the language of the daemon, without the error
 		Text string
+		// What the jobs missed, for missed
+		Missed *MissedRuns
 	}
 	// FileError is a nested type used by the generated JSON contract.
 	FileError = struct {
@@ -1924,6 +1940,21 @@ type (
 		// kind=prompt: what they cost in the last 7 days
 		CostUsd7d float64
 	}
+	// MissedRuns is a nested type used by the generated JSON contract.
+	MissedRuns = struct {
+		// The jobs that missed times of their schedules
+		Jobs int
+		// Of them, those that run once late (catch_up: once)
+		Ran int
+		// Of them, those that did not run (catch_up: skip, or a run of the job still
+		// ran or waited)
+		Skipped int
+		// The first missed time
+		Since string
+		// Whether the daemon found them when it started: it was not running, rather
+		// than the machine slept
+		AfterStart *bool
+	}
 	// QueueWait is a nested type used by the generated JSON contract.
 	QueueWait = struct {
 		// Why the run waits: slots (a group has no free slots), min_gap or cooldown
@@ -2066,6 +2097,12 @@ type (
 		// config.yaml, 10MiB by default): the log keeps its beginning and its end,
 		// with a line that tells how much was left out between; absent when it was not
 		OutputTruncated *bool
+		// How many times of the schedule this late run (trigger catch_up, or a skip of
+		// it) stands for, missed while the machine slept or the daemon was stopped;
+		// absent for a run on time
+		Missed *int
+		// The first of the missed times
+		MissedSince *string
 	}
 	// RunInput is a nested type used by the generated JSON contract.
 	RunInput = struct {

@@ -139,3 +139,57 @@ func TestAppleString(t *testing.T) {
 		t.Errorf("got %s", got)
 	}
 }
+
+func TestMissedText(t *testing.T) {
+	at := time.Date(2026, 11, 26, 9, 0, 30, 0, time.Local)
+	since := time.Date(2026, 11, 26, 6, 0, 0, 0, time.Local)
+	for _, c := range []struct {
+		m        store.Missed
+		ja, en   string
+		yesterAt bool
+	}{
+		{m: store.Missed{Jobs: 12, Ran: 9, Skipped: 3, Since: since},
+			ja: "取りこぼし: 12 のジョブ（06:00 から）。9 は 1 回ずつ実行、3 はスキップ。マシンがスリープしていたか、時計が進んだため",
+			en: "12 jobs missed times of their schedules since 06:00: 9 run once, 3 skipped (the machine slept, or its clock moved on)"},
+		{m: store.Missed{Jobs: 1, Ran: 1, Since: since, AfterStart: true},
+			ja: "取りこぼし: 1 のジョブ（06:00 から）。1 回ずつ実行します。デーモンが止まっていたため",
+			en: "1 job missed times of their schedules since 06:00: each runs once (the daemon was not running)"},
+		{m: store.Missed{Jobs: 2, Skipped: 2, Since: since.Add(-24 * time.Hour)},
+			ja: "取りこぼし: 2 のジョブ（11-25 06:00 から）。どれもスキップしました。マシンがスリープしていたか、時計が進んだため",
+			en: "2 jobs missed times of their schedules since 11-25 06:00: all were skipped (the machine slept, or its clock moved on)"},
+	} {
+		e := store.Event{Kind: store.EventMissed, Missed: &c.m, At: at}
+		if got := Text(e, "ja"); got != c.ja {
+			t.Errorf("ja:\n got %q\nwant %q", got, c.ja)
+		}
+		if got := Text(e, "en"); got != c.en {
+			t.Errorf("en:\n got %q\nwant %q", got, c.en)
+		}
+	}
+	if got := Text(store.Event{Kind: store.EventRecovered, Failures: 1}, "en"); got != "recovered (succeeded after 1 failure)" {
+		t.Errorf("recovered after one: %q", got)
+	}
+}
+
+func TestNotifyMissed(t *testing.T) {
+	shown := make(chan string, 10)
+	n := &Notifier{Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Lang: "en",
+		Show: func(title, sub, msg string) error { shown <- msg; return nil }}
+	e := store.Event{Kind: store.EventMissed, Missed: &store.Missed{Jobs: 1, Ran: 1, Since: time.Now()}, At: time.Now()}
+	n.Notify(e)
+	select {
+	case got := <-shown:
+		t.Errorf("missed times shown by default: %q", got)
+	case <-time.After(200 * time.Millisecond):
+	}
+	n.Missed = true
+	n.Notify(e)
+	select {
+	case got := <-shown:
+		if !strings.Contains(got, "missed") {
+			t.Errorf("shown %q", got)
+		}
+	case <-time.After(2 * time.Second):
+		t.Error("missed times not shown with notify.missed")
+	}
+}

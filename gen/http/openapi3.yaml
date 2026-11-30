@@ -62,7 +62,13 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: file_error
+                                      kind: recovered
+                                      missed:
+                                        after_start: false
+                                        jobs: 5882846517934382628
+                                        ran: 8277913156798915287
+                                        since: "2026-11-26T09:00:00+09:00"
+                                        skipped: 3515805727103434115
                                       run_id: 3686773008567359368
                                       status: Vitae amet quas est omnis placeat.
                                       text: Dolorem a itaque.
@@ -72,7 +78,13 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: file_error
+                                      kind: recovered
+                                      missed:
+                                        after_start: false
+                                        jobs: 5882846517934382628
+                                        ran: 8277913156798915287
+                                        since: "2026-11-26T09:00:00+09:00"
+                                        skipped: 3515805727103434115
                                       run_id: 3686773008567359368
                                       status: Vitae amet quas est omnis placeat.
                                       text: Dolorem a itaque.
@@ -82,7 +94,13 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: file_error
+                                      kind: recovered
+                                      missed:
+                                        after_start: false
+                                        jobs: 5882846517934382628
+                                        ran: 8277913156798915287
+                                        since: "2026-11-26T09:00:00+09:00"
+                                        skipped: 3515805727103434115
                                       run_id: 3686773008567359368
                                       status: Vitae amet quas est omnis placeat.
                                       text: Dolorem a itaque.
@@ -92,7 +110,13 @@ paths:
                                       failures: 5939422771159331332
                                       id: 7010400740248904771
                                       job: Consequatur veritatis rerum ut.
-                                      kind: file_error
+                                      kind: recovered
+                                      missed:
+                                        after_start: false
+                                        jobs: 5882846517934382628
+                                        ran: 8277913156798915287
+                                        since: "2026-11-26T09:00:00+09:00"
+                                        skipped: 3515805727103434115
                                       run_id: 3686773008567359368
                                       status: Vitae amet quas est omnis placeat.
                                       text: Dolorem a itaque.
@@ -677,6 +701,8 @@ paths:
                                         id: 59604969906299401
                                         input_saved: true
                                         items: 2015936006229911591
+                                        missed: 1674613542892689996
+                                        missed_since: "2026-11-26T09:00:00+09:00"
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
                                         output_truncated: true
@@ -701,6 +727,8 @@ paths:
                                         id: 59604969906299401
                                         input_saved: true
                                         items: 2015936006229911591
+                                        missed: 1674613542892689996
+                                        missed_since: "2026-11-26T09:00:00+09:00"
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
                                         output_truncated: true
@@ -749,6 +777,8 @@ paths:
                                           id: 59604969906299401
                                           input_saved: true
                                           items: 2015936006229911591
+                                          missed: 1674613542892689996
+                                          missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           output_truncated: true
@@ -772,6 +802,8 @@ paths:
                                           id: 59604969906299401
                                           input_saved: true
                                           items: 2015936006229911591
+                                          missed: 1674613542892689996
+                                          missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           output_truncated: true
@@ -795,6 +827,8 @@ paths:
                                           id: 59604969906299401
                                           input_saved: true
                                           items: 2015936006229911591
+                                          missed: 1674613542892689996
+                                          missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           output_truncated: true
@@ -902,6 +936,8 @@ paths:
                                         id: 59604969906299401
                                         input_saved: true
                                         items: 2015936006229911591
+                                        missed: 1674613542892689996
+                                        missed_since: "2026-11-26T09:00:00+09:00"
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
                                         output_truncated: true
@@ -926,6 +962,8 @@ paths:
                                         id: 59604969906299401
                                         input_saved: true
                                         items: 2015936006229911591
+                                        missed: 1674613542892689996
+                                        missed_since: "2026-11-26T09:00:00+09:00"
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
                                         output_truncated: true
@@ -974,6 +1012,8 @@ paths:
                                           id: 59604969906299401
                                           input_saved: true
                                           items: 2015936006229911591
+                                          missed: 1674613542892689996
+                                          missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           output_truncated: true
@@ -997,6 +1037,8 @@ paths:
                                           id: 59604969906299401
                                           input_saved: true
                                           items: 2015936006229911591
+                                          missed: 1674613542892689996
+                                          missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           output_truncated: true
@@ -1020,6 +1062,8 @@ paths:
                                           id: 59604969906299401
                                           input_saved: true
                                           items: 2015936006229911591
+                                          missed: 1674613542892689996
+                                          missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           output_truncated: true
@@ -1227,6 +1271,8 @@ paths:
                                     id: 59604969906299401
                                     input_saved: true
                                     items: 2015936006229911591
+                                    missed: 1674613542892689996
+                                    missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     output_truncated: true
@@ -1251,6 +1297,8 @@ paths:
                                     id: 59604969906299401
                                     input_saved: true
                                     items: 2015936006229911591
+                                    missed: 1674613542892689996
+                                    missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     output_truncated: true
@@ -1300,6 +1348,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -1323,6 +1373,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -1346,6 +1398,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -1369,6 +1423,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -1581,6 +1637,8 @@ paths:
                                         id: 59604969906299401
                                         input_saved: true
                                         items: 2015936006229911591
+                                        missed: 1674613542892689996
+                                        missed_since: "2026-11-26T09:00:00+09:00"
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
                                         output_truncated: true
@@ -1605,6 +1663,8 @@ paths:
                                         id: 59604969906299401
                                         input_saved: true
                                         items: 2015936006229911591
+                                        missed: 1674613542892689996
+                                        missed_since: "2026-11-26T09:00:00+09:00"
                                         not_before: "2026-11-26T09:00:00+09:00"
                                         num_turns: 6992777022483913561
                                         output_truncated: true
@@ -1653,6 +1713,8 @@ paths:
                                           id: 59604969906299401
                                           input_saved: true
                                           items: 2015936006229911591
+                                          missed: 1674613542892689996
+                                          missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           output_truncated: true
@@ -1676,6 +1738,8 @@ paths:
                                           id: 59604969906299401
                                           input_saved: true
                                           items: 2015936006229911591
+                                          missed: 1674613542892689996
+                                          missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           output_truncated: true
@@ -1699,6 +1763,8 @@ paths:
                                           id: 59604969906299401
                                           input_saved: true
                                           items: 2015936006229911591
+                                          missed: 1674613542892689996
+                                          missed_since: "2026-11-26T09:00:00+09:00"
                                           not_before: "2026-11-26T09:00:00+09:00"
                                           num_turns: 6992777022483913561
                                           output_truncated: true
@@ -1772,6 +1838,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -1795,6 +1863,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -1818,6 +1888,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -1841,6 +1913,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -2020,6 +2094,8 @@ paths:
                                     id: 59604969906299401
                                     input_saved: true
                                     items: 2015936006229911591
+                                    missed: 1674613542892689996
+                                    missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     output_truncated: true
@@ -2044,6 +2120,8 @@ paths:
                                     id: 59604969906299401
                                     input_saved: true
                                     items: 2015936006229911591
+                                    missed: 1674613542892689996
+                                    missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     output_truncated: true
@@ -2092,6 +2170,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -2115,6 +2195,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -2540,6 +2622,8 @@ paths:
                                     id: 59604969906299401
                                     input_saved: true
                                     items: 2015936006229911591
+                                    missed: 1674613542892689996
+                                    missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     output_truncated: true
@@ -2648,6 +2732,8 @@ paths:
                                     id: 59604969906299401
                                     input_saved: true
                                     items: 2015936006229911591
+                                    missed: 1674613542892689996
+                                    missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     output_truncated: true
@@ -2672,6 +2758,8 @@ paths:
                                     id: 59604969906299401
                                     input_saved: true
                                     items: 2015936006229911591
+                                    missed: 1674613542892689996
+                                    missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     output_truncated: true
@@ -2721,6 +2809,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -2744,6 +2834,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -2892,6 +2984,8 @@ paths:
                                     id: 59604969906299401
                                     input_saved: true
                                     items: 2015936006229911591
+                                    missed: 1674613542892689996
+                                    missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     output_truncated: true
@@ -2916,6 +3010,8 @@ paths:
                                     id: 59604969906299401
                                     input_saved: true
                                     items: 2015936006229911591
+                                    missed: 1674613542892689996
+                                    missed_since: "2026-11-26T09:00:00+09:00"
                                     not_before: "2026-11-26T09:00:00+09:00"
                                     num_turns: 6992777022483913561
                                     output_truncated: true
@@ -2966,6 +3062,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -2989,6 +3087,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -3125,6 +3225,8 @@ paths:
                                 id: 7404179394825711623
                                 input_saved: false
                                 items: 6832087006841239505
+                                missed: 7308962530616405510
+                                missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 1514933433249132850
                                 output_truncated: true
@@ -3255,6 +3357,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -3278,6 +3382,8 @@ paths:
                                       id: 59604969906299401
                                       input_saved: true
                                       items: 2015936006229911591
+                                      missed: 1674613542892689996
+                                      missed_since: "2026-11-26T09:00:00+09:00"
                                       not_before: "2026-11-26T09:00:00+09:00"
                                       num_turns: 6992777022483913561
                                       output_truncated: true
@@ -3362,6 +3468,8 @@ paths:
                                 id: 734974620002346206
                                 input_saved: true
                                 items: 8526513366978153904
+                                missed: 6631567235432972219
+                                missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 2482471626465209767
                                 output_truncated: false
@@ -3498,6 +3606,8 @@ paths:
                                             id: 59604969906299401
                                             input_saved: true
                                             items: 2015936006229911591
+                                            missed: 1674613542892689996
+                                            missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             output_truncated: true
@@ -3522,6 +3632,8 @@ paths:
                                             id: 59604969906299401
                                             input_saved: true
                                             items: 2015936006229911591
+                                            missed: 1674613542892689996
+                                            missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             output_truncated: true
@@ -3570,6 +3682,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -3593,6 +3707,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -3616,6 +3732,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -3728,6 +3846,8 @@ paths:
                                             id: 59604969906299401
                                             input_saved: true
                                             items: 2015936006229911591
+                                            missed: 1674613542892689996
+                                            missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             output_truncated: true
@@ -3752,6 +3872,8 @@ paths:
                                             id: 59604969906299401
                                             input_saved: true
                                             items: 2015936006229911591
+                                            missed: 1674613542892689996
+                                            missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             output_truncated: true
@@ -3800,6 +3922,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -3823,6 +3947,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -3846,6 +3972,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -3958,6 +4086,8 @@ paths:
                                             id: 59604969906299401
                                             input_saved: true
                                             items: 2015936006229911591
+                                            missed: 1674613542892689996
+                                            missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             output_truncated: true
@@ -3982,6 +4112,8 @@ paths:
                                             id: 59604969906299401
                                             input_saved: true
                                             items: 2015936006229911591
+                                            missed: 1674613542892689996
+                                            missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             output_truncated: true
@@ -4030,6 +4162,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -4053,6 +4187,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -4076,6 +4212,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -4188,6 +4326,8 @@ paths:
                                             id: 59604969906299401
                                             input_saved: true
                                             items: 2015936006229911591
+                                            missed: 1674613542892689996
+                                            missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             output_truncated: true
@@ -4212,6 +4352,8 @@ paths:
                                             id: 59604969906299401
                                             input_saved: true
                                             items: 2015936006229911591
+                                            missed: 1674613542892689996
+                                            missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             output_truncated: true
@@ -4260,6 +4402,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -4283,6 +4427,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -4306,6 +4452,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -4472,6 +4620,8 @@ paths:
                                             id: 59604969906299401
                                             input_saved: true
                                             items: 2015936006229911591
+                                            missed: 1674613542892689996
+                                            missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             output_truncated: true
@@ -4496,6 +4646,8 @@ paths:
                                             id: 59604969906299401
                                             input_saved: true
                                             items: 2015936006229911591
+                                            missed: 1674613542892689996
+                                            missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             output_truncated: true
@@ -4544,6 +4696,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -4567,6 +4721,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -4590,6 +4746,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -4702,6 +4860,8 @@ paths:
                                             id: 59604969906299401
                                             input_saved: true
                                             items: 2015936006229911591
+                                            missed: 1674613542892689996
+                                            missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             output_truncated: true
@@ -4726,6 +4886,8 @@ paths:
                                             id: 59604969906299401
                                             input_saved: true
                                             items: 2015936006229911591
+                                            missed: 1674613542892689996
+                                            missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             output_truncated: true
@@ -4774,6 +4936,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -4797,6 +4961,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -4820,6 +4986,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -4932,6 +5100,8 @@ paths:
                                             id: 59604969906299401
                                             input_saved: true
                                             items: 2015936006229911591
+                                            missed: 1674613542892689996
+                                            missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             output_truncated: true
@@ -4956,6 +5126,8 @@ paths:
                                             id: 59604969906299401
                                             input_saved: true
                                             items: 2015936006229911591
+                                            missed: 1674613542892689996
+                                            missed_since: "2026-11-26T09:00:00+09:00"
                                             not_before: "2026-11-26T09:00:00+09:00"
                                             num_turns: 6992777022483913561
                                             output_truncated: true
@@ -5004,6 +5176,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -5027,6 +5201,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -5050,6 +5226,8 @@ paths:
                                               id: 59604969906299401
                                               input_saved: true
                                               items: 2015936006229911591
+                                              missed: 1674613542892689996
+                                              missed_since: "2026-11-26T09:00:00+09:00"
                                               not_before: "2026-11-26T09:00:00+09:00"
                                               num_turns: 6992777022483913561
                                               output_truncated: true
@@ -5844,6 +6022,8 @@ components:
                         id: 59604969906299401
                         input_saved: true
                         items: 2015936006229911591
+                        missed: 1674613542892689996
+                        missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         output_truncated: true
@@ -5868,6 +6048,8 @@ components:
                         id: 59604969906299401
                         input_saved: true
                         items: 2015936006229911591
+                        missed: 1674613542892689996
+                        missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         output_truncated: true
@@ -5916,6 +6098,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -5939,6 +6123,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -5962,6 +6148,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -6087,6 +6275,8 @@ components:
                                 id: 59604969906299401
                                 input_saved: true
                                 items: 2015936006229911591
+                                missed: 1674613542892689996
+                                missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 output_truncated: true
@@ -6111,6 +6301,8 @@ components:
                                 id: 59604969906299401
                                 input_saved: true
                                 items: 2015936006229911591
+                                missed: 1674613542892689996
+                                missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 output_truncated: true
@@ -6159,6 +6351,8 @@ components:
                                   id: 59604969906299401
                                   input_saved: true
                                   items: 2015936006229911591
+                                  missed: 1674613542892689996
+                                  missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   output_truncated: true
@@ -6182,6 +6376,8 @@ components:
                                   id: 59604969906299401
                                   input_saved: true
                                   items: 2015936006229911591
+                                  missed: 1674613542892689996
+                                  missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   output_truncated: true
@@ -6205,6 +6401,8 @@ components:
                                   id: 59604969906299401
                                   input_saved: true
                                   items: 2015936006229911591
+                                  missed: 1674613542892689996
+                                  missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   output_truncated: true
@@ -6317,6 +6515,8 @@ components:
                                 id: 59604969906299401
                                 input_saved: true
                                 items: 2015936006229911591
+                                missed: 1674613542892689996
+                                missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 output_truncated: true
@@ -6341,6 +6541,8 @@ components:
                                 id: 59604969906299401
                                 input_saved: true
                                 items: 2015936006229911591
+                                missed: 1674613542892689996
+                                missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 output_truncated: true
@@ -6389,6 +6591,8 @@ components:
                                   id: 59604969906299401
                                   input_saved: true
                                   items: 2015936006229911591
+                                  missed: 1674613542892689996
+                                  missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   output_truncated: true
@@ -6412,6 +6616,8 @@ components:
                                   id: 59604969906299401
                                   input_saved: true
                                   items: 2015936006229911591
+                                  missed: 1674613542892689996
+                                  missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   output_truncated: true
@@ -6435,6 +6641,8 @@ components:
                                   id: 59604969906299401
                                   input_saved: true
                                   items: 2015936006229911591
+                                  missed: 1674613542892689996
+                                  missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   output_truncated: true
@@ -6547,6 +6755,8 @@ components:
                                 id: 59604969906299401
                                 input_saved: true
                                 items: 2015936006229911591
+                                missed: 1674613542892689996
+                                missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 output_truncated: true
@@ -6571,6 +6781,8 @@ components:
                                 id: 59604969906299401
                                 input_saved: true
                                 items: 2015936006229911591
+                                missed: 1674613542892689996
+                                missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 output_truncated: true
@@ -6619,6 +6831,8 @@ components:
                                   id: 59604969906299401
                                   input_saved: true
                                   items: 2015936006229911591
+                                  missed: 1674613542892689996
+                                  missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   output_truncated: true
@@ -6642,6 +6856,8 @@ components:
                                   id: 59604969906299401
                                   input_saved: true
                                   items: 2015936006229911591
+                                  missed: 1674613542892689996
+                                  missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   output_truncated: true
@@ -6665,6 +6881,8 @@ components:
                                   id: 59604969906299401
                                   input_saved: true
                                   items: 2015936006229911591
+                                  missed: 1674613542892689996
+                                  missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   output_truncated: true
@@ -6777,6 +6995,8 @@ components:
                                 id: 59604969906299401
                                 input_saved: true
                                 items: 2015936006229911591
+                                missed: 1674613542892689996
+                                missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 output_truncated: true
@@ -6801,6 +7021,8 @@ components:
                                 id: 59604969906299401
                                 input_saved: true
                                 items: 2015936006229911591
+                                missed: 1674613542892689996
+                                missed_since: "2026-11-26T09:00:00+09:00"
                                 not_before: "2026-11-26T09:00:00+09:00"
                                 num_turns: 6992777022483913561
                                 output_truncated: true
@@ -6849,6 +7071,8 @@ components:
                                   id: 59604969906299401
                                   input_saved: true
                                   items: 2015936006229911591
+                                  missed: 1674613542892689996
+                                  missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   output_truncated: true
@@ -6872,6 +7096,8 @@ components:
                                   id: 59604969906299401
                                   input_saved: true
                                   items: 2015936006229911591
+                                  missed: 1674613542892689996
+                                  missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   output_truncated: true
@@ -6895,6 +7121,8 @@ components:
                                   id: 59604969906299401
                                   input_saved: true
                                   items: 2015936006229911591
+                                  missed: 1674613542892689996
+                                  missed_since: "2026-11-26T09:00:00+09:00"
                                   not_before: "2026-11-26T09:00:00+09:00"
                                   num_turns: 6992777022483913561
                                   output_truncated: true
@@ -7009,6 +7237,8 @@ components:
                             id: 59604969906299401
                             input_saved: true
                             items: 2015936006229911591
+                            missed: 1674613542892689996
+                            missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             output_truncated: true
@@ -7033,6 +7263,8 @@ components:
                             id: 59604969906299401
                             input_saved: true
                             items: 2015936006229911591
+                            missed: 1674613542892689996
+                            missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             output_truncated: true
@@ -7081,6 +7313,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -7104,6 +7338,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -7127,6 +7363,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -7239,6 +7477,8 @@ components:
                             id: 59604969906299401
                             input_saved: true
                             items: 2015936006229911591
+                            missed: 1674613542892689996
+                            missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             output_truncated: true
@@ -7263,6 +7503,8 @@ components:
                             id: 59604969906299401
                             input_saved: true
                             items: 2015936006229911591
+                            missed: 1674613542892689996
+                            missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             output_truncated: true
@@ -7311,6 +7553,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -7334,6 +7578,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -7357,6 +7603,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -7469,6 +7717,8 @@ components:
                             id: 59604969906299401
                             input_saved: true
                             items: 2015936006229911591
+                            missed: 1674613542892689996
+                            missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             output_truncated: true
@@ -7493,6 +7743,8 @@ components:
                             id: 59604969906299401
                             input_saved: true
                             items: 2015936006229911591
+                            missed: 1674613542892689996
+                            missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             output_truncated: true
@@ -7541,6 +7793,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -7564,6 +7818,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -7587,6 +7843,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -7699,6 +7957,8 @@ components:
                             id: 59604969906299401
                             input_saved: true
                             items: 2015936006229911591
+                            missed: 1674613542892689996
+                            missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             output_truncated: true
@@ -7723,6 +7983,8 @@ components:
                             id: 59604969906299401
                             input_saved: true
                             items: 2015936006229911591
+                            missed: 1674613542892689996
+                            missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             output_truncated: true
@@ -7771,6 +8033,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -7794,6 +8058,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -7817,6 +8083,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -8249,12 +8517,12 @@ components:
                     format: int64
                 job:
                     type: string
-                    description: The job, or the file for a file_error
+                    description: The job, the file for a file_error, or empty for missed
                     example: Consequatur veritatis rerum ut.
                 kind:
                     type: string
-                    description: failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long) or file_error (a job or group file cannot be used)
-                    example: file_error
+                    description: 'failed (a job began to fail), still_failing (it keeps failing), recovered (it succeeded after failures that were told of), blocked (a run of the job waits but cannot start until the job or its group is changed; error tells why), slow (a running run takes much longer than the runs of the job usually do, which may be stuck; error tells how long), file_error (a job or group file cannot be used) or missed (jobs missed times of their schedules while the machine slept or the daemon was stopped: one event for all the jobs a check found, without a job; missed tells how many)'
+                    example: recovered
                     enum:
                         - failed
                         - still_failing
@@ -8262,6 +8530,9 @@ components:
                         - blocked
                         - slow
                         - file_error
+                        - missed
+                missed:
+                    $ref: '#/components/schemas/MissedRuns'
                 run_id:
                     type: integer
                     description: The run
@@ -8282,7 +8553,13 @@ components:
                 failures: 5939422771159331332
                 id: 7010400740248904771
                 job: Consequatur veritatis rerum ut.
-                kind: file_error
+                kind: recovered
+                missed:
+                    after_start: false
+                    jobs: 5882846517934382628
+                    ran: 8277913156798915287
+                    since: "2026-11-26T09:00:00+09:00"
+                    skipped: 3515805727103434115
                 run_id: 3686773008567359368
                 status: Vitae amet quas est omnis placeat.
                 text: Dolorem a itaque.
@@ -8307,7 +8584,13 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: file_error
+                          kind: recovered
+                          missed:
+                            after_start: false
+                            jobs: 5882846517934382628
+                            ran: 8277913156798915287
+                            since: "2026-11-26T09:00:00+09:00"
+                            skipped: 3515805727103434115
                           run_id: 3686773008567359368
                           status: Vitae amet quas est omnis placeat.
                           text: Dolorem a itaque.
@@ -8317,7 +8600,13 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: file_error
+                          kind: recovered
+                          missed:
+                            after_start: false
+                            jobs: 5882846517934382628
+                            ran: 8277913156798915287
+                            since: "2026-11-26T09:00:00+09:00"
+                            skipped: 3515805727103434115
                           run_id: 3686773008567359368
                           status: Vitae amet quas est omnis placeat.
                           text: Dolorem a itaque.
@@ -8327,7 +8616,13 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: file_error
+                          kind: recovered
+                          missed:
+                            after_start: false
+                            jobs: 5882846517934382628
+                            ran: 8277913156798915287
+                            since: "2026-11-26T09:00:00+09:00"
+                            skipped: 3515805727103434115
                           run_id: 3686773008567359368
                           status: Vitae amet quas est omnis placeat.
                           text: Dolorem a itaque.
@@ -8337,7 +8632,13 @@ components:
                           failures: 5939422771159331332
                           id: 7010400740248904771
                           job: Consequatur veritatis rerum ut.
-                          kind: file_error
+                          kind: recovered
+                          missed:
+                            after_start: false
+                            jobs: 5882846517934382628
+                            ran: 8277913156798915287
+                            since: "2026-11-26T09:00:00+09:00"
+                            skipped: 3515805727103434115
                           run_id: 3686773008567359368
                           status: Vitae amet quas est omnis placeat.
                           text: Dolorem a itaque.
@@ -8354,7 +8655,13 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: file_error
+                      kind: recovered
+                      missed:
+                        after_start: false
+                        jobs: 5882846517934382628
+                        ran: 8277913156798915287
+                        since: "2026-11-26T09:00:00+09:00"
+                        skipped: 3515805727103434115
                       run_id: 3686773008567359368
                       status: Vitae amet quas est omnis placeat.
                       text: Dolorem a itaque.
@@ -8364,7 +8671,13 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: file_error
+                      kind: recovered
+                      missed:
+                        after_start: false
+                        jobs: 5882846517934382628
+                        ran: 8277913156798915287
+                        since: "2026-11-26T09:00:00+09:00"
+                        skipped: 3515805727103434115
                       run_id: 3686773008567359368
                       status: Vitae amet quas est omnis placeat.
                       text: Dolorem a itaque.
@@ -8374,7 +8687,13 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: file_error
+                      kind: recovered
+                      missed:
+                        after_start: false
+                        jobs: 5882846517934382628
+                        ran: 8277913156798915287
+                        since: "2026-11-26T09:00:00+09:00"
+                        skipped: 3515805727103434115
                       run_id: 3686773008567359368
                       status: Vitae amet quas est omnis placeat.
                       text: Dolorem a itaque.
@@ -8384,7 +8703,13 @@ components:
                       failures: 5939422771159331332
                       id: 7010400740248904771
                       job: Consequatur veritatis rerum ut.
-                      kind: file_error
+                      kind: recovered
+                      missed:
+                        after_start: false
+                        jobs: 5882846517934382628
+                        ran: 8277913156798915287
+                        since: "2026-11-26T09:00:00+09:00"
+                        skipped: 3515805727103434115
                       run_id: 3686773008567359368
                       status: Vitae amet quas est omnis placeat.
                       text: Dolorem a itaque.
@@ -8856,6 +9181,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -8879,6 +9206,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -8902,6 +9231,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -9049,6 +9380,8 @@ components:
                     id: 59604969906299401
                     input_saved: true
                     items: 2015936006229911591
+                    missed: 1674613542892689996
+                    missed_since: "2026-11-26T09:00:00+09:00"
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     output_truncated: true
@@ -9073,6 +9406,8 @@ components:
                     id: 59604969906299401
                     input_saved: true
                     items: 2015936006229911591
+                    missed: 1674613542892689996
+                    missed_since: "2026-11-26T09:00:00+09:00"
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     output_truncated: true
@@ -9121,6 +9456,8 @@ components:
                       id: 59604969906299401
                       input_saved: true
                       items: 2015936006229911591
+                      missed: 1674613542892689996
+                      missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       output_truncated: true
@@ -9144,6 +9481,8 @@ components:
                       id: 59604969906299401
                       input_saved: true
                       items: 2015936006229911591
+                      missed: 1674613542892689996
+                      missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       output_truncated: true
@@ -9167,6 +9506,8 @@ components:
                       id: 59604969906299401
                       input_saved: true
                       items: 2015936006229911591
+                      missed: 1674613542892689996
+                      missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       output_truncated: true
@@ -9268,6 +9609,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -9291,6 +9634,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -9314,6 +9659,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -9337,6 +9684,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -9402,6 +9751,8 @@ components:
                         id: 59604969906299401
                         input_saved: true
                         items: 2015936006229911591
+                        missed: 1674613542892689996
+                        missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         output_truncated: true
@@ -9426,6 +9777,8 @@ components:
                         id: 59604969906299401
                         input_saved: true
                         items: 2015936006229911591
+                        missed: 1674613542892689996
+                        missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         output_truncated: true
@@ -9474,6 +9827,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -9497,6 +9852,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -9520,6 +9877,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -9593,6 +9952,8 @@ components:
                       id: 59604969906299401
                       input_saved: true
                       items: 2015936006229911591
+                      missed: 1674613542892689996
+                      missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       output_truncated: true
@@ -9616,6 +9977,8 @@ components:
                       id: 59604969906299401
                       input_saved: true
                       items: 2015936006229911591
+                      missed: 1674613542892689996
+                      missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       output_truncated: true
@@ -9639,6 +10002,8 @@ components:
                       id: 59604969906299401
                       input_saved: true
                       items: 2015936006229911591
+                      missed: 1674613542892689996
+                      missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       output_truncated: true
@@ -9662,6 +10027,8 @@ components:
                       id: 59604969906299401
                       input_saved: true
                       items: 2015936006229911591
+                      missed: 1674613542892689996
+                      missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       output_truncated: true
@@ -9780,6 +10147,8 @@ components:
                             id: 59604969906299401
                             input_saved: true
                             items: 2015936006229911591
+                            missed: 1674613542892689996
+                            missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             output_truncated: true
@@ -9804,6 +10173,8 @@ components:
                             id: 59604969906299401
                             input_saved: true
                             items: 2015936006229911591
+                            missed: 1674613542892689996
+                            missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             output_truncated: true
@@ -9852,6 +10223,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -9875,6 +10248,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -9898,6 +10273,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -10005,6 +10382,8 @@ components:
                             id: 59604969906299401
                             input_saved: true
                             items: 2015936006229911591
+                            missed: 1674613542892689996
+                            missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             output_truncated: true
@@ -10029,6 +10408,8 @@ components:
                             id: 59604969906299401
                             input_saved: true
                             items: 2015936006229911591
+                            missed: 1674613542892689996
+                            missed_since: "2026-11-26T09:00:00+09:00"
                             not_before: "2026-11-26T09:00:00+09:00"
                             num_turns: 6992777022483913561
                             output_truncated: true
@@ -10077,6 +10458,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -10100,6 +10483,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -10123,6 +10508,8 @@ components:
                               id: 59604969906299401
                               input_saved: true
                               items: 2015936006229911591
+                              missed: 1674613542892689996
+                              missed_since: "2026-11-26T09:00:00+09:00"
                               not_before: "2026-11-26T09:00:00+09:00"
                               num_turns: 6992777022483913561
                               output_truncated: true
@@ -10267,6 +10654,8 @@ components:
                         id: 59604969906299401
                         input_saved: true
                         items: 2015936006229911591
+                        missed: 1674613542892689996
+                        missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         output_truncated: true
@@ -10291,6 +10680,8 @@ components:
                         id: 59604969906299401
                         input_saved: true
                         items: 2015936006229911591
+                        missed: 1674613542892689996
+                        missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         output_truncated: true
@@ -10339,6 +10730,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -10362,6 +10755,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -10385,6 +10780,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -10492,6 +10889,8 @@ components:
                         id: 59604969906299401
                         input_saved: true
                         items: 2015936006229911591
+                        missed: 1674613542892689996
+                        missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         output_truncated: true
@@ -10516,6 +10915,8 @@ components:
                         id: 59604969906299401
                         input_saved: true
                         items: 2015936006229911591
+                        missed: 1674613542892689996
+                        missed_since: "2026-11-26T09:00:00+09:00"
                         not_before: "2026-11-26T09:00:00+09:00"
                         num_turns: 6992777022483913561
                         output_truncated: true
@@ -10564,6 +10965,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -10587,6 +10990,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -10610,6 +11015,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -11067,6 +11474,44 @@ components:
                       updated_at: "2026-11-26T09:00:00+09:00"
             required:
                 - items
+        MissedRuns:
+            type: object
+            properties:
+                after_start:
+                    type: boolean
+                    description: 'Whether the daemon found them when it started: it was not running, rather than the machine slept'
+                    example: false
+                jobs:
+                    type: integer
+                    description: The jobs that missed times of their schedules
+                    example: 5882846517934382628
+                    format: int64
+                ran:
+                    type: integer
+                    description: 'Of them, those that run once late (catch_up: once)'
+                    example: 8277913156798915287
+                    format: int64
+                since:
+                    type: string
+                    description: The first missed time
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
+                skipped:
+                    type: integer
+                    description: 'Of them, those that did not run (catch_up: skip, or a run of the job still ran or waited)'
+                    example: 3515805727103434115
+                    format: int64
+            example:
+                after_start: false
+                jobs: 5882846517934382628
+                ran: 8277913156798915287
+                since: "2026-11-26T09:00:00+09:00"
+                skipped: 3515805727103434115
+            required:
+                - jobs
+                - ran
+                - skipped
+                - since
         PauseJobsRequestBody:
             type: object
             properties:
@@ -11977,6 +12422,16 @@ components:
                     description: How many items of the check the run took; absent for a job without a check
                     example: 2015936006229911591
                     format: int64
+                missed:
+                    type: integer
+                    description: How many times of the schedule this late run (trigger catch_up, or a skip of it) stands for, missed while the machine slept or the daemon was stopped; absent for a run on time
+                    example: 1674613542892689996
+                    format: int64
+                missed_since:
+                    type: string
+                    description: The first of the missed times
+                    example: "2026-11-26T09:00:00+09:00"
+                    format: date-time
                 not_before:
                     type: string
                     description: A queued run again does not start before this time
@@ -12052,6 +12507,8 @@ components:
                 id: 59604969906299401
                 input_saved: true
                 items: 2015936006229911591
+                missed: 1674613542892689996
+                missed_since: "2026-11-26T09:00:00+09:00"
                 not_before: "2026-11-26T09:00:00+09:00"
                 num_turns: 6992777022483913561
                 output_truncated: true
@@ -12210,6 +12667,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -12233,6 +12692,8 @@ components:
                           id: 59604969906299401
                           input_saved: true
                           items: 2015936006229911591
+                          missed: 1674613542892689996
+                          missed_since: "2026-11-26T09:00:00+09:00"
                           not_before: "2026-11-26T09:00:00+09:00"
                           num_turns: 6992777022483913561
                           output_truncated: true
@@ -12264,6 +12725,8 @@ components:
                       id: 59604969906299401
                       input_saved: true
                       items: 2015936006229911591
+                      missed: 1674613542892689996
+                      missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       output_truncated: true
@@ -12287,6 +12750,8 @@ components:
                       id: 59604969906299401
                       input_saved: true
                       items: 2015936006229911591
+                      missed: 1674613542892689996
+                      missed_since: "2026-11-26T09:00:00+09:00"
                       not_before: "2026-11-26T09:00:00+09:00"
                       num_turns: 6992777022483913561
                       output_truncated: true
@@ -12364,6 +12829,8 @@ components:
                     id: 59604969906299401
                     input_saved: true
                     items: 2015936006229911591
+                    missed: 1674613542892689996
+                    missed_since: "2026-11-26T09:00:00+09:00"
                     not_before: "2026-11-26T09:00:00+09:00"
                     num_turns: 6992777022483913561
                     output_truncated: true

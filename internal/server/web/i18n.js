@@ -365,6 +365,8 @@ const EN = {
   "24 時間の知らせはありません": "No events in 24 hours",
   "まとめ": "Summary",
   "概要": "Overview",
+  "取りこぼした {n} 回分（{since} から）": "stands for {n} missed times (since {since})",
+  "取りこぼした 1 回分（{since} の予定）": "stands for the missed time of {since}",
   "← まとめ": "← Summary",
   "このページをブラウザーのダッシュボードで開きます": "Open this page in the dashboard in the browser",
   "見るだけの権限です。操作するには server.users の write に入れてもらってください": "You may only see. Ask to be added to server.users.write to operate",

@@ -527,6 +527,13 @@ func printRunRows(runs []*genjobs.Run) {
 		case "short":
 			msg = strings.TrimSpace("much shorter than usual " + msg)
 		}
+		if r.Missed != nil {
+			missed := fmt.Sprintf("for %d missed times since %s", *r.Missed, shortTime(deref(r.MissedSince)))
+			if *r.Missed == 1 {
+				missed = "for the missed time of " + shortTime(deref(r.MissedSince))
+			}
+			msg = strings.TrimSpace(missed + " " + msg)
+		}
 		trigger := r.Trigger
 		if r.Attempt > 1 {
 			trigger = fmt.Sprintf("%s %d", trigger, r.Attempt)

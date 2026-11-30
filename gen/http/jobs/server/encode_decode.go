@@ -2265,6 +2265,8 @@ func marshalJobsRunToRunResponseBody(v *jobs.Run) *RunResponseBody {
 		Error:           v.Error,
 		DurationNote:    v.DurationNote,
 		OutputTruncated: v.OutputTruncated,
+		Missed:          v.Missed,
+		MissedSince:     v.MissedSince,
 	}
 	if v.DeniedTools != nil {
 		res.DeniedTools = make([]string, len(v.DeniedTools))
@@ -2699,6 +2701,23 @@ func marshalJobsEventToEventResponseBody(v *jobs.Event) *EventResponseBody {
 		Error:     v.Error,
 		At:        v.At,
 		Text:      v.Text,
+	}
+	if v.Missed != nil {
+		res.Missed = marshalJobsMissedRunsToMissedRunsResponseBody(v.Missed)
+	}
+
+	return res
+}
+
+// marshalJobsMissedRunsToMissedRunsResponseBody builds a value of type
+// *MissedRunsResponseBody from a value of type *jobs.MissedRuns.
+func marshalJobsMissedRunsToMissedRunsResponseBody(v *jobs.MissedRuns) *MissedRunsResponseBody {
+	res := &MissedRunsResponseBody{
+		Jobs:       v.Jobs,
+		Ran:        v.Ran,
+		Skipped:    v.Skipped,
+		Since:      v.Since,
+		AfterStart: v.AfterStart,
 	}
 
 	return res

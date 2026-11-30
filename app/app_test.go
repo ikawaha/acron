@@ -174,3 +174,11 @@ func TestTexts(t *testing.T) {
 		t.Error("texts")
 	}
 }
+
+func TestNotifies(t *testing.T) {
+	for kind, want := range map[string]bool{"failed": true, "recovered": true, "slow": true, "missed": false} {
+		if got := notifies(event{Kind: kind}); got != want {
+			t.Errorf("notifies(%s) = %v", kind, got)
+		}
+	}
+}

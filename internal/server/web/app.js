@@ -894,7 +894,7 @@ function summary(web) {
   const seen = eventsSeen ?? 0;
   const events = c.recent.map(e => `<li class="c-row ${e.id > seen ? "unread" : ""}">
       <span class="c-time">${fmtTime(e.at)}</span>
-      <div class="c-main">${job(e.job)} <span class="${["failed", "still_failing", "blocked", "slow", "file_error"].includes(e.kind) ? "error" : "ok-text"}">${esc(e.text)}</span></div>
+      <div class="c-main">${e.job ? job(e.job) : ""} <span class="${eventClass(e)}">${esc(e.text)}</span></div>
     </li>`).join("");
   const sec = (title, body, empty, extra = "") => `<section class="panel c-sec"><h3 class="panel-title">${title}${extra}</h3>${body ? `<ul class="c-list">${body}</ul>` : `<div class="c-empty">${empty}</div>`}</section>`;
   return {
@@ -1017,8 +1017,8 @@ function render() {
     ${showEvents && unread.length ? `<section class="events" aria-label="${t("未確認の知らせ")}">
       <table><tbody>${unread.slice().reverse().map(e => `<tr>
         <td class="nowrap muted">${fmtTime(e.at)}</td>
-        <td><button class="link" data-open="${esc(e.job)}">${esc(e.job)}</button></td>
-        <td class="${["failed", "still_failing", "blocked", "slow", "file_error"].includes(e.kind) ? "error" : "ok-text"}">${esc(e.text)}${e.error && e.kind !== "blocked" && e.kind !== "slow" ? `<div class="desc">${esc(firstLine(e.error))}</div>` : ""}</td>
+        <td>${e.job ? `<button class="link" data-open="${esc(e.job)}">${esc(e.job)}</button>` : `<span class="muted">acron</span>`}</td>
+        <td class="${eventClass(e)}">${esc(e.text)}${e.error && e.kind !== "blocked" && e.kind !== "slow" ? `<div class="desc">${esc(firstLine(e.error))}</div>` : ""}</td>
       </tr>`).join("")}</tbody></table>
       <div class="actions" style="padding:0 12px 10px"><button id="events-ack" class="primary">${t("確認済みにする")}</button><button id="events-close">${t("閉じる")}</button></div>
     </section>` : ""}
@@ -1193,7 +1193,7 @@ function renderDetail() {
   const noItems = detail.runs.filter(r => r.status === "no_items").length;
   const runs = detail.runs.filter(r => showNoItems || runFilter || r.status !== "no_items").map(r => `
     <tr data-run="${r.id}" class="${r.id === logRun ? "selected" : ""}" style="cursor:pointer">
-      <td class="mono">#${r.id}</td><td>${fmtTime(r.started_at)}</td>
+      <td class="mono">#${r.id}</td><td>${fmtTime(r.started_at)}${r.missed ? `<div class="desc">${esc(missedNote(r))}</div>` : ""}</td>
       <td class="st-${r.status}">${statusLabel[r.status]}${r.exit_code != null && !["success", "stopped", "denied"].includes(r.status) ? ` (${r.exit_code})` : ""}</td>
       <td>${r.status === "queued" ? t("待機 ") : ""}${dur(r.duration_sec)}${runningNote(r, detail.duration)}${r.duration_note ? `<div class="desc error" title="${r.duration_note === "long" ? t("10 回に 9 回が収まる長さの 2 倍（と 5 分）を超えました") : t("ふだんの 10 分の 1 未満で終わりました。何もせずに終わったのかもしれません")}">${r.duration_note === "long" ? t("ふだんより長い") : t("ふだんより短い")}</div>` : ""}${r.items ? `<div class="desc">${t("項目 {n}", { n: r.items })}</div>` : ""}${r.cost_usd != null ? `<div class="desc">$${r.cost_usd.toFixed(3)}${r.num_turns ? ` · ${t("{n} ターン", { n: r.num_turns })}` : ""}</div>` : ""}</td><td class="muted">${triggerLabel[r.trigger]}${r.attempt > 1 ? ` ${t("{n}回目", { n: r.attempt })}` : ""}${r.not_before ? `<div class="desc">${t("{at} から", { at: fmtTime(r.not_before) })}</div>` : ""}${r.rerun_of ? `<div class="desc">${t("#{id} の入力で", { id: r.rerun_of })}</div>` : ""}</td>
     </tr>${r.error ? `<tr><td></td><td colspan="4" class="desc ${r.status === "stopped" || r.status === "skipped" ? "" : "error"}">${r.status === "denied" ? t("拒否されたツール: {tools}（allowed_tools に足すか、プロンプトを見直す）", { tools: esc((r.denied_tools || []).join(", ")) }) : esc(r.error)}${r.error_kind ? `<span class="muted">${paren(errorKindLabel[r.error_kind])}</span>` : ""}</td></tr>` : ""}`).join("");
@@ -1293,6 +1293,21 @@ async function resetItems(status) {
   await refresh();
 }
 
+// missedNote tells what a late run stands for: the times of the schedule
+// missed while the machine slept or the daemon was stopped.
+function missedNote(r) {
+  return r.missed > 1
+    ? t("取りこぼした {n} 回分（{since} から）", { n: r.missed, since: fmtTime(r.missed_since) })
+    : t("取りこぼした 1 回分（{since} の予定）", { since: fmtTime(r.missed_since) });
+}
+
+// eventClass is the color of the text of an event: red for trouble, green
+// for good news, none for missed times.
+function eventClass(e) {
+  if (["failed", "still_failing", "blocked", "slow", "file_error"].includes(e.kind)) return "error";
+  return e.kind === "missed" ? "" : "ok-text";
+}
+
 // renderLog shows the output of the selected run, what it ran, and a button
 // to run it again with that input.
 function renderLog() {
@@ -1301,6 +1316,7 @@ function renderLog() {
   const body = logInput && (logInput.kind === "prompt" ? logInput.prompt : logInput.command);
   const changed = logInput && body !== (detail.job.kind === "prompt" ? detail.job.prompt : detail.job.command);
   return `<h3>${t("出力 #{id}", { id: logRun })}${done && r.input_saved ? ` <button data-rerun="${logRun}" title="${t("この回のプロンプト（コマンド）、作業ディレクトリ、ツール、モデルで、もう一度実行します")}">${t("この回の入力でやり直す")}</button>` : ""}</h3>
+    ${r?.missed ? `<div class="desc queue-reason">${esc(missedNote(r))}</div>` : ""}
     ${r?.output_truncated ? `<div class="desc queue-reason">${t("出力が上限（config.yaml の log.max_size、既定 10MiB）を超えたので、始めと終わりだけを残し、間を省きました。")}</div>` : ""}
     ${logInput ? `<details><summary class="desc">${t("この回の入力")}${changed ? t("（今の定義と違います）") : ""}</summary><pre>${esc(body)}</pre><div class="desc mono">workdir: ${esc(logInput.workdir)}${logInput.model ? ` · model: ${esc(logInput.model)}` : ""} · timeout: ${logInput.timeout_minutes}m</div></details>` : ""}
     <pre>${esc(logText)}</pre>`;
