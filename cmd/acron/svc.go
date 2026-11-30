@@ -2,47 +2,40 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
-	"runtime"
-
-	"github.com/kardianos/service"
+	"time"
 
 	"github.com/ikawaha/acron/internal/config"
 )
 
-// newService describes the daemon to the service manager of the OS: a launchd
-// agent on macOS, a systemd user unit on Linux, a service on Windows.
-func newService(cfg *config.Config, p service.Interface) (service.Service, error) {
+// serviceName is the name the daemon is registered with: the label of the
+// launchd agent, the systemd user unit acron.service. (On Windows, the task
+// is named by the user, see task.go.)
+const serviceName = "acron"
+
+// daemonExecutable is the acron the service manager runs: this one, with
+// its links resolved, so that the registration keeps working when a link
+// moves.
+func daemonExecutable() (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = resolved
 	}
-	env := serviceEnv(cfg)
-	opts := service.KeyValue{
-		"KeepAlive": true,
-		"RunAtLoad": true,
-	}
-	if runtime.GOOS != "windows" {
-		opts["UserService"] = true
-	}
-	if runtime.GOOS == "linux" {
-		// The unit carries the environment itself, quoted.
-		opts["SystemdScript"] = systemdUnit(env)
-		env = nil
-	}
-	return service.New(p, &service.Config{
-		Name:        "acron",
-		DisplayName: "acron",
-		Description: "Persistent cron jobs for AI agents",
-		Executable:  exe,
-		Arguments:   []string{"daemon"},
-		EnvVars:     env,
-		Option:      opts,
-	})
+	return exe, nil
 }
+
+// runService runs a command of the service manager (launchctl, systemctl,
+// sc.exe) and returns what it wrote; tests replace it.
+var runService = func(name string, args ...string) ([]byte, error) {
+	return exec.Command(name, args...).CombinedOutput()
+}
+
+// serviceSleep waits between tries of the service manager; tests replace it.
+var serviceSleep = time.Sleep
 
 // serviceEnv is the environment the service manager starts the daemon
 // with. It starts it with a bare one: keep the PATH of the shell that

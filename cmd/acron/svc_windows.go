@@ -14,7 +14,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/kardianos/service"
 	"golang.org/x/sys/windows"
 
 	"github.com/ikawaha/acron/internal/config"
@@ -80,10 +79,8 @@ func cfgTaskName(cfg *config.Config) (string, error) {
 // service of an older acron (which ran as SYSTEM) is refused: it is to be
 // removed first, as an administrator.
 func installTask(cfg *config.Config, name string) error {
-	if s, err := newService(cfg, &program{cfg: cfg}); err == nil {
-		if _, err := s.Status(); !errors.Is(err, service.ErrNotInstalled) && err == nil {
-			return errors.New(`the Windows service "acron" of an older acron is installed, which runs the daemon as SYSTEM; remove it first, as an administrator: sc.exe stop acron && sc.exe delete acron`)
-		}
+	if oldServiceInstalled() {
+		return errors.New(`the Windows service "acron" of an older acron is installed, which runs the daemon as SYSTEM; remove it first, as an administrator: sc.exe stop acron && sc.exe delete acron`)
 	}
 	if err := cfg.EnsureDirs(); err != nil {
 		return err
@@ -119,6 +116,14 @@ func installTask(cfg *config.Config, name string) error {
 		return fmt.Errorf("%w: %s", err, out)
 	}
 	return nil
+}
+
+// oldServiceInstalled tells whether the Windows service "acron" of an older
+// acron is there: sc.exe query answers with 1060 (no such service) when it
+// is not.
+func oldServiceInstalled() bool {
+	_, err := runService("sc.exe", "query", serviceName)
+	return err == nil
 }
 
 // stopDaemon asks the daemon over the socket to stop, as a signal does on

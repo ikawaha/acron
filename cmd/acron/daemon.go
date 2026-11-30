@@ -17,7 +17,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/kardianos/service"
 	"golang.org/x/net/netutil"
 
 	genjobs "github.com/ikawaha/acron/gen/jobs"
@@ -32,43 +31,9 @@ import (
 	"github.com/ikawaha/acron/internal/telemetry"
 )
 
-// program runs the daemon under the service manager (launchd, systemd or
-// Windows services) or in the foreground.
-type program struct {
-	cfg    *config.Config
-	cancel context.CancelFunc
-	done   chan error
-}
-
-// Start starts the daemon without blocking, as the service manager requires.
-func (p *program) Start(service.Service) error {
-	ctx, cancel := context.WithCancel(context.Background())
-	p.cancel = cancel
-	p.done = make(chan error, 1)
-	ready := make(chan error, 1)
-	go func() { p.done <- runDaemon(ctx, p.cfg, ready) }()
-	return <-ready
-}
-
-// Stop stops the daemon and waits for it.
-func (p *program) Stop(service.Service) error {
-	if p.cancel == nil {
-		return nil
-	}
-	p.cancel()
-	return <-p.done
-}
-
-// cmdDaemon runs the daemon. Under a service manager it reports to it; in a
-// terminal it runs until interrupted.
+// cmdDaemon runs the daemon until it is interrupted or terminated: by the
+// service manager (launchd, systemd) with SIGTERM, or in a terminal.
 func cmdDaemon(cfg *config.Config, _ []string) error {
-	if !service.Interactive() {
-		s, err := newService(cfg, &program{cfg: cfg})
-		if err != nil {
-			return err
-		}
-		return s.Run()
-	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	ready := make(chan error, 1)
