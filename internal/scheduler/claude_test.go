@@ -131,13 +131,7 @@ func TestRunPrompt(t *testing.T) {
 		if err != nil {
 			t.Skip(err)
 		}
-		// Without links (/var is /private/var on macOS), which would be
-		// denied with them resolved too.
-		tmp, err := filepath.EvalSymlinks(t.TempDir())
-		if err != nil {
-			t.Fatal(err)
-		}
-		data, claudeDir := filepath.Join(tmp, "acron"), filepath.Join(tmp, "claude")
+		data, claudeDir := filepath.Join(t.TempDir(), "acron"), filepath.Join(t.TempDir(), "claude")
 		t.Setenv("ACRON_HOME", data)
 		t.Setenv("CLAUDE_CONFIG_DIR", claudeDir)
 		j := job(t)
@@ -166,9 +160,22 @@ func TestRunPrompt(t *testing.T) {
 			t.Fatalf("settings %s: %v", settings, err)
 		}
 		sb := got.Sandbox
+		// The places denied: those with links (/var is /private/var on
+		// macOS) are denied with them resolved too, which the lists may
+		// hold besides.
+		holds := func(list []string, places ...string) bool {
+			for _, p := range places {
+				if !slices.Contains(list, p) {
+					return false
+				}
+			}
+			return true
+		}
+		guard := []string{data, filepath.Join(home, ".claude"), filepath.Join(home, ".claude.json"), claudeDir}
+		if !holds(sb.Filesystem.DenyRead, append(guard, home)...) || slices.Contains(sb.Filesystem.DenyWrite, home) || !holds(sb.Filesystem.DenyWrite, guard...) {
+			t.Errorf("denied: %s", settings)
+		}
 		if !sb.Enabled || sb.AllowUnsandboxedCommands || !sb.FailIfUnavailable ||
-			!slices.Equal(sb.Filesystem.DenyRead, []string{home, data, filepath.Join(home, ".claude"), filepath.Join(home, ".claude.json"), claudeDir}) ||
-			!slices.Equal(sb.Filesystem.DenyWrite, []string{data, filepath.Join(home, ".claude"), filepath.Join(home, ".claude.json"), claudeDir}) ||
 			!slices.Equal(sb.Filesystem.AllowRead, []string{j.Workdir, filepath.Join(home, ".gitconfig"), filepath.Join(j.Workdir, "out")}) ||
 			!slices.Equal(sb.Network.AllowedDomains, []string{"api.github.com"}) {
 			t.Errorf("settings = %s", settings)
