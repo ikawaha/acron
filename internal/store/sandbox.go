@@ -45,8 +45,8 @@ var hostRE = regexp.MustCompile(`^(\*\.)?[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(
 // Valid checks the places and the hosts of the sandbox. A place is an
 // absolute path, ~/... for a place under the home directory, or a path
 // relative to the workdir (~ alone is the whole home directory, which Check
-// does not let a sandbox open); a host is a name such as api.github.com, or *.example.com
-// for the names under example.com.
+// does not let a sandbox open); a host is a name such as api.github.com, or
+// *.example.com for the names under example.com.
 func (s *Sandbox) Valid() error {
 	if s == nil {
 		return nil
@@ -217,6 +217,9 @@ func (s *Sandbox) Settings(workdir string, g Guard) (string, error) {
 	// lets the commands write, which may hold them (an ACRON_HOME under
 	// /tmp): denyWrite wins over those.
 	denyWrite := guarded(append([]string{g.Data}, g.Claude...)...)
+	// The places allowed go only as they are: Claude Code resolves their
+	// links (a workdir under /tmp is written), and a place left out would
+	// only close the sandbox more.
 	write := add([]string{filepath.Clean(workdir)}, s.Write...)
 	// A place written is read too: a cache, for one.
 	read := add(add([]string{filepath.Clean(workdir)}, s.Read...), s.Write...)
