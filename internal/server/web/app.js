@@ -1394,11 +1394,11 @@ function renderEdit() {
       <label>${t("確認なしで使ってよいツール（allowed_tools、1行に1つ。制限ではありません）")}<textarea name="allowed_tools" style="min-height:70px">${esc((j.allowed_tools || []).join("\n"))}</textarea></label>
       <label>${t("使えなくするツール（disallowed_tools、1行に1つ）")}<textarea name="disallowed_tools" style="min-height:50px">${esc((j.disallowed_tools || []).join("\n"))}</textarea></label>
       <label>${t("使える組み込みツールを絞る（tools、カンマ区切り。空で既定、- でなし）")}<input type="text" name="tools" class="mono" value="${j.default_tools ? "" : esc((j.tools || []).join(", ") || "-")}" placeholder="${t("既定")}"></label>
-      <fieldset class="sandbox"><legend><label><input type="checkbox" name="sandbox" ${j.sandbox ? "checked" : ""}>${t("サンドボックスで動かす（Bash のコマンドの読み書きとつなぐ先を絞る）")}</label></legend>
+      <fieldset class="sandbox"><legend><label class="toggle" style="color:var(--text);font-size:13px;padding-bottom:0"><input type="checkbox" name="sandbox" ${j.sandbox ? "checked" : ""}>${t("サンドボックスで動かす（Bash のコマンドの読み書きとつなぐ先を絞る）")}</label></legend>
         <label>${t("読んでよいホームの下の場所（read、1行に1つ。作業ディレクトリは常に）")}<textarea name="sandbox_read" class="mono" style="min-height:40px" placeholder="~/.gitconfig">${esc((j.sandbox?.read || []).join("\n"))}</textarea></label>
         <label>${t("書いてよい場所（write、1行に1つ。作業ディレクトリは常に）")}<textarea name="sandbox_write" class="mono" style="min-height:40px">${esc((j.sandbox?.write || []).join("\n"))}</textarea></label>
         <label>${t("つないでよい先（network、1行に1つ。空でどこにも）")}<textarea name="sandbox_network" class="mono" style="min-height:40px" placeholder="api.github.com">${esc((j.sandbox?.network || []).join("\n"))}</textarea></label>
-        <label><input type="checkbox" name="sandbox_allow_bash" ${j.sandbox?.allow_bash ? "checked" : ""}>${t("サンドボックスの中なら、どの Bash のコマンドも確認なしで動かす（allow_bash）")}</label>
+        <label class="toggle" style="color:var(--text);font-size:13px;padding-bottom:0"><input type="checkbox" name="sandbox_allow_bash" ${j.sandbox?.allow_bash ? "checked" : ""}>${t("サンドボックスの中なら、どの Bash のコマンドも確認なしで動かす（allow_bash）")}</label>
       </fieldset>
       <div class="row">
         <label>${t("モデル（省略で既定）")}<input type="text" name="model" value="${esc(j.model)}"></label>
