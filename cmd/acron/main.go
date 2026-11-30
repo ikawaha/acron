@@ -20,6 +20,13 @@ type command struct {
 	run   func(*config.Config, []string) error
 }
 
+// noArgs are the commands that take no arguments: they do nothing when
+// given some, so that a mistyped "restart -h" does not restart the daemon.
+var noArgs = map[string]bool{
+	"daemon": true, "install": true, "uninstall": true, "start": true, "stop": true, "restart": true,
+	"status": true, "groups": true, "version": true,
+}
+
 var commands = map[string]command{
 	"daemon":    {"run the daemon in the foreground", cmdDaemon},
 	"install":   {"register the daemon with the OS service manager (launchd / systemd --user / Windows)", cmdService("install")},
@@ -72,6 +79,12 @@ func main() {
 		hideConsole()
 		os.Args = append(os.Args[:2], os.Args[4:]...)
 	}
+	if help, err := checkArgs(os.Args[1], os.Args[2:]); help {
+		return
+	} else if err != nil {
+		fmt.Fprintln(stderr, "acron:", err)
+		os.Exit(2)
+	}
 	cfg, err := config.Load()
 	if err == nil {
 		// The CLI tells times in the time zone of acron, as the daemon does.
@@ -91,6 +104,21 @@ func main() {
 		}
 		os.Exit(1)
 	}
+}
+
+// checkArgs checks the arguments of a command that takes none. With -h, it
+// prints the usage of the command and tells help: the command is not to
+// run. With any other argument, it returns an error.
+func checkArgs(name string, args []string) (help bool, err error) {
+	if !noArgs[name] || len(args) == 0 {
+		return false, nil
+	}
+	switch args[0] {
+	case "-h", "-help", "--help", "help":
+		fmt.Fprintf(stdout, "usage: acron %s\n\n%s\n", name, commands[name].usage)
+		return true, nil
+	}
+	return false, fmt.Errorf("%s takes no arguments: %q (see acron %s -h)", name, args, name)
 }
 
 func usage() {
