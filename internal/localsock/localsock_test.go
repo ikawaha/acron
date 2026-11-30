@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func shortDir(t *testing.T) string {
@@ -57,10 +58,14 @@ func TestListen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, _ := io.ReadAll(c)
+	// Read the two bytes, not until EOF: on Windows the close of the other
+	// end has been seen to arrive late over AF_UNIX, which hung the test.
+	c.SetDeadline(time.Now().Add(10 * time.Second))
+	b := make([]byte, 2)
+	_, err = io.ReadFull(c, b)
 	c.Close()
-	if string(b) != "hi" {
-		t.Errorf("read %q", b)
+	if err != nil || string(b) != "hi" {
+		t.Errorf("read %q, %v", b, err)
 	}
 
 	// A second daemon does not take the socket of a running one.
@@ -93,7 +98,10 @@ func TestPeerOtherUser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, _ := io.ReadAll(c) // returns when the listener closes it
+	// Returns when the listener closes it, or at the deadline where the
+	// close arrives late (Windows): either way nothing is read.
+	c.SetDeadline(time.Now().Add(10 * time.Second))
+	b, _ := io.ReadAll(c)
 	c.Close()
 	if len(b) != 0 {
 		t.Errorf("read %q", b)
