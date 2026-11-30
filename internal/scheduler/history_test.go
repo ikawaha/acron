@@ -14,7 +14,7 @@ import (
 // or of acron, without their logs.
 func TestPruneDays(t *testing.T) {
 	ctx := context.Background()
-	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.Local)
+	now := time.Now() // prune counts the days on the clock of the machine
 	for _, tc := range []struct {
 		name      string
 		acronDays int // days of acron; -1 for the default
@@ -30,7 +30,6 @@ func TestPruneDays(t *testing.T) {
 			s, st := newTestScheduler(t)
 			WithHistory(1)(s)
 			WithHistoryDays(tc.acronDays)(s)
-			s.now = func() time.Time { return now }
 			j := createJob(t, st, "j", "true", store.CatchUpOnce, now)
 			j.HistoryDays = tc.jobDays
 			var logs []string
